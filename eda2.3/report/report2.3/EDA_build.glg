@@ -1,0 +1,7 @@
+This is makeindex, version 2.15 [MiKTeX 21.10].
+Scanning style file ./EDA_build.ist.............................done (29 attributes redefined, 0 ignored).
+Scanning input file EDA_build.glo....done (260 entries accepted, 0 rejected).
+Sorting entries.....done (2362 comparisons).
+Generating output file EDA_build.gls....done (198 lines written, 0 warnings).
+Output written in EDA_build.gls.
+Transcript written in EDA_build.glg.

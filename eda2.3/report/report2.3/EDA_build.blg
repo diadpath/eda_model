@@ -1,0 +1,55 @@
+This is BibTeX, Version 0.99d
+Capacity: max_strings=200000, hash_size=200000, hash_prime=170003
+The top-level auxiliary file: EDA_build.aux
+Reallocating 'name_of_file' (item size: 1) to 6 items.
+The style file: cjfas.bst
+Reallocating 'name_of_file' (item size: 1) to 10 items.
+Database file #1: EDA_build.bib
+Warning--empty journal in baudoin_assessing_2015
+Warning--empty journal in drouineau_incorporating_2021
+Warning--missing institution in germis_methode_2009
+Warning--missing institution in ices_report_2010
+Warning--missing institution in ices_joint_2020
+Warning--empty journal in yee_vgam_2013
+You've used 87 entries,
+            2960 wiz_defined-function locations,
+            1110 strings with 27391 characters,
+and the built_in function-call counts, 64282 in all, are:
+= -- 4959
+> -- 4257
+< -- 48
++ -- 1456
+- -- 1345
+* -- 5018
+:= -- 9875
+add.period$ -- 272
+call.type$ -- 87
+change.case$ -- 895
+chr.to.int$ -- 88
+cite$ -- 93
+duplicate$ -- 4154
+empty$ -- 3835
+format.name$ -- 1592
+if$ -- 12565
+int.to.chr$ -- 4
+int.to.str$ -- 1
+missing$ -- 1000
+newline$ -- 451
+num.names$ -- 349
+pop$ -- 2347
+preamble$ -- 1
+purify$ -- 795
+quote$ -- 0
+skip$ -- 2095
+stack$ -- 0
+substring$ -- 2040
+swap$ -- 2366
+text.length$ -- 13
+text.prefix$ -- 0
+top$ -- 0
+type$ -- 771
+warning$ -- 6
+while$ -- 351
+width$ -- 0
+write$ -- 1153
+(There were 6 warnings)

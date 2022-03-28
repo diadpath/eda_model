@@ -1,0 +1,23 @@
+\documentclass[a4paper]{article}
+\usepackage{Sweave}
+\usepackage[latin1]{inputenc}
+\begin{document}
+\title{ Analyse des résultats pour l'application du modèle EDA2.1 aux mortalités dans les turbines}
+\author{Briand C., Jouanin C., Baran P., Drouineau H., Gomes P., \\Berger V., Beaulaton L., Lambert P.\\ version de développement}
+\date\today
+\maketitle
+\textit{Attention données provisoires, ne pas diffuser !}
+%==========================================
+\section{Ouvrages sélectionnés sur les bassins versants, et résulats par ouvrage}
+
+
+\input{table_Vilaine-Oust_1.tex}
+\input{table_Vilaine-Oust_2.tex}
+\input{table_Vilaine-Oust_3.tex}
+\input{table_Dronne_1.tex}
+\input{table_Dronne_2.tex}
+\input{table_Dronne_3.tex}
+\input{table_Bresle_1.tex}
+\input{table_Bresle_2.tex}
+\input{table_Bresle_3.tex}
+\end{document}

@@ -1,0 +1,69 @@
+% cette page correspond a la page de titre du rapport de laura
+% voir http://en.wikibooks.org/wiki/LaTeX/Title_Creation
+\begin{titlepage}
+% ci dessous j'utilise l'environnement minipage pour aligner les logos vers le
+% haut (argument t)
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%logo tete de page
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\noindent
+
+
+\begin{minipage}{0.25\textwidth} 
+\begin{center}
+\includegraphics[height=1.5cm,keepaspectratio=true]{logoEPTB}
+\end{center}
+\end{minipage}
+\begin{minipage}{0.25\textwidth} 
+\begin{center}
+\includegraphics[height=1.5cm,keepaspectratio=true]{AFB}
+\end{center}
+\end{minipage}
+\begin{minipage}{0.25\textwidth} 
+\begin{center}
+\includegraphics[height=1.5cm,keepaspectratio=true]{logoinra}
+\end{center}
+\end{minipage}
+\begin{minipage}{0.25\textwidth} 
+\begin{center}
+\includegraphics[height=1.5cm,keepaspectratio=true]{logoIRSTEA}
+\end{center}
+\end{minipage}
+\vspace*{1cm}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%titre
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Titre du document
+
+
+\begin{center}
+%\HRule 
+\\[0.5cm]
+{ \LARGE  \bfseries{\textcolor{onema}{Eel density analysis (EDA 2.2.1)}}}
+\\[0.3cm] { \LARGE Escapement of silver eels (\textit{Anguilla
+anguilla})}\\[0.3cm]
+{ \LARGE from French rivers}\\[0.3cm]
+\HRule \\[0.5cm]
+{ \LARGE 2018 report}\\[0.3cm] 
+%\HRule 
+\end{center}
+\vfill
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%Auteurs
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% \begin{tikzpicture}[remember picture, overlay]
+%     \draw (0, 0) node[inner sep=0] {\includegraphics[width=2cm]{lisere}};
+% \end{tikzpicture}
+
+\large
+\begin{center}
+Cédric Briand (1), Pierre-Marie Chapon (2), Laurent Beaulaton (2)\\, 
+Hilaire Drouineau (3), Patrick Lambert (3).\\
+\vspace*{0.5cm}
+\large
+(1) \textbf{EPTB-Vilaine} (2) \textbf{AFB-INRA} (3) \textbf{IRSTEA}\\
+\large version $\Beta$ 2.2.1, {\today}
+ \end{center}
+
+\end{titlepage}

@@ -1,0 +1,178 @@
+\documentclass[a4paper]{article}
+\usepackage[latin1]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{Sweave}
+\usepackage[francais]{babel}
+\usepackage{float}
+\usepackage[left=3cm, right=3cm, top=2cm, bottom=2cm]{geometry}
+\geometry{dvips,a4paper,margin=1in}
+\setcounter{secnumdepth}{10}
+\begin{document}
+
+\title{Résultats Adour avec une répartition homogène : répartition des anguilles prédit par EDA sur le BV en fonction du linéaire par tronçon connaissant la longueur totale en linéaire du BV}
+\author{Celine.Jouanin}
+
+\maketitle
+\section{Données}
+<< chargement, echo=TRUE, fig=FALSE, width=10, height=4 >>=
+strftime(Sys.Date())
+source("EDACCM/init.r")
+source("EDARHT/function_PATE.R")
+library(RColorBrewer)
+load(file=str_c(datawd,"/dataEDArht/baseEdaRHTpate2.Rdata"))
+tablelength<-round(tapply(baseEdaRHTpate@data$length_km[!is.na(baseEdaRHTpate@data$bv)],baseEdaRHTpate@data$bv[!is.na(baseEdaRHTpate@data$bv)],sum),2)
+tablepred<-round(tapply(baseEdaRHTpate@data$pred[!is.na(baseEdaRHTpate@data$bv)],baseEdaRHTpate@data$bv[!is.na(baseEdaRHTpate@data$bv)],sum),2)
+baseEdaRHTpate@data$predinit<-baseEdaRHTpate@data$pred
+baseEdaRHTpate@data$pred<-(baseEdaRHTpate@data$length_km*tablepred[baseEdaRHTpate@data$bv])/tablelength[baseEdaRHTpate@data$bv]
+baseEdaRHTpatedebit<-new("BaseEdaRHTpatedebit",
+		baseODBC="baseODBCrht",
+		schema="rht",
+		table="pate_debit_classe",
+		prkey="id_drain",
+		zonegeo="France")
+baseEdaRHTpatedebit<-loaddb(baseEdaRHTpatedebit)
+Qrate<-baseEdaRHTpatedebit@datapatedebit
+pate<-baseEdaRHTpate@datapate
+MortaliteOuvrage<-calculMortaliteOuvrage(Qmodule=baseEdaRHTpate@datapate$module,
+		Qequipement=baseEdaRHTpate@datapate$q_equipement,
+		alphai=cbind(Qrate$q75_rht[match(pate$bv,Qrate$bv)],Qrate$q90_rht[match(pate$bv,Qrate$bv)],Qrate$q95_rht[match(pate$bv,Qrate$bv)],Qrate$q975_rht[match(pate$bv,Qrate$bv)],Qrate$q99_rht[match(pate$bv,Qrate$bv)]),
+		delta=cbind(c(-2.4,8.7877),c(-2.400580,5.767987),c(-4.558, 7)),
+		tau=cbind(min(baseEdaRHTpate@datapate$mortalite70cm)/100,baseEdaRHTpate@datapate$mortalite70cm/100,max(baseEdaRHTpate@datapate$mortalite70cm)/100))
+baseEdaRHTpate@datapate$mortalite<-MortaliteOuvrage[,2]
+baseEdaRHTpate@datapate$mortalitefavorable<-MortaliteOuvrage[,1]
+baseEdaRHTpate@datapate$mortalitedefavorable<-MortaliteOuvrage[,3]
+t1<-Sys.time()
+baseEdaRHTpate<-segment_mortality(baseEdaRHTpate)
+print(Sys.time()-t1)
+#Problème mortalité id_drain 130000, id_roe ROE4901
+mort130000<-1-baseEdaRHTpate@datapate$mortalite70cm[baseEdaRHTpate@datapate$id_roe=="ROE4901"]/100
+upid130000<-upstream_iddrain(130000)[-1]
+baseEdaRHTpate@data$survie_finale_par_segment[baseEdaRHTpate@data$id_drain%in%upid130000]<-baseEdaRHTpate@data$survie_finale_par_segment[baseEdaRHTpate@data$id_drain%in%upid130000]*mort130000
+baseEdaRHTpate@data$mortalite_totale[baseEdaRHTpate@data$id_drain%in%upid130000]<-(1-baseEdaRHTpate@data$survie_finale_par_segment[baseEdaRHTpate@data$id_drain%in%upid130000])*baseEdaRHTpate@data$pred[baseEdaRHTpate@data$id_drain%in%upid130000]
+
+@
+%==========================================
+\section{Caractéristiques des bassins versants}
+<< table, echo=FALSE, fig=FALSE,include=FALSE>>=
+library(xtable)
+tableOb<-tapply(baseEdaRHTpate@datapate$bv,baseEdaRHTpate@datapate$bv,length)
+tablesurf<-round(tapply(baseEdaRHTpate@data$surface[!is.na(baseEdaRHTpate@data$bv)],baseEdaRHTpate@data$bv[!is.na(baseEdaRHTpate@data$bv)],sum),2)
+tableleng<-round(tapply(baseEdaRHTpate@data$length_km[!is.na(baseEdaRHTpate@data$bv)],baseEdaRHTpate@data$bv[!is.na(baseEdaRHTpate@data$bv)],sum),2)
+tablepred<-round(tapply(baseEdaRHTpate@data$pred[!is.na(baseEdaRHTpate@data$bv)],baseEdaRHTpate@data$bv[!is.na(baseEdaRHTpate@data$bv)],sum))
+tabledrain<-tapply(baseEdaRHTpate@data$id_drain[!is.na(baseEdaRHTpate@data$bv)],baseEdaRHTpate@data$bv[!is.na(baseEdaRHTpate@data$bv)],length)
+tableslope<-round(tapply(baseEdaRHTpate@data$slope[!is.na(baseEdaRHTpate@data$bv)],baseEdaRHTpate@data$bv[!is.na(baseEdaRHTpate@data$bv)],mean),2)
+tableelev<-round(tapply(baseEdaRHTpate@data$elev_mean[!is.na(baseEdaRHTpate@data$bv)],baseEdaRHTpate@data$bv[!is.na(baseEdaRHTpate@data$bv)],mean),2)
+tablesfbv<-round(tapply(baseEdaRHTpate@data$sfbvu[!is.na(baseEdaRHTpate@data$bv)],baseEdaRHTpate@data$bv[!is.na(baseEdaRHTpate@data$bv)],sum),2)
+tableBV<-cbind(tablesurf,tabledrain,tableleng)
+tableBV<-as.matrix(tableBV)
+rownames(tableBV)<-levels(as.factor(baseEdaRHTpate@datapate$bv))
+colnames(tableBV)<-c("Surface en eau (km2)","Nb tronçons","Longueur totale (km)")
+tableBV <- xtable(x = tableBV, label = "table:tableBVad",caption = ("Caractéristiques des 10 BV"))
+#digits(tableBV) <-  matrix(c(rep(0,10),0),1)
+print(tableBV, file = "tableBVad.tex", table.placement = "tbp",caption.placement = "bottom", NA.string = ".")
+tableBV2<-cbind(tablepred,tableOb)
+tableBV2<-as.matrix(tableBV2)
+rownames(tableBV2)<-levels(as.factor(baseEdaRHTpate@datapate$bv))
+colnames(tableBV2)<-c("Nb. ang. argentées","Nb. ouvrages")
+tableBV2 <- xtable(x = tableBV2, label = "table:tableBVad2",caption = ("Nb anguilles argentées et ouvrages hydroélectriques par BV"),digits=0)
+print(tableBV2, file = "tableBVad2.tex", table.placement = "tbp",caption.placement = "bottom", NA.string = ".")
+@
+\begin{table}[H]
+	\input{tableBVad.tex}
+\end{table}
+\begin{table}[H]
+	\input{tableBVad2.tex}
+\end{table}
+\section{Nb d'anguilles argentées}
+\subsection{Bassin versant de l'Adour}
+\begin{figure}[H]
+\centering
+<< Ad1, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+source("EDARHT/function_PATE.R")
+	map(baseEdaRHTpate,bv="Adour",id_roe="ROE44851")
+@
+	\caption{Nombre d'anguilles argentées à l'estuaire et au niveau de la Centrale EDF de Baigts de Béarn (ROE44851), le bassin en amont de l'ouvrage est surligné en noir, avec une répartition homogène prenant en compte l'effectif du BV calculé par EDA réparti en fonction du linéaire.}
+	\label{Ad1}
+\end{figure}
+\begin{figure}[H]
+\centering
+<< Ad2, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+	map(baseEdaRHTpate,bv="Adour",id_roe="ROE44848")
+@
+	\caption{Nombre d'anguilles argentées à l'estuaire et au niveau de la Centrale EDF de Puyoo (ROE44848), le bassin en amont de l'ouvrage est surligné en noir, avec une répartition homogène prenant en compte l'effectif du BV calculé par EDA réparti en fonction du linéaire.}
+	\label{Ad2}
+\end{figure}
+\begin{figure}[H]
+\centering
+<< Ad3, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+	map(baseEdaRHTpate,bv="Adour",id_roe="ROE34245")
+@
+	\caption{Nombre d'anguilles argentées à l'estuaire et au niveau de Sorde l'Abbaye (ROE34245), le bassin en amont de l'ouvrage est surligné en noir, avec une répartition homogène prenant en compte l'effectif du BV calculé par EDA réparti en fonction du linéaire.}
+	\label{Ad3}
+\end{figure}
+\begin{figure}[H]
+\centering
+<< Ad4, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+	map(baseEdaRHTpate,bv="Adour",id_roe="ROE33595")
+@
+	\caption{Nombre d'anguilles argentées à l'estuaire et au niveau du Moulin d'Arki (ROE33595), le bassin en amont de l'ouvrage est surligné en noir, avec une répartition homogène prenant en compte l'effectif du BV calculé par EDA réparti en fonction du linéaire.}
+	\label{Ad4}
+\end{figure}
+\begin{figure}[H]
+\centering
+<< Ad5, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+	map(baseEdaRHTpate,bv="Adour",id_roe="ROE4907")
+@
+	\caption{Nombre d'anguilles argentées à l'estuaire et au niveau d'Onard (ROE4907), le bassin en amont de l'ouvrage est surligné en noir, avec une répartition homogène prenant en compte l'effectif du BV calculé par EDA réparti en fonction du linéaire.}
+	\label{Ad5}
+\end{figure}
+\section{Taux de mortalité et Nb anguilles mortes par bassins}
+\subsection{Bassin versant de l'Adour}
+\begin{figure}[H]
+<< mortAd1_1, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+map(baseEdaRHTpate,bv="Adour",id_roe=NULL,typesortie=1)
+@
+\caption{Taux de mortalité par segment pour le bassin de l'Adour.}
+	\label{mortAd.1}
+\end{figure}
+\begin{figure}[H]
+<< mortAd1_2, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+map(baseEdaRHTpate,bv="Adour",id_roe=NULL,typesortie=2)
+@
+\caption{Nombre d'anguilles mortes par segment pour le bassin de l'Adour.}
+	\label{mortAd1.2}
+\end{figure}
+\section{Ouvrages sélectionnés sur les bassins versants, et résulats par ouvrage}
+<<options, echo = FALSE>>=
+library(xtable) # pour pouvoir produire des tables LaTeX dans R
+funtab<-function(bv){
+	datapate<-baseEdaRHTpate@datapate[baseEdaRHTpate@datapate$bv==bv,c("id_roe","nom","mortalite50cm","mortalite70cm","mortalite90cm")]
+	rownames(datapate)<-1:nrow(datapate)
+	pate.table <- xtable(x = datapate, label = "ouvrage",caption = str_c("Données d'ouvrage du bassin ",bv," 1 sur 3"))
+	digits(pate.table)[c(4:6)] <- c(1,1,1)
+	print(pate.table, file = str_c("table_",bv,"_ad1.tex"), size = "tiny", NA.string = ".")
+	write.table(pate.table, file = str_c(datawd,"/dataEDArht/table_",bv,"_a1.csv"),sep=";",row.names=FALSE)
+	datapate<-baseEdaRHTpate@datapate[baseEdaRHTpate@datapate$bv==bv,c("id_roe","nom","q_equipement","h","dmer","module","qe_qm")]
+	rownames(datapate)<-1:nrow(datapate)
+	pate.table <- xtable(x = datapate, label = "ouvrage",caption = str_c("Données d'ouvrage du bassin ",bv," 2 sur 3"))
+	digits(pate.table)[c(2:7)] <- c(0,rep(1,4),3)
+	print(pate.table, file = str_c("table_",bv,"_ad2.tex"), size = "tiny", NA.string = ".")
+	write.table(pate.table, file = str_c(datawd,"/dataEDArht/table_",bv,"_a2.csv"),sep=";",row.names=FALSE)
+	datapate<-baseEdaRHTpate@datapate[baseEdaRHTpate@datapate$bv==bv,c("id_roe","nom","mortalite","mortalitedefavorable","mortalitefavorable")]
+	rownames(datapate)<-1:nrow(datapate)
+	pate.table <- xtable(x = datapate, label = "ouvrage",caption = str_c("Données d'ouvrage du bassin ",bv," 3 sur 3"))
+	print(pate.table, file = str_c("table_",bv,"_ad3.tex"), size = "tiny", NA.string = ".")
+	write.table(pate.table, file = str_c(datawd,"/dataEDArht/table_",bv,"_a3.csv"),sep=";",row.names=FALSE)
+}
+funtab("Adour")
+@
+\begin{table}[H]
+	\input{table_Adour_ad1}
+\end{table}
+\begin{table}[H]
+\input{table_Adour_ad2}
+\end{table}
+\begin{table}[H]
+\input{table_Adour_ad3}
+\end{table}
+\end{document}

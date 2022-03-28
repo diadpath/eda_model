@@ -1,0 +1,695 @@
+\documentclass[pdftex,12pt,a4paper,svgnames]{report}
+\usepackage[pdftex]{graphicx}
+\usepackage[latin1]{inputenc} %encodage du fichier source
+\usepackage[T1]{fontenc}  %gestion des accents (pour les pdf) 
+\usepackage{Sweave}
+%\usepackage[francais]{babel}
+%\usepackage{times}
+%\linespread{1.2}
+%\addto\captionsfrench{\def\tablename{Tableau}}
+\usepackage{float}
+%h	Place the float here, i.e., approximately at the same point it occurs in the source text (however, not exactly at the spot)
+%t	Position at the top of the page.
+%b	Position at the bottom of the page.
+%p	Put on a special page for floats only.
+%!	Override internal parameters LaTeX uses for determining "good" float positions.
+%H	Places the float at precisely the location in the LaTeX code. Requires the float package,[1] e.g., \usepackage{float}. This is somewhat equivalent to h!.
+%\renewcommand{\headrulewidth}{0pt}
+% http://texblog.org/2011/01/27/add-your-logo-to-the-title-page/ Specifier	Permission
+\usepackage[section]{placeins} %The placeins package provides the command \FloatBarrier
+\usepackage{rotating}
+\usepackage[table,usenames,dvipsnames]{xcolor}
+\usepackage{color}
+\usepackage[font={it}]{caption} % pour des légendes en italique
+\usepackage{subcaption} % pour les subfigures
+\addto{\captionsfrench}{\renewcommand{\abstractname}{Executive Summary}}
+% définiton de couleurs "custom"
+\definecolor{bois}{RGB}{139,69,19}
+\definecolor{brique}{RGB}{238,64,0} 
+\definecolor{bleu}{RGB}{16,18,138}
+\definecolor{violet}{RGB}{160,32,240}
+\definecolor{jauneorange}{RGB}{205,133,0}
+\definecolor{deeppink}{RGB}{255,20,147}
+\definecolor{lightgoldenrod1}{RGB}{255,236,139}
+\definecolor{royalblue4}{RGB}{39,64,139}
+\definecolor{grisbleu}{RGB}{62,59,132}
+\usepackage[left=3cm, right=3cm, top=2cm, bottom=2cm]{geometry}
+\geometry{dvips,a4paper,hmargin=2.5cm,vmargin=2.5cm}
+\setcounter{secnumdepth}{10}
+\usepackage{hyperref} %gestion des hyperliens
+\usepackage[xindy]{glossaries}% pour faire un glossaire [xindy] option
+\renewcommand*{\glstextformat}[1]{\textcolor{grisbleu}{#1}}
+\newcommand{\HRule}{\rule{\linewidth}{0.5mm}} % cette commande est pour créer un ligne il faut la précéder de noident
+% recommended,[toc]=> glossary in the table of contents
+%\hypersetup{pdfstartview=XYZ} %zoom par défaut
+\hypersetup{
+     backref=true,    %permet d'ajouter des liens dans...
+     pagebackref=true,%...les bibliographies
+     hyperindex=true, %ajoute des liens dans les index.
+     colorlinks=true, %colorise les liens
+     breaklinks=true, %permet le retour à Â  la ligne dans les liens trop longs
+     urlcolor= cyan,  %couleur des hyperliens
+     linkcolor= royalblue4, %couleur des liens internes(change box color with linkbordercolor)
+     filecolor=magenta,      % color of file links 
+     citecolor=grisbleu,
+     bookmarks=true,  %créé des signets pour Acrobat
+     bookmarksopen=true,            %si les signets Acrobat sont créés,
+                                    %les afficher complètement.
+     pdftitle={},
+     %informations apparaissant dans
+     pdfauthor={Cédric Briand, },
+     %dans les informations du document
+     pdfsubject={},          %sous Acrobat
+     pdfkeywords={}
+}
+%\usepackage[usenames,dvipsnames]{xcolor}
+\usepackage{wrapfig}
+\usepackage{longtable}
+\usepackage{parskip}
+\usepackage{tabularx}
+\newcolumntype{R}{>{\raggedleft\arraybackslash}X}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\usepackage{multirow}
+\usepackage{multicol}%pour test affichage légende équation sur 2 colonnes
+\usepackage{lscape}
+\usepackage{enumerate}
+\usepackage{blindtext} %dummty text
+\usepackage[round]{natbib}
+\usepackage{amsmath} % equation numbering
+\graphicspath{{../../EDAdata/meuse/images/}}
+%essai pour le chapitre
+\makeatletter
+\renewcommand{\@makechapterhead}[1]{%
+  \vspace*{50\p@}%
+  {\parindent \z@ \raggedright \normalfont
+  \hrule                                        % horizontal line
+  \vspace{10pt}%                                 % add vertical space
+  \interlinepenalty\@M
+  \Huge \scshape #1\par                         % chapter title
+  \vspace{10pt}%                                 % add vertical space
+  \hrule                                        % horizontal rule
+  \nobreak
+  \vskip 40\p@
+  }%
+}
+\makeatother
+
+\usepackage[abs]{overpic}
+\usepackage{relsize} % pour pouvoir utiliser \\relsize{-2} pour des subscripts dans les captions
+\definecolor{mygreen}{rgb}{0,0.6,0}
+\definecolor{mygray}{rgb}{0.5,0.5,0.5}
+\definecolor{mymauve}{rgb}{0.58,0,0.82}
+\definecolor{onema}{RGB}{94,162,187}
+%\usepackage{transparent} % pour avoir des couleurs transparentes dans les
+\usepackage{tikz}
+\usepackage{verbatim}
+\usepackage{kpfonts}
+\usepackage[explicit]{titlesec}
+\newcommand*\chapterlabel{}
+\titleformat{\chapter}
+  {\gdef\chapterlabel{}
+   \normalfont\sffamily\Huge\bfseries\scshape}
+  {\gdef\chapterlabel{\thechapter\ }}{0pt}
+  {\begin{tikzpicture}[remember picture,overlay]
+    \node[yshift=-3cm] at (current page.north west)
+      {\begin{tikzpicture}[remember picture, overlay]
+        \draw[fill=LightSkyBlue] (0,0) rectangle
+          (\paperwidth,3cm);
+        \node[anchor=east,xshift=.9\paperwidth,rectangle,
+              rounded corners=20pt,inner sep=11pt,
+              fill=onema]
+              {\color{white}\chapterlabel#1};
+       \end{tikzpicture}
+      };
+   \end{tikzpicture}
+  }
+\titlespacing*{\chapter}{0pt}{50pt}{-60pt}
+%\usepackage{fancyhdr}
+%\renewcommand{\headrulewidth}{0.4pt}
+%\thispagestyle{fancyplain}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% FIN DU CHARGEMENT DES PACKAGE
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\begin{document}
+\bibliographystyle{cjfas}
+\input{eda_meuse_page_de_titre.tex}
+
+\normalsize
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% ENTREES DU GLOSSAIRE
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\newglossaryentry{SPW}
+{
+  name=SPW,
+  description={Service publique de Wallonie} 
+}
+\newglossaryentry{ONEMA}
+{
+  name=ONEMA,
+  description={Office national de l'eau et des milieux aquatiques} 
+}
+\newglossaryentry{IAV}
+{
+  name=IAV,
+  description={Insitution d'Aménagement de la Vilaine, l'IAV est
+  l'Etablissement Public Territoirial du Bassin de la Vilaine} 
+}
+\newglossaryentry{AIC}
+{
+  name=Akaike Information Criterion,
+  description={L'Akaike Information Criterion (1973) est un
+  critère de sélection du meilleur modèle, traduisant la qualité de l'ajustement
+  par le nombre de paramètres indépendants du modèle et de la taille de
+  l'échantillon} }
+
+\newglossaryentry{silver_eel}
+{
+  name=silver eel,
+  description={Migratory phase following the yellow eel phase. 
+  Eel characterized by darkened back, silvery belly with a clearly contrasting black lateral line,
+  enlarged eyes. Downstream migration towards the sea, and subsequently westwards. 
+  This phase mainly occurs in the second half of calendar years, 
+  though some are observed throughout winter and following spring}, 
+ plural=silver eels}
+  
+\newglossaryentry{yellow_eel}
+{
+  name=yellow eel,
+  description={The yellow eel corresponds to the growing phase, that starts at
+  the end of the glass eel metamorphosis when the pigmentation is complete.
+  This stage performs most of the migration within the river system, 
+  within and between rivers, and to and from coastal waters. It remains for some
+  years in continental water either in estuarine
+  habitat or freshwater, before becoming a silver eel for the migration back
+  to the Spawning ground}, plural=yellow eels}
+  
+\newglossaryentry{glass_eel}
+{
+  name=glass eel,
+  description={Young, unpigmented eel, recruiting from the sea into continental waters},
+  plural=glass eels}
+    
+\newglossaryentry{EMU}
+{ name=EMU,
+description={Eel Management Unit; administrative unit for eel management
+which in europe corresponds mostly to rivers basin districts, but can
+correspond to a country as a whole (for instance in the Netherlands).
+"Member States shall identify and define the individual river basins lying
+within their national territory that constitute natural habitats for the European eel
+(eel river basins) which may include maritime waters. 
+If appropriate justification is provided, a Member State may designate the whole of its national 
+territory or an existing regional administrative unit as one eel river basin. 
+In defining eel river basins, Member States shall have the maximum possible regard for 
+the administrative arrangements referred to in Article 3 
+of Directive 2000/60/EC [i.e. River Basin Districts of the Water Framework Directive]." 
+EC No. 1100/2007} }
+
+\newglossaryentry{ERS}
+{ name=ERS,
+description={Electrofished river segments: Dataset with electrofishing
+information and all variables used for the model. The ERS unit is based
+on a geo-localized river network data base CCM v2.1. Each riversegment
+corresponds to a small aera, which is surrounded by the smallest catchment unit
+of the CCM2.1} }
+
+\newglossaryentry{CCM}
+{ name=CCM,
+description={Catchment Characterization and Modelling: Dataset with
+CCM2.1 information and all variables used for modelisation developped by the EU
+research center in Ispra. Each riversegment
+corresponds to a small aera, which is surrounded by the smallest catchment unit
+of the CCM2.1. The CCM has a simple topology, and EDA integrates some functions
+to calculate any river basin upstream from one segment} }
+
+\newglossaryentry{Bpotential}
+{ name=$B_{potential}$,
+description={Stock of silver eels (in biomass) before downstream migration,
+resulting from the modelling of eel densities in the river} }
+
+\newglossaryentry{Bcurrent}
+{ name=$B_{current}$,
+description={Spawner escapement biomass corresponding to the assessment year.
+For EDA this corresponds to the potential escapement biomass ($B_potential$)
+reduced from anthropogenic mortalities (silver eel fisheries and turbines mortality) during the 
+downstream migration}
+}
+
+\newglossaryentry{Bbest}
+{ name=$B_{best}$,
+description={Spawner escapement biomass corresponding to recent natural recruitment
+that would have survived if there was only natural mortality and no stocking} 
+}
+
+\newglossaryentry{B0}
+{ name=$B_0$,
+description={Pristine biomass, spawner escapement biomass in absence of any
+anthropogenic impacts} 
+}
+
+\newglossaryentry{pristine}
+{ name=pristine,
+description={Pristine escapement is calculated considering that the escapement at the
+maximum historical recruitment, that is to say in the 70's, is equal to $40$\%
+of the pristine biomass} 
+}
+
+
+\makeglossaries
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%% Résumé
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\chapter*{Abstract}
+\par\vfill
+The actual and historical eel stock and escapement to the sea was estimated for
+French and Belgium Meuse by applying the EDA.2.0 model 
+\citep[Eel Density Analysis]{jouanin_eel_2012}.
+A total of $19~980$ yellow eels and $1000$ silver eels was estimated in 2013 
+in the Belgian part of the Meuse. This number is $5.8$ times lower than the estimated number in 1980.
+Eel presence and abundance are decreasing lineary with the distance to the sea and 
+the cumulative height of dams. As part of this work, a first attempt to
+estimate the anthropogenic mortality and biomass according to a \gls{pristine} state
+has provided some results. However the lack of data and proper biological
+parameters limited the results to plots used to illustrate the possible outputs.
+The numbers estimated by the model are fairly lower than previous estimates for
+this area, and the reasons for this result are discussed.
+\\[0.4cm]
+  \textit{Keywords: yellow Eel, silver eel, production model, density,
+  escapement.} \\[5cm]
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% TABLES DES MATIERES
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\tableofcontents
+\newpage
+\listoffigures
+\newpage
+\listoftables
+\newpage
+ 
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% PARTIES DU RAPPORT
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\part{Main report}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\clearpage\chapter{Introduction}
+
+\vfill
+
+The decline in recruitment of European eels observed for nearly $30$ years since
+the early 1980's was preceeded by a decline in landings two or more decades earlier
+\citep{dekker_did_2003}. The reasons for that decline may be attributed
+to various anthropogenic pressures such as overfishing, migration barriers or
+pollution.
+
+To restore eel stocks, the
+European commission, has taken protection measures outlined in the EC Regulation
+(EC) 1100/2007. These
+measures should allow, in the long term, the escapement of $40$\% of the silver
+eel biomass relative to the "\gls{pristine}" conditions (\textit{i.e.} corresponding to densities of silver
+eels before 1980, preceeding the recruitment decline, and produced in the
+absence of human activities).
+
+To achieve this objective of stock rebuilding, it is necessary to know the
+current state of the stock of eel on naturally avalaible habitat, but also the
+level of anthropogenic mortalities applied to that stock.
+For the European regulation, there is a regionalisation of the management of the species 
+ in large basin called \gls{EMU} (Eel Management 
+Unit). 
+
+The Meuse is divided into several management units
+shared between the Netherlands, Belgium, Germany and France. Within this river
+basin, the objective of this work is to estimate the stock in
+different sub-basins, in the current situation and in situation 
+as close as possible to the 1980's historical reference. From this estimation,
+the anthropogenic impact will be estimated at the basin level.
+
+The Lesse basin, sub-basin of the river Meuse is a pilote basin for studying the
+state of eel stock and the phenology of migration. The last 20 years,  a large 
+number of eels was repertorised (with electrofishing) in differents stations. 
+So, we focused also on that sub-basin.
+
+This analysis is based on the EDA2.0 model \citep{jouanin_eel_2012}. It is a
+modeling work based on the European river system CCM v2.1 (Catchment Characterisation and
+Modelling), which predicts \gls{yellow_eel} densities and the associated
+\gls{silver_eel} escapement. The EDA model was developed during the POSE
+(FP7) project (Pilot projects to estimate potential and actual escapement of \gls{silver_eel}), and is currently used as a reporting tool in France. It has been applied to France
+(2009,2012), Ireland (2012,2015), Spain (2012) and the United Kingdom (2012).
+The Meuse is the first transboundary assessment developped for the model. The data
+will be built using the dbeel database developped during the POSE project.
+It was built with the aim of storing all informations (abundances and pressures)
+for eel in Europe.
+
+This work is a collaboration between the University of Namur, 
+the Institut d'Aménagement de la Vilaine (\gls{IAV}), the Office National de
+l'Eau et des Milieux Aquatiques (\gls{ONEMA}) and the Service Public de Wallonie
+(\gls{SPW}). 
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\clearpage\chapter{Material and methods}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%***************************************
+\section{Principle of EDA}
+%***************************************
+The principle of the model is to extrapolate \gls{yellow_eel} densities from
+surveys in each reach on a geo-localized river network. EDA first relates 
+eel densities to environmental variables, including anthropogenic impacts and then extrapolates 
+from survey sites to the \gls{EMU} (here, the Meuse basin). It calculates the
+overall \gls{yellow_eel} stock abundance, converts it to \gls{silver_eel}
+equivalents and estimates \gls{silver_eel} escapement by substracting \gls{silver_eel}
+mortalities due to anthropogenic factors.
+It is also possible (if enough historical data are provided) to give an
+estimation of the \gls{pristine} escapement by running the EDA model with anthropogenic conditions artificially set to zero and time variable set before 1980.
+%***************************************
+\section{The Meuse basin}
+%***************************************
+The Meuse river is $925$ km long and the basin has a surface of
+$36~000$ km{\texttwosuperior}. It flows into France ($26$\%), Belgium ($39$\%),
+Luxembourg ($2$\%), Germany ($11$\%) and joins the North sea in the Netherlands
+($22$\%) \citep{verbiest_downstream_2008}.
+In France the river Meuse is characterised by a small river basin, without any important
+tributaries. The Belgian part of the river Meuse has a larger number of
+tributaries such as the Semois, the Lesse, the Samber and the Ourthe
+(Figure \ref{meusebasin}).
+The Lesse basin has a surface of 1343 km{\texttwosuperior}. Its main tributary is the Lomme
+basin (Figure \ref{meusebasin}). The lower reach from the Belgian-Dutch border
+is divided into a non impounded part (the Grensmaas) and the river Meuse downstream of Maasbracht. 
+Several migration obstructions are localized on the River Meuse
+\citep{Phillipart_2010}.
+%==============================================================
+\begin{figure}[htbp]
+\begin{center}
+\includegraphics[width=1\textwidth]{meuse.png}
+  \caption [Meuse basin]
+  {The Meuse basin}
+\label{meusebasin}
+\end{center}
+\end{figure}
+%==============================================================
+FEP:L'étude se déroulera en Belgique, Wallonie, bassin de la Meuse, 
+sous bassin de la Lesse. Ce sous-bassin représente une superficie 
+de 1343 km² et est traversé entre autres par la Lesse ses principaux 
+affluents (Wimbe et Lhomme).
+\section{Data requirement}
+%***************************************
+\subsection{Biological data}
+%***************************************
+The model requires data describing the abundance of \gls{yellow_eel}. 
+The electrofishing data bases come from differents organims, \gls{ONEMA}
+BD\_MAP for France and \gls{SPW} for Belgium.
+To avoid biasi calculations of density, all stations with
+restocking programs were removed from the analysis.
+Electrofishing operations corresponding to catches made in either one or
+two electrofishing passes were selected for the model.  
+The first two passes were used to calculate the relation between the
+number at the first pass ($N_{p1}$) and the total Carle and Strub \citep{carle_new_1978}
+estimate ($N_{CS}$). The efficiency of the catch in the first pass was calculated as
+: 
+$$ \overline{e}=\overline{\left(\frac{N_{p1}}{N_{CS}}\right)} $$
+For operations with only one pass, the density was estimated as: 
+$$N_{CS}=\frac{N_{p1}}{\overline{e}}$$
+The density $d$ was finally calculated as :
+$$d=\frac{N_{CS}}{S*100}$$
+where S is the wetted surface of the electrofishing operation in $m^²$ and $d$
+is expressed as the number of eel per $100$m$^{2}$.
+EDA also requires some biological variables specific to each \gls{EMU} to
+calculate different potential escapements. The parameters used in the
+extrapolation model are the average duration of eel life, the average weight of glass, yellow and \gls{silver_eel}.
+We also needed an estimation of the natural mortality.
+
+Finally an estimation of anthropogenic impacts in the basin is
+necessary to calculate stock indicators and escapement.
+The model requires a time series of the landings of \gls{yellow_eel} and
+\gls{silver_eel}, and an estimatestimation of turbines mortality in the basin
+during downstream migration. Educated guesses were made of those values.
+%***************************************
+\subsection{River topology}
+%***************************************
+The model is based on a geo-localized river network data base CCM v2.1
+(Catchment Characterization and Modelling) \citep{Vogt_2007}. The
+river segments used in the subsample from Belgium and France have an average
+length of $3$ km and range from $0.1$ to $38.7$ km. 
+
+The CCM2.1 database includes a
+hierarchical set of river stretches and catchments based on strahler order. The
+primary catchment unit is the drainage area, the smallest entity drained by the 
+CCM river stretch. The system allows identification of all upstream catchments
+and all river stretches downstream of a given point along the 
+river network. All the river stretches are connected.
+
+Temperature (C) and rainfall (mL) statistics are extracted from the CRU (A 
+comprehensive set of high-resolution grids of monthly climate for Europe,
+\citet{Mitchell_2003}) corresponding to the long-term average and annual
+temperature and precipitation in the primary catchment.
+%***************************************
+\subsection{Anthropogenic conditions}
+%***************************************
+\subsubsection{Obstacle pressure}
+%***************************************
+Dam data like biological data come from SPW for
+Belgium, and ONEMA (ROE release from April 2014 for France).
+We used the location, the height, different information about possibility of barrier ascent and the
+presence of fish passes.
+The pressure from obstacles is characterised by the cumulative number of
+dam and their cumulative height from the sea. Those are calculated by EDA
+routines developped specifically for that task.
+%***************************************
+\subsubsection{Land use}
+%***************************************
+Land use influences morphology, sediment transport and riparian vegetation. At
+the local level, it influences habitat in streams through it's influence on availability of light, water temperature, and channel stability 
+and so, indirectly the distribution of some fish species like eels.\\
+We used the pan-european land cover and land use classification CORINE
+(Co-Ordination of Information on the environnement, CLC2006, version 12/2009).
+Data are obtained from the European Environment Agency.\\
+For POSE and this work we grouped the $44$ CLC classes in 3 groups: No impact, agricultural and urban impacts.
+The percentage in land use was calculated for the primary catchment (around
+the river segment)  and for the catchment upstream from the segment. The
+objective was to test whether variables such as agricultural pressure or
+urbanisation could influence the repartition of eel at the scale of the
+riversegment.
+%***************************************
+\subsubsection{Fishing}
+%***************************************
+An estimation of fishing for each mortality in the Belgian Meuse \gls{EMU} was
+provided by the WEPEMP (ICES) working group, by eel life stage
+(\gls{glass_eel}, \gls{yellow_eel} and silver eel). There is no \gls{glass_eel}
+fishery in Belgium. $56~864$, $59~714$, $54~636$, $55~592$ yellow and
+\glspl{silver_eel} where recreational caught from $2008$ to $2011$ respectively
+\citep{wkepemp_ICES_2013}.
+%***************************************
+\subsection{Supplementary variables calculated}
+%***************************************
+\subsubsection{Stretch characteristics}
+%***************************************
+All variables are calculed at the stretch level. The following variables are
+calculed from the river topology of the CCM.
+\begin{itemize} 
+    \item The distance from the sea (km), is calculed as the distance from the
+    river mouth to the downstream node of the river stretch, plus half of
+    the length of the river stretch.
+    \item The distance from the source (km), is calculed as the distance from
+    the upper node of the river stretch to the farthest source of the
+    upstream basin, plus half of the
+    length of the river stretch.
+    \item The relative distance (km), is calculed as the distance from the sea /
+    total distance (distance to sea + distance to source).
+    \item The Strahler and Shreve stream order correspond to calculations of the
+    rank of the river, according to the number and the order of tributaries.
+    \item The mean elevation (m), is the average elevation in the primary
+    catchment.
+    \item The mean slope (degrees), is the average slope in the primary
+    catchment.
+    \item The altitudinal gradient (\%), is the gradient calculated as
+    [(elevation at the upstream node - elevation downstream node)/ stretch
+    length)*100)].
+    \item The area of drainage of the primary catchment.
+    \item The area of drainage upstream for the river stretch (km$^{2}$).
+\end{itemize} 
+%***************************************
+\subsubsection{River width} 
+\label{parriverwidth}
+%***************************************
+The length of each segment is available in the CCM2.1 but not the width. The
+latter was calculated with a simple linear regression fitted on a subsample of
+width at electrofishing sites. As consequence of the lack of data at the time of
+the study, we simply chose to extrapolate width using the model calibrated in
+France \citep{jouanin_eel_2012}.
+%***************************************
+\section{Modeling}
+%***************************************
+For the model two datasets were prepared:
+\begin{itemize} 
+ \item A dataset named \gls{CCM} which stores information about the CCM2.1, and
+ contains all supplementary variables.
+ \item A dataset name \gls{ERS} (Electrofished river segments) which
+ additionally contains information about electrofishing operations, one line per
+ river segment.  Some river segments may be repeated when some electrofishing
+ operation took place at the same site.
+\end{itemize} 
+Both datasets are based on the primary catchment unit, the drainage area.
+Dams and electrofishing informations were attributed to the nearest
+riversegment at a distance of 300 m. Some
+data were not included as they were located on tributaries where that the CCM2.1
+did not cover.
+The \gls{ERS} dataset is limited to the segments where electrofishing took place
+while the \gls{CCM} contains all riversegments in the Meuse basin in Belgium and France. 
+We used the \gls{ERS} dataset to build models and as a second step the \gls{CCM} to
+extrapolate \gls{yellow_eel} densities.
+%***************************************
+\subsection{Variables analysis}
+%***************************************
+Variables were checked for representativity before being included in the model.
+This was done by testing the homogeneity of distributions between the \gls{ERS}
+and the \gls{CCM} using a Chi{\texttwosuperior} test. The data were discretized in comparable
+sized groups.
+
+As a second step, homogeneous variables were selected and the \gls{ERS}
+dataset was explored to test for colinearity between exploratory variables. For
+this, a hierarchical clustering analysis was used, on Spearman's rank
+correlation $\rho$ between pairs of variables. This method
+allowed to test the effect of all variables without putting correlated variables together in the same model. Pairs of
+variables with $\rho$> 0.4 were not used together in the same
+model.
+%***************************************
+\subsection{Model selection}
+%***************************************
+The \gls{yellow_eel} density (d) was fitted against the year and other
+environnemental variables with a Generalized Additive Model (GAM) 
+\citep{hastie_t.j._&_tibshirani_generalized_1990}. This
+procedure was repeated twice:
+\begin{itemize}
+  \item The presence-absence model
+   ($\Delta$) used a binomial distribution with binomial distribution and a
+   logit family link to calculate the probability of fish presence.
+   \item Then for positive densities a Gamma ($\Gamma$) model with a log link
+   was used
+ \end{itemize} 
+The multiplication of two model ($\Delta \Gamma$) allows the prediction of eel
+densities. The use of a ($\Delta \Gamma$) approach was rendered necessary by
+the log-normal distribution of density data - which necessitates a log
+transformation, or a GLM with a gamma distribution and a log link - and the
+large number of zero in the dataset -those are incompatible with a log transformation.
+We next used this model for all the segments in the \gls{CCM}.\\
+Variables for gam models were computed with a cubic spline smoother for each
+temporal and environmental variable \citep{wood_modelling_2000}.
+The level of the smoother was selected as lower than 4 for environnemental
+variables to reduce the risk of overfitting. The smoother for the year was
+selected according to goodness of fit (package mgcv in R statistical software),
+as in this case we wanted to allow for a possible large temporal variation.\\ 
+The best density model was selected by the Arkaike's Information Criterion (AIC), with the lowest \gls{AIC}
+indicating the best fit (\citep{akaike_information_1973}. The best presence-absence model was also using
+Cohen's  $\kappa$ (kappa) coefficient
+\citep{cohen_weighted_1968, manel_evaluating_2001}.
+Model fits with Kappa values lower than $0.2$ are considerd 'fair', with values
+of $0.4-0.6$ as 'moderate', $0.6-0.8$ as good and $0.8-1$ 'very good'. The
+probability threshold used to predict occurence tends to be correlated with Kappa.
+%***************************************
+\section{Stock and escapement}
+%***************************************
+The \gls{yellow_eel} abundance was calculated for each riversegment (r) from the
+width of the river and the surface calculated in \ref{parriverwidth}.
+ as :
+
+$$abundance_r=density_r*surface_r$$ 
+In a first approach, in France, the \gls{silver_eel} stock abundance (before
+downstream migration) has been evaluated as corresponding to 5\% of the
+\gls{yellow_eel} number.
+The same ratio has been used for the Meuse, by lack of precise knowledge of
+population structure. Stock indicators are then derived from the \gls{silver_eel}
+escapement as following;
+\begin{itemize}
+    \item The potential escapement \gls{Bpotential} (in biomass) of each segment
+    to the \gls{CCM} correspond to the number of \gls{silver_eel} produced in each
+    segment. This \gls{Bpotential} is the stock of \glspl{silver_eel} before downstream
+    migration.
+    \item The current escapement \gls{Bcurrent} (in biomass), 
+    is the potential escapement reduced from anthropogenic mortalities
+    (\gls{silver_eel} fisheries and turbines mortality) during the downstream
+    migration.
+$$B_{current}=B_{potential}*(1-\Tau)-Y_{silver}$$ 
+where :\\
+$\Tau$=\% mortality in hydropower dams.\\
+Ysilver= biomass of \glspl{silver_eel} fished
+    \item The best escapement \gls{Bbest} is the biomass of
+    \glspl{silver_eel} which would escape without anthropogenic pressure.
+    \item The pritine condition escapement Bpristine or \gls{B0} (in
+    biomass), stock of \glspl{silver_eel} which would escape in the absence of
+    anthropogenic impact and recruitement was restored to natural level.  
+    The \gls{pristine} escapement  is calculated considering that the escapement
+    at the maximum historical recruitment, that is to say in the 70's, was equal
+    to $40$\% of \gls{pristine} biomass. It can be calculated in two ways:
+\begin{equation*}
+   \begin{cases}
+      B_0=max(B_{best})\\
+      B_0=\frac{Max(B_{current})}{0.4}\\
+   \end{cases}
+ \end{equation*}
+\end{itemize}
+The 4Bs are expressed annually in kg per year.
+%*************************************
+\section{Organisation of the work}
+%***************************************
+All data were processed with SQL queries using postgreSQL 9.1 and all
+calculations for variables, models and predictions were treated with the R3.0.2
+statistical software.
+The algorithm and scripts are grouped on a \hyperref[trac]{"http:// trac.eptb-vilaine.fr:8066 /EDA"}.
+A guest access can be provided to interested collaborators. The software
+Eclipse and subversion were used for a collaborative work and code maintenance.
+\FloatBarrier
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\clearpage\chapter{Results}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% echo affiche les résutlats sur le script R (tout ce qui est dans R)
+% eval lance le chunk
+% results cache ou non les sorties des print
+% Les résultas doivent être intéerprétés comme du LATEX
+% results=tex, include=True
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%

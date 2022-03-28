@@ -1,0 +1,1797 @@
+---
+title: "Test for models of dam effect in SUDOANG"
+author: "Cedric and Maria"
+date: "07 november 2019"
+output: 
+  html_document:
+    number_sections: true
+---
+
+
+
+The code loads the datasets prepared for modelling in chunk delta and gamma.
+The dataset for the model has been prepared in EDA_build.Rnw.
+This vignette uses the purrr package to automate the building and testing of
+models. To save time, unlike in eda2.0 not all combination of models are tested.
+
+```{r launch, echo=FALSE, include=FALSE}
+require(knitr)
+opts_knit$set(eval.after = 'fig.cap')
+# this will set figure caption to cap inside R chunk
+obj <- ls(all=TRUE)
+obj <- obj[!obj%in%c("passworddistant","passwordlocal")]
+getUsername <- function(){
+	name <- Sys.info()[["user"]]
+	return(name)
+}
+#memory.limit(size =4000)
+if(getUsername() == 'cedric.briand'|getUsername() == 'mmateo') setwd("C:/workspace/EDA/EDA_Rios/")
+#rivernetwork <- "RIOS"
+#source("EDACCM/init.r")
+datawd <-'C:/workspace/EDAdata'
+options(sqldf.RPostgreSQL.user = "postgres", 
+		sqldf.RPostgreSQL.password = passwordlocal,
+		sqldf.RPostgreSQL.dbname = "eda2.3",
+		sqldf.RPostgreSQL.host = "localhost",#  1.100.1.6
+		sqldf.RPostgreSQL.port = 5432)
+ddatawd <- paste0(datawd,"/report2.3/data/")
+modelwd <-"C:/workspace/EDAdata/report2.3/model/"
+imgwd <- "C:/workspace/EDAdata/report2.3/images/"
+edawd =  "C:/workspace/EDA/"
+wd <- getwd()
+vsql <- function(x){	
+	paste0("('",paste0(x,collapse="','"),"')")
+}
+library(tidyverse)
+library(purrr)
+library(broom)
+library(mgcv)
+library(corrgram) # install.packages("corrgram")
+
+```
+```{r testmodel_function, echo=FALSE, include=FALSE}
+
+
+
+
+# var : the list of variables for which we will test concurrent models
+# originform : the main formula to which var will be appended
+# modeltype = either delta or gamma
+# ... other arguments passed to gam
+fnmodel <- function(var, originform, modeltype, .data, ...){
+	# initial checks
+	if (length(modeltype)!=1) stop ("modeltype should be of length 1")
+	if(!modeltype%in% c("delta","gamma","bamdelta","bamgamma")) stop("modeltype should be 'delta' or 'gamma' or 'bamdelta' or 'bamgamma'")
+	if (!class(originform)=="character") stop("originform must be of class character")
+	if (!class(var)=="character") stop("var form must be of class character")
+	if (!"purrr" %in% (.packages())) stop("you should load the purrr package to use this function")
+	if (!"broom" %in% (.packages())) stop("you should load the broom package to use this function")
+	# Internal functions
+	# paste main formula from originform and otherformulas
+	fnformula <- function(var,form=originform){
+		form <- gsub("\\n","", form)
+		form <- gsub("\\t","", form)
+		paste0(form, var)
+		
+	}
+	# change character to formula and apply gam
+	fngam <- function(textformula, modeltype.=modeltype,...) {
+		#browser()
+		.formula <- as.formula(textformula)
+		if (modeltype.=="delta"){
+			cat("Running model for ",textformula,"\n")
+			gg <- gam(.formula, data=.data, family = binomial,...)
+		} else if (modeltype.=="gamma"){
+			cat("Running model for ",textformula,"\n")
+			#browser() to see why a model is not running
+			gg <- gam(.formula, data=.data, family = Gamma(link=log),...)	
+		}  else if (modeltype.=="bamdelta"){
+			cat("Running bam model for ",textformula,"\n")
+			gg <- bam(.formula, data=.data, family = binomial,...)
+		} else if (modeltype.=="bamgamma"){
+			cat("Running model for ",textformula,"\n")
+			#browser() to see why a model is not running
+			gg <- bam(.formula, data=.data, family = Gamma(link=log),...)	
+		} else {		
+			stop("wrong modeltype")
+		}
+		
+		return(gg)
+	}
+	# Using "AIC" does not work, I don't know why but I have to build a function....
+	fnAIC <- function(.x){
+		#browser()
+		AIC(.x)
+	}
+	# main purrr
+	
+	result <- tibble('vartested'=var)	
+	result <- result %>%
+			mutate(formula=purrr::map_chr(result$vartested,.f=fnformula))  %>% 		 
+			mutate(gammodel=purrr::map(formula, ~ possibly(fngam,otherwise='error',quiet=FALSE)(.x))) %>%
+			mutate(ismodel=purrr::map_lgl(gammodel, ~ !is.character(.x)))
+	finalresult <- bind_rows(
+			result %>% filter(ismodel)%>%
+					mutate(
+							gla = gammodel %>% purrr::map(glance),
+							tid = gammodel %>% purrr::map(tidy),
+							#aug = gammodel %>% purrr::map(augment),
+							AIC = gammodel%>% purrr::map_dbl(fnAIC)),
+			result %>% filter(!ismodel)%>%
+					mutate(
+							gla = as.list(NA),
+							tid = as.list(NA),
+							#aug = NA,
+							AIC = as.numeric(NA)))
+	
+	cat ("END OF THE TASK ! \n")
+	return(finalresult)
+}
+```
+```{r extract_delta_gamma_model_data, echo=TRUE, eval=TRUE}
+
+# this should be identical to chunk extract_delta_gamma_model_data in EDA_build....
+# test are done there and the code is copied to EDA_build.Rnw
+
+load(file = paste0(ddatawd, "frsppt_12_2020.RData"))
+# colnames(frsppt)
+rownames(frsppt) <- frsppt$ob_id # the first are in France
+nrow(frsppt) # 48699
+ddd <- frsppt[frsppt$year >= 1985,]
+ddd%>%purrr::map(.x="year", .f=~sum(is.na(.)))
+nrow(ddd) # 47813
+cols.dams=c("cumnbdamso",          
+		"cs_height_10_n","cs_height_08_n","cs_height_12_n","cs_height_15_n","cumnbdamp","cs_height_10_p",       
+		"cs_height_08_p", "cs_height_12_p",  "cs_height_15_p", "cs_height_10_pp", "cs_height_08_pp",  "cs_height_12_pp",      
+		"cs_height_15_pp", "cs_height_10_pps", "cs_height_08_pps", "cs_height_12_pps", "cs_height_15_pps",
+		"cs_height_10_pass0", "cs_height_10_pass1","cs_height_10_score0","cs_height_10_score1",
+		"cs_height_10_ppass0", "cs_height_10_ppass1","cs_height_10_pscore0",
+		"cs_height_10_pscore1","cs_height_10_FR",
+		"cs_height_10_SP","cs_height_10_PT",
+		"cs_height_12_n.", "cs_height_10_n.","cs_height_15_n.","cs_height_08_n.",
+		"cs_height_12_p.", "cs_height_10_p.","cs_height_15_p.","cs_height_08_p.")
+cols.selected <- c("year",
+		"altitudem.",
+		"distanceseakm.",
+		"distanceseakm",
+		"temperature",
+		"month",
+		"emu",
+		"ef_fishingmethod",
+		"densCS",		
+		"ef_wetted_area",		
+		"area_sudo",
+		"transport",
+		"temperature",
+		"riverwidthm",
+		"country",
+		"lcs_height_10_n.",
+		"lriverwidthm.",
+		"laltitudem.",
+		"cumwettedsurfacebothkm2.",
+		"cumwettedsurfaceotherkm2.",
+		"cumwettedsurfacekm2.",
+		"downstreamwettedsurface",
+		"ldownstreamwettedsurface",
+		"downstdrainagewettedsurfaceboth.", 
+		"hydraulicdensityperm2.",
+		"drainage_density_perm.", 
+		"dist_from_gibraltar_km",
+		"lddws", # downstream drainage wetted surface (river+ lake)/surface
+		"codesea"
+)
+cols.suppl <- c(
+		"NCS",
+		"distancesourcem",
+		"op_id",
+		"ob_id",
+		"seaidsegment")
+ddd %>% select(cols.selected, cols.dams, cols.suppl) %>% purrr::map( .f=~sum(is.na(.)))
+ddd$downstreamwettedsurface <- Hmisc::impute(ddd$downstreamwettedsurface,mean)
+summary(ddd$downstreamwettedsurface) # 16% values imputed
+ddd$hydraulicdensityperm2. <- Hmisc::impute(ddd$hydraulicdensityperm2.,mean)
+ddd$downstdrainagewettedsurfaceboth. <- Hmisc::impute(ddd$downstdrainagewettedsurfaceboth.,mean)
+ddd$hydraulicdensityperm2. <- Hmisc::impute(ddd$hydraulicdensityperm2.,mean)
+ddd$drainage_density_perm. <- Hmisc::impute(ddd$drainage_density_perm,mean)
+test <- complete.cases(ddd[,c(cols.selected,"cs_height_10_n")]) #47745
+ddd <- ddd[test,] #nrow(ddd) #47166
+
+
+# tests all model combination
+# visreg does not accept language such as as.factor()
+# transform data before
+ddd$country2 <- ddd$country
+ddd$country2[ddd$country2=='PT']<-'SPPT'
+ddd$country2[ddd$country2=='SP']<-'SPPT'
+ddd$country <- as.factor(ddd$country)
+ddd$country2 <- as.factor(ddd$country2)
+ddd$emu <- as.factor(ddd$emu)
+ddd$ef_fishingmethod <- as.factor(ddd$ef_fishingmethod)
+ddd$area_sudo <- as.factor(ddd$area_sudo)
+ddd$codesea <- as.factor(ddd$codesea)
+ddd$op_id <- as.factor(ddd$op_id)
+# in the case of delta model we want to keep the zeros but remove positive where 
+# there are transported cases. So using this choice will only keep non transported
+# for gamma model
+pb_transport <- ddd$transport!="unknown" & ddd$densCS>0 
+#ddd[ddd$area_sudo=="RhinMeu", "densCS"]
+# OR (see discussion in ticket 118)
+# pb_transport <- ddd$transport!="unknown" # 15640
+tdd <- ddd[ddd$transport!="unknown",c(cols.selected,cols.dams,"sector")]
+ddd <- ddd[!pb_transport,] #  46182
+
+# in the case of delta model we want to keep the zeros but remove positive where 
+# there are transported cases. So using this choice will only keep non transported
+# for gamma model
+index_too_few_pt <- ddd$year<2000 & ddd$country=='PT'
+sum(index_too_few_pt) # 35
+ddd <- ddd[!index_too_few_pt,] # 46147
+
+
+ddd <- ddd[c(cols.selected, cols.dams, cols.suppl, "country2")] ; nrow(ddd) # 36428 
+ddg <- ddd[ddd$densCS>0,]; nrow(ddg) # model gamma  # 19993
+
+#ddg[ddg$area_sudo=="RhinMeu", "densCS"]
+#tdg <- tdd[tdd$densCS>0,]
+ddd[ddd$transport=='sure_from_table' & ddd$densCS==0,"transport"] <- "unknown"
+
+ddgfr <- subset(ddg,country=='FR')
+dddfr <- subset(ddd,country=='FR')
+save(ddd,ddg,tdd,ddgfr,dddfr, file= str_c(modelwd,"calibration_dataset_delta_gamma_2020.Rdata"))
+```
+
+
+Notes for later
+scoreonly=1 or score1 variables indicate the dams that have a score, i.e. they
+are difficult to cross.
+passonly=1 has a different meaning, it means that there is a pass, so the dam
+should be easy to cross.
+
+# description of the dataset
+
+```{r describe, eval=FALSE, results='asis'}
+describe(ddd)%>%html()
+```
+
+# Model
+
+```{r modeldeltadam, eval=TRUE, include=FALSE}
+library(stargazer)
+load(file= str_c(modelwd,"calibration_dataset_delta_gamma_2020.Rdata"))
+#ddd$altituderemain=ddd$altitude-ddd$cs_height_10_n
+#ddd$altituderemain[ddd$altituderemain<0]<-0
+# this test is done without truncating the variables this will be done in the 
+# last model
+# note it is mandatory to inclue area sudo if it is in the smooth by
+system.time(dam_test1last1 <- fnmodel(var =  paste0("+ s(",c(
+								"cs_height_10_p.",
+								"cs_height_10_p.",						
+								"cs_height_15_n.",
+								"cs_height_12_n.", 
+								"cs_height_15_p.",
+								"cs_height_12_p.",
+								"cs_height_10_n."								
+						
+						),
+						",  k = 6, by =area_sudo)"),
+				originform = "densCS>0 ~ s(year, by=area_sudo, k = 6)  + 
+						s(distanceseakm.,bs='tp', k=6) +	 
+						area_sudo +
+						s(ef_wetted_area, k=5) +
+						s(altitudem., k=5) +		
+						s(dist_from_gibraltar_km, k=15) +
+						s(hydraulicdensityperm2., by=country2, k=6) +
+						s(lddws, by=area_sudo, k=6)+
+						ef_fishingmethod",
+				modeltype = "bamdelta",
+				.data=ddd,
+				ctrl=list(nthreads=4),
+				method="REML",
+				discrete=TRUE))
+#END OF THE TASK ! 
+#utilisateur     système      écoulé 
+#9679.94      151.76    10838.94 
+save(dam_test1last1 ,file=str_c(modelwd,"dam_test1last1.Rdata"))
+# 	"+te(cs_height_15_p., distanceseakm.,  k = 6, by =area_sudo)",
+system.time(dam_test1last2 <- fnmodel(var =  c(					
+						"+te(cs_height_15_p., cumwettedsurfacebothkm2.,  k = 6, by =area_sudo)",
+						"+te(cs_height_15_p., cumwettedsurfacebothkm2.,  k = 6)"						
+				),
+				originform = "densCS>0 ~ s(year, by=area_sudo, k = 6)  + 
+						s(ef_wetted_area, k=5) +		
+						s(altitudem., by=area_sudo, k=3) + 
+						s(dist_from_gibraltar_km, k=10, by=codesea) +
+						area_sudo +
+						codesea +
+						ef_fishingmethod",
+				modeltype = "bamdelta",
+				.data=ddd,
+				ctrl=list(nthreads=4),
+				method="REML",
+				discrete=TRUE))
+#END OF THE TASK ! 
+#		utilisateur     système      écoulé 
+#342.63       10.65      378.34 
+
+save(dam_test1last2 ,file=str_c(modelwd,"dam_test1last2.Rdata")) 
+
+# dam_test1 <- fnmodel(var =  paste0("+s(",c("cs_height_10_n","cs_height_08_n","cs_height_12_n","cs_height_15_n",
+# 						"cs_height_10_p","cs_height_08_p", "cs_height_12_p",  "cs_height_15_p", "cs_height_10_pp", "cs_height_08_pp",  "cs_height_12_pp",      
+# 						"cs_height_15_pp", "cs_height_10_pps", "cs_height_08_pps", "cs_height_12_pps", "cs_height_15_pps"),
+# 				", by = country, k = 3)"),
+# 		originform = "densCS>0 ~ s(year, k = 6)  + 
+# 				s(ef_wetted_area, by = country, k=3) +
+# 				distanceseakm. + 
+# 				emu + 
+# 				ef_fishingmethod",
+# 		modeltype = "delta",
+# 		.data=ddd)
+# 
+# save(dam_test1 ,file=str_c(modelwd,"dam_test1.Rdata"))
+
+# passonly=1 takes only those dams that have a pass to calculate the cumulated sum
+# passonly=0 takes only the dams without pass to calculate the cumulated sum
+# scoreonly=1 takes only the dams with score (eg score in to calculate the cumulated sum
+# scoreonly=0 takes only the dams without score to calculate the cumulated sum
+# scorelonly=NULL ignore this argument calculate for all values
+
+# correlation distance height model  ------------------
+
+
+ggplot(dddfr)+geom_point(aes(x=cs_height_10_n,y=distanceseakm))+
+		geom_smooth(aes(x=cs_height_10_n,y=distanceseakm,color=emu))
+
+
+cdh_glm <- glm(cs_height_10_n ~ distanceseakm, family=gaussian, data= dddfr)
+summary(cdh_glm)
+pdev<-function(mod){
+	(mod$null.deviance-mod$deviance)/mod$null.deviance
+}
+pdev(cdh_glm)
+dddfr$resid<- resid(cdh_glm)-min(resid(cdh_glm),na.rm=TRUE)
+
+# proportion of dams with eel compatible pass ------------------
+
+# check that no cumulated height for dams with pass are higher than cumulated height for dams
+stopifnot(all(dddfr$cs_height_10_n>=dddfr$cs_height_10_pass1)) 
+dddfr$prop_height_pass1 <- dddfr$cs_height_10_pass1/dddfr$cs_height_10_n
+dddfr$prop_height_pass0 <- dddfr$cs_height_10_pass0/dddfr$cs_height_10_n
+dddfr$prop_height_pass1[dddfr$cs_height_10_n==0]<-0
+dddfr$prop_height_pass0[dddfr$cs_height_10_n==0]<-0 
+dddfr$prop_height_pass1xresid <- dddfr$prop_height_pass1 * dddfr$resid
+dddfr$prop_height_pass0xresid <- dddfr$prop_height_pass0 * dddfr$resid
+
+# Proportion of dams where score is deemed crossable ------------------
+dddfr$cs_height_10_score1[is.na(dddfr$cs_height_10_score1)]<-0
+dddfr$cs_height_10_score0[is.na(dddfr$cs_height_10_score0)]<-0 
+stopifnot(all(dddfr$cs_height_10_n>=dddfr$cs_height_10_score1))
+dddfr$prop_height_score <- dddfr$cs_height_10_score1/dddfr$cs_height_10_n
+
+dddfr$prop_height_score1xresid <- dddfr$prop_height_score * dddfr$resid
+dddfr$prop_height_score0xresid <- (1-dddfr$prop_height_score) * dddfr$resid
+
+
+# graph of values ------------------------------------------------------
+par(mfrow = c(2, 2))
+boxplot(dddfr$prop_height_pass1, main="SumH_pass/sumH")
+plot(dddfr$cs_height_10_pass1,dddfr$cs_height_10_n, xlab='SumH_pass',ylab='SumH')
+boxplot(dddfr$prop_height_score, main="SumH_score/sumH")
+plot(dddfr$cs_height_10_score1,dddfr$cs_height_10_n, xlab='SumH_expert=0',ylab='SumH')
+
+
+# need to remove empty factor level from French dataset otherwise diagnostic plot will crash --
+
+dddfr$ef_fishingmethod <- droplevels(dddfr$ef_fishingmethod)
+dddfr$emu <- as.factor(dddfr$emu)
+ddgfr <- dddfr[dddfr$densCS>0,]
+# The model --------------------------------------------------------------
+
+dam_test2 <- fnmodel(var =  c(				
+				"+prop_height_score1xresid + prop_height_score0xresid",
+				"+prop_height_pass1xresid + prop_height_pass0xresid",
+				"+cs_height_10_pass1 + cs_height_10_pass0",
+				"+cs_height_10_score1 + cs_height_10_score0",
+				"+resid + prop_height_pass0xresid"
+		),
+		originform = "densCS>0 ~ s(year, k = 6)  + 
+				s(ef_wetted_area, k=3) +
+				s(distanceseakm., k = 5) + 
+				emu + 
+				ef_fishingmethod",
+		modeltype = "delta",
+		.data=dddfr)
+save(dam_test2 ,file=str_c(modelwd,"dam_test2.Rdata"))
+
+
+#####################
+# test transformation log
+#####################
+
+dddfr$ldistanceseakm<-log(dddfr$distanceseakm+0.1)
+dddfr$lcs_height_10_n<-log(dddfr$cs_height_10_n+0.1)
+ggplot(dddfr)+geom_point(aes(x=distanceseakm,y=cs_height_10_n))+
+		geom_smooth(aes(x=distanceseakm,y=cs_height_10_n,color=emu))
+ggplot(dddfr)+geom_point(aes(x=ldistanceseakm,y=lcs_height_10_n))+
+		geom_smooth(aes(x=ldistanceseakm,y=lcs_height_10_n,color=emu))
+
+cdh_glm <- glm(lcs_height_10_n ~ ldistanceseakm*emu, family=gaussian, data= dddfr)
+summary(cdh_glm)
+pdev<-function(mod){
+	(mod$null.deviance-mod$deviance)/mod$null.deviance
+}
+pdev(cdh_glm) # 0.65
+dddfr$resid <- resid(cdh_glm)-min(resid(cdh_glm),na.rm=TRUE)
+
+# stop I don't see how to use proportions of dams with and without pass once I've done a log transform.
+
+
+#####################
+# models delta test combination distance and height
+#####################
+
+
+
+save(dddfr,file=str_c(modelwd,"dddfr.Rdata"))
+
+```
+
+```{r modeldelta, eval=FALSE, include=FALSE}
+#  this chunk is here to search interactively for the best model
+library(visreg)
+
+
+# model used in EDA -------------------------
+load(file= str_c(modelwd,"calibration_dataset_delta_gamma_2020.Rdata"))
+system.time(dddd <- fnmodel(var =  c(
+						"+s(cs_height_10_p., bs='tp', k=6)+
+								s(distanceseakm.,bs='tp', k=6)"				
+				),
+				originform = "densCS>0 ~ s(year, by=area_sudo, k = 10)  + 
+						area_sudo +
+						s(ef_wetted_area, k=5) +
+						s(altitudem., k=5) +		
+						s(dist_from_gibraltar_km, k=15) +
+						s(hydraulicdensityperm2., by=country2, k=6) +
+						country2 +
+						s(lddws, by=country2, k=6)+
+						ef_fishingmethod",
+				modeltype = "delta",
+				.data=ddd,
+				ctrl=list(nthreads=4),
+				method="REML"))
+save(dddd, file=str_c(modelwd,"dddd_2021.Rdata"))
+#load(str_c(modelwd,"dddd.Rdata"))
+#dddd <- dam_test3last
+#dd <- dddd%>%
+#		dplyr::arrange(AIC)%>%
+#		dplyr::select(1,2,3,5,6)%>%
+#		unnest('cols'=c(gla))
+#mm <- (dd%>%dplyr::select(gammodel)%>%slice(1)%>%pull())[[1]] 
+#
+#
+#summary(mm) # 59.8
+#.data <- as.data.frame(ddd)
+#mm$data <- as.data.frame(ddd)
+#gam.check(mm)
+#concurvity(mm)
+#visreg(fit=mm,  "year", by="area_sudo",type="contrast", ylim=c(-5,5))
+#visreg(fit=mm,  "cumwettedsurfacebothkm2.", by="country2",type="contrast")
+#visreg(fit=mm,  "dist_from_gibraltar_km", by="codesea",type="contrast")
+#visreg(fit=mm,  "distanceseakm", by="area_sudo",type="contrast")
+#visreg(fit=mm,  "cs_height_15_p.", by="area_sudo",type="contrast")
+#
+#visreg2d(fit=mm, "cumwettedsurfacebothkm2.", "cs_height_15_p.", cond=list(country2="FR") , main="FR")
+#visreg2d(fit=mm, "cumwettedsurfacebothkm2.", "cs_height_15_p.", cond=list(country2="SPPT") , main="SPPT")
+#visreg(fit=mm,  "altitudem.",type="contrast", by="area_sudo")
+#
+#vardist <- "cumwettedsurfacebothkm2."
+#vardam <- "cs_height_15_p."
+#visreg2d(fit=mm,  vardist, 
+#				vardam,  
+#				cond=list(country2="FR"),				
+#				plot.type="gg") +
+#		geom_contour(aes(z=z), color="white") + 
+#		xlim(0, max(ddd[ddd$country2=="FR", vardist])) +
+#		ylim(0, max(ddd[ddd$country2=="FR", vardam])) +		
+#		scale_fill_viridis_c(limits=c(-70,30))+
+#		ggtitle("France")
+
+
+# work on one variable --------------------------
+
+#
+#ddd$altituderemain=ddd$altitude-ddd$cs_height_10_n
+#ddd$altituderemain[ddd$altituderemain<0]<-0
+#
+#dddd <- fnmodel(var =  paste0(" +te(",c(
+#						
+#						"cs_height_10_n., distanceseakm."					
+#				),
+#				",  k = 6)"),
+#		originform = "densCS>0 ~ s(year, by=area_sudo, k = 6)  + 
+#				s(ef_wetted_area, k=3) +	
+#				s(altituderemain,k=3) +			 
+#				ef_fishingmethod+
+#				area_sudo",		
+#		modeltype = "delta",
+#		.data=ddd,
+#		ctrl=list(nthreads=4),
+#		method="REML")
+#save(dddd, file=str_c(modelwd,"dddd.Rdata"))
+##load(file=str_c(modelwd,"dam_test1last2.Rdata"))
+##load(str_c(modelwd,"dddd.Rdata"))
+## dddd <- dam_test1last2
+#dd <- dddd%>%
+#		arrange(AIC)%>%
+#		dplyr::select(1,2,3,5,6)%>%
+#		unnest('cols'=c(gla))
+#mm <- (dd%>%dplyr::select(gammodel)%>%slice(2)%>%pull())[[1]] 
+## #75.7
+#
+#summary(mm)
+#AIC(mm)
+#.data <-ddd
+#concurvity(mm)
+#visreg(fit=mm,  "year", by="area_sudo",type="contrast", ylim=c(-5,5))
+#x11()
+#visreg2d(fit=mm, "cs_height_15_p.","cumwettedsurfacebothkm2.", by= "area_sudo")
+#
+#x11()
+#visreg(fit=mm,  "altitudem.",type="contrast")
+#x11()
+#visreg(fit=mm, "lriverwidthm." ,type="contrast", ylim=c(-10,10))
+#
+#x11()
+#visreg(fit=mm, "dist_from_gibraltar_km" ,type="contrast",  by= "codesea",  ylim=c(-10,10))
+#x11()
+#visreg(fit=mm,"ef_wetted_area")
+#
+#
+#ggplot(ddd, aes(x=distanceseakm, cs_height_10_n))+
+#		stat_density2d(aes(fill = after_stat(nlevel)), geom = "polygon")+
+#		facet_grid(. ~ area_sudo) + 
+#		scale_fill_viridis_c()
+
+```
+		
+```{r modelsearchtran, eval=FALSE, include=FALSE}
+
+load(file= str_c(modelwd,"calibration_dataset_delta_gamma_2020.Rdata"))
+
+# Work on transported area
+nrow(tdd) # 6582
+unique(tdd$ef_fishingmethod)
+table(tdd$sector)
+sum(is.na(tdd$sector)) # 50
+tdd$sector <- as.character(tdd$sector)
+tdd$sector[is.na(tdd$sector)] <- "other"
+tdd$sector <- as.factor(tdd$sector)
+tddd <- gam(densCS>0 ~ ef_wetted_area + ef_fishingmethod + s(sector,bs='re') , data=tdd, family="binomial",
+		method="REML")
+summary(tddd)
+# Family: binomial 
+# Link function: logit 
+# Formula:
+#		densCS > 0 ~ ef_wetted_area + ef_fishingmethod + s(sector, bs = "re")
+# Parametric coefficients:
+#		Estimate Std. Error z value Pr(>|z|)    
+# (Intercept)         -2.034e+00  3.442e-01  -5.908 3.46e-09 ***
+#		ef_wetted_area       1.181e-03  6.895e-05  17.121  < 2e-16 ***
+#		ef_fishingmethodber -3.029e-01  8.650e-01  -0.350 0.726252    
+# ef_fishingmethodgm   1.124e+00  1.556e-01   7.228 4.90e-13 ***
+#		ef_fishingmethodoth -1.022e+00  2.734e-01  -3.737 0.000186 ***
+#		---
+#		Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+# Approximate significance of smooth terms:
+#		edf Ref.df Chi.sq p-value    
+# s(sector) 37.93     43  860.5  <2e-16 ***		---
+#		Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+# R-sq.(adj) =  0.285   Deviance explained = 30.6%
+#		-REML = 2020.6  Scale est. = 1         n = 6582
+
+gr <- expand.grid(ef_wetted_area=600,ef_fishingmethod='com',sector=levels(tdd$sector))
+gr$order <- 1 :nrow(gr)
+gr <- left_join(gr, tdd %>% select(country,sector) %>% group_by(sector) %>% summarize(country=first(country)))
+gr <- gr[gr$order,]
+gr$pr <- predict(tddd,newdata=gr, type="response",se=TRUE)$fit
+gr$prsepl <- predict(tddd,newdata=gr, type="response",se=TRUE)$fit+2*predict(tddd,newdata=gr, type="response",se=TRUE)$se.fit
+gr$prsemin <- predict(tddd,newdata=gr, type="response",se=TRUE)$fit-2*predict(tddd,newdata=gr, type="response",se=TRUE)$se.fit
+
+gr$sector <- factor(gr$sector, 
+		levels=levels(gr$sector)[order(gr$pr)], 
+		labels=iconv(levels(gr$sector)[order(gr$pr)],"UTF8"))
+blue_s <- "#00B8CD"
+orange_s <- "#DB6118"
+navy_s <- "#164193"
+
+png(filename=str_c(imgwd,"proba_presence_predicted_transport_model.png"),7,7,units="in",res=300)
+ggplot(gr)+ geom_col(aes(x=sector,y=pr, fill= country)) +   
+		geom_errorbar(aes(x= sector, ymin=prsemin,ymax=prsepl)) +
+		scale_fill_manual(values=c(orange_s,navy_s)) +
+		xlab("Predicted presence probability") + 
+		ylab("Sector") +
+		ggpubr::rotate()
+dev.off()
+
+summary(gr)
+
+tdg$sector <- as.character(tdg$sector)
+tdg$sector[is.na(tdg$sector)] <- "other"
+tdg$sector <- as.factor(tdg$sector)
+tdg$ldensCS <- log(densCS)
+tddg <- gam(densCS ~ ef_wetted_area+ef_fishingmethod.+s(sector, bs='re') , 
+		data=tdg,	
+		family=Gamma(link=log),
+		method = 'REML')
+
+gr <- expand.grid(ef_wetted_area=600,ef_fishingmethod='com',sector=levels(tdd$sector))
+gr$order <-1 :nrow(gr)
+gr <- left_join(gr, tdd %>% select(country,sector)%>%group_by(sector) %>% summarize(country=first(country)))
+gr <- gr[gr$order,]
+gr$pr <- predict(tddd,newdata=gr, type="response",se=TRUE)$fit
+gr$prsepl <- predict(tddd,newdata=gr, type="response",se=TRUE)$fit+2*predict(tddd,newdata=gr, type="response",se=TRUE)$se.fit
+gr$prsemin <- predict(tddd,newdata=gr, type="response",se=TRUE)$fit-2*predict(tddd,newdata=gr, type="response",se=TRUE)$se.fit
+
+
+
+summary(tddg)
+```
+
+```{r modelgammadam, eval=TRUE, include=FALSE}
+# this is the last model tested after searching for the best structure
+library(visreg)
+library(stargazer)
+system.time(dam_test3last <- fnmodel(var =  paste0(" +s(",c(
+								"cs_height_10_n.",
+								"cs_height_12_n.",
+								"cs_height_15_n.",
+								"cs_height_10_p.",
+								"cs_height_12_p.",
+								"cs_height_15_p."					
+						),
+						",  k=6)"),
+				originform = "densCS ~ s(year, by=area_sudo, k = 6)  + 
+						s(distanceseakm.,bs='tp', k=4) +              
+						s(altitudem., k=4) +
+						ti(altitudem., distanceseakm., k = 4)+	
+						ti(cs_height_10_p., distanceseakm., k=4) +			 
+						ef_fishingmethod  +
+						s(dist_from_gibraltar_km, k=6) +
+						s(hydraulicdensityperm2., by=country2, k= 4) +
+						ef_fishingmethod +
+						area_sudo ",
+				modeltype = "gamma",
+				.data=ddg,
+				ctrl=list(nthreads=3),
+				method="REML"))
+
+save(dam_test3last ,file=str_c(modelwd,"dam_test3last.Rdata"))
+
+
+
+# this the model initially tested, there is no interaction between distancesea and cs_height
+# the model is fitted by emu and fishing method
+library(stargazer)
+dam_test3 <- fnmodel(var =  paste0("+s(",
+				c("cs_height_10_n","cs_height_08_n","cs_height_12_n","cs_height_15_n",
+						"cs_height_10_p","cs_height_08_p", "cs_height_12_p",  "cs_height_15_p", "cs_height_10_pp", "cs_height_08_pp",  "cs_height_12_pp",      
+						"cs_height_15_pp", "cs_height_10_pps", "cs_height_08_pps", "cs_height_12_pps", "cs_height_15_pps"),
+				", by = country, k = 3)"),
+		originform = "densCS ~ s(year, k = 6)  + 
+				s(distanceseakm., k=3) + 
+				emu + 
+				ef_fishingmethod",
+		modeltype = "bamgamma",
+		.data=ddg,
+		ctrl=list(nthreads=3),
+		method="REML",
+		discrete=TRUE)
+
+save(dam_test3 ,file=str_c(modelwd,"dam_test3.Rdata"))
+
+# passonly=1 takes only those dams that have a pass to calculate the cumulated sum
+# passonly=0 takes only the dams without pass to calculate the cumulated sum
+# scoreonly=1 takes only the dams with score (eg score in to calculate the cumulated sum
+# scoreonly=0 takes only the dams without score to calculate the cumulated sum
+# scorelonly=NULL ignore this argument calculate for all values
+
+############################################
+# MODEL 4, test without prediction and resid distance_sea ....
+############################################
+
+
+# correlation distance height model  ------------------
+
+
+cdh_glm <- glm(cs_height_10_n ~ distanceseakm, family=gaussian, data= ddgfr)
+stargazer(cdh_glm, type='text')
+pdev<-function(mod){
+	(mod$null.deviance-mod$deviance)/mod$null.deviance
+}
+pdev(cdh_glm)#0.25
+ddgfr$resid <- resid(cdh_glm)-min(resid(cdh_glm),na.rm=TRUE)
+
+# proportion of dams with eel compatible pass ------------------
+
+# check that no cumulated height for dams with pass are higher than cumulated height for dams
+stopifnot(all(ddgfr$cs_height_10_n>=ddgfr$cs_height_10_pass1)) 
+ddgfr$prop_height_pass1 <- ddgfr$cs_height_10_pass1/ddgfr$cs_height_10_n # proportion of height for dams with pass
+ddgfr$prop_height_pass0 <- ddgfr$cs_height_10_pass0/ddgfr$cs_height_10_n
+# In the downstream part there are NA
+ddgfr$prop_height_pass1[ddgfr$cs_height_10_n==0]<-0
+ddgfr$prop_height_pass0[ddgfr$cs_height_10_n==0]<-0 
+# instead of using (1-ddgfr$prop_height_pass) as some values are NA instead of zero
+ddgfr$prop_height_pass1xresid <- ddgfr$prop_height_pass1 * ddgfr$resid
+ddgfr$prop_height_pass0xresid <- ddgfr$prop_height_pass0 * ddgfr$resid
+
+# Proportion of dams where score is deemed crossable ------------------
+
+stopifnot(all(ddgfr$cs_height_10_n>=ddgfr$cs_height_10_score1))
+ddgfr$prop_height_score1 <- ddgfr$cs_height_10_score1/ddgfr$cs_height_10_n
+ddgfr$prop_height_score0 <- ddgfr$cs_height_10_score0/ddgfr$cs_height_10_n
+ddgfr$prop_height_score1[ddgfr$cs_height_10_n==0]<-0
+ddgfr$prop_height_score0[ddgfr$cs_height_10_n==0]<-0 
+
+ddgfr$prop_height_score1xresid <- ddgfr$prop_height_score1 * ddgfr$resid
+ddgfr$prop_height_score0xresid <- ddgfr$prop_height_score0 * ddgfr$resid
+#	(1-ddgfr$prop_height_score) * ddgfr$resid
+unique(round(ddgfr$prop_height_score1+ddgfr$prop_height_score0,2))
+
+
+# graph of values ------------------------------------------------------
+par(mfrow = c(2, 2))
+boxplot(ddgfr$prop_height_pass1, main="SumH_pass/sumH")
+plot(ddgfr$cs_height_10_pass1,ddgfr$cs_height_10_n, xlab='SumH_pass',ylab='SumH')
+boxplot(ddgfr$prop_height_score1, main="SumH_score/sumH")
+plot(ddgfr$cs_height_10_score1,ddgfr$cs_height_10_n, xlab='SumH_expert=0',ylab='SumH')
+
+
+# need to remove empty factor level from French dataset otherwise diagnostic plot will crash
+ddgfr$ef_fishingmethod <- droplevels(ddgfr$ef_fishingmethod)
+ddgfr$emu <- as.factor(ddgfr$emu)
+# The model (without predictions) --------------------------------------------------------------
+
+dam_test4 <- fnmodel(var =  c(
+				"+prop_height_score0xresid + prop_height_score1xresid",
+				"+prop_height_pass1xresid + prop_height_pass0xresid",
+				"+cs_height_10_pass1 + cs_height_10_pass0",
+				"+cs_height_10_score1 + cs_height_10_score0"				
+		),
+		originform = "densCS ~ s(year, k = 6)  + 
+				distanceseakm + 
+				emu + 
+				ef_fishingmethod",
+		modeltype = "gamma",
+		.data=ddgfr,
+		ctrl=list(nthreads=3),
+		method="REML")
+save(dam_test4 ,file=str_c(modelwd,"dam_test4.Rdata"))
+save(ddgfr,file=str_c(modelwd,"ddgfr.Rdata"))
+
+
+############################################
+# MODEL 5, test without prediction.... distance < 150 km
+############################################
+
+# same model with limited distance 150 km
+dam_test5 <- fnmodel(var =  c(
+				"+prop_height_score1xresid + prop_height_score0xresid",
+				"+prop_height_pass1xresid + prop_height_pass0xresid",
+				"+cs_height_10_pass1 + cs_height_10_pass0",
+				"+cs_height_10_score1 + cs_height_10_score0"				
+		),
+		originform = "densCS ~ s(year, k = 6)  + 
+				distanceseakm + 
+				emu + 
+				ef_fishingmethod",
+		modeltype = "gamma",
+		.data=ddgfr[ddgfr$distanceseakm<150,],
+		ctrl=list(nthreads=3),
+		method="REML")
+save(dam_test5 ,file=str_c(modelwd,"dam_test5.Rdata"))
+
+# correlation distance height model --------------------
+############################################
+# MODEL 6, test using predictions
+############################################
+
+cdh_glm <- glm(cs_height_10_pp ~ distanceseakm, family=gaussian, data= ddgfr)
+summary(cdh_glm)
+pdev<-function(mod){
+	(mod$null.deviance-mod$deviance)/mod$null.deviance
+}
+pdev(cdh_glm)
+ddgfr$resid <- resid(cdh_glm)-min(resid(cdh_glm),na.rm=TRUE)
+
+# proportion of dams with eel compatible pass ------------------
+
+# check that no cumulated height for dams with pass are higher than cumulated height for dams
+stopifnot(all(ddgfr$cs_height_10_p>=ddgfr$cs_height_10_ppass1) )
+ddgfr$prop_height_pass1 <- ddgfr$cs_height_10_pass1/ddgfr$cs_height_10_p
+ddgfr$prop_height_pass0 <- ddgfr$cs_height_10_pass0/ddgfr$cs_height_10_p
+ddgfr$prop_height_pass1xresid <- ddgfr$prop_height_pass1 * ddgfr$resid
+ddgfr$prop_height_pass0xresid <- ddgfr$prop_height_pass0  * ddgfr$resid
+
+# Proportion of dams where score is deemed crossable ------------------
+
+stopifnot(all(ddgfr$cs_height_10_p>=ddgfr$cs_height_10_pscore1))
+ddgfr$prop_height_score <- ddgfr$cs_height_10_score1/ddgfr$cs_height_10_p
+
+ddgfr$prop_height_score1xresid <- ddgfr$prop_height_score * ddgfr$resid
+ddgfr$prop_height_score0xresid <- (1-ddgfr$prop_height_score) * ddgfr$resid
+dam_test6 <- fnmodel(var =  c(
+				"+prop_height_score1xresid + prop_height_score0xresid",
+				"+prop_height_pass1xresid + prop_height_pass0xresid",
+				"+cs_height_10_pass1 + cs_height_10_pass0",
+				"+cs_height_10_score1 + cs_height_10_score0"				
+		),
+		originform = "densCS ~ s(year, k = 6)  + 
+				distanceseakm + 
+				emu + 
+				ef_fishingmethod",
+		modeltype = "gamma",
+		.data=ddgfr[,],
+		ctrl=list(nthreads=3),
+		method="REML")
+save(dam_test6 ,file=str_c(modelwd,"dam_test6.Rdata"))
+save(ddgfr,file=str_c(modelwd,"ddgfr.Rdata"))
+
+
+############################################
+# MODEL 7, with gam response to see what's happening
+############################################
+
+# correlation distance height model  ------------------
+
+
+cdh_glm <- glm(cs_height_10_n ~ distanceseakm, family=gaussian, data= ddgfr)
+stargazer(cdh_glm, type='text')
+pdev<-function(mod){
+	(mod$null.deviance-mod$deviance)/mod$null.deviance
+}
+pdev(cdh_glm)#0.14
+ddgfr$resid <- resid(cdh_glm)-min(resid(cdh_glm),na.rm=TRUE)
+
+# proportion of dams with eel compatible pass ------------------
+
+# check that no cumulated height for dams with pass are higher than cumulated height for dams
+stopifnot(all(ddgfr$cs_height_10_n>=ddgfr$cs_height_10_pass1)) 
+ddgfr$prop_height_pass1 <- ddgfr$cs_height_10_pass1/ddgfr$cs_height_10_n
+ddgfr$prop_height_pass0 <- ddgfr$cs_height_10_pass0/ddgfr$cs_height_10_n
+ddgfr$prop_height_pass1[ddgfr$cs_height_10_n==0]<-0
+ddgfr$prop_height_pass0[ddgfr$cs_height_10_n==0]<-0 
+# instead of using (1-ddgfr$prop_height_pass) as some values are NA instead of zero
+ddgfr$prop_height_pass1xresid <- ddgfr$prop_height_pass1 * ddgfr$resid
+ddgfr$prop_height_pass0xresid <- ddgfr$prop_height_pass0 * ddgfr$resid
+
+# Proportion of dams where score is deemed crossable ------------------
+
+stopifnot(all(ddgfr$cs_height_10_n>=ddgfr$cs_height_10_score1))
+ddgfr$prop_height_score1 <- ddgfr$cs_height_10_score1/ddgfr$cs_height_10_n
+ddgfr$prop_height_score0 <- ddgfr$cs_height_10_score0/ddgfr$cs_height_10_n
+ddgfr$prop_height_score1[ddgfr$cs_height_10_n==0]<-0
+ddgfr$prop_height_score0[ddgfr$cs_height_10_n==0]<-0 
+
+ddgfr$prop_height_score1xresid <- ddgfr$prop_height_score1 * ddgfr$resid
+ddgfr$prop_height_score0xresid <- ddgfr$prop_height_score0 * ddgfr$resid
+#	(1-ddgfr$prop_height_score) * ddgfr$resid
+unique(round(ddgfr$prop_height_score1+ddgfr$prop_height_score0,2))
+
+
+# need to remove empty factor level from French dataset otherwise diagnostic plot will crash
+ddgfr$ef_fishingmethod <- droplevels(ddgfr$ef_fishingmethod)
+ddgfr$emu <- as.factor(ddgfr$emu)
+# The model (without predictions) --------------------------------------------------------------
+
+dam_test7 <- fnmodel(var =  c(
+				"+s(prop_height_pass1xresid, by=emu, k=3) + s(prop_height_pass0xresid, by=emu, k=3)"			
+		),
+		originform = "densCS ~ s(year, k = 6)  + 
+				distanceseakm +  
+				ef_fishingmethod",
+		modeltype = "gamma",
+		.data=ddgfr,
+		ctrl=list(nthreads=3),
+		method="REML")
+save(dam_test7 ,file=str_c(modelwd,"dam_test7.Rdata"))
+
+
+############################################
+# MODEL 8, test without smooth.... distance < 150 km ... linear * emu
+############################################
+
+# same model with limited distance 150 km
+# the resid:emu represents the effect of dams after removing distance sea (uncorrelated variables)
+# Is the additional effect of pass positive or negative (always negative in nearly all french emus...)
+dam_test8 <- fnmodel(var =  c(
+				"+resid:emu +  prop_height_pass0xresid:emu"
+		
+		),
+		originform = "densCS ~ s(year, k = 6)  + 
+				distanceseakm:emu + 
+				emu + 
+				ef_fishingmethod",
+		modeltype = "gamma",
+		.data=ddgfr[ddgfr$distanceseakm<150,],
+		ctrl=list(nthreads=3),
+		method="REML")
+save(dam_test8 ,file=str_c(modelwd,"dam_test8.Rdata"))
+
+
+save(ddgfr,file=str_c(modelwd,"ddgfr.Rdata"))
+```
+
+
+
+
+```{r modelgamma, eval=FALSE, include=FALSE}
+#  this chunk is here to search interactively for the best model
+library(visreg)
+load(file= str_c(modelwd,"calibration_dataset_delta_gamma_2020.Rdata"))
+#ddg$altituderemain=ddg$altitude-ddg$cs_height_10_n
+#ddg$altituderemain[ddg$altituderemain<0]<-0
+#ddg$seaidsegment <- as.factor(ddg$seaidsegment)
+system.time(dddg <- fnmodel(var =  paste0(" +s(",c(
+								"cs_height_10_p. "											
+						),
+						",  k=6)"),
+				originform = "densCS ~ s(year, by=area_sudo, k = 6)  + 
+						s(distanceseakm.,bs='tp', k=4) +              
+						s(altitudem., k=4) +
+					 ti(altitudem., distanceseakm., k = 4)+	
+					ti(cs_height_10_p., distanceseakm., k=4) +			 
+						ef_fishingmethod  +
+						s(dist_from_gibraltar_km, k=6) +
+						s(hydraulicdensityperm2., by=country2, k= 4) +
+						area_sudo ",		
+				modeltype = "gamma",
+				.data=ddg,
+				ctrl=list(nthreads=3),
+				method="REML"))
+
+
+
+save(dddg, file=str_c(modelwd,"dddg_2021.Rdata"))
+#load(str_c(modelwd,"dddg.Rdata"))
+#dddg <- dam_test3last
+#dg <- dddg%>%
+#		arrange(AIC)%>%
+#		dplyr::select(1,2,3,5,6)%>%
+#		unnest('cols'=c(gla))
+#mm <- (dg%>%dplyr::select(gammodel)%>%slice(1)%>%pull())[[1]] 
+#summary(mm) 
+#concurvity(mm)
+#gam.check(mm)
+#AIC(mm) # -51145
+##mm$data <- as.data.frame(ddg)
+#.data <-ddg
+#plot(mm,ylim=c(-5,5))
+#visreg2d(fit=mm, "altitudem.", "distanceseakm.", type="conditional")
+#
+#ddg$r <-resid(mm)
+#boxplot(r~country,data=ddg)
+#boxplot(r~area_sudo,data=ddg)
+#boxplot(r~ef_fishingmethod,data=ddg)
+#boxplot(r~emu,data=ddg,las=2)
+#plot(r)
+#
+#PointsWithReg = function(x, y, pch=20, col=1, ...) {
+#	points(x=x, y=y, col=col, pch=pch, type="p", ...)
+#	abline(lm(y ~ x))
+#	lines(lowess(x=x, y=y), col="turquoise")
+#}
+#coplot(r ~ distanceseakm. | area_sudo,
+#		ylab = "Ordinary residuals", data = ddg, panel=PointsWithReg, pch=16)
+#coplot(r ~ altitudem. | area_sudo,
+#		ylab = "Ordinary residuals", data = ddg, panel=PointsWithReg, pch=16)
+#coplot(r ~ altitudem. | distanceseakm,
+#		ylab = "Ordinary residuals", data = ddg, panel=PointsWithReg, pch=16)
+#coplot(r ~ riverwidthm | distanceseakm.,
+#		ylab = "Ordinary residuals", data = ddg, panel=PointsWithReg, pch=16)
+#coplot(r ~ log(riverwidthm+1) | distanceseakm.,
+#		ylab = "Ordinary residuals", data = ddg, panel=PointsWithReg, pch=16)
+#coplot(r ~ distancesourcem | distanceseakm.,
+#		ylab = "Ordinary residuals", data = ddg, panel=PointsWithReg, pch=16)
+#coplot(r ~ distancesourcem | area_sudo,
+#		ylab = "Ordinary residuals", data = ddg, panel=PointsWithReg, pch=16)
+#visreg(fit=mm,  "year", by="area_sudo",type="contrast", ylim=c(-5,5))
+#visreg(fit=mm,  "altitudem.", by="area_sudo",type="contrast", ylim=c(-5,5))
+#
+#
+#x11()
+##visreg2d(fit=mm, "cs_height_10_n.","distanceseakm.", cond=list(country="SP"),main="SP")
+##visreg2d(fit=mm, "cs_height_10_n.","distanceseakm.", cond=list(country="FR"),main="FR")
+##visreg2d(fit=mm, "cs_height_10_n.","distanceseakm.", cond=list(country="PT"),main="PT")
+#vardam <- "cs_height_10_p."
+#
+#visreg2d(fit=mm,  "distanceseakm.", 
+#				vardam,  
+#				cond=list(area_sudo="ATL_F"),				
+#				plot.type="gg") +
+#		geom_contour(aes(z=z), color="white") + 
+#		scale_fill_viridis_c()+
+#		ggtitle("Atlantic France")
+#
+#visreg2d(fit=mm,  "distanceseakm.", 
+#				vardam,   
+#				cond=list(area_sudo="ATL_IB"), 
+#				main="ATL_IB", 
+#				plot.type="gg") +
+#		geom_contour(aes(z=z), color="white") +
+#		scale_fill_viridis_c()+
+#		ggtitle("Atlantic- Iberia")
+#
+#visreg2d(fit=mm,  "distanceseakm.", 
+#				vardam,   
+#				cond=list(area_sudo="MED"), 
+#				plot.type="gg") +
+#		geom_contour(aes(z=z), color="white") + 
+#		xlim(0,200) +
+#		ylim(0,100) +
+#		scale_fill_viridis_c(limits=c(-6,-1))+
+#		ggtitle("Mediterranean")
+#
+#visreg2d(fit=mm,  "distanceseakm.", 
+#				vardam,  
+#				cond=list(area_sudo="CANT"), 
+#				plot.type="gg") +
+#		geom_contour(aes(z=z), color="gray") + 
+#		scale_fill_viridis_c()+
+#		ggtitle("CANT")
+#
+#visreg2d(fit=mm,  "distanceseakm.", 
+#				vardam,  
+#				cond=list(area_sudo="RhinMeu"),				
+#				ylim=c(350,500), 
+#				plot.type="gg") +
+#		geom_contour(aes(z=z), color="white") + 
+#		scale_fill_viridis_c()+
+#		ggtitle("Rhine-Meuse")
+#
+#ggplot(ddg, aes(x=distanceseakm, cs_height_10_p))+
+#		stat_density2d(aes(fill = after_stat(nlevel)), geom = "polygon")+
+#		facet_grid(. ~ area_sudo) + 
+#		scale_fill_viridis_c()
+#ggplot(ddg[ddg$area_sudo=="RhinMeu",], aes(x=distanceseakm, cs_height_10_n.))+
+#		stat_density2d(aes(fill = after_stat(nlevel)), geom = "polygon")+
+#		scale_fill_viridis_c()
+#
+#
+#visreg2d(fit=mm, vardam, "distanceseakm.", cond=list(area_sudo="ATL_F"), main="ATL_F", plot.type="persp")
+#visreg2d(fit=mm,  vardam, "distanceseakm.", cond=list(area_sudo="ATL_IB"), main="ATL_IB")
+#visreg2d(fit=mm,  vardam, "distanceseakm.", cond=list(area_sudo="MED"), main="MED")
+#visreg2d(fit=mm,  vardam, "distanceseakm.", cond=list(area_sudo="CANT"), main="CANT")
+#visreg2d(fit=mm,  vardam, "distanceseakm.", cond=list(area_sudo="RhinMeu"),main="RhinMeu")
+#visreg2d(fit=mm,  vardam, "distanceseakm.", cond=list(area_sudo="RhinMeu"),main="RhinMeu", ylim=c(350,500))
+#min(frsppt[ frsppt$emu%in%c('FR_Rhin','FR_Meus')  ,"distanceseakm."])
+#visreg(fit=mm, "distanceseakm.", cond=list(cs_height_10_n.=0))
+#cl <- cut(ddd$lcs_height_10_n,0:8,right=FALSE)
+#tapply(ddd$distanceseakm.,cl, max)
+#x11()
+#visreg(fit=mm,  "altitudem.",type="contrast")
+#x11()
+#visreg(fit=mm, "lriverwidthm." ,type="contrast", ylim=c(-10,10))
+#x11()
+#visreg(fit=mm,"ef_wetted_area")
+
+```
+
+```{r extractmodeldelta, echo=TRUE, include=TRUE}
+
+load(file=str_c(modelwd,"dam_testd1.Rdata"))
+load(file=str_c(modelwd,"dam_test2.Rdata"))
+load(file=str_c(modelwd,"dam_test1.Rdata"))
+load(file=str_c(modelwd,"dam_test1last1.Rdata"))
+load(file=str_c(modelwd,"dddfr.Rdata"))
+options(tibble.width =150)
+
+
+# Not using AIC (as repeated) otherwise should use ,names_repair="unique" in unnest()
+# unnest nicely unfolds the list of gla
+# 
+dam_test11 <- dam_test1%>%
+		arrange(AIC)%>%
+		select(1,2,3,5,6)%>%
+		unnest('cols'=c(gla))
+
+dam_test11%>%select(1)%>%pull()
+
+dam_test11last1 <- dam_test1last1%>%
+		arrange(AIC)%>%
+		select(1,2,3,5,6)%>%
+		unnest('cols'=c(gla))
+
+dam_test11last1%>%select(1)%>%pull()
+
+dam_test21 <- dam_test2%>%
+		select(1,2,3,5,6)%>%
+		unnest('cols'=c(gla))
+
+dam_test21%>%pull(vartested)
+
+#summary for first model
+modd_hsr <- (dam_test21%>%select(gammodel)%>%slice(1)%>%pull())[[1]] # "+prop_height_score1xresid + prop_height_score0xresid"
+modd_hpr <- (dam_test21%>%select(gammodel)%>%slice(2)%>%pull())[[1]] # "+prop_height_pass1xresid + prop_height_pass0xresid"
+modd_hp <- (dam_test21%>%select(gammodel)%>%slice(3)%>%pull())[[1]]  # "+cs_height_10_pass1 + cs_height_10_pass0" 
+modd_hs <- (dam_test21%>%select(gammodel)%>%slice(4)%>%pull())[[1]]  # "+cs_height_10_score1 + cs_height_10_score0"    
+# modèle avec pénalité
+modd_hprr <- (dam_test21%>%select(gammodel)%>%slice(5)%>%pull())[[1]] # "+resid + prop_height_pass0xresid"
+
+
+```
+
+
+
+```{r extractmodelgamma, echo=TRUE, include=TRUE}
+load(file=str_c(modelwd,"dam_test6.Rdata"))
+load(file=str_c(modelwd,"dam_test5.Rdata"))
+load(file=str_c(modelwd,"dam_test4.Rdata"))
+load(file=str_c(modelwd,"dam_test3.Rdata"))
+load(file=str_c(modelwd,"dam_test3last.Rdata"))
+load(file=str_c(modelwd,"ddgfr.Rdata"))
+options(tibble.width =150)
+
+
+# Not using AIC (as repeated) otherwise should use ,names_repair="unique" in unnest()
+# unnest nicely unfolds the list of gla
+
+#full model with interaction altitude and distance
+dam_test31 <- dam_test3%>%
+		arrange(AIC)%>%
+		select(1,2,3,5,6)%>%
+		unnest('cols'=c(gla))
+
+dam_test31%>%select(1)%>%pull()
+
+dam_test31last <- dam_test3last%>%
+		arrange(AIC)%>%
+		dplyr::select(1,2,3,5,6)%>%
+		unnest('cols'=c(gla))
+
+dam_test31last%>%select(1)%>%pull()
+
+#distance linear, using predicted height
+dam_test41 <- dam_test4%>%
+		select(1,2,3,5,6)%>%
+		unnest('cols'=c(gla))
+
+dam_test41%>%pull(vartested)
+
+#same model than 4.1 but only for distance < 150 km
+dam_test51 <- dam_test5%>%
+		select(1,2,3,5,6)%>%
+		unnest('cols'=c(gla))
+
+dam_test51%>%pull(vartested)
+
+# model without predictions, distance linear
+dam_test61 <- dam_test6%>%
+		select(1,2,3,5,6)%>%
+		unnest('cols'=c(gla))
+
+dam_test61%>%pull(vartested)
+
+dam_test71 <- dam_test7%>%
+		select(1,2,3,5,6)%>%
+		unnest('cols'=c(gla))
+
+dam_test81 <- dam_test8%>%
+		select(1,2,3,5,6)%>%
+		unnest('cols'=c(gla))
+
+#summary for first model
+modg_hsr <- (dam_test41%>%select(gammodel)%>%slice(1)%>%pull())[[1]]
+modg_hpr <- (dam_test41%>%select(gammodel)%>%slice(2)%>%pull())[[1]]
+modg_hp <- (dam_test41%>%select(gammodel)%>%slice(3)%>%pull())[[1]]
+modg_hs <- (dam_test41%>%select(gammodel)%>%slice(4)%>%pull())[[1]]
+
+modg_hsrc150 <- (dam_test51%>%select(gammodel)%>%slice(1)%>%pull())[[1]]
+modg_hprc150 <- (dam_test51%>%select(gammodel)%>%slice(2)%>%pull())[[1]]
+modg_hpc150 <- (dam_test51%>%select(gammodel)%>%slice(3)%>%pull())[[1]]
+modg_hsc150 <- (dam_test51%>%select(gammodel)%>%slice(4)%>%pull())[[1]]
+
+modgp_hsr <- (dam_test61%>%select(gammodel)%>%slice(1)%>%pull())[[1]]
+modgp_hpr <- (dam_test61%>%select(gammodel)%>%slice(2)%>%pull())[[1]]
+modgp_hp <- (dam_test61%>%select(gammodel)%>%slice(3)%>%pull())[[1]]
+modgp_hs <- (dam_test61%>%select(gammodel)%>%slice(4)%>%pull())[[1]]
+
+mod7 <- (dam_test71%>%select(gammodel)%>%slice(1)%>%pull())[[1]]
+mod8 <- (dam_test81%>%select(gammodel)%>%slice(1)%>%pull())[[1]]
+
+```
+
+# Variable analysis
+
+```{r i.m.d.wrongheight, echo=TRUE, include=TRUE}
+#i.m. stands for Inspect model d=delta
+ggplot(ddd)+geom_boxplot(aes(x=densCS>0,y=cs_height_15_p))
+ggplot(ddd)+geom_boxplot(aes(x=densCS>0,y=cs_height_08_pp))
+ggplot(ddd)+geom_boxplot(aes(x=densCS>0,y=cs_height_10_p))
+
+# get a vector of densities positives for very large height
+# ddd%>%filter(cs_height_10_pass1>100 & densCS>0)%>%select("idsegment")%>%pull()%>%vsql()
+# ddd%>%filter(cs_height_10_pass1>100 & densCS>0)%>%select("ob_id")%>%pull()%>%vsql()
+```
+
+```{r i.m.g.wrongheight, echo=TRUE, include=TRUE}
+#i.m. stands for Inspect model g=gamma
+
+#x11()
+par(mfrow = c(1, 3))
+ggplot(ddg)+geom_point(aes(x=densCS,y=cs_height_15_p))+facet_wrap(~country)
+ggplot(ddg)+geom_point(aes(x=densCS,y=cs_height_08_pp))
+ggplot(ddg)+geom_point(aes(x=densCS,y=cs_height_10_p))
+
+# get a vector of densities positives for very large height
+# ddd%>%filter(cs_height_10_pass1>100 & densCS>0)%>%select("idsegment")%>%pull()%>%vsql()
+# ddd%>%filter(cs_height_10_pass1>100 & densCS>0)%>%select("ob_id")%>%pull()%>%vsql()
+```
+
+
+```{r i.m.d.corrgram, echo=TRUE, include=TRUE}
+load(str_c(modelwd,"calibration_dataset_delta_gamma_2020.Rdata"))
+# models have been fitted in fitting_dam_models.Rmd
+load(file=str_c(modelwd,"dddd_2021.Rdata"))
+
+par(mfrow = c(2, 4), mar = c(4, 3, 3, 2))
+dotchart(ddd$densCS[order(ddd$densCS)], main = "densCS")
+dotchart(ddd$year[order(ddd$year)], main = "year")
+dotchart(ddd$ef_wetted_area[order(ddd$ef_wetted_area)], main = "ef_wetted_area")
+dotchart(ddd$altitudem[order(ddd$altitudem)], main = "altitudem.")
+dotchart(ddd$distanceseakm[order(ddd$distanceseakm)], main = "distanceseakm.")
+dotchart(ddd$cs_height_10_p[order(ddd$cs_height_10_p)], main = "cs_height_10_p")
+dotchart(ddd$cs_height_10_pass0[order(ddd$cs_height_10_pass0)], main = "cs_height_10_pass0")
+dotchart(ddd$cs_height_10_pass1[order(ddd$cs_height_10_pass1)], main = "cs_height_10_pass1")
+
+numvar<-c("altitudem.", 
+		"distanceseakm.",
+		"cs_height_10_p", 
+		"riverwidthm", "temperature.1", 
+		"dist_from_gibraltar_km",
+		"lddws",
+		"hydraulicdensityperm2." 
+)
+#"laltitudem.","lcs_height_10_n.","lriverwidthm."
+# numvar[!numvar%in%colnames(ddd)]
+corrgram(ddd[,numvar],lower.panel=panel.shade, upper.panel=panel.pie,order=TRUE)
+cor(ddd[,numvar])
+# fonctions graphiques voir ? pairs.
+# very long... uncomment to see
+#panel.hist <- function(x, ...)
+#{
+#	usr <- par("usr"); on.exit(par(usr))
+#	par(usr = c(usr[1:2], 0, 1.5) )
+#	h <- hist(x, plot = FALSE)
+#	breaks <- h$breaks; nB <- length(breaks)
+#	y <- h$counts; y <- y/max(y)
+#	rect(breaks[-nB], 0, breaks[-1], y, col = "cyan", ...)
+#}
+#panel.cor <- function(x, y, digits = 2, prefix = "", cex.cor, ...)
+#{
+#	usr <- par("usr"); on.exit(par(usr))
+#	par(usr = c(0, 1, 0, 1))
+#	r <- abs(cor(x, y,use="pairwise.complete.obs"))
+#	txt <- format(c(r, 0.123456789), digits = digits)[1]
+#	txt <- paste0(prefix, txt)
+#	if(missing(cex.cor)) cex.cor <- 0.8/strwidth(txt)
+#	text(0.5, 0.5, txt, cex = cex.cor * r)
+#}
+#
+#pairs(~densCS+year+ef_wetted_area+altitudem+distanceseakm+cs_height_10_p+
+#				cs_height_10_pass0+cs_height_10_pass1,data=ddd,
+#		panel = panel.smooth,
+#		cex = 1, pch = 24, bg = "light blue",
+#		diag.panel = panel.hist, cex.labels = 1, font.labels = 2)
+#
+#
+#pairs(~densCS+year+ef_wetted_area+altitudem+distanceseakm+cs_height_10_p+
+#				cs_height_10_pass0+cs_height_10_pass1,data=ddd, 
+#		lower.panel = panel.smooth, 
+#		upper.panel = panel.cor)
+
+# dddfr
+
+
+```
+
+```{r i.m.g.corrgram, echo=TRUE, include=TRUE}
+library(corrgram)
+par(mfrow = c(2, 4), mar = c(4, 3, 3, 2))
+dotchart(ddg$densCS[order(ddg$densCS)], main = "densCS")
+dotchart(ddg$year[order(ddg$year)], main = "year")
+dotchart(ddg$ef_wetted_area[order(ddg$ef_wetted_area)], main = "ef_wetted_area")
+dotchart(ddg$altitudem[order(ddg$altitudem)], main = "altitudem")
+dotchart(ddg$distanceseakm[order(ddg$distanceseakm)], main = "distanceseakm")
+dotchart(ddg$cs_height_10_p[order(ddg$cs_height_10_p)], main = "cs_height_10_p")
+dotchart(ddg$cs_height_10_pass0[order(ddg$cs_height_10_pass0)], main = "cs_height_10_pass0")
+dotchart(ddg$cs_height_10_pass1[order(ddg$cs_height_10_pass1)], main = "cs_height_10_pass1")
+
+numvar<-c("densCS","year","ef_wetted_area","distanceseakm",
+		"cs_height_10_p","altitudem.","hydraulicdensityperm2.")
+corrgram(ddg[,numvar],lower.panel=panel.shade, upper.panel=panel.pie,order=TRUE)
+cor(ddg[,numvar])
+# fonctions graphiques voir ? pairs.
+# very long... uncomment to see
+#panel.hist <- function(x, ...)
+#{
+#	usr <- par("usr"); on.exit(par(usr))
+#	par(usr = c(usr[1:2], 0, 1.5) )
+#	h <- hist(x, plot = FALSE)
+#	breaks <- h$breaks; nB <- length(breaks)
+#	y <- h$counts; y <- y/max(y)
+#	rect(breaks[-nB], 0, breaks[-1], y, col = "cyan", ...)
+#}
+#panel.cor <- function(x, y, digits = 2, prefix = "", cex.cor, ...)
+#{
+#	usr <- par("usr"); on.exit(par(usr))
+#	par(usr = c(0, 1, 0, 1))
+#	r <- abs(cor(x, y,use="pairwise.complete.obs"))
+#	txt <- format(c(r, 0.123456789), digits = digits)[1]
+#	txt <- paste0(prefix, txt)
+#	if(missing(cex.cor)) cex.cor <- 0.8/strwidth(txt)
+#	text(0.5, 0.5, txt, cex = cex.cor * r)
+#}
+#
+#pairs(~densCS+year+ef_wetted_area+altitudem+distanceseakm+cs_height_10_p+
+#				cs_height_10_pass0+cs_height_10_pass1,data=ddg,
+#		panel = panel.smooth,
+#		cex = 1, pch = 24, bg = "light blue",
+#		diag.panel = panel.hist, cex.labels = 1, font.labels = 2)
+#
+#
+#pairs(~densCS+year+ef_wetted_area+altitudem+distanceseakm+cs_height_10_p+
+#				cs_height_10_pass0+cs_height_10_pass1,data=ddg, 
+#		lower.panel = panel.smooth, 
+#		upper.panel = panel.cor)
+
+# ddgfr
+
+
+```
+# Test model with random sampling
+
+```{r crossvalidation_delta, echo=TRUE, include=TRUE, eval=FALSE, results='asis'}
+# stratified partition 80-20% 
+# without repeated elements (the most common)
+library(caret)
+library(PresenceAbsence)
+set.seed(12345)
+indice = createDataPartition(ddd$densCS>0, p = 0.8, times = 1, list=FALSE)
+ddd_calib = ddd[ indice,]
+ddd_test = ddd[-indice,]
+
+# Now we can train and test a multinomial logistic regression model
+# land see its success rate
+
+modelo <- fnmodel(var =  paste0("+s(","cs_height_10_n",
+				",  k = 3)"),
+		originform = "densCS>0 ~ s(year, k = 6)  + 
+				s(ef_wetted_area) +
+				s(distanceseakm, k=3) + 
+				emu + 
+				ef_fishingmethod",
+		modeltype = "delta",
+		.data=ddd_calib) 
+
+
+modelo1 <- modelo %>%
+		select(1,2,3,5,6) %>%
+		unnest('cols'=c(gla)) %>%
+		select(gammodel) %>% pull() 
+modelo2 <- modelo1[[1]]
+summary(modelo2)
+plot(modelo2, all.terms=TRUE)
+prediction = predict(modelo2, ddd_test, type="response")
+DATA <- data.frame(ddd_test[,"ob_id"], ddd_test[,"densCS"]>0, prediction)
+matrice_confusion <- cmx(DATA, threshold=0.4)
+(K <- Kappa(matrice_confusion))
+presence.absence.summary(DATA,
+		main="Accuracy plot for presence absence",
+		opt.thresholds=TRUE,
+		opt.methods=c(1,2,4),
+		req.sens=0.85,
+		req.spec=0.85,
+		truncate.tallest=TRUE,
+		obs.prev=NULL,
+		smoothing=1,
+		vert.lines=FALSE,
+		add.legend=TRUE,
+		add.opt.legend=TRUE,
+		legend.cex=0.6,
+		opt.legend.cex=0.6,
+		pch=NULL
+)
+
+resultado = confusionMatrix(as.factor(prediction>0.4), as.factor(ddd_test$densCS>0))
+acierto = resultado$overall[1]
+
+# IDEA : could test with nnet to compare the results (see Freeman et Moisen 2008)
+
+# putting the process within a function
+#' @title optimisation presence absence
+#' @description optimisation process, if threshold is null, finds the max Kappa
+#' @param data_calib caliration dataset
+#' @param data_test test dataset
+#' @param threshold threshold for presence absence model, Default: NULL
+#' @return a confusionMatrix summary from caret
+testfunction = function(data_calib, data_test, threshold=NULL){
+	modelo <- fnmodel(var =  paste0("+s(","cs_height_10_n",
+					", by = country, k = 3)"),
+			originform = "densCS>0 ~ s(year, k = 6)  + 
+					s(ef_wetted_area) +
+					s(distanceseakm, by=country, k=3) + 
+					emu + 
+					ef_fishingmethod",
+			modeltype = "delta",
+			.data=data_calib) 
+	
+	modelo1 <- modelo %>%
+			select(1,2,3,5,6) %>%
+			unnest('cols'=c(gla)) %>%
+			select(gammodel) %>% pull() 
+	modelo2 <- modelo1[[1]]
+	prediction = predict(modelo2, data_test, type="response")
+	DATA <- data.frame(ddd_test[,"ob_id"], ddd_test[,"densCS"]>0, prediction)
+	if (is.null(threshold)) {
+		MaxKappa <- optimal.thresholds(DATA,opt.methods=4)[1,2]
+	} else {
+		MaxKappa <- threshold
+	}
+	cat(sprintf("MaxKappa is %s \n",MaxKappa))
+	#matrice_confusion <- cmx(DATA, threshold=MaxKappa)
+	resultado = confusionMatrix(as.factor(prediction>MaxKappa), as.factor(ddd_test$densCS>0))
+	return(resultado)
+}
+
+testfunction(data_calib=ddd_calib,
+		data_test=ddd_test,
+		.var=paste0("+s(","cs_height_10_n, by = country, k = 3)"), 
+		.originform="densCS>0 ~ s(year, k = 6)  + 
+				s(ef_wetted_area) +
+				s(distanceseakm, by=country, k=3) + 
+				emu + 
+				ef_fishingmethod", 
+		.modeltype="delta")
+
+resultado <- testfunction(ddd_calib,ddd_test)
+resultado <- testfunction(ddd_calib,ddd_test, threshold=0.2)
+
+
+# We make five folds for cross-validation
+folds = 5
+indice = createFolds(ddd$densCS>0, k = folds, list = FALSE)
+accuracyCV = c()
+for (i in 1:folds){
+	ddd_calib = ddd[indice!=i,]
+	ddd_test = ddd[indice==i,]
+	res = testfunction(ddd_calib,ddd_test)$overall[1]
+	accuracyCV = rbind(accuracyCV,res)
+}
+meanaccuracyCV = mean(accuracyCV)
+# Do we all get the same 'hit'?
+# How much do the results vary from each other? Why?
+
+
+
+```
+
+```{r crossvalidation_gamma, echo=TRUE, include=TRUE, results='asis'}
+# stratified partition 80-20% 
+# without repeated elements (the most common)
+set.seed(12345)
+library(caret)
+library(PresenceAbsence)
+indice = createDataPartition(ddg$densCS, p = 0.8, times = 1, list=FALSE)
+ddg_calib = ddg[ indice,]
+ddg_test = ddg[-indice,]
+
+# Now we can train and test a multinomial logistic regression model
+# land see its success rate
+
+modelo3 <- fnmodel(var =  paste0("+te(",c("cs_height_10_p.,distanceseakm."),
+				", by = area_sudo, k = c(4,4)"),
+		originform = "densCS ~ s(year, k = 6)  + 
+				area_sudo + 
+				ef_fishingmethod",
+		modeltype = "gamma",
+		.data=ddg_calib,
+		ctrl=list(nthreads=3),
+		method="REML") 
+
+
+modelo4 <- (modelo3 %>%
+	select(1,2,3,5,6) %>%
+	unnest('cols'=c(gla)) %>%
+	select(gammodel) %>% pull())[[1]]
+summary(modelo4)
+
+prediction = predict(modelo4, ddg_test, type="response")
+
+correlation <- cor(ddg_test[,"densCS"], prediction, method = "spearman") # 0.5349471
+
+
+# putting the process within a function
+#' @title optimisation density
+#' @description optimisation process
+#' @param data_calib caliration dataset
+#' @param data_test test dataset
+#' @example 
+#' \dontrun{
+#' if(interactive()){
+#'    resultado <- testfunction(ddg_calib,ddg_test)
+#'    resultado <- testfunction(ddg_calib,ddg_test, threshold=0.2)
+#'  }
+#' }
+#' @return a correlation matrix
+testfunction = function(data_calib, data_test, .var=var, .originform=originform, .modeltype=modeltype){
+	modelo3 <- fnmodel(var = .var,
+			originform = .originform,
+			modeltype = .modeltype,
+			.data= data_calib) 
+	
+	modelo4 <- modelo %>%
+			select(1,2,3,5,6) %>%
+			unnest('cols'=c(gla)) %>%
+			select(gammodel) %>% pull() 
+	modelo5 <- modelo4[[1]]
+	prediction = predict(modelo5, data_test, type="response")
+	correlation = cor(ddg_test[,"densCS"], prediction, method = "spearman")
+	return(resultado)
+}
+
+testfunction(data_calib=ddg_calib,
+		data_test=ddg_test,
+		.var=paste0("+s(","cs_height_10_n, by = country, k = 3)"), 
+		.originform="densCS ~ s(year, k = 6)  + 
+				s(distanceseakm, by=country, k=3) + 
+				emu + 
+				ef_fishingmethod", 
+		.modeltype="gamma")
+
+# We make five folds for cross-validation
+folds = 5
+indice = createFolds(ddg$densCS, k = folds, list = FALSE)
+correlationCV = c()
+for (i in 1:folds){
+	ddg_calib = ddg[indice!=i,]
+	ddg_test = ddg[indice==i,]
+	res = testfunction(data_calib=ddg_calib, data_test=ddg_test,
+			.var=paste0("+s(","cs_height_10_n, by = country, k = 3)"), 
+			.originform="densCS ~ s(year, k = 6)  + 
+					s(distanceseakm, by=country, k=3) + 
+					emu + 
+					ef_fishingmethod", 
+			.modeltype="gamma")$overall[1]
+	correlationCV = rbind(correlationCV,res)
+}
+correlationCV = mean(correlationCV)
+# Do we all get the same 'hit'?
+# How much do the results vary from each other? Why?
+
+```
+
+
+
+
+# Model results
+
+```{r i.m.d.stargarzer, echo=TRUE, include=TRUE, results='asis'}
+require(stargazer)
+library(mgcv)
+stargazer(modd_hsr,modd_hpr,modd_hp,modd_hs, type='text',title='Testing the effect of score',
+		no.pace=TRUE, keep.stat=c("adj.rsq","aic","n"),ci=TRUE, single.row=TRUE,
+		keep=c("cs_height","ef_fishingmethod","emu","prop_height"))
+```
+```{r i.m.g.stargarzer, echo=TRUE, include=TRUE, results='asis'}
+require(stargazer)
+library(mgcv)
+stargazer(modg_hsr,modg_hpr,modg_hp,modg_hs, type='text',title='Testing the effect of score gamma model',
+		no.pace=TRUE, keep.stat=c("adj.rsq","aic","n"),ci=TRUE, single.row=TRUE,
+		keep=c("cs_height","ef_fishingmethod","emu","prop_height"))
+# modèles avec distance de 150 km
+stargazer(modg_hsrc150,modg_hprc150,modg_hpc150,modg_hsc150, type='text',
+		title='Testing the effect of score gamma model on censored data',
+		no.pace=TRUE, keep.stat=c("adj.rsq","aic","n"),ci=TRUE, single.row=TRUE,
+		keep=c("cs_height","ef_fishingmethod","emu","prop_height"))
+stargazer(mod8, type='text',title='Testing the effect of score gamma model',
+		no.pace=TRUE, keep.stat=c("adj.rsq","aic","n"),ci=TRUE, single.row=TRUE,
+		keep=c("cs_height","ef_fishingmethod","emu","prop_height"))
+
+
+```
+
+
+
+The standard command plot.gam(all.terms=TRUE) crashes so I'm trying to 
+
+```{r i.m.d.gamstdplot, echo=TRUE, include=TRUE, results='asis'}
+mmm <- modelo2
+par(par(mfrow = c(4, 4), mar = c(4, 3, 3, 2)))
+plot(mmm,ylim=c(-5,5),pages=2)
+#plot(mmm,all.terms=TRUE) marche pas
+mmm$data <- as.data.frame(dddfr)
+#plot(mmm,all.terms=TRUE)
+#Error in if (NROW(tms) < NROW(data)) match(rownames(tms), rownames(data)) : 
+#  argument is of length zero
+stats::termplot(mmm,data=as.data.frame(dddfr),terms="ef_fishingmethod", se = TRUE)
+#stats::termplot(mmm,data=as.data.frame(dddfr),terms="emu") error
+par(mfrow=c(1,2))
+stats::termplot(mmm,data=as.data.frame(dddfr),terms="cs_height_10_pass1",se=TRUE,ylim=c(-15,0),
+		main="sum resid height with pass")
+stats::termplot(mmm,data=as.data.frame(dddfr),terms="cs_height_10_pass0",se=TRUE,ylim=c(-15,0),
+		main="sum resid height without pass")
+
+dddfrm <-melt(dddfr,measure.vars=c("prop_height_pass1xresid","prop_height_pass0xresid"), variable.name="residheight")
+
+ggplot(dddfrm)+geom_point(aes(x=densCS>0,y=value))+
+		geom_boxplot(aes(x=densCS>0,y=value))+
+		geom_smooth(aes(x=densCS>0,y=value), formula=densCS>0~value,   method="loess")+
+		facet_wrap(~residheight )
+mean(dddfr$prop_height_pass1xresid, na.rm=TRUE)
+plot(dddfr$densCS>0,dddfr$prop_height_pass0xresid)
+mean(dddfr$prop_height_pass0xresid, na.rm=TRUE)
+
+```
+
+
+```{r i.m.g.gamstdplot, echo=TRUE, include=TRUE, results='asis'}
+mmm <- modg_hprc150
+plot(mmm)
+#  argument is of length zero
+stats::termplot(mmm,data=as.data.frame(ddgfr),terms="ef_fishingmethod", se = TRUE)
+#stats::termplot(mmm,data=as.data.frame(dddfr),terms="emu") error
+par(mfrow=c(1,2))
+stats::termplot(mmm,data=as.data.frame(dddfr),terms="prop_height_pass1xresid",se=TRUE,ylim=c(-2,0),
+		main="sum resid height with pass")
+stats::termplot(mmm,data=as.data.frame(dddfr),terms="prop_height_pass0xresid",se=TRUE,ylim=c(-2,0),
+		main="sum resid height without pass")
+ddgfrm <-melt(ddgfr,measure.vars=c("prop_height_pass1xresid","prop_height_pass0xresid"), variable.name="residheight")
+
+ggplot(ddgfrm)+geom_point(aes(x=value,y=densCS),alpha=0.5, size=0.5)+
+		#geom_density(aes(x=densCS,y=value))+
+		geom_smooth(aes(x=value,y=densCS),method="lm")+
+		facet_wrap(~residheight )
+mean(ddgfr$prop_height_pass1xresid, na.rm=TRUE)
+plot(ddgfr$densCS,ddgfr$prop_height_pass0xresid)
+mean(ddgfr$prop_height_pass0xresid, na.rm=TRUE)
+```
+
+```{r i.m.itsadug, echo=TRUE, include=TRUE}
+# GAMM
+library(itsadug)
+library(mgcv)
+
+
+# TODO autocorrelation checks
+# TODO check models
+```
+```{r i.m.itsadug2, echo=TRUE, include=TRUE, results='asis'}
+mmmm <- modd_hpr
+gamtabs(mmm, type="HTML")
+
+```
+
+
+```{r i.m.visreg, eval=FALSE, echo=TRUE, include=TRUE}
+library(visreg)
+mmm<-mm
+summary(mmm)
+mmm$data <- as.data.frame(ddd)
+visreg(mmm,"prop_height_pass0xresid", by="emu")
+visreg(fit=mmm,  "year", by="country",ylim=c(-100,100))
+visreg(fit=mmm,  "prop_height_pass1xresid")
+visreg(fit=mmm,  "prop_height_pass0xresid")
+trellis.par.set(strip.background=list(col="white"))
+visreg(mmm, "emu")
+#visreg(fit=mmm,  "year",
+#		type = "conditional", 
+#		xlab=expression(paste("Year (",y,")")),
+#		scale = "response",
+#		cond=list(distanceseakm=100,ef_fishingmethod="com",emu="FR_Loir",ef_wetted_area=600,prop_height_pass1xresid=0,prop_height_pass0xresid=0),
+#		ylab=expression(paste("prob. mod. (",Delta,")",sep="")),
+#		ylim=c(0.6,1),
+#		points=list(cex=0.5, pch=16),
+#		partial=TRUE,
+#		overlay=TRUE) 
+#visreg(fit=mmm,  "prop_height_pass1xresid",
+#		type = "conditional", 
+#		xlab=expression(paste("Propheight (",R(h~d),")")),
+#		scale = "response",
+#		cond=list(distanceseakm=0,ef_fishingmethod="com",emu="FR_Loir",ef_wetted_area=600,year=2015),
+#		ylab=expression(paste("prob. mod. (",Delta,")",sep="")),
+#		ylim=c(0,1),
+#		points=list(cex=0.5, pch=16),
+#		partial=FALSE,
+#		overlay=TRUE) 
+
+```
+
+
+```{r i.m.mgcviz, eval=FALSE, echo=FALSE, include=FALSE}
+library(mgcViz)
+library(gridExtra)
+library(grid)
+mmm <- modd_hpr
+mmmb <- getViz(mmm)
+# attention some residuals removed from plot
+o1 <- plot(sm(mmmb,1)) # extract first smooth effect
+oo1 <- o1 + l_fitLine(colour = "red") + l_rug(mapping = aes(x=x, y=y), alpha = 0.8) +
+		l_ciLine(mul = 5, colour = "blue", linetype = 2) + 
+		l_points(shape = 19, size = 1, alpha = 0.1) + theme_classic() +
+		scale_y_continuous(limits=c(-5,10))
+
+o2 <- plot(sm(mmmb,2)) # extract second smooth effect
+oo2 <- o2 + l_fitLine(colour = "red") + l_rug(mapping = aes(x=x, y=y), alpha = 0.8) +
+		l_ciLine(mul = 5, colour = "blue", linetype = 2) + 
+		l_points(shape = 19, size = 1, alpha = 0.1) + theme_classic()  +
+		scale_y_continuous(limits=c(-5,10))
+
+o3 <- plot(sm(mmmb,3)) # extract third smooth effect
+oo3 <- o3 + l_fitLine(colour = "red") + l_rug(mapping = aes(x=x, y=y), alpha = 0.8) +
+		l_ciLine(mul = 5, colour = "blue", linetype = 2) + 
+		l_points(shape = 19, size = 1, alpha = 0.1) + theme_classic()  +
+		scale_y_continuous(limits=c(-5,10))
+
+
+## arguments from gridPrint are passed to grid.arrange but objects are converted to ggGob
+#gridPrint(oo1,oo2,oo3,nrow=2,ncol=2,layout_matrix = matrix(c(1,1,2,3),2,2))
+#
+#listLayers(o) #To see all the layers available for each effect plot 
+#gridPrint(oo,
+#		  plot(pterm(mmmb,1)))
+# For some reasons unable to plot effect 2 to 4 
+
+
+
+
+
+
+```
+
+
+
+```{r i.m.presence_absence, eval=FALSE, echo=TRUE, include=TRUE}
+
+require(PresenceAbsence)
+threshold=0.4 
+fr_model_delta <- frsppt_model_delta %>% filter(country=='FR') %>%
+		select(cs_height_10_p, cs_height_10_pass0, cs_height_10_score0,
+				densCS, year, ef_wetted_area, altitudem, distanceseakm,
+				emu, ef_fishingmethod,op_id)
+fr_model_delta <- fr_model_delta[complete.cases(fr_model_delta),]
+# TODO find why missing cumulated height.....
+DATA=data.frame(fr_model_delta[,"op_id"],fr_model_delta$densCS>0,predict(model_height_score,type="response"))
+presence.absence.summary(DATA,main="Accuracy plot for presence absence",
+		opt.thresholds=TRUE,
+		opt.methods=c(1,2,4),
+		req.sens=0.85,
+		req.spec=0.85,
+		truncate.tallest=TRUE,
+		obs.prev=NULL,
+		smoothing=1,
+		vert.lines=FALSE,
+		add.legend=TRUE,
+		add.opt.legend=TRUE,
+		legend.cex=0.6,
+		opt.legend.cex=0.6,
+		pch=NULL
+)
+
+matrice_confusion=cmx(DATA,threshold)
+perc_deviance<-(1-deviance(model_height_score)/model_height_score$null.deviance)*100
+pbcl=sum(diag(matrice_confusion))/sum(matrice_confusion)# correctement prédits
+print(paste("correctly predicted",round(pbcl,2)))
+correctly_predicted<-round(pbcl,2)
+pcp=matrice_confusion[1,1]/sum (matrice_confusion[,1]) # present correctement prédits
+print(paste("present correctly predicted",correctly_predicted))
+present_correctly_predicted<-round(pcp,2)
+acp=matrice_confusion[2,2]/sum (matrice_confusion[,2]) # absent correctement prédit
+absents_correctly_predicted<-round(acp,2)
+print(paste("absents correctly predicted",absents_correctly_predicted))
+(K=Kappa(matrice_confusion))
+
+
+
+
+
+```

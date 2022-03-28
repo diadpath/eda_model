@@ -1,0 +1,149 @@
+\begin{thebibliography}{21}
+\providecommand{\natexlab}[1]{#1}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi:\discretionary{}{}{}#1}\else
+  \providecommand{\doi}{doi:\discretionary{}{}{}\begingroup
+  \urlstyle{rm}\Url}\fi
+
+\bibitem[{Akaike(1973)}]{akaike_information_1973}
+Akaike, H. 1973.
+\newblock Information therory and an extension the maximum likelihood
+  principle.
+\newblock Technical report, Institute of Statistical Mathematics.
+
+\bibitem[{Anon.(2008)}]{anon_national_2008}
+Anon. 2008.
+\newblock National report for ireland on eel stock recovery plan including
+  river basin district eel management plans.
+\newblock Technical report, Department of Communications, Energy {and} Natural
+  Resources, Dublin.
+
+\bibitem[{Anon.(2012)}]{anon_report_2012}
+Anon. 2012.
+\newblock Report on the status of the eel stock in ireland 2009-2011.
+\newblock Technical report, Standing Scientific Committee for eel to Inland
+  Fisheries Ireland and the Department of the Communications, Energy and
+  Natural Resources.
+
+\bibitem[{Carle and Strub(1978)}]{carle_new_1978}
+Carle, F. and Strub, M. 1978.
+\newblock A new method for estimating population size from removal data.
+\newblock Biometrics \textbf{34}: 621--630.
+
+\bibitem[{Cohen(1968)}]{cohen_weighted_1968}
+Cohen, J. 1968.
+\newblock Weighted kappa: Nominal scale agreement provision for scaled
+  disagreement or partial credit.
+\newblock Psychological bulletin \textbf{70}(4): 213.
+
+\bibitem[{Dekker(2003)}]{dekker_did_2003}
+Dekker, W. 2003.
+\newblock Did lack of spawners cause the collapse of the european eel, anguilla
+  anguilla ?
+\newblock Fisheries Management and Ecology \textbf{10}: 365--376.
+
+\bibitem[{Hastie and Tibshirani(1990)}]{hastie_generalized_1990}
+Hastie, T. and Tibshirani, R. 1990.
+\newblock Generalized {Additive} {Models}.
+\newblock Chapman \& Hall.
+
+\bibitem[{ICES(2008)}]{ices_report_2008}
+ICES 2008.
+\newblock Report of the 2008 session of the joint {ICES}/{EIFAC} working group
+  on eels.
+\newblock Technical report, ICES, Leuven (Belgium).
+
+\bibitem[{ICES(2010)}]{ices_report_2010}
+ICES 2010.
+\newblock The report of the 2010 session of the joint {ICES}/{EIFAC} working
+  group on eels.
+\newblock Technical report, September 2010; {ICES} {CM} 2009/{ACOM}:18, Hamburg
+  (Germany).
+\newblock And country report.
+
+\bibitem[{ICES(2012)}]{ices_report_2012}
+ICES 2012.
+\newblock The report of the 2012 session of the joint {ICES}/{EIFAC} working
+  group on eels.
+\newblock Technical report, 5–9 September 2011; {ICES} {CM} 2011/{ACOM}:18,
+  Copenhagen (Denmark).
+\newblock And country report.
+
+\bibitem[{ICES(2013)}]{ices_report_2013}
+ICES 2013.
+\newblock The report of the 2013 session of the joint {ICES}/{EIFAC} working
+  group on eels.
+\newblock Technical report, {ICES} {CM} 2013/{ACOM}:18, 18–22 March
+  2013Sukarietta (Spain), 4–10 September 2013 Copenhagen (Denmark).
+
+\bibitem[{{ICES}(2013)}]{wkepemp_ICES_2013}
+{ICES} 2013.
+\newblock Report of the workshop on evaluation progress eel management plans
+  (wkepemp), 13–15 may 2013, copenhagen, denmark. ices cm 2013/acom:32.
+\newblock Technical report, {EIFAAC/ICES}.
+
+\bibitem[{Jouanin et~al.(2012)Jouanin, Briand, Beaulaton, and
+  Lambert}]{jouanin_eel_2012}
+Jouanin, C., Briand, C., Beaulaton, L., and Lambert, P. 2012.
+\newblock Eel density analysis ({EDA2.x)} : un modèle statistique pour estimer
+  l'échappement des anguilles argentées (anguilla anguilla) dans un réseau
+  hydrographique.
+\newblock Technical report, {IRSTEA}, Bordeaux, {FRANCE}.
+
+\bibitem[{Manel et~al.(2001)Manel, Ceri~Williams, and
+  Ormerod}]{manel_evaluating_2001}
+Manel, S., Ceri~Williams, H., and Ormerod, S. 2001.
+\newblock Evaluating presence-absence in ecology : the need to account for
+  prevalence.
+\newblock Journal of Applied Ecology \textbf{38}: 921--931.
+
+\bibitem[{McGinnity et~al.(2012)McGinnity, de~Eyto, Gilbey, Gargan, Roche,
+  Stafford, McGarrigle, MILLS, and {others}}]{mcginnity_predictive_2012}
+McGinnity, P., de~Eyto, E., Gilbey, J., Gargan, P., Roche, W., Stafford, T.,
+  McGarrigle, M., MILLS, P., and {others} 2012.
+\newblock A predictive model for estimating river habitat area using
+  {GIS}-derived catchment and river variables.
+\newblock Fisheries Management and Ecology \textbf{19}(1): 69--77.
+
+\bibitem[{Moriarty and Dekker(1997)}]{moriarty_management_1997}
+Moriarty, C. and Dekker, W. 1997.
+\newblock Management of the european eel.
+\newblock Fisheries Bulletin \textbf{15}: 1--110.
+
+\bibitem[{Naismith and Knights(1993)}]{naismith_distribution_1993}
+Naismith, I.A. and Knights, B. 1993.
+\newblock The distribution, density and growth of the {European} eel,
+  {Anguilla} anguilla, in the freshwater catchment of the {River} {Thames}.
+\newblock Journal of Fish Biology \textbf{42}(2): 217--226.
+\newblock \doi{10.1111/j.1095-8649.1993.tb00323.x}.
+
+\bibitem[{{R Core Team}(2013)}]{r_core_team_r:_2013}
+{R Core Team} 2013.
+\newblock R: A language and environment for statistical computing.
+\newblock R Foundation for Statistical Computing, Vienna, Austria.
+  http://www.R-project.org/.
+
+\bibitem[{Vogt et~al.(2007)Vogt, Soile, Jager, Rimavicitute, Mehl, Foisneau,
+  Bodis, Dusart, Paracchini, Haastrup, and Bamps}]{vogt_ccm_2007}
+Vogt, J., Soile, P., Jager, A., Rimavicitute, E., Mehl, W., Foisneau, S.,
+  Bodis, K., Dusart, J., Paracchini, M., Haastrup, P., and Bamps, C. 2007.
+\newblock A pan-european river catchment database.
+\newblock Technical report, {JRC},{ICES}.
+
+\bibitem[{Walker et~al.(2011)Walker, Andonegi, Apostolaki, Aprahamian,
+  Beaulaton, Bevacqua, Briand et~al.}]{walker_pose_2011}
+Walker, A., Andonegi, E., Apostolaki, P., Aprahamian, M., Beaulaton, L.,
+  Bevacqua, P., Briand, C. et~al. 2011.
+\newblock Studies and pilot projects for carrying out the common fisheries
+  policy.
+\newblock Technical report, Directorate-General for Maritime Affairs and
+  Fisheries.
+
+\bibitem[{Wood(2000)}]{wood_modelling_2000}
+Wood, S.N. 2000.
+\newblock Modelling and smoothing parameter estimation with multiple quadratic
+  penalties.
+\newblock Journal of the Royal Statistical Society: Series B (Statistical
+  Methodology) \textbf{62}(2): 413–428.
+
+\end{thebibliography}

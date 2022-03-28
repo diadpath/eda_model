@@ -1,0 +1,530 @@
+\documentclass[a4paper]{article}
+\usepackage[latin1]{inputenc} %encodage du fichier source
+\usepackage[T1]{fontenc}  %gestion des accents (pour les pdf)  
+\usepackage{Sweave}
+\usepackage[francais]{babel}
+\usepackage{float}
+\usepackage[left=3cm, right=3cm, top=2cm, bottom=2cm]{geometry}
+\geometry{dvips,a4paper,hmargin=2.5cm,vmargin=2.5cm}
+\setcounter{secnumdepth}{10}
+\usepackage{hyperref} %gestion des hyperliens
+\hypersetup{pdfstartview=XYZ} %zoom par défaut
+\begin{document}
+\bibliographystyle{plain}
+\title{Résultats pour les 10 BV avec une répartition homogène \\ 2 Méthodes de calculs}
+\author{Jouanin C., Briand C., Baran P., Gomes P., Drouineau H., Bau F., \\Berger V., Beaulaton L., Lambert P.}
+\date\today
+\maketitle
+\textit{Attention données provisoires, ne pas diffuser !}
+\newpage
+\tableofcontents
+\newpage
+\section{Répartition homogène : méthodes de calcul}
+\begin{enumerate}
+\item Méthode 1 : Répartition homogène fixée à une anguille pour 100 $m^2$ de surface en eau;
+
+\item Méthode 2 : Répartition homogène en fonction du linéaire des tronçons.
+\end{enumerate}
+La méthode 2 de répartition homogène prend en compte l'abondance en anguille argentée par BV obtenu avec le modèle EDA2.1 (sans prise en compte de l'impact des ouvrages hydroélectriques) et qui répartit cette abondance en fonction du linéaire de cours d'eau (en km linéaire). Ce afin de prendre en compte la disparité d'abondance suivant les bassins versants et d'avoir une répartition équivalente par tronçon. 
+Par exemple pour l'Adour : le nombre d'anguilles argentées est de 177941 ang. à répartir sur les 3177 id\_drain (tronçons) du BV Adour soit 8593.4 km de linéaire pour l'ensemble du BV et ce en fonction de la longueur de chaque tronçon. 
+Donc pour un tronçon de 10 km de linéaire : nb ang=10*177941/8593.4 
+
+%==========================================
+\section{Caractéristiques des bassins versants}
+<< chargement, echo=FALSE, fig=FALSE, width=10, height=4 >>=
+source("EDACCM/init.r")
+source("EDARHT/function_PATE.R")
+library(RColorBrewer)
+load(file=str_c(datawd,"/dataEDArht/baseEdaRHTpate2.Rdata"))
+baseEdaRHTpate@data$pred<-10^4*baseEdaRHTpate@data$surface  #surface en km2  pour avoir 1ang/100m2
+baseEdaRHTpatedebit<-new("BaseEdaRHTpatedebit",
+		baseODBC="baseODBCrht",
+		schema="rht",
+		table="pate_debit_classe",
+		prkey="id_drain",
+		zonegeo="France")
+baseEdaRHTpatedebit<-loaddb(baseEdaRHTpatedebit)
+Qrate<-baseEdaRHTpatedebit@datapatedebit
+pate<-baseEdaRHTpate@datapate
+MortaliteOuvrage<-calculMortaliteOuvrage(Qmodule=baseEdaRHTpate@datapate$module,
+		Qequipement=baseEdaRHTpate@datapate$q_equipement,
+		alphai=cbind(Qrate$q75_rht[match(pate$bv,Qrate$bv)],Qrate$q90_rht[match(pate$bv,Qrate$bv)],Qrate$q95_rht[match(pate$bv,Qrate$bv)],Qrate$q975_rht[match(pate$bv,Qrate$bv)],Qrate$q99_rht[match(pate$bv,Qrate$bv)]),
+		delta=cbind(c(-2.4,8.7877),c(-2.400580,5.767987),c(-4.558, 7)),
+		tau=cbind(min(baseEdaRHTpate@datapate$mortalite70cm)/100,baseEdaRHTpate@datapate$mortalite70cm/100,max(baseEdaRHTpate@datapate$mortalite70cm)/100))
+baseEdaRHTpate@datapate$mortalite<-MortaliteOuvrage[,2]
+baseEdaRHTpate@datapate$mortalitefavorable<-MortaliteOuvrage[,1]
+baseEdaRHTpate@datapate$mortalitedefavorable<-MortaliteOuvrage[,3]
+baseEdaRHTpate<-segment_mortality(baseEdaRHTpate)
+@
+<< table, echo=FALSE, fig=FALSE,include=FALSE>>=
+library(xtable)
+tableOb<-tapply(baseEdaRHTpate@datapate$bv,baseEdaRHTpate@datapate$bv,length)
+tablesurf<-round(tapply(baseEdaRHTpate@data$surface[!is.na(baseEdaRHTpate@data$bv)],baseEdaRHTpate@data$bv[!is.na(baseEdaRHTpate@data$bv)],sum),2)
+tableleng<-round(tapply(baseEdaRHTpate@data$length_km[!is.na(baseEdaRHTpate@data$bv)],baseEdaRHTpate@data$bv[!is.na(baseEdaRHTpate@data$bv)],sum),2)
+tablepred<-round(tapply(baseEdaRHTpate@data$pred[!is.na(baseEdaRHTpate@data$bv)],baseEdaRHTpate@data$bv[!is.na(baseEdaRHTpate@data$bv)],sum))
+tabledrain<-tapply(baseEdaRHTpate@data$id_drain[!is.na(baseEdaRHTpate@data$bv)],baseEdaRHTpate@data$bv[!is.na(baseEdaRHTpate@data$bv)],length)
+tableslope<-round(tapply(baseEdaRHTpate@data$slope[!is.na(baseEdaRHTpate@data$bv)],baseEdaRHTpate@data$bv[!is.na(baseEdaRHTpate@data$bv)],mean),2)
+tableelev<-round(tapply(baseEdaRHTpate@data$elev_mean[!is.na(baseEdaRHTpate@data$bv)],baseEdaRHTpate@data$bv[!is.na(baseEdaRHTpate@data$bv)],mean),2)
+tablesfbv<-round(tapply(baseEdaRHTpate@data$sfbvu[!is.na(baseEdaRHTpate@data$bv)],baseEdaRHTpate@data$bv[!is.na(baseEdaRHTpate@data$bv)],sum),2)
+tableBV<-cbind(tablesurf,tabledrain,tableleng)
+tableBV<-as.matrix(tableBV)
+rownames(tableBV)<-levels(as.factor(baseEdaRHTpate@datapate$bv))
+colnames(tableBV)<-c("Surface en eau (km2)","Nb tronçons","Longueur totale (km)")
+tableBV <- xtable(x = tableBV, label = "table:tableBVaM1",caption = ("Caractéristiques des 10 BV"))
+#digits(tableBV) <-  matrix(c(rep(0,10),0),1)
+print(tableBV, file = "tableBVaM1.tex", table.placement = "tbp",caption.placement = "bottom", NA.string = ".")
+tableBV2<-cbind(tablepred,tableOb)
+tableBV2<-as.matrix(tableBV2)
+rownames(tableBV2)<-levels(as.factor(baseEdaRHTpate@datapate$bv))
+colnames(tableBV2)<-c("Nb. ang. argentées","Nb. ouvrages")
+tableBV2 <- xtable(x = tableBV2, label = "table:tableBVa2M1",caption = ("Nb anguilles argentées et ouvrages hydroélectriques par BV"),digits=0)
+print(tableBV2, file = "tableBVa2M1.tex", table.placement = "tbp",caption.placement = "bottom", NA.string = ".")
+@
+\begin{table}[H]
+	\input{tableBVaM1.tex}
+\end{table}
+%==========================================
+\subsection{Méthode 1}
+Avec une répartition homogène fixée à 1 ang pour 100m2 de surface en eau.
+\begin{table}[H]
+	\input{tableBVa2M1.tex}
+\end{table}
+%==========================================
+\subsection{Méthode 2}
+Avec une répartition homogène suivant le linéaire des tronçons connaissant le nombre d'anguilles du BV calculé par EDA2.1
+<< chargement, echo=FALSE, fig=FALSE, width=10, height=4 >>=
+source("EDACCM/init.r")
+source("EDARHT/function_PATE.R")
+library(RColorBrewer)
+load(file=str_c(datawd,"/dataEDArht/baseEdaRHTpate2.Rdata"))
+tablelength<-round(tapply(baseEdaRHTpate@data$length_km[!is.na(baseEdaRHTpate@data$bv)],baseEdaRHTpate@data$bv[!is.na(baseEdaRHTpate@data$bv)],sum),2)
+tablepred<-round(tapply(baseEdaRHTpate@data$pred[!is.na(baseEdaRHTpate@data$bv)],baseEdaRHTpate@data$bv[!is.na(baseEdaRHTpate@data$bv)],sum),2)
+baseEdaRHTpate@data$predinit<-baseEdaRHTpate@data$pred
+baseEdaRHTpate@data$pred<-(baseEdaRHTpate@data$length_km*tablepred[baseEdaRHTpate@data$bv])/tablelength[baseEdaRHTpate@data$bv]
+baseEdaRHTpatedebit<-new("BaseEdaRHTpatedebit",
+		baseODBC="baseODBCrht",
+		schema="rht",
+		table="pate_debit_classe",
+		prkey="id_drain",
+		zonegeo="France")
+baseEdaRHTpatedebit<-loaddb(baseEdaRHTpatedebit)
+Qrate<-baseEdaRHTpatedebit@datapatedebit
+pate<-baseEdaRHTpate@datapate
+MortaliteOuvrage<-calculMortaliteOuvrage(Qmodule=baseEdaRHTpate@datapate$module,
+		Qequipement=baseEdaRHTpate@datapate$q_equipement,
+		alphai=cbind(Qrate$q75_rht[match(pate$bv,Qrate$bv)],Qrate$q90_rht[match(pate$bv,Qrate$bv)],Qrate$q95_rht[match(pate$bv,Qrate$bv)],Qrate$q975_rht[match(pate$bv,Qrate$bv)],Qrate$q99_rht[match(pate$bv,Qrate$bv)]),
+		delta=cbind(c(-2.4,8.7877),c(-2.400580,5.767987),c(-4.558, 7)),
+		tau=cbind(min(baseEdaRHTpate@datapate$mortalite70cm)/100,baseEdaRHTpate@datapate$mortalite70cm/100,max(baseEdaRHTpate@datapate$mortalite70cm)/100))
+baseEdaRHTpate@datapate$mortalite<-MortaliteOuvrage[,2]
+baseEdaRHTpate@datapate$mortalitefavorable<-MortaliteOuvrage[,1]
+baseEdaRHTpate@datapate$mortalitedefavorable<-MortaliteOuvrage[,3]
+baseEdaRHTpate<-segment_mortality(baseEdaRHTpate)
+@
+<< table, echo=FALSE, fig=FALSE,include=FALSE>>=
+library(xtable)
+tableOb<-tapply(baseEdaRHTpate@datapate$bv,baseEdaRHTpate@datapate$bv,length)
+tablesurf<-round(tapply(baseEdaRHTpate@data$surface[!is.na(baseEdaRHTpate@data$bv)],baseEdaRHTpate@data$bv[!is.na(baseEdaRHTpate@data$bv)],sum),2)
+tableleng<-round(tapply(baseEdaRHTpate@data$length_km[!is.na(baseEdaRHTpate@data$bv)],baseEdaRHTpate@data$bv[!is.na(baseEdaRHTpate@data$bv)],sum),2)
+tablepred<-round(tapply(baseEdaRHTpate@data$pred[!is.na(baseEdaRHTpate@data$bv)],baseEdaRHTpate@data$bv[!is.na(baseEdaRHTpate@data$bv)],sum))
+tabledrain<-tapply(baseEdaRHTpate@data$id_drain[!is.na(baseEdaRHTpate@data$bv)],baseEdaRHTpate@data$bv[!is.na(baseEdaRHTpate@data$bv)],length)
+tableslope<-round(tapply(baseEdaRHTpate@data$slope[!is.na(baseEdaRHTpate@data$bv)],baseEdaRHTpate@data$bv[!is.na(baseEdaRHTpate@data$bv)],mean),2)
+tableelev<-round(tapply(baseEdaRHTpate@data$elev_mean[!is.na(baseEdaRHTpate@data$bv)],baseEdaRHTpate@data$bv[!is.na(baseEdaRHTpate@data$bv)],mean),2)
+tablesfbv<-round(tapply(baseEdaRHTpate@data$sfbvu[!is.na(baseEdaRHTpate@data$bv)],baseEdaRHTpate@data$bv[!is.na(baseEdaRHTpate@data$bv)],sum),2)
+tableBV<-cbind(tablesurf,tabledrain,tableleng)
+tableBV<-as.matrix(tableBV)
+rownames(tableBV)<-levels(as.factor(baseEdaRHTpate@datapate$bv))
+colnames(tableBV)<-c("Surface en eau (km2)","Nb tronçons","Longueur totale (km)")
+tableBV <- xtable(x = tableBV, label = "table:tableBVaM2",caption = ("Caractéristiques des 10 BV"))
+#digits(tableBV) <-  matrix(c(rep(0,10),0),1)
+print(tableBV, file = "tableBVaM2.tex", table.placement = "tbp",caption.placement = "bottom", NA.string = ".")
+tableBV2<-cbind(tablepred,tableOb)
+tableBV2<-as.matrix(tableBV2)
+rownames(tableBV2)<-levels(as.factor(baseEdaRHTpate@datapate$bv))
+colnames(tableBV2)<-c("Nb. ang. argentées","Nb. ouvrages")
+tableBV2 <- xtable(x = tableBV2, label = "table:tableBVa2M2",caption = ("Nb anguilles argentées et ouvrages hydroélectriques par BV"),digits=0)
+print(tableBV2, file = "tableBVa2M2.tex", table.placement = "tbp",caption.placement = "bottom", NA.string = ".")
+@
+\begin{table}[H]
+	\input{tableBVa2M2.tex}
+\end{table}
+
+%==========================================
+\section{Taux de mortalité et Nb anguilles mortes par bassins}
+\begin{center}
+\begin{tabular}{|l|c|c|c|} \hline
+Mortalité (\%) & EDA -SEA HOPE & Méthode 1 & Méthode 2 \\ \hline
+Adour & 3.8 & 17.1 & 20.7 \\ \hline 
+Arc-Touloubre & 11.3 & 25.5 & 34.5 \\ \hline 
+Blavet & 9 & 27.2 & 31.1 \\ \hline 
+Bresle & 2.3 & 4.1 & 4.9 \\ \hline 
+Charente & 1 & 5.1 & 6.1 \\ \hline 
+Dronne & 12.5 & 25.9 & 28 \\ \hline 
+Herault & 9.8 & 28.6 & 33.5 \\ \hline 
+Mayenne & 5.2 & 19.8 & 22.3 \\ \hline 
+Vilaine-Oust & 2.5 & 6.8 & 7.9 \\ \hline 
+Vire & 2.7 & 7.9 & 9.4 \\ \hline 
+\end{tabular}
+\end{center}
+\subsection{Méthode 1 : Taux de mortalité et Nb anguilles mortes par bassins}
+\subsubsection{Bassin versant de l'Adour}
+<< chargementM1, echo=FALSE, fig=FALSE >>=
+source("EDACCM/init.r")
+source("EDARHT/function_PATE.R")
+library(RColorBrewer)
+load(file=str_c(datawd,"/dataEDArht/baseEdaRHTpate.Rdata"))
+baseEdaRHTpate@data$pred<-10^4*baseEdaRHTpate@data$surface  #surface en km2  pour avoir 1ang/100m2
+baseEdaRHTpatedebit<-new("BaseEdaRHTpatedebit",
+		baseODBC="baseODBCrht",
+		schema="rht",
+		table="pate_debit_classe",
+		prkey="id_drain",
+		zonegeo="France")
+baseEdaRHTpatedebit<-loaddb(baseEdaRHTpatedebit)
+Qrate<-baseEdaRHTpatedebit@datapatedebit
+pate<-baseEdaRHTpate@datapate
+MortaliteOuvrage<-calculMortaliteOuvrage(Qmodule=baseEdaRHTpate@datapate$module,
+		Qequipement=baseEdaRHTpate@datapate$q_equipement,
+		alphai=cbind(Qrate$q75_rht[match(pate$bv,Qrate$bv)],Qrate$q90_rht[match(pate$bv,Qrate$bv)],Qrate$q95_rht[match(pate$bv,Qrate$bv)],Qrate$q975_rht[match(pate$bv,Qrate$bv)],Qrate$q99_rht[match(pate$bv,Qrate$bv)]),
+		delta=cbind(c(-2.4,8.7877),c(-2.400580,5.767987),c(-4.558, 7)),
+		tau=cbind(min(baseEdaRHTpate@datapate$mortalite70cm)/100,baseEdaRHTpate@datapate$mortalite70cm/100,max(baseEdaRHTpate@datapate$mortalite70cm)/100))
+baseEdaRHTpate@datapate$mortalite<-MortaliteOuvrage[,2]
+baseEdaRHTpate@datapate$mortalitefavorable<-MortaliteOuvrage[,1]
+baseEdaRHTpate@datapate$mortalitedefavorable<-MortaliteOuvrage[,3]
+
+baseEdaRHTpate<-segment_mortality(baseEdaRHTpate)
+@
+\begin{figure}[H]
+<< mortA1_1M1, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+map(baseEdaRHTpate,bv="Adour",id_roe=NULL,typesortie=1)
+@
+\caption{Taux de mortalité par segment pour le bassin de l'Adour - Méthode 1}
+	\label{mortA.1M1}
+\end{figure}
+\begin{figure}[H]
+<< mortA1_2M1, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+map(baseEdaRHTpate,bv="Adour",id_roe=NULL,typesortie=2)
+@
+\caption{Nombre d'anguilles mortes par segment pour le bassin de l'Adour - Méthode 1}
+	\label{mortA1.2M1}
+\end{figure}
+\subsubsection{Bassin versant de l'Arc-Touloubre}
+\begin{figure}[H]
+<< mortArc-Touloubre1_1M1, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+map(baseEdaRHTpate,bv="Arc-Touloubre",id_roe=NULL,typesortie=1)
+@
+\caption{Taux de mortalité par segment pour le bassin de l'Arc-Touloubre - Méthode 1}
+	\label{mortArc-Touloubre1.1M1}
+\end{figure}
+\begin{figure}[H]
+<< mortArc-Touloubre1_2M1, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+map(baseEdaRHTpate,bv="Arc-Touloubre",id_roe=NULL,typesortie=2)
+@
+\caption{Nombre d'anguilles mortes par segment pour le bassin de l'Arc-Touloubre - Méthode 1}
+	\label{mortArc-Touloubre1.2M1}
+\end{figure}
+
+\subsubsection{Bassin versant du Blavet}
+\begin{figure}[H]
+<< mortBlavet1_1M1, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+map(baseEdaRHTpate,bv="Blavet",id_roe=NULL,typesortie=1)
+@
+\caption{Taux de mortalité par segment pour le bassin du Blavet - Méthode 1}
+	\label{mortBlavet1.1M1}
+\end{figure}
+\begin{figure}[H]
+<< mortBlavet1_2M1, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+map(baseEdaRHTpate,bv="Blavet",id_roe=NULL,typesortie=2)
+@
+\caption{Nombre d'anguilles mortes par segment pour le bassin du Blavet - Méthode 1}
+	\label{mortBlavet1.2M1}
+\end{figure}
+\subsubsection{Bassin versant de la Bresle}
+\begin{figure}[H]
+<< mortBresle1_1M1, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+map(baseEdaRHTpate,bv="Bresle",id_roe=NULL,typesortie=1)
+@
+\caption{Taux de mortalité par segment pour le bassin de la Bresle - Méthode 1}
+	\label{mortBresle1.1M1}
+\end{figure}
+\begin{figure}[H]
+<< mortBresle1_2M1, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+map(baseEdaRHTpate,bv="Bresle",id_roe=NULL,typesortie=2)
+@
+\caption{Nombre d'anguilles mortes par segment pour le bassin de la Bresle - Méthode 1}
+	\label{mortBresle1.2M1}
+\end{figure}
+\subsubsection{Bassin versant de Charente-Boutonne-Tardoire-Bonnieure}
+\begin{figure}[H]
+<< mortCharente1_1M1, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+map(baseEdaRHTpate,bv="Charente-Boutonne-Tardoire-Bonnieure",id_roe=NULL,typesortie=1)
+@
+\caption{Taux de mortalité par segment pour le bassin de Charente-Boutonne-Tardoire-Bonnieure - Méthode 1}
+	\label{mortCharente1.1M1}
+\end{figure}
+\begin{figure}[H]
+<< mortCharente1_2M1, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+map(baseEdaRHTpate,bv="Charente-Boutonne-Tardoire-Bonnieure",id_roe=NULL,typesortie=2)
+@
+\caption{Nombre d'anguilles mortes par segment pour le bassin de Charente-Boutonne-Tardoire-Bonnieure - Méthode 1}
+	\label{mortCharente1.2M1}
+\end{figure}
+\subsubsection{Bassin versant de la Dronne}
+\begin{figure}[H]
+<< mortDronne1_1M1, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+map(baseEdaRHTpate,bv="Dronne",id_roe=NULL,typesortie=1)
+@
+\caption{Taux de mortalité par segment pour le bassin de la Dronne - Méthode 1}
+	\label{mortDronne1.1M1}
+\end{figure}
+\begin{figure}[H]
+<< mortDronne1_2M1, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+map(baseEdaRHTpate,bv="Dronne",id_roe=NULL,typesortie=2)
+@
+\caption{Nombre d'anguilles mortes par segment pour le bassin de la Dronne - Méthode 1}
+	\label{mortDronne1.2M1}
+\end{figure}
+\subsubsection{Bassin versant de l'Hérault}
+\begin{figure}[H]
+<< mortHerault1_1M1, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+map(baseEdaRHTpate,bv="Herault",id_roe=NULL,typesortie=1)
+@
+\caption{Taux de mortalité par segment pour le bassin de l'Hérault - Méthode 1}
+	\label{mortHerault1.1M1}
+\end{figure}
+\begin{figure}[H]
+<< mortHerault1_2M1, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+map(baseEdaRHTpate,bv="Herault",id_roe=NULL,typesortie=2)
+@
+\caption{Nombre d'anguilles mortes par segment pour le bassin de l'Hérault - Méthode 1}
+	\label{mortHerault1.2M1}
+\end{figure}
+\subsubsection{Bassin versant de la Mayenne}
+\begin{figure}[H]
+<< mortMayenne1_1M1, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+map(baseEdaRHTpate,bv="Mayenne",id_roe=NULL,typesortie=1)
+@
+\caption{Taux de mortalité par segment pour le bassin de la Mayenne - Méthode 1}
+	\label{mortHerault1.1M1}
+\end{figure}
+\begin{figure}[H]
+<< mortMayenne1_2M1, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+map(baseEdaRHTpate,bv="Mayenne",id_roe=NULL,typesortie=2)
+@
+\caption{Nombre d'anguilles mortes par segment pour le bassin de la Mayenne - Méthode 1}
+	\label{mortMayenne1.2M1}
+\end{figure}
+\subsubsection{Bassin versant de Vilaine-Oust}
+\begin{figure}[H]
+<< mortVilaine-Oust1_1M1, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+map(baseEdaRHTpate,bv="Vilaine-Oust",id_roe=NULL,typesortie=1)
+@
+\caption{Taux de mortalité par segment pour le bassin de Vilaine-Oust - Méthode 1}
+	\label{mortVilaine-Oust1.1M1}
+\end{figure}
+\begin{figure}[H]
+<< mortVilaine-Oust1_2M1, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+map(baseEdaRHTpate,bv="Vilaine-Oust",id_roe=NULL,typesortie=2)
+@
+\caption{Nombre d'anguilles mortes par segment pour le bassin de Vilaine-Oust - Méthode 1}
+	\label{mortVilaine-Oust1.2M1}
+\end{figure}
+\subsubsection{Bassin versant de la Vire}
+\begin{figure}[H]
+<< mortVire1_1M1, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+map(baseEdaRHTpate,bv="Vire",id_roe=NULL,typesortie=1)
+@
+\caption{Taux de mortalité par segment pour le bassin de la Vire - Méthode 1}
+	\label{mortVire1.1M1}
+\end{figure}
+\begin{figure}[H]
+<< mortVire1_2M1, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+map(baseEdaRHTpate,bv="Vire",id_roe=NULL,typesortie=2)
+@
+\caption{Nombre d'anguilles mortes par segment pour le bassin de la Vire - Méthode 1}
+	\label{mortVire1.2M1}
+\end{figure}
+
+\subsection{Méthode 2 : Taux de mortalité et Nb anguilles mortes par bassins}
+\subsubsection{Bassin versant de l'Adour}
+<< chargementM2, echo=FALSE, fig=FALSE >>=
+source("EDACCM/init.r")
+source("EDARHT/function_PATE.R")
+library(RColorBrewer)
+load(file=str_c(datawd,"/dataEDArht/baseEdaRHTpate2.Rdata"))
+tablelength<-round(tapply(baseEdaRHTpate@data$length_km[!is.na(baseEdaRHTpate@data$bv)],baseEdaRHTpate@data$bv[!is.na(baseEdaRHTpate@data$bv)],sum),2)
+tablepred<-round(tapply(baseEdaRHTpate@data$pred[!is.na(baseEdaRHTpate@data$bv)],baseEdaRHTpate@data$bv[!is.na(baseEdaRHTpate@data$bv)],sum),2)
+baseEdaRHTpate@data$predinit<-baseEdaRHTpate@data$pred
+baseEdaRHTpate@data$pred<-(baseEdaRHTpate@data$length_km*tablepred[baseEdaRHTpate@data$bv])/tablelength[baseEdaRHTpate@data$bv]
+baseEdaRHTpatedebit<-new("BaseEdaRHTpatedebit",
+		baseODBC="baseODBCrht",
+		schema="rht",
+		table="pate_debit_classe",
+		prkey="id_drain",
+		zonegeo="France")
+baseEdaRHTpatedebit<-loaddb(baseEdaRHTpatedebit)
+Qrate<-baseEdaRHTpatedebit@datapatedebit
+pate<-baseEdaRHTpate@datapate
+MortaliteOuvrage<-calculMortaliteOuvrage(Qmodule=baseEdaRHTpate@datapate$module,
+		Qequipement=baseEdaRHTpate@datapate$q_equipement,
+		alphai=cbind(Qrate$q75_rht[match(pate$bv,Qrate$bv)],Qrate$q90_rht[match(pate$bv,Qrate$bv)],Qrate$q95_rht[match(pate$bv,Qrate$bv)],Qrate$q975_rht[match(pate$bv,Qrate$bv)],Qrate$q99_rht[match(pate$bv,Qrate$bv)]),
+		delta=cbind(c(-2.4,8.7877),c(-2.400580,5.767987),c(-4.558, 7)),
+		tau=cbind(min(baseEdaRHTpate@datapate$mortalite70cm)/100,baseEdaRHTpate@datapate$mortalite70cm/100,max(baseEdaRHTpate@datapate$mortalite70cm)/100))
+baseEdaRHTpate@datapate$mortalite<-MortaliteOuvrage[,2]
+baseEdaRHTpate@datapate$mortalitefavorable<-MortaliteOuvrage[,1]
+baseEdaRHTpate@datapate$mortalitedefavorable<-MortaliteOuvrage[,3]
+
+baseEdaRHTpate<-segment_mortality(baseEdaRHTpate)
+@
+\begin{figure}[H]
+<< mortA1_1M2, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+map(baseEdaRHTpate,bv="Adour",id_roe=NULL,typesortie=1)
+@
+\caption{Taux de mortalité par segment pour le bassin de l'Adour - Méthode 2}
+	\label{mortA.1M2}
+\end{figure}
+\begin{figure}[H]
+<< mortA1_2M2, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+map(baseEdaRHTpate,bv="Adour",id_roe=NULL,typesortie=2)
+@
+\caption{Nombre d'anguilles mortes par segment pour le bassin de l'Adour - Méthode 2}
+	\label{mortA1.2M2}
+\end{figure}
+\subsubsection{Bassin versant de l'Arc-Touloubre}
+\begin{figure}[H]
+<< mortArc-Touloubre1_1M2, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+map(baseEdaRHTpate,bv="Arc-Touloubre",id_roe=NULL,typesortie=1)
+@
+\caption{Taux de mortalité par segment pour le bassin de l'Arc-Touloubre - Méthode 2}
+	\label{mortArc-Touloubre1.1M2}
+\end{figure}
+\begin{figure}[H]
+<< mortArc-Touloubre1_2M2, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+map(baseEdaRHTpate,bv="Arc-Touloubre",id_roe=NULL,typesortie=2)
+@
+\caption{Nombre d'anguilles mortes par segment pour le bassin de l'Arc-Touloubre - Méthode 2}
+	\label{mortArc-Touloubre1.2M2}
+\end{figure}
+
+\subsubsection{Bassin versant du Blavet}
+\begin{figure}[H]
+<< mortBlavet1_1M2, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+map(baseEdaRHTpate,bv="Blavet",id_roe=NULL,typesortie=1)
+@
+\caption{Taux de mortalité par segment pour le bassin du Blavet - Méthode 2}
+	\label{mortBlavet1.1M2}
+\end{figure}
+\begin{figure}[H]
+<< mortBlavet1_2M2, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+map(baseEdaRHTpate,bv="Blavet",id_roe=NULL,typesortie=2)
+@
+\caption{Nombre d'anguilles mortes par segment pour le bassin du Blavet - Méthode 2}
+	\label{mortBlavet1.2M2}
+\end{figure}
+\subsubsection{Bassin versant de la Bresle}
+\begin{figure}[H]
+<< mortBresle1_1M2, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+map(baseEdaRHTpate,bv="Bresle",id_roe=NULL,typesortie=1)
+@
+\caption{Taux de mortalité par segment pour le bassin de la Bresle - Méthode 2}
+	\label{mortBresle1.1M2}
+\end{figure}
+\begin{figure}[H]
+<< mortBresle1_2M2, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+map(baseEdaRHTpate,bv="Bresle",id_roe=NULL,typesortie=2)
+@
+\caption{Nombre d'anguilles mortes par segment pour le bassin de la Bresle - Méthode 2}
+	\label{mortBresle1.2M2}
+\end{figure}
+\subsubsection{Bassin versant de Charente-Boutonne-Tardoire-Bonnieure}
+\begin{figure}[H]
+<< mortCharente1_1M2, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+map(baseEdaRHTpate,bv="Charente-Boutonne-Tardoire-Bonnieure",id_roe=NULL,typesortie=1)
+@
+\caption{Taux de mortalité par segment pour le bassin de Charente-Boutonne-Tardoire-Bonnieure - Méthode 2}
+	\label{mortCharente1.1M2}
+\end{figure}
+\begin{figure}[H]
+<< mortCharente1_2M2, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+map(baseEdaRHTpate,bv="Charente-Boutonne-Tardoire-Bonnieure",id_roe=NULL,typesortie=2)
+@
+\caption{Nombre d'anguilles mortes par segment pour le bassin de Charente-Boutonne-Tardoire-Bonnieure - Méthode 2}
+	\label{mortCharente1.2M2}
+\end{figure}
+\subsubsection{Bassin versant de la Dronne}
+\begin{figure}[H]
+<< mortDronne1_1M2, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+map(baseEdaRHTpate,bv="Dronne",id_roe=NULL,typesortie=1)
+@
+\caption{Taux de mortalité par segment pour le bassin de la Dronne - Méthode 2}
+	\label{mortDronne1.1M2}
+\end{figure}
+\begin{figure}[H]
+<< mortDronne1_2M2, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+map(baseEdaRHTpate,bv="Dronne",id_roe=NULL,typesortie=2)
+@
+\caption{Nombre d'anguilles mortes par segment pour le bassin de la Dronne - Méthode 2}
+	\label{mortDronne1.2M2}
+\end{figure}
+\subsubsection{Bassin versant de l'Hérault}
+\begin{figure}[H]
+<< mortHerault1_1M2, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+map(baseEdaRHTpate,bv="Herault",id_roe=NULL,typesortie=1)
+@
+\caption{Taux de mortalité par segment pour le bassin de l'Hérault - Méthode 2}
+	\label{mortHerault1.1M2}
+\end{figure}
+\begin{figure}[H]
+<< mortHerault1_2M2, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+map(baseEdaRHTpate,bv="Herault",id_roe=NULL,typesortie=2)
+@
+\caption{Nombre d'anguilles mortes par segment pour le bassin de l'Hérault - Méthode 2}
+	\label{mortHerault1.2M2}
+\end{figure}
+\subsubsection{Bassin versant de la Mayenne}
+\begin{figure}[H]
+<< mortMayenne1_1M2, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+map(baseEdaRHTpate,bv="Mayenne",id_roe=NULL,typesortie=1)
+@
+\caption{Taux de mortalité par segment pour le bassin de la Mayenne - Méthode 2}
+	\label{mortHerault1.1M2}
+\end{figure}
+\begin{figure}[H]
+<< mortMayenne1_2M2, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+map(baseEdaRHTpate,bv="Mayenne",id_roe=NULL,typesortie=2)
+@
+\caption{Nombre d'anguilles mortes par segment pour le bassin de la Mayenne - Méthode 2}
+	\label{mortMayenne1.2M2}
+\end{figure}
+\subsubsection{Bassin versant de Vilaine-Oust}
+\begin{figure}[H]
+<< mortVilaine-Oust1_1M2, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+map(baseEdaRHTpate,bv="Vilaine-Oust",id_roe=NULL,typesortie=1)
+@
+\caption{Taux de mortalité par segment pour le bassin de Vilaine-Oust - Méthode 2}
+	\label{mortVilaine-Oust1.1M2}
+\end{figure}
+\begin{figure}[H]
+<< mortVilaine-Oust1_2M2, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+map(baseEdaRHTpate,bv="Vilaine-Oust",id_roe=NULL,typesortie=2)
+@
+\caption{Nombre d'anguilles mortes par segment pour le bassin de Vilaine-Oust - Méthode 2}
+	\label{mortVilaine-Oust1.2M2}
+\end{figure}
+\subsubsection{Bassin versant de la Vire}
+\begin{figure}[H]
+<< mortVire1_1M2, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+map(baseEdaRHTpate,bv="Vire",id_roe=NULL,typesortie=1)
+@
+\caption{Taux de mortalité par segment pour le bassin de la Vire - Méthode 2}
+	\label{mortVire1.1M2}
+\end{figure}
+\begin{figure}[H]
+<< mortVire1_2M2, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+map(baseEdaRHTpate,bv="Vire",id_roe=NULL,typesortie=2)
+@
+\caption{Nombre d'anguilles mortes par segment pour le bassin de la Vire - Méthode 2}
+	\label{mortVire1.2M2}
+\end{figure}
+
+
+\end{document}

@@ -1,0 +1,251 @@
+% !arara: pdflatex:  { action: nonstopmode, synctex: True }
+% arara: bibtex
+% arara: makeglossaries
+% arara: pdflatex: {action: nonstopmode, synctex: True }
+% arara: pdflatex: {action: nonstopmode, synctex: True }
+%=====================================================================
+% eda.Rnw
+% main script for EDA
+%
+% EDA2.2.1 2017
+% Author: Cédric Briand IAV
+% Commentaires. Le chunk init contient dans ses dernières lignes une variable à adapter,
+% pour sortir les différentes versions du modèle. Le fait d'assigner au départ rivernetwork<-"RHT"
+% fixe par défaut le chargement de init vers les méthodes adaptées au réseau rht.
+% main_RHT_France est utilisé pour construire la base de données postgres eda2.1, essentiellement
+% la table rht.rhtv2. En fonction des éléments à construire (barrages, topologie...) , différentes classes sont 
+% chargées et différentes méthodes de classe sont appliquées.
+% main_RHT_build est chargé pour la construction finale des jeux de données rht (réseau) et ers (données de pêche électrique)
+%======================================================================
+\documentclass[pdftex,12pt,a4paper,svgnames]{report}
+\usepackage[pdftex]{graphicx}
+\usepackage[latin1]{inputenc} %encodage du fichier source
+\usepackage[T1]{fontenc}  %gestion des accents (pour les pdf) 
+\usepackage{Sweave}
+\usepackage[francais]{babel}
+\addto\captionsfrench{\def\tablename{Tableau}}
+\usepackage{float}
+%h	Place the float here, i.e., approximately at the same point it occurs in the source text (however, not exactly at the spot)
+%t	Position at the top of the page.
+%b	Position at the bottom of the page.
+%p	Put on a special page for floats only.
+%!	Override internal parameters LaTeX uses for determining "good" float positions.
+%H	Places the float at precisely the location in the LaTeX code. Requires the float package,[1] e.g., \usepackage{float}. This is somewhat equivalent to h!.
+%\renewcommand{\headrulewidth}{0pt}
+% http://texblog.org/2011/01/27/add-your-logo-to-the-title-page/ Specifier	Permission
+\usepackage[section]{placeins} %The placeins package provides the command \FloatBarrier
+\usepackage{rotating}
+\usepackage[table,usenames,dvipsnames]{xcolor}
+\usepackage{color}
+\usepackage[font={it}]{caption} % pour des légendes en italique
+% définiton de couleurs "custom"
+\definecolor{bois}{RGB}{139,69,19}
+\definecolor{brique}{RGB}{238,64,0} 
+\definecolor{bleu}{RGB}{16,18,138}
+\definecolor{violet}{RGB}{160,32,240}
+\definecolor{jauneorange}{RGB}{205,133,0}
+\definecolor{deeppink}{RGB}{255,20,147}
+\definecolor{lightgoldenrod1}{RGB}{255,236,139}
+\definecolor{royalblue4}{RGB}{39,64,139}
+\definecolor{grisbleu}{RGB}{62,59,132}
+\usepackage[left=3cm, right=3cm, top=2cm, bottom=2cm]{geometry}
+\geometry{dvips,a4paper,hmargin=2.5cm,vmargin=2.5cm}
+\setcounter{secnumdepth}{10}
+\usepackage{hyperref} %gestion des hyperliens
+\usepackage[xindy]{glossaries}% pour faire un glossaire [xindy] option
+\deftranslation{Glossary}{Glossaire}
+\renewcommand*{\glstextformat}[1]{\textcolor{grisbleu}{#1}}
+\newcommand{\HRule}{\rule{\linewidth}{0.5mm}} % cette commande est pour créer un ligne il faut la précéder de noident
+% recommended,[toc]=> glossary in the table of contents
+%\hypersetup{pdfstartview=XYZ} %zoom par défaut
+\hypersetup{
+     backref=true,    %permet d'ajouter des liens dans...
+     pagebackref=true,%...les bibliographies
+     hyperindex=true, %ajoute des liens dans les index.
+     colorlinks=true, %colorise les liens
+     breaklinks=true, %permet le retour à  la ligne dans les liens trop longs
+     urlcolor= grisbleu,  %couleur des hyperliens
+     linkcolor= royalblue4, %couleur des liens internes(change box color with linkbordercolor)
+     filecolor=magenta,      % color of file links 
+     citecolor=grisbleu,
+     bookmarks=true,  %créé des signets pour Acrobat
+     bookmarksopen=true,            %si les signets Acrobat sont créés,
+                                    %les afficher complètement.
+     pdftitle={},
+     %informations apparaissant dans
+     pdfauthor={Cédric Briand, Laurent Beaulaton, 
+ Pierre-Marie Chapon, Hilaire Drouineau , Patrick
+Lambert. },
+     %dans les informations du document
+     pdfsubject={},          %sous Acrobat
+     pdfkeywords={}
+}
+%\usepackage[usenames,dvipsnames]{xcolor}
+\usepackage{wrapfig}
+\usepackage{longtable}
+\usepackage{tabularx}
+\newcolumntype{R}{>{\raggedleft\arraybackslash}X}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\usepackage{multirow}
+\usepackage{multicol}%pour test affichage légende équation sur 2 colonnes
+\usepackage{dcolumn}% requis pour tables stargazer
+\usepackage{lscape}
+\usepackage{enumerate}
+\usepackage{blindtext} %dummty text
+\usepackage[round]{natbib}
+\usepackage{amsmath} % equation numbering
+\usepackage{wasysym} % signes male et femelle
+\usepackage{amssymb}
+%\usepackage{MnSymbol} % filledmediumsquare pour legendes
+\usepackage{siunitx}
+\sisetup{
+round-mode = places, % nombre de décimales après la virgule
+round-precision = 3
+}%
+\graphicspath{{./images/}}
+%essai pour le chapitre
+\makeatletter
+\renewcommand{\@makechapterhead}[1]{%
+  \vspace*{50\p@}%
+  {\parindent \z@ \raggedright \normalfont
+  \hrule                                        % horizontal line
+  \vspace{10pt}%                                 % add vertical space
+  \interlinepenalty\@M
+  \Huge \scshape #1\par                         % chapter title
+  \vspace{10pt}%                                 % add vertical space
+  \hrule                                        % horizontal rule
+  \nobreak
+  \vskip 40\p@
+  }%
+}
+\makeatother
+\usepackage{caption} % pour les subfigures http://en.wikibooks.org/wiki/LaTeX/Floats,_Figures_and_Captions
+\usepackage{subcaption} % pour les subfigures
+\addto{\captionsfrench}{\renewcommand{\abstractname}{Executive Summary}}
+\usepackage[abs]{overpic}
+\usepackage{relsize} % pour pouvoir utiliser \\relsize{-2} pour des subscripts dans les captions
+
+\definecolor{mygreen}{rgb}{0,0.6,0}
+\definecolor{mygray}{rgb}{0.5,0.5,0.5}
+\definecolor{mymauve}{rgb}{0.58,0,0.82}
+\definecolor{onema}{RGB}{94,162,187}
+%\usepackage{transparent} % pour avoir des couleurs transparentes dans les
+\usepackage{listings}% pour mettre du code
+\lstset{ %
+  backgroundcolor=\color{white},   % choose the background color; you must add \usepackage{color} or \usepackage{xcolor}
+  basicstyle=\footnotesize,        % the size of the fonts that are used for the code
+  breakatwhitespace=false,         % sets if automatic breaks should only happen at whitespace
+  breaklines=true,                 % sets automatic line breaking
+  captionpos=b,                    % sets the caption-position to bottom
+  commentstyle=\color{mygreen},      % comment style
+  deletekeywords={...},            % if you want to delete keywords from the given language
+  escapeinside={\%*}{*)},          % if you want to add LaTeX within your code
+  extendedchars=true,              % lets you use non-ASCII characters; for 8-bits encodings only, does not work with UTF-8
+  frame=single,                    % adds a frame around the code
+  keepspaces=true,                 % keeps spaces in text, useful for keeping indentation of code (possibly needs columns=flexible)
+  keywordstyle=\color{blue},       % keyword style
+  language=SQL                     % the language of the code
+  morekeywords={*,...},            % if you want to add more keywords to the set
+  numbers=left,                    % where to put the line-numbers; possible values are (none, left, right)
+  numbersep=5pt,                   % how far the line-numbers are from the code
+  numberstyle=\tiny\color{mygray},   % the style that is used for the line-numbers
+  rulecolor=\color{black},         % if not set, the frame-color may be changed on line-breaks within not-black text (e.g. comments (green here))
+  showspaces=false,                % show spaces everywhere adding particular underscores; it overrides 'showstringspaces'
+  showstringspaces=false,          % underline spaces within strings only
+  showtabs=false,                  % show tabs within strings adding particular underscores
+  stepnumber=2,                    % the step between two line-numbers. If it's 1, each line will be numbered
+  stringstyle=\color{mymauve},      % string literal style
+  tabsize=2,                       % sets default tabsize to 2 spaces
+  title=\lstname                   % show the filename of files included with \lstinputlisting; also try caption instead of title
+}
+\usepackage{tikz}
+\usepackage{verbatim}
+\usepackage{kpfonts}
+\usepackage[babel=true]{csquotes}
+\usepackage[explicit]{titlesec}
+%\newcommand*\chapterlabel{}
+%\titleformat{\chapter}
+%  {\gdef\chapterlabel{}
+%   \normalfont\sffamily\Large\bfseries\scshape}
+%  {\gdef\chapterlabel{\thechapter\ }}{0pt}
+%  {\begin{tikzpicture}[remember picture,overlay]
+%    \node[yshift=-3cm] at (current page.north west)
+%      {\begin{tikzpicture}[remember picture, overlay]
+%        \draw[fill=LightSkyBlue] (0,0) rectangle
+%          (\paperwidth,3cm);
+%        \node[anchor=east,xshift=.9\paperwidth,rectangle,
+%              rounded corners=20pt,inner sep=11pt,
+%              fill=onema]
+%              {\color{white}\chapterlabel#1};
+%       \end{tikzpicture}
+%      };
+%   \end{tikzpicture}
+%  }
+%\titlespacing*{\chapter}{0pt}{50pt}{-30pt}
+\addto{\captionsfrench}{\renewcommand{\bibname}{Références bibliographiques}}
+\addto{\captionsfrench}{\renewcommand{\abstractname}{Résumé}}
+\addto{\captionsfrench}{\renewcommand{\glossaryname}{Glossaire}}
+\addto{\captionsfrench}{\renewcommand{\tablename}{Tableau}}
+%\usepackage{fancyhdr}
+%\renewcommand{\headrulewidth}{0.4pt}
+%\thispagestyle{fancyplain}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% FIN DU CHARGEMENT DES PACKAGE
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{document}
+\bibliographystyle{cjfasfr}
+\input{eda_page_de_titre.tex}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

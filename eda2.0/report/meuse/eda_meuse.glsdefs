@@ -1,0 +1,450 @@
+\ifglsentryexists{SPW}{}%
+{%
+\gls@defglossaryentry{SPW}%
+{%
+name={SPW},%
+sort={SPW},%
+type={main},%
+first={SPW},%
+firstplural={SPWs},%
+text={SPW},%
+plural={SPWs},%
+description={Service publique de Wallonie},%
+descriptionplural={Service publique de Wallonie},%
+symbol={\relax },%
+symbolplural={\relax },%
+user1={},%
+user2={},%
+user3={},%
+user4={},%
+user5={},%
+user6={},%
+long={},%
+longplural={},%
+short={},%
+shortplural={},%
+counter={page},%
+parent={},%
+%
+}%
+}%
+\ifglsentryexists{ONEMA}{}%
+{%
+\gls@defglossaryentry{ONEMA}%
+{%
+name={ONEMA},%
+sort={ONEMA},%
+type={main},%
+first={ONEMA},%
+firstplural={ONEMAs},%
+text={ONEMA},%
+plural={ONEMAs},%
+description={Office national de l'eau et des milieux aquatiques},%
+descriptionplural={Office national de l'eau et des milieux aquatiques},%
+symbol={\relax },%
+symbolplural={\relax },%
+user1={},%
+user2={},%
+user3={},%
+user4={},%
+user5={},%
+user6={},%
+long={},%
+longplural={},%
+short={},%
+shortplural={},%
+counter={page},%
+parent={},%
+%
+}%
+}%
+\ifglsentryexists{IAV}{}%
+{%
+\gls@defglossaryentry{IAV}%
+{%
+name={IAV},%
+sort={IAV},%
+type={main},%
+first={IAV},%
+firstplural={IAVs},%
+text={IAV},%
+plural={IAVs},%
+description={Insitution d'Aménagement de la Vilaine, l'IAV est l'Etablissement Public Territoirial du Bassin de la Vilaine},%
+descriptionplural={Insitution d'Aménagement de la Vilaine, l'IAV est l'Etablissement Public Territoirial du Bassin de la Vilaine},%
+symbol={\relax },%
+symbolplural={\relax },%
+user1={},%
+user2={},%
+user3={},%
+user4={},%
+user5={},%
+user6={},%
+long={},%
+longplural={},%
+short={},%
+shortplural={},%
+counter={page},%
+parent={},%
+%
+}%
+}%
+\ifglsentryexists{AIC}{}%
+{%
+\gls@defglossaryentry{AIC}%
+{%
+name={Akaike Information Criterion},%
+sort={Akaike Information Criterion},%
+type={main},%
+first={Akaike Information Criterion},%
+firstplural={Akaike Information Criterions},%
+text={Akaike Information Criterion},%
+plural={Akaike Information Criterions},%
+description={L'Akaike Information Criterion (1973) est un critère de sélection du meilleur modèle, traduisant la qualité de l'ajustement par le nombre de paramètres indépendants du modèle et de la taille de l'échantillon},%
+descriptionplural={L'Akaike Information Criterion (1973) est un critère de sélection du meilleur modèle, traduisant la qualité de l'ajustement par le nombre de paramètres indépendants du modèle et de la taille de l'échantillon},%
+symbol={\relax },%
+symbolplural={\relax },%
+user1={},%
+user2={},%
+user3={},%
+user4={},%
+user5={},%
+user6={},%
+long={},%
+longplural={},%
+short={},%
+shortplural={},%
+counter={page},%
+parent={},%
+%
+}%
+}%
+\ifglsentryexists{silver_eel}{}%
+{%
+\gls@defglossaryentry{silver_eel}%
+{%
+name={silver eel},%
+sort={silver eel},%
+type={main},%
+first={silver eel},%
+firstplural={silver eels},%
+text={silver eel},%
+plural={silver eels},%
+description={Migratory phase following the yellow eel phase. Eel characterized by darkened back, silvery belly with a clearly contrasting black lateral line, enlarged eyes. Downstream migration towards the sea, and subsequently westwards. This phase mainly occurs in the second half of calendar years, though some are observed throughout winter and following spring},%
+descriptionplural={Migratory phase following the yellow eel phase. Eel characterized by darkened back, silvery belly with a clearly contrasting black lateral line, enlarged eyes. Downstream migration towards the sea, and subsequently westwards. This phase mainly occurs in the second half of calendar years, though some are observed throughout winter and following spring},%
+symbol={\relax },%
+symbolplural={\relax },%
+user1={},%
+user2={},%
+user3={},%
+user4={},%
+user5={},%
+user6={},%
+long={},%
+longplural={},%
+short={},%
+shortplural={},%
+counter={page},%
+parent={},%
+%
+}%
+}%
+\ifglsentryexists{yellow_eel}{}%
+{%
+\gls@defglossaryentry{yellow_eel}%
+{%
+name={yellow eel},%
+sort={yellow eel},%
+type={main},%
+first={yellow eel},%
+firstplural={yellow eels},%
+text={yellow eel},%
+plural={yellow eels},%
+description={The yellow eel corresponds to the growing phase, that starts at the end of the glass eel metamorphosis when the pigmentation is complete. This stage performs most of the migration within the river system, within and between rivers, and to and from coastal waters. It remains for some years in continental water either in estuarine habitat or freshwater, before becoming a silver eel for the migration back to the Spawning ground},%
+descriptionplural={The yellow eel corresponds to the growing phase, that starts at the end of the glass eel metamorphosis when the pigmentation is complete. This stage performs most of the migration within the river system, within and between rivers, and to and from coastal waters. It remains for some years in continental water either in estuarine habitat or freshwater, before becoming a silver eel for the migration back to the Spawning ground},%
+symbol={\relax },%
+symbolplural={\relax },%
+user1={},%
+user2={},%
+user3={},%
+user4={},%
+user5={},%
+user6={},%
+long={},%
+longplural={},%
+short={},%
+shortplural={},%
+counter={page},%
+parent={},%
+%
+}%
+}%
+\ifglsentryexists{glass_eel}{}%
+{%
+\gls@defglossaryentry{glass_eel}%
+{%
+name={glass eel},%
+sort={glass eel},%
+type={main},%
+first={glass eel},%
+firstplural={glass eels},%
+text={glass eel},%
+plural={glass eels},%
+description={Young, unpigmented eel, recruiting from the sea into continental waters},%
+descriptionplural={Young, unpigmented eel, recruiting from the sea into continental waters},%
+symbol={\relax },%
+symbolplural={\relax },%
+user1={},%
+user2={},%
+user3={},%
+user4={},%
+user5={},%
+user6={},%
+long={},%
+longplural={},%
+short={},%
+shortplural={},%
+counter={page},%
+parent={},%
+%
+}%
+}%
+\ifglsentryexists{EMU}{}%
+{%
+\gls@defglossaryentry{EMU}%
+{%
+name={EMU},%
+sort={EMU},%
+type={main},%
+first={EMU},%
+firstplural={EMUs},%
+text={EMU},%
+plural={EMUs},%
+description={Eel Management Unit; administrative unit for eel management which in europe corresponds mostly to rivers basin districts, but can correspond to a country as a whole (for instance in the Netherlands). "Member States shall identify and define the individual river basins lying within their national territory that constitute natural habitats for the European eel (eel river basins) which may include maritime waters. If appropriate justification is provided, a Member State may designate the whole of its national territory or an existing regional administrative unit as one eel river basin. In defining eel river basins, Member States shall have the maximum possible regard for the administrative arrangements referred to in Article 3 of Directive 2000/60/EC [i.e. River Basin Districts of the Water Framework Directive]." EC No. 1100/2007},%
+descriptionplural={Eel Management Unit; administrative unit for eel management which in europe corresponds mostly to rivers basin districts, but can correspond to a country as a whole (for instance in the Netherlands). "Member States shall identify and define the individual river basins lying within their national territory that constitute natural habitats for the European eel (eel river basins) which may include maritime waters. If appropriate justification is provided, a Member State may designate the whole of its national territory or an existing regional administrative unit as one eel river basin. In defining eel river basins, Member States shall have the maximum possible regard for the administrative arrangements referred to in Article 3 of Directive 2000/60/EC [i.e. River Basin Districts of the Water Framework Directive]." EC No. 1100/2007},%
+symbol={\relax },%
+symbolplural={\relax },%
+user1={},%
+user2={},%
+user3={},%
+user4={},%
+user5={},%
+user6={},%
+long={},%
+longplural={},%
+short={},%
+shortplural={},%
+counter={page},%
+parent={},%
+%
+}%
+}%
+\ifglsentryexists{ERS}{}%
+{%
+\gls@defglossaryentry{ERS}%
+{%
+name={ERS},%
+sort={ERS},%
+type={main},%
+first={ERS},%
+firstplural={ERSs},%
+text={ERS},%
+plural={ERSs},%
+description={Electrofished river segments: Dataset with electrofishing information and all variables used for the model. The ERS unit is based on a geo-localized river network data base CCM v2.1. Each riversegment corresponds to a small aera, which is surrounded by the smallest catchment unit of the CCM2.1},%
+descriptionplural={Electrofished river segments: Dataset with electrofishing information and all variables used for the model. The ERS unit is based on a geo-localized river network data base CCM v2.1. Each riversegment corresponds to a small aera, which is surrounded by the smallest catchment unit of the CCM2.1},%
+symbol={\relax },%
+symbolplural={\relax },%
+user1={},%
+user2={},%
+user3={},%
+user4={},%
+user5={},%
+user6={},%
+long={},%
+longplural={},%
+short={},%
+shortplural={},%
+counter={page},%
+parent={},%
+%
+}%
+}%
+\ifglsentryexists{CCM}{}%
+{%
+\gls@defglossaryentry{CCM}%
+{%
+name={CCM},%
+sort={CCM},%
+type={main},%
+first={CCM},%
+firstplural={CCMs},%
+text={CCM},%
+plural={CCMs},%
+description={Catchment Characterization and Modelling: Dataset with CCM2.1 information and all variables used for modelisation developped by the EU research center in Ispra. Each riversegment corresponds to a small aera, which is surrounded by the smallest catchment unit of the CCM2.1. The CCM has a simple topology, and EDA integrates some functions to calculate any river basin upstream from one segment},%
+descriptionplural={Catchment Characterization and Modelling: Dataset with CCM2.1 information and all variables used for modelisation developped by the EU research center in Ispra. Each riversegment corresponds to a small aera, which is surrounded by the smallest catchment unit of the CCM2.1. The CCM has a simple topology, and EDA integrates some functions to calculate any river basin upstream from one segment},%
+symbol={\relax },%
+symbolplural={\relax },%
+user1={},%
+user2={},%
+user3={},%
+user4={},%
+user5={},%
+user6={},%
+long={},%
+longplural={},%
+short={},%
+shortplural={},%
+counter={page},%
+parent={},%
+%
+}%
+}%
+\ifglsentryexists{Bpotential}{}%
+{%
+\gls@defglossaryentry{Bpotential}%
+{%
+name={$B_{potential}$},%
+sort={$B_{potential}$},%
+type={main},%
+first={$B_{potential}$},%
+firstplural={$B_{potential}$s},%
+text={$B_{potential}$},%
+plural={$B_{potential}$s},%
+description={Stock of silver eels (in biomass) before downstream migration, resulting from the modelling of eel densities in the river},%
+descriptionplural={Stock of silver eels (in biomass) before downstream migration, resulting from the modelling of eel densities in the river},%
+symbol={\relax },%
+symbolplural={\relax },%
+user1={},%
+user2={},%
+user3={},%
+user4={},%
+user5={},%
+user6={},%
+long={},%
+longplural={},%
+short={},%
+shortplural={},%
+counter={page},%
+parent={},%
+%
+}%
+}%
+\ifglsentryexists{Bcurrent}{}%
+{%
+\gls@defglossaryentry{Bcurrent}%
+{%
+name={$B_{current}$},%
+sort={$B_{current}$},%
+type={main},%
+first={$B_{current}$},%
+firstplural={$B_{current}$s},%
+text={$B_{current}$},%
+plural={$B_{current}$s},%
+description={Spawner escapement biomass corresponding to the assessment year. For EDA this corresponds to the potential escapement biomass ($B_potential$) reduced from anthropogenic mortalities (silver eel fisheries and turbines mortality) during the downstream migration},%
+descriptionplural={Spawner escapement biomass corresponding to the assessment year. For EDA this corresponds to the potential escapement biomass ($B_potential$) reduced from anthropogenic mortalities (silver eel fisheries and turbines mortality) during the downstream migration},%
+symbol={\relax },%
+symbolplural={\relax },%
+user1={},%
+user2={},%
+user3={},%
+user4={},%
+user5={},%
+user6={},%
+long={},%
+longplural={},%
+short={},%
+shortplural={},%
+counter={page},%
+parent={},%
+%
+}%
+}%
+\ifglsentryexists{Bbest}{}%
+{%
+\gls@defglossaryentry{Bbest}%
+{%
+name={$B_{best}$},%
+sort={$B_{best}$},%
+type={main},%
+first={$B_{best}$},%
+firstplural={$B_{best}$s},%
+text={$B_{best}$},%
+plural={$B_{best}$s},%
+description={Spawner escapement biomass corresponding to recent natural recruitment that would have survived if there was only natural mortality and no stocking},%
+descriptionplural={Spawner escapement biomass corresponding to recent natural recruitment that would have survived if there was only natural mortality and no stocking},%
+symbol={\relax },%
+symbolplural={\relax },%
+user1={},%
+user2={},%
+user3={},%
+user4={},%
+user5={},%
+user6={},%
+long={},%
+longplural={},%
+short={},%
+shortplural={},%
+counter={page},%
+parent={},%
+%
+}%
+}%
+\ifglsentryexists{B0}{}%
+{%
+\gls@defglossaryentry{B0}%
+{%
+name={$B_0$},%
+sort={$B_0$},%
+type={main},%
+first={$B_0$},%
+firstplural={$B_0$s},%
+text={$B_0$},%
+plural={$B_0$s},%
+description={Pristine biomass, spawner escapement biomass in absence of any anthropogenic impacts},%
+descriptionplural={Pristine biomass, spawner escapement biomass in absence of any anthropogenic impacts},%
+symbol={\relax },%
+symbolplural={\relax },%
+user1={},%
+user2={},%
+user3={},%
+user4={},%
+user5={},%
+user6={},%
+long={},%
+longplural={},%
+short={},%
+shortplural={},%
+counter={page},%
+parent={},%
+%
+}%
+}%
+\ifglsentryexists{pristine}{}%
+{%
+\gls@defglossaryentry{pristine}%
+{%
+name={pristine},%
+sort={pristine},%
+type={main},%
+first={pristine},%
+firstplural={pristines},%
+text={pristine},%
+plural={pristines},%
+description={Pristine escapement is calculated considering that the escapement at the maximum historical recruitment, that is to say in the 70's, is equal to $40$\% of the pristine biomass},%
+descriptionplural={Pristine escapement is calculated considering that the escapement at the maximum historical recruitment, that is to say in the 70's, is equal to $40$\% of the pristine biomass},%
+symbol={\relax },%
+symbolplural={\relax },%
+user1={},%
+user2={},%
+user3={},%
+user4={},%
+user5={},%
+user6={},%
+long={},%
+longplural={},%
+short={},%
+shortplural={},%
+counter={page},%
+parent={},%
+%
+}%
+}%

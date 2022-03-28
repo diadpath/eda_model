@@ -1,0 +1,1957 @@
+% !arara: pdflatex:  { action: nonstopmode, synctex: True }
+% arara: bibtex
+% !arara: makeglossaries
+% !arara: pdflatex: {action: nonstopmode, synctex: True }
+% !arara: pdflatex: {action: nonstopmode, synctex: True }
+\documentclass[pdftex,12pt,a4paper,svgnames]{report}
+%TODO Install miktex, install sweave in eclipse, make sure pdf loaded when file built
+%TODO install xindy (glossaries)
+%1 - install perl (stawberry) http://tex.stackexchange.com/questions/71167/how-to-use-xindy-with-miktex
+%2 - make sure you have the following added to your path C:\Program Files (x86)\xindy\miktex\bin
+%3 - Install xindy by copying the files from cédric computer in C:\Program Files 86 \xindy
+%4 - First, from the Edit menu choose Preferences, then the Typesetting tab. By the 'Processing Tools' section,
+%click the + to create a new entry, and name it 'makeglossaries'. What you do
+% now depends on whether you have Perl installed.
+%https://bintray.com/cereda/arara/installers/3.0/view
+% If you do have Perl, then put makeglossaries in the 'Program' box and click the
+% + to add an argument. This needs to read $basename. You can then OK everything, and test that it works.
+\usepackage[pdftex]{graphicx}
+\usepackage[latin1]{inputenc} %encodage du fichier source
+\usepackage[T1]{fontenc}  %gestion des accents (pour les pdf) 
+\usepackage{Sweave}
+%\usepackage[francais]{babel}
+%\usepackage{times}
+%\linespread{1.2}
+%\addto\captionsfrench{\def\tablename{Tableau}}
+\usepackage{float}
+%h	Place the float here, i.e., approximately at the same point it occurs in the source text (however, not exactly at the spot)
+%t	Position at the top of the page.
+%b	Position at the bottom of the page.
+%p	Put on a special page for floats only.
+%!	Override internal parameters LaTeX uses for determining "good" float positions.
+%H	Places the float at precisely the location in the LaTeX code. Requires the float package,[1] e.g., \usepackage{float}. This is somewhat equivalent to h!.
+%\renewcommand{\headrulewidth}{0pt}
+% http://texblog.org/2011/01/27/add-your-logo-to-the-title-page/ Specifier	Permission
+\usepackage[section]{placeins} %The placeins package provides the command \FloatBarrier
+\usepackage{rotating}
+\usepackage[table,usenames,dvipsnames]{xcolor}
+\usepackage{color}
+\usepackage[font={it}]{caption} % pour des légendes en italique
+\usepackage{subcaption} % pour les subfigures
+% définiton de couleurs "custom"
+\definecolor{bois}{RGB}{139,69,19}
+\definecolor{brique}{RGB}{238,64,0} 
+\definecolor{bleu}{RGB}{16,18,138}
+\definecolor{violet}{RGB}{160,32,240}
+\definecolor{jauneorange}{RGB}{205,133,0}
+\definecolor{deeppink}{RGB}{255,20,147}
+\definecolor{lightgoldenrod1}{RGB}{255,236,139}
+\definecolor{royalblue4}{RGB}{39,64,139}
+\definecolor{grisbleu}{RGB}{62,59,132}
+\usepackage[left=3cm, right=3cm, top=2cm, bottom=2cm]{geometry}
+\geometry{dvips,a4paper,hmargin=2.5cm,vmargin=2.5cm}
+\setcounter{secnumdepth}{10}
+\usepackage[bookmarksnumbered]{hyperref} %hyperlink management
+\usepackage{bookmark}% Number appear in hyperlinks 
+\usepackage[xindy]{glossaries}% to build a glossary [xindy] option
+\renewcommand*{\glstextformat}[1]{\textcolor{grisbleu}{#1}}
+\newcommand{\HRule}{\rule{\linewidth}{0.5mm}} % cette commande est pour créer un ligne il faut la précéder de noident
+% recommended,[toc]=> glossary in the table of contents
+%\hypersetup{pdfstartview=XYZ} %zoom par défaut
+\hypersetup{
+     backref=true,    %permet d'ajouter des liens dans...
+     pagebackref=true,%...les bibliographies
+     hyperindex=true, %ajoute des liens dans les index.
+     colorlinks=true, %colorise les liens
+     breaklinks=true, %permet le retour à Â  la ligne dans les liens trop longs
+     urlcolor= cyan,  %couleur des hyperliens
+     linkcolor= royalblue4, %couleur des liens internes(change box color with linkbordercolor)
+     filecolor=magenta,      % color of file links 
+     citecolor=grisbleu,
+     bookmarks=true,  %créé des signets pour Acrobat
+     bookmarksopen=true,            %si les signets Acrobat sont créés,
+                                    %les afficher complètement.
+     pdftitle={},
+     %informations apparaissant dans
+     pdfauthor={Cédric Briand, },
+     %dans les informations du document
+     pdfsubject={},          %sous Acrobat
+     pdfkeywords={}
+}
+%\usepackage[usenames,dvipsnames]{xcolor}
+\usepackage{wrapfig}
+\usepackage{longtable}
+\usepackage{dcolumn} % this is for stargazer
+\usepackage{multirow}
+\usepackage{parskip}
+\usepackage{tabularx}
+\newcolumntype{R}{>{\raggedleft\arraybackslash}X}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\usepackage{multirow}
+\usepackage{multicol}%pour test affichage légende équation sur 2 colonnes
+\usepackage{lscape}
+\usepackage{enumerate}
+\usepackage{blindtext} %dummty text
+\usepackage[round]{natbib}
+\usepackage{amsmath} % equation numbering
+\graphicspath{{./images/}}
+%essai pour le chapitre
+\makeatletter
+\renewcommand{\@makechapterhead}[1]{%
+  \vspace*{50\p@}%
+  {\parindent \z@ \raggedright \normalfont
+  \hrule                                        % horizontal line
+  \vspace{10pt}%                                 % add vertical space
+  \interlinepenalty\@M
+  \Huge \scshape #1\par                         % chapter title
+  \vspace{10pt}%                                 % add vertical space
+  \hrule                                        % horizontal rule
+  \nobreak
+  \vskip 40\p@
+  }%
+}
+\makeatother
+
+\usepackage[abs]{overpic}
+\usepackage{relsize} % pour pouvoir utiliser \\relsize{-2} pour des subscripts dans les captions
+\definecolor{mygreen}{rgb}{0,0.6,0}
+\definecolor{mygray}{rgb}{0.5,0.5,0.5}
+\definecolor{mymauve}{rgb}{0.58,0,0.82}
+\definecolor{onema}{RGB}{94,162,187}
+%\usepackage{transparent} % pour avoir des couleurs transparentes dans les
+\usepackage{tikz}
+\usepackage{verbatim}
+\usepackage{kpfonts}
+%\usepackage[explicit]{titlesec}
+%\newcommand*\chapterlabel{}
+%\titleformat{\chapter}
+%  {\gdef\chapterlabel{}
+%   \normalfont\sffamily\Huge\bfseries\scshape}
+%  {\gdef\chapterlabel{\thechapter\ }}{0pt}
+%  {\begin{tikzpicture}[remember picture,overlay]
+%    \node[yshift=-3cm] at (current page.north west)
+%      {\begin{tikzpicture}[remember picture, overlay]
+%        \draw[fill=LightSkyBlue] (0,0) rectangle
+%          (\paperwidth,3cm);
+%        \node[anchor=east,xshift=.9\paperwidth,rectangle,
+%              rounded corners=20pt,inner sep=11pt,
+%              fill=onema]
+%              {\color{white}\chapterlabel#1};
+%       \end{tikzpicture}
+%      };
+%   \end{tikzpicture}
+%  }
+%\titlespacing*{\chapter}{0pt}{50pt}{-60pt}
+\usepackage{fancyhdr}
+% style pour les titres
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% FIN DU CHARGEMENT DES PACKAGE
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\begin{document}
+\bibliographystyle{cjfas}
+\input{eda_ireland_titlepage.tex}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% ENTREES DU GLOSSAIRE
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\newglossaryentry{AIC}
+{
+  name=Akaike Information Criterion,
+  description={L'Akaike Information Criterion (1973) citeria allowing for the
+  selection of the best model
+  }
+}
+\newglossaryentry{Bpotential}
+{ name=$B_{potential}$,
+description={Stock of silver eels (in biomass) before downstream migration,
+resulting from the modelling of eel densities in the river} 
+}
+
+\newglossaryentry{Bcurrent}
+{ name=$B_{current}$,
+description={Spawner escapement biomass corresponding to the assessment year.
+For EDA this corresponds to the potential escapement biomass ($B_potential$)
+reduced from anthropogenic mortalities (silver eel fisheries and turbines mortality) during the 
+downstream migration}
+}
+
+\newglossaryentry{Bbest}
+{ name=$B_{best}$,
+description={Spawner escapement biomass corresponding to recent natural recruitment
+that would have survived if there was only natural mortality and no stocking} 
+}
+
+\newglossaryentry{B0}
+{ name=$B_0$,
+description={Pristine biomass, spawner escapement biomass in absence of any
+anthropogenic impacts} 
+}
+
+\newglossaryentry{CCM}
+{ name=CCM,
+description={Catchment Characterization and Modelling: Dataset with
+CCM2.1 information and all variables used for modelisation developped by the EU
+research center in Ispra. Each riversegment
+corresponds to a small aera, which is surrounded by the smallest catchment unit
+of the CCM2.1. The CCM has a simple topology, and EDA integrates some functions
+to calculate any river basin upstream from one segment} }
+
+\newglossaryentry{emu}
+{ name=EMU,
+description={Eel Management Unit; administrative unit for eel management
+which in europe corresponds mostly to rivers basin districts, but can
+correspond to a country as a whole (for instance in the Netherlands).
+"Member States shall identify and define the individual river basins lying
+within their national territory that constitute natural habitats for the European eel
+(eel river basins) which may include maritime waters. 
+If appropriate justification is provided, a Member State may designate the whole of its national 
+territory or an existing regional administrative unit as one eel river basin. 
+In defining eel river basins, Member States shall have the maximum possible regard for 
+the administrative arrangements referred to in Article 3 
+of Directive 2000/60/EC [i.e. River Basin Districts of the Water Framework Directive]." 
+EC No. 1100/2007},
+plural=EMUs}
+
+\newglossaryentry{ERS}
+{ name=ERS,
+description={Electrofished river segments: Dataset with electrofishing
+information and all variables used for the model. The ERS unit is based
+on a geo-localized river network data base CCM v2.1. Each riversegment
+corresponds to a small aera, which is surrounded by the smallest catchment unit
+of the CCM2.1} }
+
+\newglossaryentry{glass_eel}
+{
+  name=glass eel,
+  description={Young, unpigmented eel, recruiting from the sea into continental waters},
+  plural=glass eels}
+  
+\newglossaryentry{IAV}
+{
+  name=IAV,
+  description={Insitution d'Aménagement de la Vilaine, l'IAV est
+  l'Etablissement Public Territoirial du Bassin de la Vilaine} 
+}
+    
+\newglossaryentry{pristine}
+{ name=pristine,
+description={Pristine escapement is calculated considering that the escapement at the
+maximum historical recruitment, that is to say in the 70's, is equal to $40$\%
+of the pristine biomass} 
+}
+
+\newglossaryentry{silver_eel}
+{
+  name=silver eel,
+  description={Migratory phase following the yellow eel phase. 
+  Eel characterized by darkened back, silvery belly with a clearly contrasting black lateral line,
+  enlarged eyes. Downstream migration towards the sea, and subsequently westwards. 
+  This phase mainly occurs in the second half of calendar years, 
+  though some are observed throughout winter and following spring}, 
+ plural=silver eels}
+ 
+ \newglossaryentry{yellow_eel}
+{
+  name=yellow eel,
+  description={The yellow eel corresponds to the growing phase, that starts at
+  the end of the glass eel metamorphosis when the pigmentation is complete.
+  This stage performs most of the migration within the river system, 
+  within and between rivers, and to and from coastal waters. It remains for some
+  years in continental water either in estuarine
+  habitat or freshwater, before becoming a silver eel for the migration back
+  to the Spawning ground}, plural=yellow eels}
+
+
+\makeglossaries
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%% Résumé
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\chapter*{Abstract}
+\par\vfill
+Eel Density Analysis (EDA) is a modelling framework that can be used to estimate
+ eel populations in aquatic habitats. Survey data (primarily electrofishing
+ operations) are used to build predictive models describing the presence/absence
+ and the density of eel. These models are then applied to the entire network of aquatic habitat in the area of interest to estimate the total
+ population size. The fluvial (riverine) population of yellow eel in Ireland was
+ estimated using the EDA (v2.0) model \citep{jouanin_eel_2012}.
+A total fluvial population of
+$7,480,399$ \glspl{yellow_eel}  and
+$187,010$ 
+\glspl{silver_eel} (using a silvering rate of 2.5\%) was estimated for 2011. Eel
+presence and abundance decreased as the distance to the sea increased, and
+the percentage of calcareous geology in the catchments decreased. Stock
+indictors (B0, Bbest and Bcurrent) were calculated from these yellow eel
+estimates to enable the display of precautionary diagrams for each EMU in
+Ireland. Lake production was also calculated for 2011, using empirical data
+from a small number of catchments. A precautionary diagram for this total
+production (fluvial and lacustrine habitat) is presented, and compared with
+previous estimates of stock indicators for Ireland.
+
+
+\\[0.4cm]
+  \textit{Keywords: yellow Eel, silver eel, production model, density,
+  escapement.} \\[5cm]
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% TABLES DES MATIERES
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\tableofcontents
+\newpage
+\listoffigures
+\newpage
+\listoftables
+\newpage
+ 
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% PARTIES DU RAPPORT
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\part{Main report}
+%Below this is the customization of headings and bottom of pages
+\pagestyle{fancy}
+\fancyhf{}%
+\renewcommand{\headrulewidth}{0pt} % remove lines as well
+\renewcommand{\footrulewidth}{0pt}
+\renewcommand*{\sectionmark}[1]{\markright{\MakeUppercase{\thesection\ #1} }}%
+\renewcommand*{\chaptermark}[1]{\markboth{\MakeUppercase{\chaptername\
+\thechapter. \ #1}}{}}
+
+   % Increase the length of the header such that the folios
+    % (typography jargon for page numbers) move into the margin
+\fancyhfoffset[LE]{6mm}% E even O Odd
+\fancyhfoffset[RO]{6mm}%
+    % Put some space and a vertical bar between the folio and the rest of the header
+% here different arguments for odd and even pages
+\fancyhead[RE]{{\rightmark}}% # next top level
+\fancyhead[LO]{\leftmark}% # next top level
+\fancyfoot[RE,LO]{\thepage}%
+\fancypagestyle{plain}{%
+\fancyhead{} % get rid of headers
+\fancyfoot[RE,LO]{\thepage}%
+\renewcommand{\headrulewidth}{0pt} % and the line
+}
+\renewcommand{\headrulewidth}{0.4pt}
+\normalsize
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\clearpage\chapter{Introduction}
+
+The European eel is widely distributed throughout over 90,000 km2 of inland, 
+estuarine and coastal waters in Europe and parts of northern Africa 
+\citep{moriarty_management_1997}. Estimates of glass eel recruitment across
+Europe indicate that numbers fell in the 1980s to about 10\% of former levels,
+and further to 1-5\% since 2000 \citep{ices_report_2008}. 
+This decline in recruitment was preceeded by a decline in landings two or more
+decades earlier \citep{dekker_did_2003}.
+There has been a
+slight increase reported for the last two years (2012 and 2013) \citep{ices_report_2013} although
+the recruitment indices remain far below what can be considered healthy.  The status of the stock 
+has not changed in the last number of years, and remains critical \citep{ices_report_2010}.
+In 2007, the EU adopted the Eel Regulation (Council Regulation No 1100/2007), aimed at a recovery of the international stock. 
+This required Member States to develop a three year Eel Management Plan
+for each \gls{emu} (Eel Managament Unit) by 2009, for the period
+2009-2012. The second round of the EMPs runs for 2012-2015.
+The primary objective of these plans is to permit, with high probability, the
+escapement to the sea of at least 40\% of the biomass of silver eel relative to the best estimate of
+escapement that would have existed if no anthropogenic influences had affected the stock.
+A crucial part of the EMPs therefore, is an estimation of silver eel production from each EMU. 
+There is a variety of approaches available to assess silver eel production and escapement:
+\begin{itemize}
+\item technical measures that can be used to directly determine actual silver
+eel escapement by catching and/or counting silver eels 
+\item proxy indicators based on knowledge of yellow eel populations
+model 
+\item predictions and extrapolations. 
+\end{itemize}
+
+The POSE project \citep{walker_pose_2011} describes the use of several
+methodologies for estimating silver eel production, using methods that
+are currently available within the European Eel scientific community.  One of
+the methodologies, EDA (Eel Density Analysis vers 2.0:
+A statistic model to assess European eel (Anguilla anguilla) escapement in a river network) 
+was applied to the Western EMU of Ireland during the course of the POSE project
+\citep{jouanin_eel_2012}. 
+Following the completion of the POSE project, it was felt that it would be worthwhile extending 
+the use of EDA to all the EMU's of Ireland, and this document describes that process.   
+
+EDA is a framework of eel density analyses, which can be applied at River Basin District, 
+Eel Management Unit or even national scales. It operates on a geolocalized river network database 
+\gls{CCM} v2.1 (Catchment Characterisation and Modelling), and relates yellow
+eel densities to environmental variables, including anthropogenic impacts, extrapolated from survey 
+sites to the river basin. The predicted yellow eel stock is converted to a potential silver eel escapement 
+using a user-defined conversion rate. The model requires data on the presence/absence and densities of 
+yellow eel at sites throughout the river network, typically derived from scientific surveys 
+(e.g. electro-fishing surveys). Additional data describing the distance of each site from sea and 
+source, the temperature in each segment of the river network, the mean rainfall, the elevation, slope 
+and stream order (Strahler and Shreve) are also desirable. The anthropogenic impacts are described as 
+obstacle pressure (cumulative number of dams and their passability), land use and the presence of fisheries.  
+EDA utilises the database PostgreSQL, combined with Quantum GIS and R. All of these software packages are 
+open source. 
+
+The steps in applying EDA are:
+\begin{enumerate}
+\item Relate observed yellow eel presence/absence and densities to descriptor
+parameters by using a subset of national river segments where eel data are available 
+\item Extrapolate yellow eel density and presence/absence 
+to each river segment  in the country by applying the statistical model calibrated in step 1
+\item 	Calculate the overall yellow eel stock abundance by multiplying these extrapolations by the surface area of each river segment 
+\item Estimate a potential silver eel escapement of each segment by converting
+yellow to silver eel abundance with a 2.5\% silvering rate (R. Poole, pers.
+comm)
+\item Calculate  effective escapement by reducing potential escapement with mortalities during downstream migration
+\item Sum the effective escapement from all the stretches to give estimates at EMU scale
+\end{enumerate}
+EDA was developed and first applied in France, but has since been used in several countries to estimate silver eel production. 
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\clearpage\chapter{Methods}
+
+
+
+%***************************************
+\section{Principle of EDA}
+%***************************************
+The principle of the model is to extrapolate \gls{yellow_eel} densities from
+surveys in each reach on a geo-localized river network. EDA first relates 
+eel densities to explanatory variables, including anthropogenic impacts. The
+models describing  these relationships (a presence/absence model and a density
+model) are then used to extrapolate eel desities from survey sites to  every
+river segment  within an \gls{emu}. It calculates 
+the overall \gls{yellow_eel} stock abundance, converts it to \gls{silver_eel}
+equivalents and estimates \gls{silver_eel} escapement by substracting \gls{silver_eel}
+mortalities due to anthropogenic factors. At this stage of development, EDA
+does not include a way of including lake population estimates (e.g. the
+results of fyke net surveys), and this is a major obstacle in using EDA to
+determine total silver eel production at an EMU level. We recognise this
+obstacle, and refer to it later in this report. As an interim measure,  a number
+of catchments were identified where total silver eel production(i.e. river and
+lake production) was known. The fluvial estimate produced by EDA was
+subtracted from these total catchment production estimates, in order 
+to quantify the lake production of silver eel.
+This lake production estimate was extrapolated to all lakes within each
+EMU and added to the fluvial production calculated by EDA to estimate total
+silver eel production per EMU. This exercise was only carried out for 2011, and
+is included here as a demonstration of how the inclusion of lake production
+estimates might impact on the stock indicators for Ireland.
+ 
+
+\subsection{Data requirements}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+EDA uses \gls{yellow_eel} survey data as the response variable in the
+modelling exercise. These survey data are generally multi-pass electrofishing surveys. 
+In applying EDA to Ireland, survey data from several sources were collated
+(Table \ref{table_datasource}, Figure \ref{image_electrofishing}).
+These were extracted from the National Eel SQL database maintained by IFI.  The
+\gls{CCM} dataset \citep{vogt_ccm_2007} was used as the GIS 'skeleton' on which
+to build the EDA model for Ireland.
+The \gls{CCM} GIS layers cover the whole of Europe, and include catchment
+boundaries (or seaoutlets), river segments and lakes.  The \gls{CCM} river
+segments are the segments refered to in the rest of this document (Figure \ref{image_rivesegments}).  Various data sources were then
+used to build a suite of explanatory variables that were thought to explain
+densities of yellow eel in freshwaters (Table \ref{table_datasources}, Figure
+\ref{image_distancesea}-Figure \ref{image_clc}). Temperature (C) and rainfall (mL) statistics were extracted from the \gls{CCM}
+dataset \citep{vogt_ccm_2007}, corresponding to the long-term
+average  annual temperature and precipitation in the primary catchment.
+%==========================================================================
+%==========================================================================
+\begin{table}[htbp]
+\centering
+\caption[Data sources]{Data sources used in the application of 
+EDA (vers. 2) to Ireland.}
+\label{table_datasources}
+\begin{tabular}{p{1.5cm}p{6cm}p{5cm}}
+  \hline
+ Data & Details & source \\ 
+  \hline
+\multirow{4}{*}{Eel} & Environmental River enhancement
+programme (enhancing drained rivers)  & IFI &    \\
+& Data extracted from the National Eel database 2005-2008 &
+                IFI(various sources)   \\
+& WFD directive fishing 2008, 2009, 2010, 2011 & IFI  \\
+& Mayo electrofishing  surveys (MI and IFI) 2007-2010 & MI/IFI  \\
+\hline
+\multirow{15}{*}{River}& CCM v2.1: Catchment
+Characterisation and Modelling, a European hydrographical databases & CCM
+v2.1 \citep{vogt_ccm_2007}\\
+&\textbf{Hydromorphometry}& \\
+& distances to the sea&CCM v2.1 \\ 
+& distance to the source&CCM v2.1\\
+&relative distance  (between
+sea limit and upstream source)&CCM v2.1 \\
+&elevation&CCM v2.1 \\
+&slope&CCM v2.1 \\
+&stream order&CCM v2.1 \\
+&Shreve index&CCM v2.1 \\
+&Strahler index&CCM v2.1 \\
+& \textbf{Meteorology} & \\
+& temperature &CCM v2.1   \\
+& rainfall &CCM v2.1   \\
+&  \textbf{Geology}  &   \\
+&  precentage calcareous geology  & Compass Informatics  \\
+\hline
+\multirow{2}{*}{Impacts} & Dams & Salmon Barriers 2003  \\
+& Land cover & Corine land cover 2006 (CLC2006) 250 m - version 12/2009. EEA
+\url{https://open-data.europa.eu/en/data/publisher/eea}\\
+\hline
+Silvering rate &R. Poole (pers. comm.)& Burrishoole mark-recapture\\
+   \hline
+\end{tabular}
+\end{table}
+\label{table_datasource}
+%==========================================================================
+%==========================================================================
+
+
+%==============================================================
+\begin{figure}[htbp]
+\begin{center}
+\includegraphics[width=1\textwidth]{image_electrofishing.png}
+  \caption [Location of electrofishing surveys]
+  {Location of electrofishing surveys  in Ireland from which eel catches were
+  extracted.}
+\label{image_electrofishing}
+\end{center}
+\end{figure}
+%==============================================================
+%==============================================================
+\begin{figure}[htbp]
+\begin{center}
+\includegraphics[width=1\textwidth]{image_riversegments.png}
+  \caption [River segment baseline]
+  {The river segment baseline for Ireland, derived from the European CCM
+  dataset.}
+\label{image_rivesegments}
+\end{center}
+\end{figure}
+%==============================================================
+
+%==============================================================
+\begin{figure}[htbp]
+\begin{center}
+\includegraphics[width=1\textwidth]{image_distancesea.png}
+  \caption [Distance to the sea of river segments]
+  {River segments classified according to the distance to the sea of each
+  segment.}
+\label{image_distancesea}
+\end{center}
+\end{figure}
+%==============================================================
+
+%==============================================================
+\begin{figure}[htbp]
+\begin{center}
+\includegraphics[width=1\textwidth]{image_geology.png}
+  \caption [Geology underlying river segments]
+  {River segments classified according to the amount of non-calcareous geology in the upstream catchment.}
+\label{image_geology}
+\end{center}
+\end{figure}
+%==============================================================
+
+%==============================================================
+\begin{figure}[htbp]
+\begin{center}
+\includegraphics[width=1\textwidth]{image_obstruction.png}
+  \caption [Obstructions to fish passage]
+  {River segments classified according to whether there is a known obstruction to fish migration.}
+\label{image_obstruction}
+\end{center}
+\end{figure}
+%==============================================================
+
+%==============================================================
+\begin{figure}[htbp]
+\begin{center}
+\includegraphics[width=1\textwidth]{image_clc.png}
+  \caption [Corine Land Cover]
+  {Occurrence of pasture in upstream catchments. Landuse data were extracted from Corine Land Cover (2006) and joined to river segments described in the CCM (vers 2.1) GIS layers. .}
+\label{image_clc}
+\end{center}
+\end{figure}
+%==============================================================
+\FloatBarrier 
+
+%***************************************
+\subsection{Biological data}
+%***************************************
+Electrofishing operations corresponding to catches made in either one or
+two electrofishing passes were selected for the model.  
+The first two passes were used to calculate the relation between the
+number at the first pass ($N_{p1}$) and the total Carle and Strub \citep{carle_new_1978}
+estimate ($N_{CS}$). The efficiency of the catch in the first pass was calculated as
+: 
+$$ \overline{e}=\overline{\left(\frac{N_{p1}}{N_{CS}}\right)} $$
+For operations with only one pass, the density was estimated as: 
+$$N_{CS}=\frac{N_{p1}}{\overline{e}}$$
+The density $d$ was finally calculated as :
+$$d=\frac{N_{CS}*100}{S}$$
+where S is the wetted surface of the electrofishing operation in $m^²$ and $d$
+is expressed as the number of eel per $100$m$^{2}$.
+EDA also requires some biological variables specific to each \gls{emu} to
+calculate different potential escapements. The parameters used in the
+extrapolation model are the average duration of eel life, the average weight 
+of \gls{glass_eel}, \gls{yellow_eel} and \gls{silver_eel}.
+An estimation of the natural mortality is also required.
+
+Finally an estimation of anthropogenic impacts in the basin is
+necessary to calculate stock indicators and escapement.
+The model requires a time series of the landings of \gls{yellow_eel} and
+\gls{silver_eel}
+
+%***************************************
+\subsection{River topology}
+%***************************************
+The model is based on a geo-localized river network called \gls{CCM} v2.1
+(Catchment Characterization and Modelling) \citep{vogt_ccm_2007}. The
+river segments used in the subsample from Ireland have an average
+length of $2.73$ km and range from $0.1$ to $25.7$ km. 
+
+The CCM2.1 database includes a
+hierarchical set of river segments and catchments based on strahler order. The
+primary catchment unit is the drainage area, the smallest entity drained by the 
+CCM river stretch. The system allows identification of all upstream catchments
+and all river segments downstream of a given point along the 
+river network. All the river segments are connected.
+
+
+%***************************************
+\subsubsection{Fishing}
+%***************************************
+Landings of \gls{yellow_eel} and \gls{silver_eel} between 2001 amd 2008 were
+taken from the National Report for Ireland on Eel Stock Recovery Plan
+\citep{anon_national_2008}
+and the Report on the status of the eel stock in Ireland 2009-2011 
+\citep{anon_report_2012}.  These landing data were used to account for Fishing
+mortality in the years preceeding the closure of the eel fishery in Ireland in
+2009. 
+%***************************************
+\subsection{Supplementary variables calculated}
+
+%***************************************
+\subsubsection{Segment characteristics}
+%***************************************
+All variables are calculated at the segment level. The following variables were
+calculated from the river topology of the CCM.
+\begin{itemize} 
+    \item The distance from the sea (km) was calculated as the distance from the
+    river mouth to the downstream node of the river segment, plus half of
+    the length of the river segment.
+    \item The distance from the source (km) was calculated as the distance
+    from the upper node of the river segment to the farthest source of the
+    upstream basin, plus half of the
+    length of the river segment.
+    \item The relative distance (km) was calculated as the distance from the sea
+    / total distance (distance to sea + distance to source).
+    \item The Strahler and Shreve stream order correspond to calculations of the
+    rank of the river, according to the number and the order of tributaries.
+    \item The mean elevation (m) is the average elevation in the primary
+    catchment.
+    \item The mean slope (degrees) is the average slope in the primary
+    catchment.
+    \item The altitudinal gradient (\%) is the gradient calculated as
+    [(elevation at the upstream node - elevation downstream node)/ segment
+    length)*100)].
+    \item The area of drainage of the primary catchment.
+    \item The area of drainage upstream for the river segment (km$^{2}$).
+\end{itemize} 
+%***************************************
+\subsubsection{River width} 
+\label{parriverwidth}
+%***************************************
+Predicted river widths for every river reach in Ireland are available in
+\citet{mcginnity_predictive_2012}, where upstream catchment area and Shreve
+index were used as predictors of river with. However, these could not be applied
+to the river segments described in the CCM as the spatial coverage of rivers and lakes in the CCM dataset are different
+to that used in
+\citet{mcginnity_predictive_2012}, which was based on Irish Ordnance Survey
+coverages. River width here was instead modelled using the calibration data set
+described in \citet{mcginnity_predictive_2012} but using river segment data
+extracted from the CCM.
+%***************************************
+\section{Modelling}
+%***************************************
+Two datasets were prepared for the eel modelling exercise:
+\begin{itemize} 
+ \item A dataset named \gls{CCM} which stored information about the CCM2.1 and
+ all the supplementary explanatory variables.
+ \item A dataset named \gls{ERS} (Electrofished river segments) which
+  contains information about electrofishing operations, one line per
+ river segment.  Some river segments may be repeated when multiple
+ electrofishing operation took place at the same site.
+\end{itemize} 
+Both datasets are based on the primary catchment unit, the drainage area.
+Dams and electrofishing information were attributed to the nearest
+river segment at a distance of 300 m. Some
+data were not included as they were located on tributaries which were not
+included in the CCM2.1 coverage.
+The \gls{ERS} dataset is limited to segments where electrofishing took place
+while the \gls{CCM} contains all river segments in Ireland. 
+The \gls{ERS} dataset was used to build models and as a second step the
+\gls{CCM} dataset to extrapolate \gls{yellow_eel} densities.
+%***************************************
+\subsection{Analysis of explanatory variables}
+%***************************************
+Variables were checked for representativity before being included in the model.
+This was done by testing the homogeneity of distributions between the \gls{ERS}
+and the \gls{CCM} using a chi sq test. The data were
+split into comparable sized groups.
+
+As a second step, homogeneous variables were selected and the \gls{ERS}
+dataset was explored to test for collinearity between exploratory variables. For
+this, a hierarchical clustering analysis was used, on Spearman's rank
+correlation $\rho$ between pairs of variables. This method
+allowed to test the effect of all variables without putting correlated 
+variables together in the same model. Pairs of
+variables with $\rho$> 0.4 were not used together in the same
+model.
+%***************************************
+\subsection{Model selection}
+%***************************************
+The \gls{yellow_eel} density (d) was fitted against the year and other
+environnmental variables with a Generalized Additive Model (GAM) 
+\citep{hastie_generalized_1990}. This
+procedure involved a two step modelling approach:
+\begin{itemize}
+  \item The presence-absence model
+   ($\Delta$) used a binomial distribution with  a
+   logit family link to calculate the probability of fish presence. This model
+   was calibrated using every eel survey in the dataset, with the aim of
+   predicting where eels are likely to be present or absent.
+   \item Then for positive densities, a Gamma ($\Gamma$) model with a log link
+   was used to model the density (in terms of number) of eel, where they are
+   found to be present.
+ \end{itemize} 
+The multiplication of two models ($\Delta \Gamma$) allows the prediction of eel
+densities. The use of a ($\Delta \Gamma$) approach was rendered necessary by
+the log-normal distribution of density data - which necessitates a log
+transformation, or a GLM with a gamma distribution and a log link - and the
+large number of zeros in the dataset -those are incompatible with a log
+transformation.
+The combination of the two models  ($\Delta \Gamma$) was used to estimate eel
+densities for all the segments in the \gls{CCM}. Variables for GAMs were
+computed with a cubic spline smoother for each temporal and environmental variable \citep{wood_modelling_2000}.
+The level of the smoother was selected as lower than 4 for environmental
+variables to reduce the risk of overfitting. The smoother for the year was
+selected according to goodness of fit (package mgcv in R statistical software),
+in order to allow for a possibly large temporal variation. The best density
+model was selected by the Akaike's Information Criterion (AIC), with the lowest \gls{AIC}
+indicating the best fit \citep{akaike_information_1973}. The Cohen's  $\kappa$
+(kappa) coefficient was used to determine the best fit presence-absence model.
+\citep{cohen_weighted_1968, manel_evaluating_2001}.
+Model fits with Kappa values lower than $0.2$ are considerd 'fair', with values
+of $0.4-0.6$ as 'moderate', $0.6-0.8$ as good and $0.8-1$ 'very good'. The
+probability threshold used to predict occurence tends to be correlated with Kappa.
+%***************************************
+\section{Stock and escapement}
+%***************************************
+
+%***************************************
+\subsection{Fluvial production predicted by EDA}
+%***************************************
+The \gls{yellow_eel} abundance ($Nyccm$) was calculated for each river segment
+($r$) from the width of the river and the surface calculated in \ref{parriverwidth}.
+ as :
+ \begin{equation*}
+ \begin{align}
+Nyccm_r=&\widehat{\Delta_r}\widehat{\Gamma_r}\widehat{W_r}L_r\\
+=&\widehat{\Delta_r}\widehat{\Gamma_r}\widehat{S_r}\\
+ \end{align}
+\end{equation*}
+Where $\widehat{\Delta_r}$, $\widehat{\Gamma_r}$ and $\widehat{W_r}$ are the
+predictions for the delta, gamma, and river width models respectively, $L_r$
+is the river segment length and $S_r$ is the segment area.
+The area of fluvial habitat quantified using the Irish Ordnance Survey contained
+in the National Eel Managament Plan
+\citep{anon_national_2008} is quite different from that predicted using the CCM
+data coverage (Table \ref{table_area}). The ratio between the two was used to correct
+the fluvial habitat areas for each EMU, in order to give a more realistic biomass of eel per hectare. 
+There are two main reasons why this correction is needed. Firstly, the CCM
+dataset does not include any first order streams, which can often constitute important
+Eel habitat. Secondly, river segments in the CCM dataset include segments
+running through the middle of lakes, which the OS quantification does not. This
+explains the very large discrepancy between the two estimates for the Shannon
+EMU (the CCM estimate is three times larger than the OS estimate), as the CCM
+estimate includes main river segments, with a wide predicted width running
+through the likes of Lough Derg and Lough Ree. By using the $\psi$  ratio in 
+Table \ref{table_area}, the CCM dataset is corrected for these two
+discrepancies. This correction was carried out before the escapement for each
+EMU was calculated. The number of eels in each EMU was estimated by summing the
+total number of eels predicted for every river segment ($Nyccm_r$) in an EMU
+and converting this to the number of eels for the EMU, as represented by the OS
+coverage ($Nyos$) using the  $\psi$ coefficient calculated at the EMU ($e$)
+level:
+$$Nyos_{r,e}=\frac{Nyccm_{r,e}}{\psi_{e}}$$
+
+\input{table/table_area.tex}
+\FloatBarrier
+
+Stock indicators were then
+derived from the \gls{silver_eel} escapement as following;
+\begin{itemize}
+    \item The potential escapement \gls{Bpotential} (in biomass) of each
+    EMU correspond to the sum of the number of \gls{silver_eel}
+    produced in each segment ($r$). This \gls{Bpotential} is the stock of
+    \glspl{silver_eel} before downstream migration.
+    \item The current escapement \gls{Bcurrent} (in biomass)
+    is the potential escapement reduced by anthropogenic mortalities
+    (\gls{silver_eel} fisheries and turbines mortality) during the downstream
+    migration.
+\begin{equation*}
+\begin{align}
+Bcur_{e,f}&=Bpot_{e,f}-Btu_{e,f}-Bs_{e,f}\\
+&=\sum_{r \in e} (Nyos_r) w_{e} tau_{e}-Btu_{e,f}-Bs_{e,f}\\
+\end{align}
+\end{equation*}
+where :\\
+$Bpot$= Biomass of silver eel estimated at the segment level by EDA, \\
+$Btu$=Biomass of silver eel killed by turbines, \\
+$Bs$=Biomass of silver eel caught in fishery, \\
+$Nyos$=Number estimated on the CCM and corrected to correspond to OS river\\
+surface, \\
+$w$= mean weight of a silver eel, \\
+$tau$=annual proportion of the yellow number that becomes silver and
+migrate to the ocean, \\
+$e$= \gls{emu}, \\
+$f$= fluvial part of the catchment,\\
+$r$= riversegment.\\
+
+
+The numbers of eels transported around the dams were removed from the
+calculation of $Btu$ using:
+\begin{equation*}
+\begin{align}
+Btu_{e,f}=& \sum_d \left( Bup_d-Btra_d \varrho_{d} \right) \tau_d \\
+&=\sum_d\left(\sum_{r \in r_{up}(d)}(Nyos_r w_{e} tau_{e})-Btra_d \varrho_{d} \right) \tau_d \\
+\end{align}
+\end{equation*}
+And the same is done to calculate the fraction of silver eel catch coming from
+the rivers
+\begin{equation*}
+Bs_{e,f}=Bs_e*\varrho_{e} 
+\end{equation*}
+
+
+where :\\
+\\
+$d$ a hydropower dam, \\
+$r$ a river segment, \\
+$r_{up}(d)$ river segment located upstream from dam d,\\
+$Btu_d$=Biomass of silver eel killed hydropower dam $d$,\\
+$Bup_d$=Biomass of silver eel estimated upstream from the dam (lakes are not
+included),\\
+$Btra_d$=Biomass of silver eel transported around that dam,\\
+$\varrho_{e}$= proportion of fluvial (versus lake) area in the EMU,\\
+$\tau_{d}$=turbine mortality estimated at dam d
+
+    \item The best escapement \gls{Bbest} is the biomass of
+    \glspl{silver_eel} which would escape without anthropogenic pressure.
+    \item The pristine condition escapement Bpristine or \gls{B0} was extracted
+    from the ICES WKEPEMP report on compliance with eel managements plans across
+    Europe \citep{wkepemp_ICES_2013}.
+\end{itemize}
+The 4Bs are expressed annually in kg per year.
+
+%***************************************
+\subsection{Inclusion of lake production}
+%***************************************
+\label{section_lake_production}
+While EDA produces a prediction of the number of
+yellow eels in the fluvial habitat of the country, it does not include any
+estimate of lake production.  As lakes probably
+produce the majority of silver eel in certain Irish EMU's, we felt it necessary to include some
+estimate of lake production at this stage. To calculate lake production per hectare of lake surface area,
+catchments where total production of silver eel have previously been estimated
+were identified. These catchments were Burrishoole, Shannon, Erne and Corrib.
+Silver eel production was estimated for these catchments using total traps
+(Burrishoole) or by extraploting from commercial or scientific fisheries \citep{anon_report_2012}. 
+The EDA prediction of number of silver eels being produced from the fluvial
+areas of the catchment (converted to silver eel using a silvering rate of
+2.5\%) were subtracted from the total production to give an estimate of how many eels 
+were being produced in the lake habitat. This estimate was averaged for the
+period 2009-2011 and divided by the lake habitat area to give silver eel
+production in number of eel per hectare for each of these catchments. Where
+applicable, these values were used at the EMU level (i.e. when one of the
+catchments was within that EMU). An average of all the estimates  was used in
+EMU's which did not contain one of these index catchments. The combination of
+EDA's prediction of river production with this estimate of lake production was
+used to calculate stock indicators for 2011. A time series of total production
+including lake production was not possible as there were not enough lake data to
+warrant this calculation. 
+The current biomass in this calculation is thus calculated from the production
+of the lakes in the \gls{emu} ($P_e$) and the lake surfaces ($Sl_e$). In these
+calculations, the biomass of silver eel landings and turbine mortality are no
+longer weighted by the ratio between river and lakes surfaces areas.
+\begin{equation*}
+\begin{align}
+Bcur_{e}&=Bpot_{e}+P_e Sl_{e}-Btu_{e}-Bs_{e}\\
+\end{align}
+\end{equation*}
+\begin{equation*}
+\begin{align}
+Btu_{e}=& \sum_d \left(Bup_d+P_e Sl_{d}-Btra_d \right) \tau_d \\
+\end{align}
+\end{equation*}
+
+
+%*************************************
+\section{Organisation of the work}
+%***************************************
+All data were processed with SQL queries using postgreSQL 9.1 and all
+calculations for variables, models and predictions were carried out using R
+statistical software (version 3.0.2)\citep{r_core_team_r:_2013}.
+The algorithm and scripts are grouped on a \hyperref[trac]{"http:// trac.eptb-vilaine.fr:8066 /EDA"}.
+A guest access can be provided to interested collaborators. The software
+Eclipse and subversion were used for a collaborative work and code maintenance.
+\FloatBarrier
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\clearpage\chapter{Results}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% echo print every output from R script
+% eval lauch the chunk (put eval=FALSE to save time)
+% results eventually hide printed outputs from R
+% If you want the output as interpreted as LATEX then
+% results=tex, include=True, I only had to do it once....
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+
+
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%++++++++++TABLE FOLLOWING WKEPEMP FORMAT ++++++++++++++++++++++++
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\FloatBarrier 
+\section{Electrofishing data}
+All electrofishing operations were extracted from the database developed and 
+populated during the POSE project \citep{walker_pose_2011}.
+From an initial number of $914$ electrofishing
+sites, $903$ were projected at less than
+500m from a CCM river segment. These resulted in
+$1,755$ 
+ electrofishing surveys (operations). The number of surveys with two passages
+ allowing for a \citet{carle_new_1978} estimate was 
+ $1,342$ and these were used to
+ calculate the average efficiency of a single pass electrofishing 
+ ($0.44$) and extrapolate the number
+ of eels from an additional 411
+ surveys.
+ The total number of surveys where density could be calculated
+ was 1753.  This was reduced to
+ 1657 surveys as in some cases, the 
+ wetted area of the station was not reported. The final number of surveys used
+ to calibrate the model was $1,546$ from $914$ stations, 
+ during  $10$ years between 1991 and
+ 2011 (Figure \ref{map_survey}). \\
+
+%==============================================================
+% built in map_electrofishing_ireland R chunk
+\begin{figure}[htbp]
+\begin{center}
+\includegraphics[width=0.8\textwidth]{map_survey.pdf}
+  \caption [Densities of Eel measured using electrofishing] {Average densities
+  (eel.m{\texttwosuperior}) observed for electrofishing survey stations in
+  Ireland. Nb gives the number of surveys carried out at each station.}
+\label{map_survey}
+\end{center}
+\end{figure}
+%==============================================================
+The number of electrofishing surveys available for analysis was low prior
+to 2002, and biased towards sites in certain parts of Ireland, so the
+modelling exercise was restricted to surveys conducted from 2002 onwards (Figure
+\ref{NbElectrofishing}).
+%==============================================================
+\begin{figure}[htbp]
+\begin{center}
+\includegraphics[width=0.8\textwidth]{NbElectrofishing.jpeg}
+  \caption [Number of electrofishing surveys per year included in this analysis]
+  {Number of electrofishing surveys per year included in this analysis}
+\label{NbElectrofishing}
+\end{center}
+\end{figure}
+%==============================================================
+Electrofishing stations were generally well distributed amoung the river
+segments of Ireland. There was no apparent bias in distributions
+between the \gls{ERS} river segments and those of the entire country, as captured in the \gls{CCM} river segments. 
+This provides confidence that the river
+segments from where eel data are available provide a good representation of  
+the river segments throughout the country (Figure
+\ref{fig_electrofishing_repartition}).
+%==============================================================
+\begin{figure}[htbp]
+        \centering
+        \begin{subfigure}[a]{0.45\textwidth}
+                \centering
+                \includegraphics[scale=1]{Elevation_Dsource.png}
+        \end{subfigure}%
+         ~
+        \begin{subfigure}[b]{0.45\textwidth}
+                \centering
+                \includegraphics[scale=1]{Elevation_Dsea.png}
+        \end{subfigure}
+        ~ 
+        \caption[Correspondance between of survey sites and
+        national coverage]{Representation of electrofishing sites (red) in the
+        Irish basins in the CCM river network (black) depending on elevation and distance from the sea or from the source.}
+        \label{fig_electrofishing_repartition}
+ \end{figure}       
+%==============================================================
+\FloatBarrier 
+%==============================================================
+\section{Selection of explanatory variables}
+%==============================================================
+
+The homogeneity tests between the \gls{ERS} and \gls{CCM} datasets 
+ indicated that the distribution of explanatory variables were 
+homogeneous for all variables (Annexe \ref{annexe2}), with
+($\chi^2$>0.05) in all cases. This indicates that the \gls{ERS}
+segments are likely to give a fair representation of the types of river segments
+inhabited by eel. 
+
+Pairwise tests between explanatory variables indicate some degree of correlation
+between certain variables (e.g. percentage of agricultural land is unsurpisingly
+strongly negatively correlated with the percentage of unimproved pasture)
+(Figure \ref{Pairwise Correlation 1}, \ref{Pairwise Correlation 2} 
+and \ref{Hierarchical_cluster}). The aim of these correlations tests, in
+combination with the hierarchical clustering of potential variables below, is to
+indicate which pairs of variables should not be considered in the same model,
+and thus avoid colinearity problems. For example, variables that group
+together in the cluster analysis (Figure\ref{Hierarchical_cluster}) such as the
+Strahler, Shreve and Schneider indices should not  be added to any model at
+the same time.
+%==============================================================
+\begin{figure}[htbp]
+\begin{center}
+\includegraphics[0.8\textwidth]{Pairwise_Correlation_BV.png}
+  \caption [Pairwise Correlations between explanatory variables(I)] {Pairwise
+  correlations based on the Spearman rank correlation coefficient ($\rho$) between pairs of explanatory
+  variables that may explain eel densities.}
+\label{Pairwise Correlation 1}
+\end{center}
+\end{figure}
+%==============================================================
+\begin{figure}[htbp]
+\begin{center}
+\includegraphics[0.6\textwidth]{Pairwise_Correlation_Impact.png} 
+  \caption [Pairwise Correlations between explanatory variables(II)] {Pairwise
+  correlations based on the Spearman rank correlation coefficient ($\rho$) between pairs of explanatory
+  varibles that may impact eel densities.}
+\label{Pairwise Correlation 2}
+\end{center}
+\end{figure}
+%==============================================================
+
+
+
+%==============================================================
+%==============================================================
+\begin{figure}[htbp]
+\begin{center}
+\includegraphics[0.8\textwidth,rotate=90]{Hierarchical_clustering.png}
+  \caption [Hierarchical cluster of explanatory variables] {Dendogram by
+  hierarchical clustering of the potential explanatory variables with Spearman's rank correlation as
+  the similarity measure.
+  The dendrogram is cut by a vertical line at Spearman
+  $\rho$=0.4. Variables selected within a group, to the bottom of
+ the dendogram, were entered separately in the eel models.}
+  \label{Hierarchical_cluster}
+\end{center}
+\end{figure}
+%==============================================================
+\FloatBarrier 
+%==============================================================
+\section{Models}
+%==============================================================
+%==============================================================
+\subsection{River width model}
+%==============================================================
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+The best model of river width included EMU as a random
+variable, along with upstream catchment area and the percentage of very
+calcareous geology in the catchment (Equation \ref{eq:mod_riverwidth}, Adjusted
+\emph{R$^2$}=0.54, Table \ref{table_mod_riverwidth}, Figure \ref{fig_check_mod_riverwidth}).
+\begin{equation}
+\begin{align}
+  & log(r) \approx  f(up~ catchment ~area)+f(geol)+ \alpha emu + \delta+ \epsilon_{emu} \\
+  &\epsilon_{emu} \sim N(0, \sigma^2_d)~d=1, ..., 6  
+  \end{align}
+  \label{eq:mod_riverwidth}
+\end{equation}
+where $log(r)$ = natural log transformed river width, $emu$= \gls{emu}, $geol$=
+geology, percentage of highly calcareous surface, $\alpha$ coefficients for the model,
+$f$ cubic regression splines with 3 degrees of freedom,
+ $delta$ intercept,
+$\epsilon_{emu}$ residuals. This model was applied to each river segment in both
+the \gls{ERS} and the
+\gls{CCM}  datasets to predict a segment width, and hence a
+segment area for all  Irish rivers. 
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\input{table/table_mod_riverwidth.tex}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%==============================================================
+\begin{figure}[htbp]
+\begin{center}
+\includegraphics[0.8\textwidth,rotate=90]{fig_check_mod_riverwidth.png}
+  \caption [River width model validation plots] {Plot showing the validation of
+  the riverwidth (Formula \ref{eq:mod_riverwidth}) model.}
+  \label{fig_check_mod_riverwidth}
+\end{center}
+\end{figure}
+%==============================================================
+\FloatBarrier
+
+%==============================================================
+\subsection{Survey data model}
+%==============================================================
+For each model (presence-absence $\Delta$ and density $\Gamma$), 3600 models were tested
+in an analysis with an R function which tested in turn every combination
+between groups of uncorrelated variables. 
+The 10 $\Delta$ and $\Gamma$ models with the best AIC were selected at the end
+of the procedure. Variables with low levels of significance and probable
+spurious effects were then removed from the model. The degrees of
+freedom of the smoother were also adapted after a graphical examination of the
+variable responses.
+%==============================================================
+\subsubsection{Presence absence - $\Delta$ model}
+%==============================================================
+The model was calibrated with the results of 1350
+electrofishing operations. The best presence-absence model was: 
+
+
+$$Density\sim year + month + p~non~calc~surf + s(log(distance~to~sea~by~EMU,4) $$
+
+For a threshold selected at 0.4 (Max Kappa), the Kappa was 0.363
+which indicates a good fit, while the percentage of deviance explained was 
+17\% (Table \ref{table_mpa}). The
+model correctly predicts 69\% 
+of observed data, 44\% of eel
+absence data, 91\% of eel 
+presence data. The partial residuals of the model shows the effect each variable
+has on the model results (Figure \ref{Partial_residuals_MPA_Ireland} and
+\ref{Partial_residuals_MPA_Ireland_distance}). For example, the probablility of
+finding eels decreases in catchments with more acid geologies (i.e. a high percentage of non-calcareous geology). The model also predicts that
+as the distance from the sea increases, the probability of finding eels
+decreases until the sea is approximately 150km away (Figure \ref{Partial_residuals_MPA_Ireland_distance}). After 150km, the model
+breaks down somewhat, as evidenced by the larger confidence intervals. This
+is a reflection of the fact that the Shannon is the only EMU with a significant
+proportion of river segments greater than 150 - 200 km from the sea. Some large
+residuals for the presence-absence models occur in the upper Shannon basin, 
+indicating that the model predictions of presence are too low. (Figure
+\ref{map_mpa_resid}). This may be a reflection of the fact that eel are
+transported  around Ardnacrusha (Figure
+\ref{Partial_residuals_MPA_Ireland_distance}).
+
+\input{table/table_mpa.tex}
+%==============================================================
+\begin{figure}[htbp]
+\begin{center}
+\includegraphics[width=1\textwidth]{Partial_residuals_MPA_Ireland.pdf}
+  \caption [Partial Residuals of the $\Delta$ presence-absence model (I)] {Partial
+  residuals of each variable included in the $\Delta$ model (apart from distance to the sea)}
+\label{Partial_residuals_MPA_Ireland}
+\end{center}
+\end{figure}
+%==============================================================
+
+%==============================================================
+\begin{figure}[htbp]
+\begin{center}
+\includegraphics[width=1\textwidth]{Partial_residuals_MPA_Ireland_distance.pdf}
+  \caption [Partial Residuals of the $\Delta$ presence-absence model (II)] {Partial
+  residuals of each variable included in the $\Delta$ model - Distance from the sea accoring
+  to EMU}
+\label{Partial_residuals_MPA_Ireland_distance}
+\end{center}
+\end{figure}
+%==============================================================
+
+
+\begin{figure}[htbp]
+\begin{center}
+\includegraphics[width=\textwidth, keepaspectratio,trim=25mm 5mm
+25mm 5mm, clip]{map_mpa_resid.pdf} \caption [Map of the density $\Delta$ model residuals]
+{Residuals from the $\Delta$ model corresponding to observed -predicted
+values, hence a blue spot (negative value) will indicate a predicted value larger 
+than the observed one, and a red point (positive value) a predicted value lower than the observed one (Map \ref{map_mpa_resid}).}
+\label{map_mpa_resid}
+\end{center}
+\end{figure}
+%==============================================================
+%´trim left, bottom, r, t
+%==============================================================
+%\begin{figure}[htbp]
+%\begin{center}
+%\includegraphics[width=\textwidth, keepaspectratio,trim=25mm 5mm
+%25mm 5mm, clip]{map_mpa.pdf} 
+%\caption [Occurence predicted $\Delta$ model]
+%{Predictions of occurence from the $\Delta$ model for 2011.}
+%\label{map_mpa}
+%\end{center}
+%\end{figure}
+%==============================================================
+\FloatBarrier
+\subsubsection{Positive densities - $\Gamma$ model}
+The model, calibrated with postive densities values, used results from 
+733 electrofishing surveys. The best density model was:
+$$Density\sim year + month + EMU + p~non~calc~surf 
++ s(log(distance~to~sea~by~EMU,3)$$
+The percentage of deviance explained by the model was
+25\%  (Table \ref{table_md}).
+The partial residuals of the model shows the effect each variable
+has on the model results (Figure \ref{Partial_residuals_md_Ireland}, \ref{Partial_residuals_md_Ireland_distance}). 
+Owing to transport
+operations of recruits in the Shannon and Erne, it was necessary to include EMU
+as a variable, as these
+two EMU's responded differently in the model.The residuals from the density
+model don't show any pattern across the country, which is good. 
+If residuals had shown a clumping in certain
+geographical areas, this would indicate that another explanatory variable, 
+not included in the analysis might be needed (Figure \ref{map_md_resid}). The
+densities predicted by the $\Gamma$  model are highest in the Southeast EMU, and in river segments draining into the Shannon estuary. (Figure \ref{map_md}).\\
+
+%==============================================================
+\input{table/table_md.tex}
+%==============================================================
+\begin{figure}[htbp]
+\begin{center}
+\includegraphics[width=0.8\textwidth]{Partial_residuals_md_Ireland.pdf}
+  \caption [Partial residuals the $\Gamma$ density model (I)] 
+  {Partial residuals of four
+  variables included in the generalized additive model (GAM) for the density
+  model ($\Gamma$)(apart from distance to the sea).}
+\label{Partial_residuals_md_Ireland}
+\end{center}
+\end{figure}
+%==============================================================
+%==============================================================
+\begin{figure}[htbp]
+\begin{center}
+\includegraphics[width=0.8\textwidth]{Partial_residuals_md_Ireland_distance.pdf}
+  \caption [Partial residuals the $\Gamma$ density model (II)] 
+  {Partial residuals of each 
+  variable included in the generalized additive model (GAM) for the density
+  model ($\Gamma$) - distance to the sea accoing to EMU.}
+\label{Partial_residuals_md_Ireland_distance}
+\end{center}
+\end{figure}
+%==============================================================
+%==============================================================
+\begin{figure}[htbp]
+\begin{center}
+\includegraphics[width=\textwidth, keepaspectratio,trim=25mm 5mm
+25mm 5mm, clip]{map_md_resid.pdf}
+  \caption [Residuals from the density $\Gamma$ model ] {Residuals from the
+  $\Gamma$ model = predicted-observed $\abs{\widehat{\epsilon_i}}$, absolute-residuals values $\widehat{\epsilon_i}$. The residuals correspond to the mean values of all the residuals for one station (if several electrofishing occured a the same site).
+  The size of the points gives an indication of how many electrofishing operations occurred 
+at that point and thus of the 'weight' of that station in the model (Map \ref{map_md_resid}).}
+\label{map_md_resid}
+\end{center}
+\end{figure}
+%==============================================================
+%==============================================================
+\begin{figure}[htbp]
+\begin{center}
+\includegraphics[width=\textwidth, keepaspectratio,trim=25mm 5mm
+25mm 5mm, clip]{map_md.pdf}
+  \caption [Densities predicted the density $\Gamma$ model for 2011] {Densities
+  predicted by the $\Gamma$ model in eel.100m$^{-2}$ in 2011. Note these correspond to the
+  prediction of the $\Gamma$ model for positive values only. 
+  These values have to be multiplied by the $\Delta$ model to produce the final results.}
+\label{map_md}
+\end{center}
+\end{figure}
+%==============================================================
+
+\FloatBarrier
+\subsubsection{Final - $\Delta \Gamma$ model}
+The final model is the product of the $\Delta$ model by the $\Gamma$ model. The
+$\Delta$ model is the probability of having a positive density. 
+The $\Gamma$ model is the fitting of densities for positive values, given that
+the data are log-normally distributed.
+(\ref{map_residuals}).
+%==============================================================
+\begin{figure}[htbp]
+\begin{center}
+\includegraphics[width=\textwidth, keepaspectratio,trim=20mm 20mm
+15mm 15mm, clip]{map_residuals.pdf}
+  \caption [Residuals for the $\Delta~\Gamma$ model] {residuals for the
+  $\Delta~\Gamma$ model calculated as observed-$\Delta*\Gamma$. Size and color according to the
+  residual value. Average values calculated are low so the range of residuals is
+  biased toward large positive results.
+}
+\label{map_residuals}
+\end{center}
+\end{figure}
+%==============================================================
+\section{Predictions}
+
+\subsection{Stock}
+The predictions from the river width model were applied to every
+river segment in the \gls{CCM} dataset, in order to quantify the fluvial
+habitat available to eel, according to EMU (Table \ref{table_summary}). 
+
+\input{table/table_summary_ssb_2011.tex}
+
+\subsubsection{Predictions for 2011}
+The abundance and density of eels was predicted for 2011.
+The models predict that the fluvial habitat of Ireland contained 
+$7,480,399$ \glspl{yellow_eel} 
+corresponding to $187,010$ 
+\glspl{silver_eel} using a silvering rate of 2.5\% (Table\ref{table_summary}). The relationship between the distribution
+of eels and the various explanatory variables are shown in Figure
+\ref{figure_variables_effets}. Densities and abundance of \glspl{yellow_eel}
+are, as expected, higher closer to the sea, along
+the south coast and into the Shannon estuary (Map \ref{map_density}).
+For the majority of the country, EDA predicts less than $5$ eels 
+per $100$ m{\texttwosuperior} (Map \ref{map_density}).
+
+
+\FloatBarrier 
+%==============================================================
+\begin{figure}[htbp]
+        \centering
+        \begin{subfigure}{0.48\textwidth}
+                \centering
+                  \includegraphics{silver_distance_sea.png}
+                 \caption [Distance sea] {Distance sea}
+                  \label{figure_var_dist_sea}
+        \end{subfigure}%    
+        \quad
+        \begin{subfigure}{0.48\textwidth}
+                \centering
+                  \includegraphics{silver_p_non_calc_surf.png}
+                 \caption [Non calcareous surface] {Non calcareous surface}
+                  \label{figure_var_non_calc_surf}
+        \end{subfigure}%   
+        \quad
+        \begin{subfigure}{0.48\textwidth}
+                \centering
+                  \includegraphics{silver_elev_mean.png}
+                 \caption [Elevation mean] {Elevation mean}
+                  \label{figure_var_elev_mean}
+        \end{subfigure}%   
+        \quad               
+        \begin{subfigure}{0.48\textwidth}
+                \centering
+                  \includegraphics{silver_rain_mean.png}
+                 \caption [Rain mean] {Rain mean}
+                  \label{figure_var_rain_mean}
+        \end{subfigure}%       
+         \quad 
+         \quad               
+        \begin{subfigure}{0.48\textwidth}
+                \centering
+                  \includegraphics{silver_distance_source.png}
+                 \caption [Distance source] {Distance source}
+                  \label{figure_var_distance_source}
+        \end{subfigure}%       
+         \quad 
+              \caption [Variables vs eels number] {Distribution of
+              \glspl{yellow_eel} and \glspl{silver_eel} abundance predicted in
+              2011, on the CCM dataset. The results are classified according to
+              the distribution of the variables used in the model. The
+              box in the upper right corner of each graph shows the occurrence
+              of the corresponding class of the variable in the Irish CCM dataset}
+              \label{figure_variables_effets}                           
+\end{figure}
+%=============================================================
+\FloatBarrier 
+%==============================================================
+%ce graphique correspond au premier graphique de carto_residus, il s'agit des données mdxmpa
+\begin{figure}[htbp]
+\begin{center}
+\includegraphics[width=\textwidth, keepaspectratio,trim=20mm 20mm
+15mm 15mm, clip]{map_density.pdf}
+  \caption [Densities predicted by the $\Delta \Gamma$ model in 2011] {Yellow
+  eels densities (eel.100m$^{-2}$), predicted by the  $\Delta \Gamma$
+  model for 2011.}
+\label{map_density}
+\end{center}
+\end{figure}
+%==============================================================
+
+
+\FloatBarrier 
+
+\subsubsection{Predictions for the last 10 years}
+Based on electrofishing data from the last ten years, EDA predicts 
+a total of $10,987,915$ yellow eels in the
+fluvial habitat  at the start of the time
+series, followed by a decrease to
+$32$\% 
+of the 2002 value, and a minimum stock of
+4216606 \glspl{yellow_eel} in 2010.
+The stock appears to have increased in 2011 (Figure \ref{figure_modelyears}).
+The largest contribution to the Irish Eel production comes from the Shannon EMU.
+Figure (\ref{barplot_modelyears}) shows the annual range of predicted
+density per river segment, with the majority of river segments containing
+between 1 and 5 yellow eels per $100$ m{\texttwosuperior}.
+%==============================================================
+\begin{figure}[htbp]
+\includegraphics[width=\textwidth]{figure_modelyears.png}
+  \caption [Fluvial density of Yellow and silver eels by year] {Number of yellow
+  and silver eels predicted per year in Ireland's rivers.}
+\label{figure_modelyears}
+\end{figure}
+%==============================================================
+ %==============================================================
+\begin{figure}[htbp]
+\includegraphics[width=0.8\textwidth]{figure_modelyears_barplot.png}
+  \caption [Range of fluvial densities of yellow eels by year] {Boxplot of the
+  number of yellow eels predicted in each river segment in Ireland, expressed as density per $100$
+  m{\texttwosuperior} per year in Ireland}
+\label{barplot_modelyears}
+\end{figure}
+%============================================================== 
+\FloatBarrier 
+
+
+
+\subsection{Escapement}
+\label{Escapement}
+
+The biological and mortality parameters used to calculate stock indicators were
+collated from a variety of sources and are summarised in  table
+\ref{parameters}. Stock indicators used to draw the precautionary diagrams (Figures
+\ref{fpcNorW} - \ref{fpcEast}) are presented in Annex 1. These precautionary
+diagrams are based on the fluvial portion of the eel populations only. B0 has
+been adjusted according to the percentage of fluvial havitat in each EMU to
+reflect this. In contrast, Figure \ref{lpc} and table
+\ref{stock_indicators_2011} includes lake production estimates, and presents the
+stock indicators for all EMU's calculated for 2011. In this case B0 is the pristine spawner escapment estimate for total production from
+each EMU, as reported in the National Eel Management Plan
+\citep{anon_national_2008}
+and in the   WKEPEMP report \citep{wkepemp_ICES_2013}.The WKEPEMP
+report was published by ICES, and collates stock indicators for all EMU's
+across Europe and are the most recently available stock indicators
+calculated for Ireland (for the year 2011) by the SSCE (Standing Scientific
+Committee on Eel) \citep{anon_report_2012}. Table \ref{stock_indicators_2011} shows the 
+differences in stock indicators calculated using three different methods. The
+first row for each EMU (2012) were taken from the WKEPEMP report 
+\citep{wkepemp_ICES_2013}, The stock indicators were calculated
+using the Irish model formulated during preparation for the publication of the
+National Eel Managament Plan
+\citep{anon_national_2008}.
+The second row for each EMU are the stock indicators calculated in this current
+analysis, which apply only to the fluvial portion of the eel populations in each
+EMU. Finally, the third row gives an indication of how different these stock
+indicators would be if an estimate of lake production is included, based on the
+analysis outlined in section \ref{section_lake_production}. 
+
+
+\input{table/parameters.tex} 
+
+\input{table/stock_indicators_2011.tex}
+
+%==============================================================
+\begin{figure}[htbp]
+\begin{center}
+\includegraphics[width=0.8\textwidth]{fpcNorW.pdf}
+  \caption [North West (fluvial) EMU Precautionary diagram] {Precautionary
+  diagram for the North Western EMU. These stock indicators are calculated for the FLUVIAL eel
+  populations in the EMU, and do not include lake populations. }
+\label{fpcNorW}
+\end{center}
+\end{figure}
+%==============================================================
+\begin{figure}[htbp]
+\begin{center}
+\includegraphics[width=0.8\textwidth]{fpcWest.pdf}
+  \caption [West EMU (fluvial)Precautionary diagram] {Precautionary diagram for
+  the Western EMU. These stock indicators are calculated for the FLUVIAL eel
+  populations in the EMU, and do not include lake populations. }
+\label{pfpcWest}
+\end{center}
+\end{figure}
+%==============================================================
+\begin{figure}[htbp]
+\begin{center}
+\includegraphics[width=0.8\textwidth]{fpcShan.pdf}
+  \caption [Shannon EMU (fluvial)Precautionary diagram] {Precautionary diagram
+  for the Shannon EMU. These stock indicators are calculated for the FLUVIAL eel
+  populations in the EMU, and do not include lake populations. }
+\label{fpcShan}
+\end{center}
+\end{figure}
+%==============================================================
+\begin{figure}[htbp]
+\begin{center}
+\includegraphics[width=0.8\textwidth]{fpcSouW.pdf}
+  \caption [South West EMU (fluvial)Precautionary diagram] {Precautionary
+  diagram for the South Western EMU. These stock indicators are calculated for
+  the FLUVIAL eel populations in the EMU, and do not include lake populations. }
+\label{fpcSouW}
+\end{center}
+\end{figure}
+%==============================================================
+\begin{figure}[htbp]
+\begin{center}
+\includegraphics[width=0.8\textwidth]{fpcSouE.pdf}
+  \caption [South East EMU (fluvial)Precautionary diagram] {Precautionary
+  diagram for the South Eastern EMU. These stock indicators are calculated for
+  the FLUVIAL eel populations in the EMU, and do not include lake populations. }
+\label{fpcSouE}
+\end{center}
+\end{figure}
+%==============================================================
+
+\begin{figure}[htbp]
+\begin{center}
+\includegraphics[width=0.8\textwidth]{fpcEast.pdf}
+  \caption [East EMU (fluvial)Precautionary diagram] {Precautionary diagram for
+  the Eastern EMU. These stock indicators are calculated for the FLUVIAL eel
+  populations in the EMU, and do not include lake populations. }
+\label{fpcEast}
+\end{center}
+\end{figure}
+%==============================================================
+\begin{figure}[htbp]
+\begin{center}
+\includegraphics[width=0.8\textwidth]{lpc.pdf}
+  \caption [Precautionary diagram using Total biomass (lakes and rivers) for
+  2011] {Precautionary diagram for 2011, for all EMUs. These stock indicators
+  are the sum of fluvial and lake production estimates.}
+\label{lpc}
+\end{center}
+\end{figure}
+%==============================================================
+\FloatBarrier 
+
+
+
+% charger une carte avec les pays points de pêches et d'obstacles?
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\clearpage\chapter{Discussion}
+%****************************************************************
+
+%****************************************************************
+\section{Relationship between eel density and explanatory variables}
+%****************************************************************
+
+The explanatory variables that were used to predict the abundance and density of
+eel in Ireland included  year,  distance from the sea, the type of
+geology in the catchment, the time of year and finally EMU. None of these
+variables are particularly surprising, and the inclusion of several of these
+are in agreement with previous analyses of fluvial eel distribution in Ireland
+and abroad. It has been previously noted that eel density tends to be higher in
+catchments with some calcareous geology \citep{anon_national_2008},
+presumably owing to higher availability of food and more hospitable growing
+conditions. Many studies have highlighted the tendancy for eel density and
+abundance to decrease as distance to the sea increases, with highest densities
+being recorded more often near the tidal limit
+\citep{naismith_distribution_1993}. The inclusion of 'month' as an explanatory variable
+may be an artefact of the data collated, with a bias towards sampling
+in late summer. It is, however, possible that eel densities may vary in fluvial
+habitats as the year progresses, and yellow eels begin to silver and migrate
+towards the sea. Finally, the inclusion of EMU is warranted as several EMU's
+displayed varying responses in terms of eel density and abundance. The most
+likely reason for this is the presence of obstructions (for example 
+Ardnacrusha or Cathleen's Falls), which may artifically affect how eels
+distribute themselves with a catchment. It is also likely that the role of
+anthropogenic transport of juvenile eel around obstructions leads to unnatural
+patterns in abundance and density.
+
+
+
+
+%*****************************************
+\section{Comparison with other estimates of stock indicators}
+%*****************************************
+
+It is very encouraging to see that the stock indicators calculated using EDA and
+a proxy for lake productivity are quite similar to
+those previously calculated for Ireland (Table \ref{stock_indicators_2011}). The
+best example of this is for the Southeastern EMU, which has a very small
+proportion of lacustrine habitat (4\%). The EDA fluvial estimate of
+\gls{Bcurrent}for the Southeastern EMU is 6.4 tonnes for 2011, while the Irish 
+model \citep{anon_report_2012} predicted \gls{Bcurrent} at 6.8. Both of these estimates 
+exceed the biomass target (40\%) 
+set by the EU regulation. These two statistical methods use very different data
+in their calculation, and the fact that they are very similar gives some
+confidence that production value for the Southeastern EMU is correct.
+Similarly, when we add in lake production, the estimates of  \gls{Bcurrent} for
+all EMU's are roughly similar, and, with one exception, give  the same
+indication of whether the biomass target is being met (i.e. they are given the same colour 
+coding in Table \ref{stock_indicators_2011}). The only exception is the Eastern
+EMU, where the Irish model estimate of Bcurrent is 9.4 tonnes, which is greater
+than 40\% of the target, while the EDA model (flu + lake)
+gives an estimate of 6.5 tonnes, which is below the biomass target. In comparing
+the Irish model estimate with the EDA (flu + lake) estimate, we note that the
+raw data used to calculate lake production comes from the same source for the
+two models (i.e. total production from the Burrishoole, Shannon, Corrib and Erne
+catchments). However, the treatment of this data differs considerably between
+the two models, and again, this gives confidence that both estimates are in the
+correct range. This is a  significant result as the estimation of eel
+production from EMU's is inherently difficult. The fact that we have two models
+giving roughly similar estimates strengthens the assessment of eel production
+from Ireland, and gives us  complimentary methods with which to assess the
+success of future management actions. As EDA is run on current (or recent) surveys of
+yellow eel densities, we expect that any increase or decrease in recruitment in
+the coming decades will be captured by this model, allowing comparison with \gls{B0}
+in the future. 
+
+%****************************************************************
+\section{Mortalities and management issues}
+%****************************************************************
+ 
+ Table \ref{stock_indicators_2011} shows the current mortalities calculated
+ using different modeling methods. Currently, the only mortalities are the
+ result of hydropower turbines (H), and this occurs in four of the EMUs (North
+ West, Shannon, Southwestern and Eastern). Eel fishing has been suspended in
+ Irish waters since the implementation of the Eel Management Plan, and so
+ fishing mortality (F) is 0 in all cases.  The precautionary diagrams using time series
+ of fluvial estimates (Figures \ref{fpcNorW} - \ref{fpcEast})
+  show how these mortalites and managment actions have affected the indicator
+  \gls{Bbest}, with all EMUs displaying the same pattern of  lifetime mortality
+  decreasing towards the bottom of the y-axis, and hence 
+  \gls{Bcurrent} approaching \gls{Bbest}. If the increase in juvenile
+  recruitment which has been noted in recent years continues \citep{ices_report_2013}, we would expect the EDA
+  model of fluvial production to adequately capture any increase in \gls{Bbest}. The development and
+  continued use of EDA is therefore warranted for Ireland, and some of the work
+  that could be done in the future is outlined in the next section. Continued
+  usee od EDA is reliant on continued broadscale electrofishing coverage.
+ 
+
+
+%****************************************************************
+\section{Bias and limits of the work}
+%****************************************************************
+During the process of applying EDA to Ireland, some limitations were
+encountered. Rather than focussing on how these limitations undermine the
+results presented here, in this section we discuss how these limitations can be
+overcome in order to make the next EDA run more applicable. 
+
+
+
+\subsection{Using a better resolution GIS coverage to calculate water surface}
+The first possible bias is a problem with the GIS coverage used to extrapolate
+densities in the model.  The CCM largely underestimates the river habitat in
+upper reaches of the catchments, by not including  first order streams. In
+addition, the CCM includes river segment travelling the length of lakes, so
+when there is a large lake at the bottom of a catchment, the predicted river
+width of this in-lake river segment can be  large, thus overestimating the
+fluvial habitat (Figure \ref{map_river_width}). The river widths calculated here
+are different to those described in \citep{mcginnity_predictive_2012}, which is not surprising
+considering the differences between the two GIS coverages used to compute the
+predicted river widths. Interestingly, the models described in
+\citep{mcginnity_predictive_2012} and in this document both use upstream
+catchment area as the primary explanatory variable. However, the Baseline GIS
+layer used in \citep{mcginnity_predictive_2012} was the Irish Ordnance Survey
+River Network, which is fundamentally more applicable to the actual habitat
+occupied by Eel in Ireland. Utilisation of this GIS layer in  future runs of
+EDA will undoubtedly lead to more accurate predictions of eel numbers in
+fluvial habitat. In this report, we overcame this difficulty by
+raising the CCM wetted area by the ratio between CCM wetted area and OS wetted
+area, measured at the EMU scale. While this is not an ideal way of correcting
+for the difference between the two coverages, it gives a better estimate than
+just using the CCM estimate of wetted area. 
+
+
+
+\begin{figure}[htbp]
+\begin{center}
+\includegraphics[width=0.8\textwidth, keepaspectratio,trim=25mm 5mm
+25mm 5mm, clip]{map_Ireland_riverwidth} \caption [River width (m) predicted for
+Ireland] {River width (m) predicted for Ireland using equation
+\ref{eq:mod_riverwidth}.}
+\label{map_river_width}
+\end{center}
+\end{figure}
+
+
+\FloatBarrier 
+%==============================================================
+
+
+%************************************************************************
+\subsection{Ensuring that electrofishing surveys have a national coverage}
+%************************************************************************
+
+Electrofishing data included in this analysis came from a variety of different
+sources \ref{table_datasources}. Apart from the surveys carried out as part of
+the WFD program (Figure \ref{map_survey}), the surveys have a patchy
+distribution around the country. While we were conscious of this fact, we chose
+to include as many surveys as possible in order to obtain a national coverage,
+even though, in some cases, the primary objective of the surveys was not to 
+estimate eel density. What this means however, is the variable year may be
+correlated with certain patches of data. The only way around this is to ensure
+that eel surveys are representative of the country as a whole. The results
+outlined in Annexe \ref{annexe2} give some confidence that the surveys were
+representative of the spatial variability found in Ireland, and continued
+expansion of the WFD program will ensure greater temporal coverage
+during the next round of monitoring. 
+
+%************************************************************************
+\subsection{Inclusion of lake productivity estimates}
+%************************************************************************
+The estimates of lake production are central to the determination of total
+production of eel from Ireland. In this report, we use a fairly limited
+methodology, based on total production from only four catchments to extrapolate
+lake production for the whole country. This is not ideal. A better method of
+including lake production would be to use actual population estimates from a
+variety of lakes within each EMU to quantify eel production (numbers or biomass
+per hectare), and to build this into the EDA predictive modelling framework.
+This could be done in a very similar way as what is carried out with the fluvial
+production estimates. The current block in this line of research is a
+difficulty in converting standard lake eel quantification methods (e.g. fyke
+nets) to production. While we focus on lakes in this report, the same problem
+exists for large river segments and transitional waters. Future research in this
+area is essential to successfully implementing the Eel Regulation and ensuring
+the conservation of Eel stocks across Europe. 
+
+
+%************************************************************************
+\subsection{Conclusions on improving EDA}
+%************************************************************************
+The following elements are listed as a roadmap for improving the
+accuracy of EDA as applied to Irish eel stocks :
+\begin{itemize}
+  \item Applying the modelling framework using the OS GIS coverage rather then
+  the CCM coverage
+  \item Developing a method of including lake production in a satisfactory way.
+ This is not a problem restricted to Ireland - many member states have
+ highlighted the fact that the quantification of eel in large water bodies
+ (lakes, large river segments and transitional waters) is an issue, and this is
+ an area that requires concerted action in the coming years.
+  \item Including more electrofishing data into the analyses as they become
+  available - primarily from the WFD monitoring programs and the national eel
+  monitoring programs currently carried out by IFI
+
+\end{itemize}
+
+%****************************************************************
+\section{Overall Conclusions}
+%***************************************************************
+
+
+The application of EDA to Irish Eel stocks has been a successful collaboration
+between researchers in Ireland and France. It has taken several years to carry
+out, as none of the co-authors were fully employed on the project.
+Nevertheless, it has proved to be a valuable exercise, with several positive
+outcomes:
+\begin{itemize}
+  \item The EDA model produced biomass estimates which are in line with
+  those previously calculated using the Irish model, giving confidence that the
+  two methods are successfuly estimating total eel production for the country
+  \item Much of the tedious, time consuming part of the EDA analysis has now
+  been done, and will not have to be replicated again for any future runs in the
+  coming years. All the code and databases used for the analysis are set up, and
+  just need to be populated with new data as it becomes available
+  \item Both Irish and French coauthors have benefited considerably from the
+ exchange by integrating working methods and exchanging methods. 
+ \item A suite of recommendations are made for the improvement of EDA
+ assessments of Irish eel stocks in the future
+ 
+\end{itemize}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\clearpage\chapter{Acknowledgments}
+
+
+The authors wish to acknowledge the work of all the field staff who collected
+the survey data used in this analysis. In addition, fruitful discussions with
+the SSCE and the wider Eel scientific community were central to the completion
+of this work. The irish authors wish to express their gratitude to C. Briand for
+his support and expertise in this project.
+
+\bibliography{eda_ireland}{}
+\printglossary[numberedsection]
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\part{Annexes}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\phantomsection % pour la voir dans les bookmark pdf
+\addcontentsline{toc}{chapter}{{Annexe 1: Stock indicators }} 
+\chapter*{Annexe 1}
+\label{annexe1}
+\input{table/stock_indicators.tex}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\phantomsection % pour la voir dans les bookmark pdf
+\addcontentsline{toc}{chapter}{{Annexe 2: Homogeneity between \gls{ERS} and
+\gls{CCM} variables }} 
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\chapter*{Annexe 2}
+\label{annexe2}
+\Large{Homogeneity between \gls{ERS} and \gls{CCM} variables}
+\normalsize
+\input{table/table_chi_square_ccm_ers.tex}
+% Toutes les figures sont issues du script des boxplot dans homogeneity variables analyse_16
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\phantomsection % pour la voir dans les bookmark pdf
+\addcontentsline{toc}{chapter}{{Annexe 3: Presence absence $\Delta$ model analysis
+}}
+% je veux le texte dans le table of content pas pas de numéro (j'utilise *)
+\chapter*{Annexe 3}
+\label{annexe3}
+\Large{Presence absence ($\Delta$) model analysis}
+\normalsize
+%==============================================================
+\begin{figure}[htbp]
+\begin{center}
+\includegraphics[width=0.8\textwidth]{Model_quality_MPA_Ireland.pdf}
+  \caption [Model quality $\Delta$] {Model quality and threshold
+  selection graphs for the presence-absence model ($\Delta$) selected with a
+  histogram plot (upper left), a calibration plot (upper right), a ROC plot with the associated 
+  Area Under the Curve (AUC) (lower left), 
+  and an error rate versus threshold plot (lower right).}
+\label{M_quality_mpa}
+\end{center}
+\end{figure}
+%==============================================================
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\phantomsection % pour la voir dans les bookmark pdf
+\addcontentsline{toc}{chapter}{{Annexe 4: Density ($\Gamma$) model analysis }} %
+% je veux le texte dans le table of content pas pas de numéro (j'utilise *)
+\chapter*{Annexe 4}
+\label{annexe4}
+\Large{Density ($\Gamma$) model analysis}
+\normalsize
+%==============================================================
+\begin{figure}[htbp]
+\begin{center}
+\includegraphics[width=0.8\textwidth]{Fitted_Density_MD_Ireland.png}
+  \caption [Fitted and predicted eel densities, using the  $\Gamma$ model]
+  {Fitted against predicted for the delta model.}
+\label{fig_md_fitted_predicted}
+\end{center}
+\end{figure}
+\begin{figure}[htbp]
+\begin{center}
+\includegraphics[width=0.8\textwidth]{Response_Res&fitted_MD_Ireland.png}
+  \caption [Residuals for the $\Gamma$] {Standardized deviance
+  residuals against fitted for the $\Gamma$ model}
+\label{fig_MD_resid}
+\end{center}
+\end{figure}
+\end{document}

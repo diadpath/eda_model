@@ -1,0 +1,24 @@
+\select@language {british}
+\select@language {french}
+\select@language {british}
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {2.1}{\ignorespaces Number of operation and number of electrofishing stations used to calibrate the EDA2.2.1 in France. Nb ope = nb of electrofishing operations, nb ope (d>0)= number of operation with eel.\relax }}{21}{table.caption.11}
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {3.1}{\ignorespaces GLM-dam height}}{27}{table.caption.15}
+\contentsline {table}{\numberline {3.2}{\ignorespaces Table of model coefficients}}{34}{table.caption.20}
+\contentsline {table}{\numberline {3.3}{\ignorespaces Relative density coefficients for models $\Gamma $ and $\Delta $, the model coefficients corresponds to the ratio of density using full fishing \gls {omega_ful} as a reference.\relax }}{51}{table.caption.36}
+\contentsline {table}{\numberline {3.4}{\ignorespaces Average yellow eel density in \si {{eel}\per \{100}meter\square \relax }}{61}{table.caption.46}
+\contentsline {table}{\numberline {3.5}{\ignorespaces Number of yellow eels (in million) predicted by EDA model\relax }}{62}{table.caption.47}
+\contentsline {table}{\numberline {3.6}{\ignorespaces Number of silver eel predicted by the EDA model.\relax }}{62}{table.caption.48}
+\contentsline {table}{\numberline {3.7}{\ignorespaces Biomass of silver eel (in \si {ton}) predicted by the EDA model.\relax }}{62}{table.caption.49}
+\contentsline {table}{\numberline {3.8}{\ignorespaces Table comparing predicted and observed numbers- part1}}{64}{table.caption.51}
+\contentsline {table}{\numberline {3.9}{\ignorespaces Table comparing predicted and observed numbers- part2}}{65}{table.caption.52}
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {5.1}{\ignorespaces Table comparing ERS - RHT}}{85}{table.caption.59}
+\contentsline {table}{\numberline {5.2}{\ignorespaces Predicted dam height}}{89}{table.caption.68}
+\contentsline {table}{\numberline {5.3}{\ignorespaces Number of silver eels predicted by EDA on the RHT for a prediciton without dams.\relax }}{92}{table.caption.77}
+\contentsline {table}{\numberline {5.4}{\ignorespaces Biomass of silver eels ton predicted by EDA2.2.1 on the RHT river network for a prediction without dams.\relax }}{92}{table.caption.78}
+\contentsline {table}{\numberline {5.5}{\ignorespaces Electrofishing station removed from the dataset.\relax }}{94}{table.caption.82}
+\contentsline {table}{\numberline {5.6}{\ignorespaces Water surface calculated on RHT \si {km^2}.\relax }}{95}{table.caption.84}

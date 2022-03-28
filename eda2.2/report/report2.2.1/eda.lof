@@ -1,0 +1,52 @@
+\select@language {british}
+\select@language {french}
+\select@language {british}
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {1.1}{\ignorespaces French management units}}{15}{figure.caption.8}
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {2.1}{\ignorespaces Percentage of missing data in the ROE}}{17}{figure.caption.9}
+\contentsline {figure}{\numberline {2.2}{\ignorespaces Electrofishing types used in the model}}{20}{figure.caption.10}
+\contentsline {figure}{\numberline {2.3}{\ignorespaces Eel densities observed in electrofishing from the \gls {BDMAP} and \gls {bdagglo} (AFB data)}}{22}{figure.caption.12}
+\contentsline {figure}{\numberline {2.4}{\ignorespaces Eel densities observed in electrofishing from the \gls {RSA}}}{22}{figure.caption.13}
+\contentsline {figure}{\numberline {2.5}{\ignorespaces Histograms of silvering rates predicted by \citet {beaulaton_analyse_2015} model}}{24}{figure.caption.14}
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {3.1}{\ignorespaces Maps of \gls {doa}}}{28}{figure.caption.16}
+\contentsline {figure}{\numberline {3.2}{\ignorespaces Response curve for model $\Delta $ for four variables}}{30}{figure.caption.17}
+\contentsline {figure}{\numberline {3.3}{\ignorespaces $\Delta $ model response for \gls {doa} $A_i$}}{31}{figure.caption.18}
+\contentsline {figure}{\numberline {3.4}{\ignorespaces Response curves per size class for the $\Delta $ model for year}}{32}{figure.caption.19}
+\contentsline {figure}{\numberline {3.5}{\ignorespaces response curves for the $\Delta $ model for width}}{33}{figure.caption.21}
+\contentsline {figure}{\numberline {3.6}{\ignorespaces Response curves for model $\Gamma $ for four variables}}{36}{figure.caption.22}
+\contentsline {figure}{\numberline {3.7}{\ignorespaces Response for the $\Gamma $ model for the \gls {doa} $A_i$}}{37}{figure.caption.23}
+\contentsline {figure}{\numberline {3.8}{\ignorespaces Response curves for the $\Gamma $ model according to year for each class size}}{38}{figure.caption.24}
+\contentsline {figure}{\numberline {3.9}{\ignorespaces Response curves for the $\Gamma $ model for width }}{39}{figure.caption.25}
+\contentsline {figure}{\numberline {3.10}{\ignorespaces Presence absence $\Delta $ model diagnostics}}{41}{figure.caption.26}
+\contentsline {figure}{\numberline {3.11}{\ignorespaces Presence probability of eel}}{42}{figure.caption.27}
+\contentsline {figure}{\numberline {3.12}{\ignorespaces Map of the 50 \% occurence for class <150mm, 150-300 et 300-450mm}}{43}{figure.caption.28}
+\contentsline {figure}{\numberline {3.13}{\ignorespaces Map of residuals}}{44}{figure.caption.29}
+\contentsline {figure}{\numberline {3.14}{\ignorespaces Map of yellow eel densities predicted per size class}}{46}{figure.caption.30}
+\contentsline {figure}{\numberline {3.15}{\ignorespaces Map of yellow eel densities}}{47}{figure.caption.31}
+\contentsline {figure}{\numberline {3.16}{\ignorespaces Trend in total yellow eel abundance for classes <150mm, 150-300, 300-450mm and > 450mm}}{48}{figure.caption.32}
+\contentsline {figure}{\numberline {3.17}{\ignorespaces Historical trend of the number of \gls {silver_eel} produced in French streams (Bpotentiel)}}{49}{figure.caption.33}
+\contentsline {figure}{\numberline {3.18}{\ignorespaces Trend in recruitment and in size class series}}{50}{figure.caption.34}
+\contentsline {figure}{\numberline {3.19}{\ignorespaces Eel capture probability for different electrofishing protocols ($\Delta $ model)}}{51}{figure.caption.35}
+\contentsline {figure}{\numberline {3.20}{\ignorespaces Model variables and Silver eel production}}{53}{figure.caption.37}
+\contentsline {figure}{\numberline {3.21}{\ignorespaces Distribution of the number of predicted silver eels}}{54}{figure.caption.38}
+\contentsline {figure}{\numberline {3.22}{\ignorespaces Silver eel production and water surface}}{55}{figure.caption.39}
+\contentsline {figure}{\numberline {3.23}{\ignorespaces Map of silvering rate of eel different size-class}}{56}{figure.caption.40}
+\contentsline {figure}{\numberline {3.24}{\ignorespaces Map of silver eel sex-ratio produced in France}}{57}{figure.caption.41}
+\contentsline {figure}{\numberline {3.25}{\ignorespaces Map of the proportion of small females <600 \si {mm}}}{58}{figure.caption.42}
+\contentsline {figure}{\numberline {3.26}{\ignorespaces Map of the number of silver eel produced in France}}{59}{figure.caption.43}
+\contentsline {figure}{\numberline {3.27}{\ignorespaces Map of the number of silver eels for the different size class}}{60}{figure.caption.44}
+\contentsline {figure}{\numberline {3.28}{\ignorespaces Map the cumulated downstream migration}}{61}{figure.caption.45}
+\contentsline {figure}{\numberline {3.29}{\ignorespaces Comparison of production estimated by EDA and in index rivers}}{65}{figure.caption.50}
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {5.1}{\ignorespaces Diagrams of comparison ERS-RHT}}{83}{figure.caption.60}
+\contentsline {figure}{\numberline {5.2}{\ignorespaces Hierarchichal clustering showing variable collinearity}}{84}{figure.caption.61}
+\contentsline {figure}{\numberline {5.3}{\ignorespaces R\'epartion of electrofishing data}}{87}{figure.caption.64}
+\contentsline {figure}{\numberline {5.4}{\ignorespaces Eel specific survey database diagram}}{88}{figure.caption.65}
+\contentsline {figure}{\numberline {5.5}{\ignorespaces Map of dam number as recored in \gls {ROE}}}{89}{figure.caption.69}
+\contentsline {figure}{\numberline {5.6}{\ignorespaces Map of elevations $H$ used in the model}}{90}{figure.caption.72}
+\contentsline {figure}{\numberline {5.7}{\ignorespaces Map of July temperatures $\theta $ used in the model}}{91}{figure.caption.73}
+\contentsline {figure}{\numberline {5.8}{\ignorespaces Map of river width $W$ used in the model}}{91}{figure.caption.74}
+\contentsline {figure}{\numberline {5.9}{\ignorespaces Cross correlations between the ICES wgeel recruitment time series and series of yellow eel abundance per size class}}{93}{figure.caption.80}

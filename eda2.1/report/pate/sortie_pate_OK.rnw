@@ -1,0 +1,654 @@
+\documentclass[a4paper]{article}
+\usepackage[latin1]{inputenc} %encodage du fichier source
+\usepackage[T1]{fontenc}  %gestion des accents (pour les pdf) 
+\usepackage{Sweave}
+\usepackage[francais]{babel}
+\usepackage{float}
+\usepackage[left=3cm, right=3cm, top=2cm, bottom=2cm]{geometry}
+\geometry{dvips,a4paper,hmargin=2.5cm,vmargin=2.5cm}
+\setcounter{secnumdepth}{10}
+\usepackage{hyperref} %gestion des hyperliens
+\hypersetup{pdfstartview=XYZ} %zoom par défaut
+\begin{document}
+\bibliographystyle{plain}
+\title{ Analyse des résultats pour l'application du modèle EDA2.1 aux mortalités dans les turbines}
+\author{Jouanin C., Briand C., Baran P., Gomes P., Berger V., Beaulaton L.,\\Drouineau H., Bau F., Lambert P., version de développement}
+\date\today
+\maketitle
+\textit{Attention données provisoires, ne pas diffuser !}
+\newpage
+\tableofcontents
+\newpage
+%==========================================
+\section{Chargement des données}
+Les données sont chargées à l'aide de main\_rht\_result.R. 
+Ici on utilise un raccourci en chargeant les Rdata,
+les données RHT et les données du modèle ont été chargées au préalable à l'aide des classes BaseEdaRHTpate
+et BaseEdaRHTmodel. Le calcul des valeurs de mortalité se fait à partir de la modèlisation du flux dévalant
+par les turbines suivant trois hypothèses de courbes logistiques dérivées de l'étude des ouvrages sur le
+gave de Pau (Gomes et al. 2008 ~\cite{gomes_dommages_2008}) mutiplié par le coefficient de mortalité estimé
+à partir de formules prédictives (Bau et al. en prepartion \textit{Larinier et al} \textbf{préciser la référence}, 2011).
+<< chargement, echo=TRUE, fig=FALSE, width=10, height=4 >>=
+strftime(Sys.Date())
+source("EDACCM/init.r")
+source("EDARHT/function_PATE.R")
+library(RColorBrewer)
+load(file=str_c(datawd,"/dataEDArht/baseEdaRHTpate2.Rdata"))
+baseEdaRHTpatedebit<-new("BaseEdaRHTpatedebit",
+		baseODBC="baseODBCrht",
+		schema="rht",
+		table="pate_debit_classe",
+		prkey="id_drain",
+		zonegeo="France")
+baseEdaRHTpatedebit<-loaddb(baseEdaRHTpatedebit)
+Qrate<-baseEdaRHTpatedebit@datapatedebit
+pate<-baseEdaRHTpate@datapate
+MortaliteOuvrage<-calculMortaliteOuvrage(Qmodule=baseEdaRHTpate@datapate$module,
+		Qequipement=baseEdaRHTpate@datapate$q_equipement,
+		alphai=cbind(Qrate$q75_rht[match(pate$bv,Qrate$bv)],Qrate$q90_rht[match(pate$bv,Qrate$bv)],Qrate$q95_rht[match(pate$bv,Qrate$bv)],Qrate$q975_rht[match(pate$bv,Qrate$bv)],Qrate$q99_rht[match(pate$bv,Qrate$bv)]),
+		delta=cbind(c(-2.4,8.7877),c(-2.400580,5.767987),c(-4.558, 7)),
+		tau=cbind(min(baseEdaRHTpate@datapate$mortalite70cm)/100,baseEdaRHTpate@datapate$mortalite70cm/100,max(baseEdaRHTpate@datapate$mortalite70cm)/100))
+baseEdaRHTpate@datapate$mortalite<-MortaliteOuvrage[,2]
+baseEdaRHTpate@datapate$mortalitefavorable<-MortaliteOuvrage[,1]
+baseEdaRHTpate@datapate$mortalitedefavorable<-MortaliteOuvrage[,3]
+t1<-Sys.time()
+baseEdaRHTpate<-segment_mortality(baseEdaRHTpate)
+print(Sys.time()-t1)
+
+#Problème mortalité id_drain 130000, id_roe ROE4901
+mort130000<-1-baseEdaRHTpate@datapate$mortalite70cm[baseEdaRHTpate@datapate$id_roe=="ROE4901"]/100
+upid130000<-upstream_iddrain(130000)[-1]
+baseEdaRHTpate@data$survie_finale_par_segment[baseEdaRHTpate@data$id_drain%in%upid130000]<-baseEdaRHTpate@data$survie_finale_par_segment[baseEdaRHTpate@data$id_drain%in%upid130000]*mort130000
+baseEdaRHTpate@data$mortalite_totale[baseEdaRHTpate@data$id_drain%in%upid130000]<-(1-baseEdaRHTpate@data$survie_finale_par_segment[baseEdaRHTpate@data$id_drain%in%upid130000])*baseEdaRHTpate@data$pred[baseEdaRHTpate@data$id_drain%in%upid130000]
+
+don<-baseEdaRHTpate@data[!is.na(baseEdaRHTpate@data$bv),]
+tapply(1-don$survie_finale_par_segment,don$bv,function(X)round(mean(X,na.r=TRUE),2))
+round(mean(baseEdaRHTpate@data$mortalite,na.rm=TRUE),2)
+@
+%==========================================
+\section{Caractéristiques des bassins versants}
+<< table, echo=FALSE, fig=FALSE,include=FALSE>>=
+library(xtable)
+tableOb<-tapply(baseEdaRHTpate@datapate$bv,baseEdaRHTpate@datapate$bv,length)
+tablesurf<-round(tapply(baseEdaRHTpate@data$surface[!is.na(baseEdaRHTpate@data$bv)],baseEdaRHTpate@data$bv[!is.na(baseEdaRHTpate@data$bv)],sum),2)
+tableleng<-round(tapply(baseEdaRHTpate@data$length_km[!is.na(baseEdaRHTpate@data$bv)],baseEdaRHTpate@data$bv[!is.na(baseEdaRHTpate@data$bv)],sum),2)
+tablepred<-round(tapply(baseEdaRHTpate@data$pred[!is.na(baseEdaRHTpate@data$bv)],baseEdaRHTpate@data$bv[!is.na(baseEdaRHTpate@data$bv)],sum))
+tabledrain<-tapply(baseEdaRHTpate@data$id_drain[!is.na(baseEdaRHTpate@data$bv)],baseEdaRHTpate@data$bv[!is.na(baseEdaRHTpate@data$bv)],length)
+tableslope<-round(tapply(baseEdaRHTpate@data$slope[!is.na(baseEdaRHTpate@data$bv)],baseEdaRHTpate@data$bv[!is.na(baseEdaRHTpate@data$bv)],mean),2)
+tableelev<-round(tapply(baseEdaRHTpate@data$elev_mean[!is.na(baseEdaRHTpate@data$bv)],baseEdaRHTpate@data$bv[!is.na(baseEdaRHTpate@data$bv)],mean),2)
+tablesfbv<-round(tapply(baseEdaRHTpate@data$sfbvu[!is.na(baseEdaRHTpate@data$bv)],baseEdaRHTpate@data$bv[!is.na(baseEdaRHTpate@data$bv)],sum),2)
+tableBV<-cbind(tablesurf,tabledrain,tableleng)
+tableBV<-as.matrix(tableBV)
+rownames(tableBV)<-levels(as.factor(baseEdaRHTpate@datapate$bv))
+colnames(tableBV)<-c("Surface en eau (km2)","Nb tronçons","Longueur totale (km)")
+tableBV <- xtable(x = tableBV, label = "table:tableBV",caption = ("Caractéristiques des 10 BV"))
+#digits(tableBV) <-  matrix(c(rep(0,10),0),1)
+print(tableBV, file = "tableBV.tex", table.placement = "tbp",caption.placement = "bottom", NA.string = ".")
+tableBV2<-cbind(tablepred,tableOb)
+tableBV2<-as.matrix(tableBV2)
+rownames(tableBV2)<-levels(as.factor(baseEdaRHTpate@datapate$bv))
+colnames(tableBV2)<-c("Nb. ang. argentées","Nb. ouvrages")
+tableBV2 <- xtable(x = tableBV2, label = "table:tableBV2",caption = ("Nb anguilles argentées et ouvrages hydroélectriques par BV"),digits=0)
+print(tableBV2, file = "tableBV2.tex", table.placement = "tbp",caption.placement = "bottom", NA.string = ".")
+@
+\begin{table}[H]
+	\input{tableBV.tex}
+\end{table}
+\begin{table}[H]
+	\input{tableBV2.tex}
+\end{table}
+\section{Nb d'anguilles argentées}
+Les scripts ci dessous ont été développés pour visualiser la bonne position du bassin amont du barrage,
+Les valeurs présentées dans les figures montrent les \textbf{ouvrages ROE} sélectionnés dans le cadre du calcul sur 
+les bassins versants ateliers. La \textbf{zone surlignée en noir} correspond au bassin versant situé en amont d'un ouvrage.
+Le script fait appel à la methode map en passant un identifiant d'ouvrage et retourne une carte du bassin.
+La méthode map utilise plusieurs fonctions postgres, qui utilisent le parcours depuis la mer (ltree) pour identifier des parentés géographiques
+\begin{description}
+	\item[rht.sea\_riversegment(id\_ numeric)] {Renvoie le  noeud mer du bassin versant }
+	\item[rht.upstream\_segments(id\_ numeric)]{Renvoie les id drains du bassin versant amont}
+\end{description}
+\subsection{Bassin versant de l'Adour}
+\begin{figure}[H]
+\centering
+<< Adour11, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+source("EDARHT/function_PATE.R")
+	map(baseEdaRHTpate,bv="Adour",id_roe="ROE44851")
+@
+	\caption{Nombre d'anguilles argentées à l'estuaire et au niveau de la Centrale EDF de Baigts de Béarn (ROE44851), le bassin en amont de l'ouvrage est surligné en noir, les effectifs sont estimés par le modèle EDA2.1.}
+	\label{Adour11}
+\end{figure}
+\begin{figure}[H]
+\centering
+<< Adour2, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+	map(baseEdaRHTpate,bv="Adour",id_roe="ROE44848")
+@
+	\caption{Nombre d'anguilles argentées à l'estuaire et au niveau de la Centrale EDF de Puyoo (ROE44848), le bassin en amont de l'ouvrage est surligné en noir, les effectifs sont estimés par le modèle EDA2.1}
+	\label{Adour2}
+\end{figure}
+\begin{figure}[H]
+\centering
+<< Adour3, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+	map(baseEdaRHTpate,bv="Adour",id_roe="ROE34245")
+@
+	\caption{Nombre d'anguilles argentées à l'estuaire et au niveau de Sorde l'Abbaye (ROE34245), le bassin en amont de l'ouvrage est surligné en noir, les effectifs sont estimés par le modèle EDA2.1}
+	\label{Adour3}
+\end{figure}
+\begin{figure}[H]
+\centering
+<< Adour4, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+	map(baseEdaRHTpate,bv="Adour",id_roe="ROE33595")
+@
+	\caption{Nombre d'anguilles argentées à l'estuaire et au niveau du Moulin d'Arki (ROE33595), le bassin en amont de l'ouvrage est surligné en noir, les effectifs sont estimés par le modèle EDA2.1}
+	\label{Adour4}
+\end{figure}
+\begin{figure}[H]
+\centering
+<< Adour5, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+	map(baseEdaRHTpate,bv="Adour",id_roe="ROE4907")
+@
+	\caption{Nombre d'anguilles argentées à l'estuaire et au niveau d'Onard (ROE4907), le bassin en amont de l'ouvrage est surligné en noir, les effectifs sont estimés par le modèle EDA2.1}
+	\label{Adour5}
+\end{figure}
+\subsection{Bassin versant de l'Arc-Touloubre}
+\begin{figure}[H]
+<< Arc-Touloubre1, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+	map(baseEdaRHTpate,bv="Arc-Touloubre",id_roe="ROE42087")
+@
+	\caption{Nombre d'anguilles argentées à l'estuaire et au niveau de la Prise d'eau de la poudrerie (ROE42087), le bassin en amont de l'ouvrage est surligné en noir, les effectifs sont estimés par le modèle EDA2.1}
+	\label{Arc-Touloubre1}
+\end{figure}
+\begin{figure}[H]
+<< Arc-Touloubre2, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+	map(baseEdaRHTpate,bv="Arc-Touloubre",id_roe="ROE45407")
+@
+	\caption{Nombre d'anguilles argentées à l'estuaire et au niveau du Seuil du moulin du pont (ROE45407), le bassin en amont de l'ouvrage est surligné en noir, les effectifs sont estimés par le modèle EDA2.1}
+	\label{Arc-Touloubre2}
+\end{figure}
+\subsection{Bassin versant du Blavet}
+\begin{figure}[H]
+<< Blavet1, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+	map(baseEdaRHTpate,bv="Blavet",id_roe="ROE33001")
+@
+	\caption{Nombre d'anguilles argentées à l'estuaire et au niveau de Moulin Neuf (ROE33001), le bassin en amont de l'ouvrage est surligné en noir, les effectifs sont estimés par le modèle EDA2.1}
+	\label{Blavet1}
+\end{figure}
+\begin{figure}[H]
+<< Blavet2, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+	map(baseEdaRHTpate,bv="Blavet",id_roe="ROE32742")
+@
+	\caption{Nombre d'anguilles argentées à l'estuaire et au niveau de Moulin de Tronchâteau (ROE32742), le bassin en amont de l'ouvrage est surligné en noir, les effectifs sont estimés par le modèle EDA2.1}
+	\label{Blavet2}
+\end{figure}
+\begin{figure}[H]
+<< Blavet3, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+	map(baseEdaRHTpate,bv="Blavet",id_roe="ROE11400")
+@
+	\caption{Nombre d'anguilles argentées à l'estuaire et au niveau du Barrage et Ecluse de Kérousse (ROE11400), le bassin en amont de l'ouvrage est surligné en noir, les effectifs sont estimés par le modèle EDA2.1}
+	\label{Blavet3}
+\end{figure}
+\subsection{Bassin versant de la Bresle}
+\begin{figure}[H]
+<< Bresle1, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+	map(baseEdaRHTpate,bv="Bresle",id_roe="ROE34300")
+@
+	\caption{Nombre d'anguilles argentées à l'estuaire et au niveau de la Microcentrale de Gamaches (ROE34300), le bassin en amont de l'ouvrage est surligné en noir, les effectifs sont estimés par le modèle EDA2.1}
+	\label{Bresle1}
+\end{figure}
+\begin{figure}[H]
+<< Bresle2, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+	map(baseEdaRHTpate,bv="Bresle",id_roe="ROE39277")
+@
+	\caption{Nombre d'anguilles argentées à l'estuaire et au niveau du Moulin de St Léger (ROE39277), le bassin en amont de l'ouvrage est surligné en noir, les effectifs sont estimés par le modèle EDA2.1}
+	\label{Bresle2}
+\end{figure}
+\subsection{Bassin versant de Charente-Boutonne-Tardoire-Bonnieure}
+\begin{figure}[H]
+<< Charente1, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+	map(baseEdaRHTpate,bv="Charente-Boutonne-Tardoire-Bonnieure",id_roe="ROE27081")
+@
+	\caption{Nombre d'anguilles argentées à l'estuaire et au niveau du Moulin de Chantecail (ROE27081), le bassin en amont de l'ouvrage est surligné en noir, les effectifs sont estimés par le modèle EDA2.1}
+	\label{Charente1}
+\end{figure}
+\begin{figure}[H]
+<< Charente2, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+	map(baseEdaRHTpate,bv="Charente-Boutonne-Tardoire-Bonnieure",id_roe="ROE50712")
+@
+	\caption{Nombre d'anguilles argentées à l'estuaire et au niveau du Moulin de Veillard (ROE50712), le bassin en amont de l'ouvrage est surligné en noir, les effectifs sont estimés par le modèle EDA2.1}
+	\label{Charente2}
+\end{figure}
+\subsection{Bassin versant de la Dronne}
+\begin{figure}[H]
+<< Dronne1, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+	map(baseEdaRHTpate,bv="Dronne",id_roe="ROE22525")
+@
+	\caption{Nombre d'anguilles argentées à l'estuaire et au niveau du Barrage de l'usine de Montfourat (ROE22525), le bassin en amont de l'ouvrage est surligné en noir, les effectifs sont estimés par le modèle EDA2.1}
+	\label{Dronne1}
+\end{figure}
+\subsection{Bassin versant de l'Hérault}
+\begin{figure}[H]
+<< Herault1, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+	map(baseEdaRHTpate,bv="Herault",id_roe="ROE5224")
+@
+	\caption{Nombre d'anguilles argentées à l'estuaire et au niveau du Moulin Saint Thibery (ROE5224), le bassin en amont de l'ouvrage est surligné en noir, les effectifs sont estimés par le modèle EDA2.1}
+	\label{Herault1}
+\end{figure}
+\subsection{Bassin versant de la Mayenne}
+\begin{figure}[H]
+<< Mayenne1, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+	map(baseEdaRHTpate,bv="Mayenne",id_roe="ROE20186")
+@
+	\caption{Nombre d'anguilles argentées à l'estuaire et au niveau de l'ouvrage de la Bavouze (ROE20186), le bassin en amont de l'ouvrage est surligné en noir, les effectifs sont estimés par le modèle EDA2.1}
+	\label{Mayenne1}
+\end{figure}
+\subsection{Bassin versant de Vilaine-Oust}
+\begin{figure}[H]
+<< Vilaine-Oust1, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+	map(baseEdaRHTpate,bv="Vilaine-Oust",id_roe="ROE12249")
+@
+	\caption{Nombre d'anguilles argentées à l'estuaire et au niveau du Moulin de Moque Souris (ROE12249), le bassin en amont de l'ouvrage est surligné en noir, les effectifs sont estimés par le modèle EDA2.1}
+	\label{Vilaine-Oust1}
+\end{figure}
+\begin{figure}[H]
+<< Vilaine-Oust2, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+	map(baseEdaRHTpate,bv="Vilaine-Oust",id_roe="ROE11480")
+@
+	\caption{Nombre d'anguilles argentées à l'estuaire et au niveau du Moulin de Guéveneux (ROE11480), le bassin en amont de l'ouvrage est surligné en noir, les effectifs sont estimés par le modèle EDA2.1}
+	\label{Vilaine-Oust2}
+\end{figure}
+\begin{figure}[H]
+<< Vilaine-Oust3, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+	map(baseEdaRHTpate,bv="Vilaine-Oust",id_roe="ROE11590")
+@
+	\caption{Nombre d'anguilles argentées à l'estuaire et au niveau du Moulin de la Béraudaie (ROE11590), le bassin en amont de l'ouvrage est surligné en noir, les effectifs sont estimés par le modèle EDA2.1}
+	\label{Vilaine-Oust3}
+\end{figure}
+\begin{figure}[H]
+<< Vilaine-Oust4, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+	map(baseEdaRHTpate,bv="Vilaine-Oust",id_roe="ROE11388")
+@
+	\caption{Nombre d'anguilles argentées à l'estuaire et au niveau du Barrage de Beaumont (ROE11388), le bassin en amont de l'ouvrage est surligné en noir, les effectifs sont estimés par le modèle EDA2.1}
+	\label{Vilaine-Oust4}
+\end{figure}
+\begin{figure}[H]
+<< Vilaine-Oust5, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+	map(baseEdaRHTpate,bv="Vilaine-Oust",id_roe="ROE33570")
+@
+	\caption{Nombre d'anguilles argentées à l'estuaire et au niveau du Moulin du Pont (ROE33570), le bassin en amont de l'ouvrage est surligné en noir, les effectifs sont estimés par le modèle EDA2.1}
+	\label{Vilaine-Oust5}
+\end{figure}
+\begin{figure}[H]
+<< Vilaine-Oust6, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+	map(baseEdaRHTpate,bv="Vilaine-Oust",id_roe="ROE21932")
+@
+	\caption{Nombre d'anguilles argentées à l'estuaire et au niveau du Moulin de Roudun (ROE21932), le bassin en amont de l'ouvrage est surligné en noir, les effectifs sont estimés par le modèle EDA2.1}
+	\label{Vilaine-Oust6}
+\end{figure}
+\subsection{Bassin versant de la Vire}
+\begin{figure}[H]
+<< Vire1, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+	map(baseEdaRHTpate,bv="Vire",id_roe="ROE7058")
+@
+	\caption{Nombre d'anguilles argentées à l'estuaire et au niveau de l'usine hydroélectrique de Candol (ROE7058), le bassin en amont de l'ouvrage est surligné en noir, les effectifs sont estimés par le modèle EDA2.1}
+	\label{Vire1}
+\end{figure}
+\section{Taux de mortalité et Nb anguilles mortes par bassins}
+\subsection{Bassin versant de l'Adour}
+\begin{figure}[H]
+<< mortAdour1_1, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+map(baseEdaRHTpate,bv="Adour",id_roe=NULL,typesortie=1)
+@
+\caption{Taux de mortalité par segment pour le bassin de l'Adour, estimées par le modèle EDA2.1 turbines}
+	\label{mortAdour1.1}
+\end{figure}
+\begin{figure}[H]
+<< mortAdour1_2, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+map(baseEdaRHTpate,bv="Adour",id_roe=NULL,typesortie=2)
+@
+\caption{Nombre d'anguilles mortes par segment pour le bassin de l'Adour, estimées par le modèle EDA2.1 turbines}
+	\label{mortAdour1.2}
+\end{figure}
+\subsection{Bassin versant de l'Arc-Touloubre}
+\begin{figure}[H]
+<< mortArc-Touloubre1_1, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+map(baseEdaRHTpate,bv="Arc-Touloubre",id_roe=NULL,typesortie=1)
+@
+\caption{Taux de mortalité par segment pour le bassin de l'Arc-Touloubre, estimées par le modèle EDA2.1 turbines}
+	\label{mortArc-Touloubre1.1}
+\end{figure}
+\begin{figure}[H]
+<< mortArc-Touloubre1_2, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+map(baseEdaRHTpate,bv="Arc-Touloubre",id_roe=NULL,typesortie=2)
+@
+\caption{Nombre d'anguilles mortes par segment pour le bassin de l'Arc-Touloubre, estimées par le modèle EDA2.1 turbines}
+	\label{mortArc-Touloubre1.2}
+\end{figure}
+
+\subsection{Bassin versant du Blavet}
+\begin{figure}[H]
+<< mortBlavet1_1, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+map(baseEdaRHTpate,bv="Blavet",id_roe=NULL,typesortie=1)
+@
+\caption{Taux de mortalité par segment pour le bassin du Blavet, estimées par le modèle EDA2.1 turbines}
+	\label{mortBlavet1.1}
+\end{figure}
+\begin{figure}[H]
+<< mortBlavet1_2, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+map(baseEdaRHTpate,bv="Blavet",id_roe=NULL,typesortie=2)
+@
+\caption{Nombre d'anguilles mortes par segment pour le bassin du Blavet, estimées par le modèle EDA2.1 turbines}
+	\label{mortBlavet1.2}
+\end{figure}
+\subsection{Bassin versant de la Bresle}
+\begin{figure}[H]
+<< mortBresle1_1, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+map(baseEdaRHTpate,bv="Bresle",id_roe=NULL,typesortie=1)
+@
+\caption{Taux de mortalité par segment pour le bassin de la Bresle, estimées par le modèle EDA2.1 turbines}
+	\label{mortBresle1.1}
+\end{figure}
+\begin{figure}[H]
+<< mortBresle1_2, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+map(baseEdaRHTpate,bv="Bresle",id_roe=NULL,typesortie=2)
+@
+\caption{Nombre d'anguilles mortes par segment pour le bassin de la Bresle, estimées par le modèle EDA2.1 turbines}
+	\label{mortBresle1.2}
+\end{figure}
+\subsection{Bassin versant de Charente-Boutonne-Tardoire-Bonnieure}
+\begin{figure}[H]
+<< mortCharente1_1, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+map(baseEdaRHTpate,bv="Charente-Boutonne-Tardoire-Bonnieure",id_roe=NULL,typesortie=1)
+@
+\caption{Taux de mortalité par segment pour le bassin de Charente-Boutonne-Tardoire-Bonnieure, estimées par le modèle EDA2.1 turbines}
+	\label{mortCharente1.1}
+\end{figure}
+\begin{figure}[H]
+<< mortCharente1_2, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+map(baseEdaRHTpate,bv="Charente-Boutonne-Tardoire-Bonnieure",id_roe=NULL,typesortie=2)
+@
+\caption{Nombre d'anguilles mortes par segment pour le bassin de Charente-Boutonne-Tardoire-Bonnieure, estimées par le modèle EDA2.1 turbines}
+	\label{mortCharente1.2}
+\end{figure}
+\subsection{Bassin versant de la Dronne}
+\begin{figure}[H]
+<< mortDronne1_1, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+map(baseEdaRHTpate,bv="Dronne",id_roe=NULL,typesortie=1)
+@
+\caption{Taux de mortalité par segment pour le bassin de la Dronne, estimées par le modèle EDA2.1 turbines}
+	\label{mortDronne1.1}
+\end{figure}
+\begin{figure}[H]
+<< mortDronne1_2, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+map(baseEdaRHTpate,bv="Dronne",id_roe=NULL,typesortie=2)
+@
+\caption{Nombre d'anguilles mortes par segment pour le bassin de la Dronne, estimées par le modèle EDA2.1 turbines}
+	\label{mortDronne1.2}
+\end{figure}
+\subsection{Bassin versant de l'Hérault}
+\begin{figure}[H]
+<< mortHerault1_1, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+map(baseEdaRHTpate,bv="Herault",id_roe=NULL,typesortie=1)
+@
+\caption{Taux de mortalité par segment pour le bassin de l'Hérault, estimées par le modèle EDA2.1 turbines}
+	\label{mortHerault1.1}
+\end{figure}
+\begin{figure}[H]
+<< mortHerault1_2, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+map(baseEdaRHTpate,bv="Herault",id_roe=NULL,typesortie=2)
+@
+\caption{Nombre d'anguilles mortes par segment pour le bassin de l'Hérault, estimées par le modèle EDA2.1 turbines}
+	\label{mortHerault1.2}
+\end{figure}
+\subsection{Bassin versant de la Mayenne}
+\begin{figure}[H]
+<< mortMayenne1_1, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+map(baseEdaRHTpate,bv="Mayenne",id_roe=NULL,typesortie=1)
+@
+\caption{Taux de mortalité par segment pour le bassin de la Mayenne, estimées par le modèle EDA2.1 turbines}
+	\label{mortHerault1.1}
+\end{figure}
+\begin{figure}[H]
+<< mortMayenne1_2, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+map(baseEdaRHTpate,bv="Mayenne",id_roe=NULL,typesortie=2)
+@
+\caption{Nombre d'anguilles mortes par segment pour le bassin de la Mayenne, estimées par le modèle EDA2.1 turbines}
+	\label{mortMayenne1.2}
+\end{figure}
+\subsection{Bassin versant de Vilaine-Oust}
+\begin{figure}[H]
+<< mortVilaine-Oust1_1, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+map(baseEdaRHTpate,bv="Vilaine-Oust",id_roe=NULL,typesortie=1)
+@
+\caption{Taux de mortalité par segment pour le bassin de Vilaine-Oust, estimées par le modèle EDA2.1 turbines}
+	\label{mortVilaine-Oust1.1}
+\end{figure}
+\begin{figure}[H]
+<< mortVilaine-Oust1_2, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+map(baseEdaRHTpate,bv="Vilaine-Oust",id_roe=NULL,typesortie=2)
+@
+\caption{Nombre d'anguilles mortes par segment pour le bassin de Vilaine-Oust, estimées par le modèle EDA2.1 turbines}
+	\label{mortVilaine-Oust1.2}
+\end{figure}
+\subsection{Bassin versant de la Vire}
+\begin{figure}[H]
+<< mortVire1_1, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+map(baseEdaRHTpate,bv="Vire",id_roe=NULL,typesortie=1)
+@
+\caption{Taux de mortalité par segment pour le bassin de la Vire, estimées par le modèle EDA2.1 turbines}
+	\label{mortVire1.1}
+\end{figure}
+\begin{figure}[H]
+<< mortVire1_2, echo=FALSE, fig=TRUE, width=7, height=7 >>=
+map(baseEdaRHTpate,bv="Vire",id_roe=NULL,typesortie=2)
+@
+\caption{Nombre d'anguilles mortes par segment pour le bassin de la Vire, estimées par le modèle EDA2.1 turbines}
+	\label{mortVire1.2}
+\end{figure}
+\section{Ouvrages sélectionnés sur les bassins versants, et résulats par ouvrage}
+<<options, echo = FALSE>>=
+library(xtable) # pour pouvoir produire des tables LaTeX dans R
+funtab<-function(bv){
+	datapate<-baseEdaRHTpate@datapate[baseEdaRHTpate@datapate$bv==bv,c("id_roe","nom","mortalite50cm","mortalite70cm","mortalite90cm")]
+	rownames(datapate)<-1:nrow(datapate)
+	pate.table <- xtable(x = datapate, label = "ouvrage",caption = str_c("Données d'ouvrage du bassin ",bv," 1 sur 3"))
+	digits(pate.table)[c(4:6)] <- c(1,1,1)
+	print(pate.table, file = str_c("table_",bv,"_1.tex"), size = "tiny", NA.string = ".")
+	write.table(pate.table, file = str_c(datawd,"/dataEDArht/table_",bv,"_1.csv"),sep=";",row.names=FALSE)
+	
+	datapate<-baseEdaRHTpate@datapate[baseEdaRHTpate@datapate$bv==bv,c("id_roe","nom","q_equipement","h","dmer","module","qe_qm")]
+	rownames(datapate)<-1:nrow(datapate)
+	pate.table <- xtable(x = datapate, label = "ouvrage",caption = str_c("Données d'ouvrage du bassin ",bv," 2 sur 3"))
+	digits(pate.table)[c(2:7)] <- c(0,rep(1,4),3)
+	print(pate.table, file = str_c("table_",bv,"_2.tex"), size = "tiny", NA.string = ".")
+	write.table(pate.table, file = str_c(datawd,"/dataEDArht/table_",bv,"_2.csv"),sep=";",row.names=FALSE)
+	
+	datapate<-baseEdaRHTpate@datapate[baseEdaRHTpate@datapate$bv==bv,c("id_roe","nom","mortalite","mortalitedefavorable","mortalitefavorable")]
+	rownames(datapate)<-1:nrow(datapate)
+	pate.table <- xtable(x = datapate, label = "ouvrage",caption = str_c("Données d'ouvrage du bassin ",bv," 3 sur 3"))
+	print(pate.table, file = str_c("table_",bv,"_3.tex"), size = "tiny", NA.string = ".")
+	write.table(pate.table, file = str_c(datawd,"/dataEDArht/table_",bv,"_3.csv"),sep=";",row.names=FALSE)
+	
+	#En ne prenant supprimer la colonne id_roe
+	datapate<-baseEdaRHTpate@datapate[baseEdaRHTpate@datapate$bv==bv,c("q_equipement","h","dmer","module","qe_qm","mortalite70cm")]
+	rownames(datapate)<-1:nrow(datapate)
+	pate.table <- xtable(x = datapate, label = "ouvrage",caption = str_c("Données d'ouvrage du bassin ",bv))
+	digits(pate.table)[c(2:6)] <- c(0,rep(1,4),3,1)
+	print(pate.table, file = str_c("table_",bv,"_4.tex"), size = "tiny", NA.string = ".")
+	write.table(pate.table, file = str_c(datawd,"/dataEDArht/table_",bv,"_4.csv"),sep=";",row.names=FALSE)
+	
+	datapate<-baseEdaRHTpate@datapate[baseEdaRHTpate@datapate$bv==bv,c("mortalite","mortalitedefavorable","mortalitefavorable")]
+	rownames(datapate)<-1:nrow(datapate)
+	pate.table <- xtable(x = datapate, label = "ouvrage",caption = str_c("Données d'ouvrage du bassin ",bv))
+	print(pate.table, file = str_c("table_",bv,"_5.tex"), size = "tiny", NA.string = ".")
+	write.table(pate.table, file = str_c(datawd,"/dataEDArht/table_",bv,"_5.csv"),sep=";",row.names=FALSE)
+}
+
+funtab("Adour")
+funtab("Arc-Touloubre")
+funtab("Blavet")
+funtab("Bresle")
+funtab("Charente-Boutonne-Tardoire-Bonnieure")
+funtab("Dronne")
+funtab("Herault")
+funtab("Mayenne")
+funtab("Vilaine-Oust")
+funtab("Vire")
+@
+La sélection d'ouvrage a été réalisée par l'ONEMA et le pôle écohydraulique, les données manquantes 
+ont été renseignées par expertise. Les résultats sont présentés pour chaque bassin. Pour l'adour le nom de la microcentrale
+et les mortalités estimées dans les turbines de l'ouvrage sont la Table~1, la description des caractéristiques des turbines est dans la Table~2, 
+et les résultats sont dans la Table ~3.
+
+\begin{table}[H]
+	\input{table_Adour_1.tex}
+\end{table}
+\begin{table}[H]
+\input{table_Adour_2}
+\end{table}
+\begin{table}[H]
+\input{table_Adour_3}
+\end{table}
+\begin{table}[H]
+\input{table_Arc-Touloubre_1}
+\end{table}
+\begin{table}[H]
+\input{table_Arc-Touloubre_2}
+\end{table}
+\begin{table}[H]
+\input{table_Arc-Touloubre_3}
+\end{table}
+\begin{table}[H]
+\input{table_Blavet_1}
+\end{table}
+\begin{table}[H]
+\input{table_Blavet_2}
+\end{table}
+\begin{table}[H]
+\input{table_Blavet_3}
+\end{table}
+\begin{table}[H]
+\input{table_Bresle_1}
+\end{table}
+\begin{table}[H]
+\input{table_Bresle_2}
+\end{table}
+\begin{table}[H]
+\input{table_Bresle_3}
+\end{table}
+\begin{table}[H]
+\input{table_Charente-Boutonne-Tardoire-Bonnieure_1}
+\end{table}
+\begin{table}[H]
+\input{table_Charente-Boutonne-Tardoire-Bonnieure_2}
+\end{table}
+\begin{table}[H]
+\input{table_Charente-Boutonne-Tardoire-Bonnieure_3}
+\end{table}
+\begin{table}[H]
+\input{table_Dronne_1}
+\end{table}
+\begin{table}[H]
+\input{table_Dronne_2}
+\end{table}
+\begin{table}[H]
+\input{table_Dronne_3}
+\end{table}
+\begin{table}[H]
+\input{table_Herault_1}
+\end{table}
+\begin{table}[H]
+\input{table_Herault_2}
+\end{table}
+\begin{table}[H]
+\input{table_Herault_3}
+\end{table}
+\begin{table}[H]
+\input{table_Mayenne_1}
+\end{table}
+\begin{table}[H]
+\input{table_Mayenne_2}
+\end{table}
+\begin{table}[H]
+\input{table_Mayenne_3}
+\end{table}
+\begin{table}[H]
+\input{table_Vilaine-Oust_1}
+\end{table}
+\begin{table}[H]
+\input{table_Vilaine-Oust_2}
+\end{table}
+\begin{table}[H]
+\input{table_Vilaine-Oust_3}
+\end{table}
+\begin{table}[H]
+\input{table_Vire_1}
+\end{table}
+\begin{table}[H]
+\input{table_Vire_2}
+\end{table}
+\begin{table}[H]
+\input{table_Vire_3}
+\end{table}
+
+\begin{table}[H]
+\input{table_Adour_4}
+\end{table}
+\begin{table}[H]
+\input{table_Adour_5}
+\end{table}
+\begin{table}[H]
+\input{table_Arc-Touloubre_4}
+\end{table}
+\begin{table}[H]
+\input{table_Arc-Touloubre_5}
+\end{table}
+\begin{table}[H]
+\input{table_Blavet_4}
+\end{table}
+\begin{table}[H]
+\input{table_Blavet_5}
+\end{table}
+\begin{table}[H]
+\input{table_Bresle_4}
+\end{table}
+\begin{table}[H]
+\input{table_Bresle_5}
+\end{table}
+\begin{table}[H]
+\input{table_Charente-Boutonne-Tardoire-Bonnieure_4}
+\end{table}
+\begin{table}[H]
+\input{table_Charente-Boutonne-Tardoire-Bonnieure_5}
+\end{table}
+\begin{table}[H]
+\input{table_Dronne_4}
+\end{table}
+\begin{table}[H]
+\input{table_Dronne_5}
+\end{table}
+\begin{table}[H]
+\input{table_Herault_4}
+\end{table}
+\begin{table}[H]
+\input{table_Herault_5}
+\end{table}
+\begin{table}[H]
+\input{table_Mayenne_4}
+\end{table}
+\begin{table}[H]
+\input{table_Mayenne_5}
+\end{table}
+\begin{table}[H]
+\input{table_Vilaine-Oust_4}
+\end{table}
+\begin{table}[H]
+\input{table_Vilaine-Oust_5}
+\end{table}
+\begin{table}[H]
+\input{table_Vire_4}
+\end{table}
+\begin{table}[H]
+\input{table_Vire_5}
+\end{table}
+
+\bibliography{EDABibliography}
+\end{document}

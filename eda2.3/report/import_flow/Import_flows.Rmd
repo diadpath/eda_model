@@ -1,0 +1,1297 @@
+---
+title: "Importing of flow data"
+author: "Cédric Briand, Maria Mateo, Nils Teichert"
+date: "30/11/2020"
+output: html_document
+bibliography: devalpomi.bib
+biblio-style: natbib
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+options(knitr.kable.format = "html")
+```
+
+
+
+
+
+
+```{r init, message=FALSE, warning=FALSE, include=FALSE}
+
+#rm(list=ls(all=TRUE)) # nettoyage complet
+rivernetwork<-"RHT"
+#citation("RPostgreSQL")
+graphics.off() 
+load_library=function(necessary) {
+	if(!all(necessary %in% installed.packages()[, 'Package']))
+		install.packages(necessary[!necessary %in% installed.packages()[, 'Package']], dep = T)
+	for(i in 1:length(necessary))
+		library(necessary[i], character.only = TRUE)
+}
+load_library("sqldf")
+load_library("RPostgreSQL")
+load_library("stacomirtools")
+load_library("stringr")
+load_library("Hmisc")
+load_library("graphics")
+load_library("RColorBrewer")
+load_library("reshape2")
+load_library("sf")
+load_library("maptools")
+load_library("ggmap")
+load_library("ggimage")
+load_library("rgdal")
+load_library("stargazer")
+load_library("dplyr")
+load_library("tidyverse")
+load_library("readxl")
+load_library("kableExtra")
+load_library("glue")
+getUsername <- function(){
+	name <- Sys.info()[["user"]]
+	return(name)
+}
+if(getUsername() == 'cedric.briand')
+{
+	options(sqldf.RPostgreSQL.user = userlocal, 
+			sqldf.RPostgreSQL.password = passwordlocal,
+			sqldf.RPostgreSQL.dbname = "eda2.3",
+			sqldf.RPostgreSQL.host = "localhost",# w3.eptb-vilaine.fr 1.100.1.6
+			sqldf.RPostgreSQL.port = 5432)
+	prod_saumon<-"ouvragelb"
+	bd_saumon<-"ouvragelb"
+	setwd("C:/workspace/p/devalpomi/R")
+	datawd<-"C:/workspace/EDAdata/" #EDA
+	ddatawd <- "C:/workspace/EDAdata/report2.3/data/"
+	imgwd<-"C:/workspace/EDAdata/report2.3/images/"
+	shpwd="C:/workspace/EDAdata/dataEDAlb2/shp/"
+	edawd="C:/workspace/EDA/"
+	wd="C:/workspace/p/devalpomi/R" # ncessaire pour le init de EDA
+}
+
+
+wd<-getwd()
+```
+
+The repartition of flows in the rivers during migration will play a large part in the mortality estimated at dam level. When flow increases, the intake of the hpp is not dimensioned to accept all water, and the part of overspill increases, and the mortality calculated at the dam level will decrease.
+The objective of this report is to present the calculations made to collect daily flow data, process them in a common format, and then calculate the quantile of flow using those historical data.
+The flows are calculated at gauging stations and then they need to be extrapolated to the whole basin. For that reason we have developped routines to select the basins surrounding a given station, either by selecting rivers dowstream, or the basin upstream. Choices have been made to apply some gauging stations to some part of the basins and this depends on the number of gauging station, and the country.
+When the basin is selected, a further work is to extrapolate the flow of the gauging station to all segments in the basin. This extrapolation is based on the ratio of flows when available or the ratio of Surface of basin upstream from each riversegment. This work is made easy by the unified river network and routing functions developped by SUDANG GT1. Again depending on data available and the country different choice have been made. Some test comparing theorical flow from the RHT [@pella_reseau_2012] or from the hydro Atlas [@linke_global_2019]. 
+
+
+
+
+# 1- Hydro stations
+
+## 1.1 Selection
+
+In France, Spain and Portugal data are available at different sites
+https://www.chguadalquivir.es/saih/DatosHistoricos.aspx, https://snirh.apambiente.pt/, http://www.hydro.eaufrance.fr/, http://www.redhidrosurmedioambiente.es/saih/ and those data have been selected by the gt6 partners.
+
+The daily flows are extracted from a subset of stations selected as
+representative of the flow by local experts. The correspondance between hydro station
+and geographical sector is as following in France.
+
+
+
+```{r load_secteur, as.is=TRUE}
+sss0 <- read_excel("F:/eda/data/eda2.3/gt2/Station_hydro_et_sous_secteurs.xlsx")
+kable(sss0) %>% kable_styling() %>% scroll_box(width = "600px", height="600px")
+ttt0 <- read_excel("F:/eda/data/eda2.3/gt2/flow/station_flow_location.xlsx")
+kable(ttt0) %>% kable_styling() %>% scroll_box(width = "600px", height="600px")
+```
+
+
+The first step is to join the station table from France, Spain and Portugal in a common format and download it in postgis in the hydro_stations_gt2 table.
+
+
+```{r load_shp, echo = TRUE, eval=TRUE}
+
+
+sss <- sss0 %>% 
+		as.data.frame %>% 
+		sf::st_as_sf(coords = c(4,5)) %>%
+		st_set_crs(27572) %>%
+		st_transform(3035)
+
+
+ttt <- ttt0 %>% 
+		filter(ESPG==25830) %>%
+		as.data.frame %>% 
+		sf::st_as_sf(coords = c(3,4)) %>%
+		sf::st_set_crs(25830) %>%
+		sf::st_transform(3035) %>%
+		bind_rows(
+				ttt0 %>% 
+						filter(ESPG==4326) %>%
+						as.data.frame %>% 
+						sf::st_as_sf(coords = c(3,4)) %>%
+						sf::st_set_crs(4326) %>%
+						sf::st_transform(3035) 				
+		)	 %>%
+		bind_rows(
+				ttt0 %>% 
+						filter(ESPG==25831) %>%
+						as.data.frame %>% 
+						sf::st_as_sf(coords = c(3,4)) %>%
+						sf::st_set_crs(25831) %>%
+						sf::st_transform(3035) 				
+		)
+
+
+
+
+# data on banque hydro are in Lambert2
+
+
+
+con=dbConnect(PostgreSQL(),
+		dbname="eda2.3",
+		host="localhost",
+		port=5432,
+		user= userlocal,
+		password= passwordlocal)
+
+# read area_sudoe
+sudoang_basins <- read_sf(con,query=paste("select gerem_zone_4 as area_sudo, emu_name_short, country, name_basin, geom FROM eda_gerem.assoc_dbeel_rivers"))
+sudoang_basins$area_sudo <- as.factor(sudoang_basins$area_sudo)
+
+
+
+sous_secteurs_hydro <- st_read("F:/eda/data/eda2.3/gt2/sous_secteurs_hydro.shp")
+#st_crs(sous_secteurs_hydro) # 4326
+#plot(sous_secteurs_hydro)
+#head(sous_secteurs_hydro$cdsoussect)
+sous_secteurs_hydrosss <- inner_join(sous_secteurs_hydro,sss0, by.x="cdsoussect", by.y="cdsoussect")
+
+
+dfimage <- tibble(x=3000000, y=3000000, image=file.path(imgwd, "logoSUDOANG.png"))
+
+g <- ggplot(sudoang_basins) +
+		geom_sf(alpha=0.6, colour=NA) +
+		geom_sf(data=sous_secteurs_hydrosss, aes(fill=cdsoussect), alpha=0.6, colour=NA) +
+		colorspace::scale_fill_discrete_qualitative(name="Sous secteur", palette="Harmonic") +
+		geom_sf(data = sss, colour="blue",size=1.2) +
+		geom_sf(data = ttt, color="red",size=1.2) +
+		scale_colour_discrete(name="Hydro") +
+		theme(axis.line = element_blank(),
+				axis.text = element_blank(),
+				axis.ticks = element_blank(),
+				plot.margin = unit(c(0, 0, -1, -1), 'lines')) +
+		theme(panel.background = element_blank()) +
+		geom_image(aes(x = x, y = y, image=image), data = dfimage, size = 0.2) +
+		theme(legend.key=element_blank()) +		
+		xlab('') +
+		ylab('') 
+print(g)	
+
+# WARNING ----------------------------------------------------------------
+# Wrong code there :
+# StationHydro <- st_read("F:/eda/data/eda2.3/gt2/StationHydro_FXX_shp.shp")
+## https://www.data.gouv.fr/fr/datasets/stations-hydrometriques-metropole/
+# the code of station does not fits with banque hydro.... :-(
+# Many stations are not in this referential so it is not possible to use the shape.
+# I've had to download X and Y coordinates manually one by one.
+
+
+# creating a table joining france and Spain+portugal -------------------------
+
+hydro_stations_gt2 <- 
+		bind_rows(
+				sss %>% rename(code_hydro_station = CdStationH, station_name=name) %>%
+						select(code_hydro_station,station_name, geometry, cdsoussect) %>%
+						mutate(country="FR"),
+				ttt %>% select(code_hydro_station,station_name, geometry)%>% mutate(cdsoussect=NA) %>%
+						mutate(country = case_when(
+										code_hydro_station %in% c(
+												"Mondego_coimbra 12G 01A",             
+												"Minho_FOZ_DO_MOURO_01G_03H",           
+												"Minho_FOZ_DO_MOURO_(R.E.)_01G_02H")  ~ 'PT',
+										TRUE  ~ 'SP')
+						))
+hydro_stations_gt2 <- hydro_stations_gt2 %>% rename(geom=geometry)
+save(hydro_stations_gt2, file=str_c(ddatawd,"hydro_stations_gt2.Rdata"))
+```
+
+## 1.2 Saving as geographical data
+
+```{r save_data_banque_hydro, echo=TRUE, eval=FALSE}
+
+load(file=str_c(ddatawd,"hydro_stations_gt2.Rdata"))
+con=dbConnect(PostgreSQL(),
+		dbname="eda2.3",
+		host="localhost",
+		port=5432,
+		user= userlocal,
+		password= passwordlocal)
+
+sous_secteurs_hydro <- st_read("F:/eda/data/eda2.3/gt2/sous_secteurs_hydro.shp")
+#st_crs(sous_secteurs_hydro) # 4326
+#plot(sous_secteurs_hydro)
+#head(sous_secteurs_hydro$cdsoussect)
+sous_secteurs_hydros_gt2 <- inner_join(sous_secteurs_hydro,sss0, by.x="cdsoussect", by.y="cdsoussect")
+
+dbExecute(
+		con,
+		"DROP TABLE if exists sudoang.sous_secteurs_hydros_gt2")
+sf::st_write(sous_secteurs_hydros_gt2, dsn = con, layer="sous_secteurs_hydros_gt2")
+dbExecute(
+		con,
+		"ALTER TABLE public.sous_secteurs_hydros_gt2 SET SCHEMA sudoang")
+
+
+
+
+# Writing to the database in postgis -------------------------
+# con2 <- RPostgres::dbConnect(RPostgres::Postgres(),
+#		 		dbname="eda2.3",
+#		 		host="localhost",
+#		 		port=5432,
+#		 		user= userlocal,
+#		 		password= passwordlocal)
+# does not work writes ugly table 
+# https://stackoverflow.com/questions/54202315/using-r-sfst-write-to-non-public-schema-in-postgresql/65123987#65123987
+#st_write(hydro_stations_gt2, dsn = con, Id(schema='sudoang', table = 'hydro_stations_gt2'))
+dbExecute(
+		con,
+		"DROP TABLE if exists sudoang.hydro_stations_gt2")
+dbExecute(
+		con,
+		"DROP TABLE if exists hydro_stations_gt2")
+sf::st_write(hydro_stations_gt2, dsn = con, layer="hydro_stations_gt2")
+dbExecute(
+		con,
+		"ALTER TABLE public.hydro_stations_gt2 SET SCHEMA sudoang")
+
+dbExecute(
+		con,
+		"CREATE INDEX sudoang_hydro_stations_gt2_idx
+				ON sudoang.hydro_stations_gt2
+				USING GIST (geom);
+				
+				ALTER TABLE sudoang.hydro_stations_gt2 add column idsegment text;
+				ALTER TABLE sudoang.hydro_stations_gt2 ADD COLUMN id TEXT;
+				UPDATE sudoang.hydro_stations_gt2 SET id = code_hydro_station||COALESCE(cdsoussect,'') ; --59
+				ALTER TABLE sudoang.hydro_stations_gt2 ADD CONSTRAINT c_pk_sudoang_hydro_station_gt2 PRIMARY KEY (id);
+				
+				WITH closest_rn_stationhydro AS (
+				SELECT
+				hydro_stations_gt2.code_hydro_station,
+				closest_rn.idsegment,
+				closest_rn.dist	
+				FROM sudoang.hydro_stations_gt2
+				LEFT JOIN LATERAL 
+				(SELECT
+				idsegment, 
+				ST_Distance(rn.geom, hydro_stations_gt2.geom) as dist
+				FROM dbeel_rivers.rn         
+				ORDER BY rn.geom <-> hydro_stations_gt2.geom
+				LIMIT 1
+				) AS closest_rn
+				ON TRUE)
+				
+				UPDATE sudoang.hydro_stations_gt2 set idsegment=closest_rn_stationhydro.idsegment 
+				FROM closest_rn_stationhydro
+				WHERE closest_rn_stationhydro.code_hydro_station = hydro_stations_gt2.code_hydro_station;") -- 182
+
+# remove what I suspect to be deprecated data for Minho, older station with lower flows at the same location.
+# I can't have two stations at the same idsegment.
+dbExecute(
+		con,
+		"DELETE FROM sudoang.hydro_stations_gt2 where code_hydro_station = 'Minho_FOZ_DO_MOURO_(R.E.)_01G_02H'"); #1
+dbDisconnect(con) # close connection used with postgresSQL package, need a schema, so we will be using postgres package
+```
+
+
+## 1.3 Hydro station table
+
+Below a summary of hydro stations, geom are in espg::3035 (european ETRS 89)
+
+```{r table_hydro_stations, echo=FALSE, warning=FALSE, results="asis"}
+load(file = str_c(ddatawd, "hydro_stations_gt2.Rdata"))
+
+hydro_stations_gt2 %>%
+		mutate(X_4326=st_coordinates(st_transform(geom,4326))[,1], Y_4326=st_coordinates(st_transform(geom,4326))[,2]) %>%
+		kbl("html") %>%
+		kableExtra::kable_paper() %>%
+		scroll_box(width = "800px", height = "600px")
+
+
+
+```
+
+
+
+
+# 2. Daily flow extraction 
+
+
+## 2.1 In France
+
+Data was collected as .csv files by Mathilde Labedan from the [banque
+hydro](http://hydro.eaufrance.fr/) and extracted with the function 
+extract_csv_hydro2. As the data are in a really weird format, it has to be read
+lines by lines and the tables containing daily flows and other usefull
+information are extracted from the dataset, the code was initially created by
+Nils Teichert, thanks Nils !!!
+
+```{r extract_data_banque_hydro, echo=TRUE, eval=FALSE}
+
+## function to extract flow (source Nils Teichert, MNHN) modified by Cédric
+## to work with character vector (and avoid csv format problem)
+
+
+extract_csv_hydro2 <- function(path_to_use){
+	cat ("extracting ", path_to_use,"\n")
+	options(warn=-1)
+	con  <- file(path_to_use, open = "r")
+	# this function returns a character vector, one element per line
+	ext_tabs <- readLines(con,warn = FALSE)
+	on.exit(close(con)) # closing the connexion
+	ID_sel <- which(grepl("Code station", ext_tabs ))
+	sta_sel <- strsplit(ext_tabs[ID_sel+1 ],";")[[1]][c(1,2)]
+	ann_sel <- unlist(lapply(strsplit(ext_tabs[ID_sel+3 ],";"),function(X)rep(as.numeric(X[2]),31)))
+	# data in the qjm format have 25 columns
+	qjm_id <- which(sapply(strsplit(ext_tabs,";"),function(X) length(X)==25))
+	qjm_sel <- strsplit(ext_tabs[qjm_id],";")
+	tabQJM0 <-	as.data.frame(do.call(rbind, qjm_sel))
+	colnames(tabQJM0) <- c("jour", "Jan", NA, "Feb", NA, "Mar", NA, "Apr", NA, "May", NA, "Jun", NA, "Jul", NA,
+			"Aug", NA, "Sep", NA, "Oct", NA, "Nov", NA, "Dec", NA)
+	tabQJM <- tabQJM0[!(tabQJM0[,1]=='Jour/Mois' | tabQJM0[,1]==""), !is.na(colnames(tabQJM0))]
+	if(nrow(tabQJM)!=length(ann_sel)) stop(paste(path_to_use, "formatting problem the length of the QMJ table is different from the vector of years"))
+	tabQJM <- tabQJM %>%
+			mutate(code_hydro_station = sta_sel[1],	
+					station_name=sta_sel[2],
+					year =  ann_sel)%>%
+			pivot_longer(c("Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"), names_to ="month", values_to ="Q") %>%
+			mutate(month = as.character(match(month,month.abb)),
+					date = lubridate::ymd(paste(year,month,jour, sep ="-")), 
+					Q = as.numeric(Q)) %>% 
+			arrange(date) %>% 
+			select(code_hydro_station, station_name, date, year, month, jour, Q) %>% 
+			filter(!is.na(date))
+	options(warn=0)
+	tabQJM
+}
+
+
+
+# extract files with a grep------------
+ll <-list.files("F:/eda/data/eda2.3/gt2/debits")
+debit_csv_files <- file.path("F:/eda/data/eda2.3/gt2/debits",ll[grep(".csv",ll)])
+
+# Another elegant way of doing it-----------------
+debit_csv_files <- fs::dir_ls("F:/eda/data/eda2.3/gt2/debits/", regexp = "\\.csv$")
+
+# TODO before using : remove accented characters from file names
+
+# extraction
+debit_list_fr <- lapply(debit_csv_files, extract_csv_hydro2)
+
+# passage au format table 
+debit_sud_ouest <- bind_rows(debit_list_fr) %>% group_by(code_hydro_station) %>%  arrange(code_hydro_station, date) %>%
+		dplyr::select(code_hydro_station, station_name, date, year, Q)
+save(debit_sud_ouest, file = str_c(ddatawd, "debit_sud_ouest.Rdata"))
+
+```
+
+
+## 2.2 In Spain and Portugal
+
+In spain and portugal data come in a various format, though less complex than in France. Here is the code which first extract data to get columns code_hydro_station station_name     date        year     Q
+
+
+
+```{r extract_data_sppt, echo=TRUE, eval=FALSE}
+
+# Extract data from TER ------------------------------------
+require(sf)
+#code_hydro_station station_name     date        year     Q
+path <-"F:/eda/data/eda2.3/gt2/flow/ter"
+ter1 <- readxl::read_excel(path=file.path(path,"TER_Riverflow_1996_2020.xlsx"),sheet=1)
+ter2 <- readxl::read_excel(path=file.path(path,"TER_Riverflow_1996_2020.xlsx"),sheet=2)
+
+#code_hydro_station station_name     date        year     Q
+ter_flow<- bind_rows(
+		ter1 %>% rename(date=Data, code_hydro_station=Variable, Q = Mitjana, station_name= Estacio) %>% 
+				mutate(date=lubridate::ymd(date),year=lubridate::year(date))%>% 
+				select(code_hydro_station, station_name, date, year, Q),
+		ter2 %>% rename(date=Data, code_hydro_station=Variable, Q = Mitjana, station_name= Estacio) %>% 
+				mutate(date=lubridate::ymd(date),year=lubridate::year(date))%>% 
+				select(code_hydro_station, station_name, date, year, Q)
+)
+
+
+#loc1 <- st_sfc(st_point(c(pull(ter1[1,"UTM X"]),pull(ter1[1,"UTM Y"]))))
+#st_crs(loc1) <- 25830
+#loc1 <- loc1 %>% st_transform(4326)
+#
+#loc2 <- st_sfc(st_point(c(pull(ter2[1,"UTM X"]),pull(ter2[1,"UTM Y"]))))
+#st_crs(loc2) <- 25830
+#loc2 <- loc2 %>% st_transform(4326)
+#
+#ter_station <-
+#		bind_rows(		
+#				ter1 %>% 
+#						head(1)%>%
+#						rename(code_hydro_station=Variable)%>%
+#						mutate(X=st_coordinates(loc1)[1], Y=st_coordinates(loc1)[2]) %>% 
+#						select(code_hydro_station, X, Y),
+#				
+#				ter2 %>% 
+#						head(1)%>%
+#						rename(code_hydro_station=Variable)%>%
+#						mutate(X=st_coordinates(loc2)[1], Y=st_coordinates(loc2)[2]) %>% 
+#						select(code_hydro_station, X, Y))
+
+
+# Oria ----------------------------------
+
+# flow2 simple table
+
+ll <-list.files("F:/eda/data/eda2.3/gt2/flow/oria2")
+ll <- ll[grep("bas",ll)]
+ll <- ll[grep("csv",ll)]
+debit_csv_files <- file.path("F:/eda/data/eda2.3/gt2/flow/oria2",ll)
+
+oria2 <-  read_delim(debit_csv_files, delim=";" ,col_types="ccc", locale=locale("es", decimal_mark = "."))
+# remove whitespace from string str_replace_all(x, space(), "") works also
+oria2 <- oria2 %>% rename(code_hydro_station=sta_cod, Q=flow_m3_s)
+oria2$Q <- as.numeric(str_replace_all(oria2$Q, fixed(" "), ""))
+oria2$Q <- oria2$Q/1000
+oria2$date <- lubridate::dmy(oria2$date)
+oria2$code_hydro_station <- stringi::stri_sub(ll,8,length=nchar(ll))
+oria2$code_hydro_station <- stringi::stri_sub(oria2$code_hydro_station,1,-15)
+
+
+# other format table with month in column and day/year in rows :-(
+ll <-list.files("F:/eda/data/eda2.3/gt2/flow/oria")
+ll <- ll[grep("bas",ll)]
+ll <- ll[grep("csv",ll)]
+
+
+# file = ll[[1]]
+# path = "F:/eda/data/eda2.3/gt2/flow/oria"
+fn_extract_oria <- function(file, path){
+	data <-  read_delim(file.path(path,file), delim=";" , locale=locale("es", decimal_mark = "."),col_types ="cnnnnnnnnnnnn")
+	if (ncol(data)!=13) stop("Check file format, ncol should be 13")
+	colnames(data) <- c("YD",1:12)
+	data <- data %>% mutate_at(2:13, as.numeric)
+	data1 <- data %>% 
+			pivot_longer(cols=2:13,  values_to = "Q", names_to="M") %>%
+			filter(!is.na(Q)) %>%
+			mutate(YDM=str_c(YD,"/",M),
+					date=lubridate::ydm(YDM)) %>%
+			mutate(code_hydro_station = stringi::stri_sub(file,8,length=nchar(file)) ,
+					code_hydro_station = stringi::stri_sub(code_hydro_station,1,-15)) %>%				
+			select(code_hydro_station, date, Q)
+	return(data1)
+}
+oria <- map(ll, ~fn_extract_oria(.x,path="F:/eda/data/eda2.3/gt2/flow/oria")) %>%
+		bind_rows()
+
+oria_flow <- rbind(oria,oria2)
+oria_flow$station_name <- oria_flow$code_hydro_station
+oria_flow$year <- lubridate::year(oria_flow$date)
+
+# Mondego ----------------------------------------------------------------------------------
+
+mond <- read_delim(file.path("F:/eda/data/eda2.3/gt2/flow/mondego","coimbra_daily_flow.csv"), delim=";" , skip=3, locale=locale("pt", decimal_mark = "."),col_types ="cnc")
+mond$date <- strptime(mond$date, format= "%d/%m/%Y %H:%M")
+mond <- mond[!is.na(mond$date),]
+mond$date <- as.Date(mond$date)
+mond$station_name<- "Açude ponte Coimbra"
+mond$code_hydro_station <- "Mondego_coimbra 12G 01A"
+mondego_flow <- mond
+mondego_flow$year <- lubridate::year(mondego_flow$date)
+
+
+# Minho --------------------------------------------------------------------------------------
+path <- "F:/eda/data/eda2.3/gt2/flow/minho"
+file <- "frieira_00_20.xlsx"
+minho1 <- read_excel(file.path(path,file), sheet="Datos")
+#str(minho1)
+minho1$date <- as.Date(minho1$date)
+minho1$station_name <- "Frieira dam 2000_2020"
+minho1$code_hydro_station <- "Minho_Frieira_dam"
+
+file <- "foz_do_mouro.csv"
+minho2 <- read_delim(file.path(path,file), delim=";" , skip=3, locale=locale("pt", decimal_mark = "."),col_types ="cnn")
+minho2 <- pivot_longer(minho2, c(2,3), names_to = "code_hydro_station", values_to = "Q")
+minho2$station_name <- str_c("Minho FOZ DO MOURO ",minho2$code_hydro_station)
+minho2$code_hydro_station <- str_c("Minho_FOZ_DO_MOURO_",minho2$code_hydro_station)
+minho2$date <- strptime(minho2$date, format= "%d/%m/%Y %H:%M")
+minho2$date <- as.Date(minho2$date)
+minho_flow <- rbind(minho1, minho2)
+minho_flow$year <- lubridate::year(minho_flow$date)
+minho_flow <- minho_flow %>% filter(!is.na(date))
+
+# Andalucia ------------------------------------------------------------------------------
+
+# NOTE need information of location for file 
+
+path <- "F:/eda/data/eda2.3/gt2/flow/andalucia"
+ll <-list.files(path)
+ll <- ll[grep("xls",ll)]
+# file = ll[2]
+read_andalucia <- function(path, file, station_name){
+	data <- read_excel(file.path(path,file), sheet="Datos")
+	if (class(data$date)[1]=="character") data$date <- lubridate::dmy(data$date)
+	data$date <- as.Date(data$date)
+	data$station_name<- station_name
+	data <- data %>% rename(code_hydro_station= sta_cod, Q = flow_m3_s)
+	data$year <- lubridate::year(data$date)
+	return(data)
+}
+and1 <- read_andalucia(path, file=ll[1], station_name= "Rio Grande hidro San Augusto")
+and2 <- read_andalucia(path, file=ll[2], station_name= "Rio Guadalquivir hidro alcala_del_rio")
+and3 <- read_andalucia(path, file=ll[3], station_name= "Rio Guadalquivir hidro Cantillana")
+and4 <- read_andalucia(path, file=ll[5], station_name= "Rio Guadiaro hidro Buitreras")
+i11 <- read_andalucia(path, file=ll[6], station_name= "Rio Guadalquivir Caudal")
+e53 <- read_andalucia(path, file=ll[4], station_name= "Rio Guadalquivir E53_PEÑAFLOR")
+
+andalucia_flow <-rbind(and1, and2, and3, and4, i11, e53)
+save(oria_flow, mondego_flow,ter_flow,  andalucia_flow, minho_flow, file=str_c(ddatawd,"sp_flow.Rdata"))
+
+```
+
+# 3. Calculating classified flows
+
+We will now apply a transformation to the dataset which are now in the same format. 
+Quantiles 75, 97.5, 95 and 99 are used in the Adour so we need to extract them even if all
+class will not be used in the end.
+
+```{r calcul_quantile_flow, echo=TRUE, eval=FALSE}
+library(purrr)
+load(file = str_c(ddatawd, "debit_sud_ouest.Rdata"))
+load( file=str_c(ddatawd,"sp_flow.Rdata")) # oria_flow mondego_flow,ter_flow, ter_station ...
+fn_class_flow <- function(data, iquantiles=c(0.1,0.2,0.3,0.4,0.5,0.6,0.7,0.75,0.8,0.9,0.975,0.95,0.99)){
+	res <- data %>% as_tibble() %>%
+			nest(data=c(-station_name, -code_hydro_station)) %>%
+			mutate(quantiles = map(data, ~ quantile(.$Q, iquantiles , na.rm=TRUE)),
+					# at this stage the result is a list, use bind_rows to get to tibble, and set_names() to rename
+					quantiles = map(quantiles, ~ bind_rows(.) %>%  # use map(quantiles, ~ bind_rows(.)%>% gather()) for long format
+									set_names(str_c("q_1004_",100*iquantiles))
+					),
+					year_min=  map(data, ~ min(.$year, na.rm = TRUE)),
+					year_max=  map(data, ~ max(.$year, na.rm = TRUE))
+			) %>%	 
+			# remove data to allow to unnest and get to a simple table format (without list)
+			select(code_hydro_station,station_name,quantiles,year_min, year_max) %>%	 
+			unnest(cols = c(quantiles, year_min, year_max)) 
+	return(res)
+}
+
+quantile_flow_sud_ouest <- debit_sud_ouest %>% fn_class_flow()
+quantile_flow_ter <- ter_flow %>% fn_class_flow()
+quantile_flow_oria <- oria_flow %>% fn_class_flow()
+quantile_flow_mondego <- mondego_flow %>% fn_class_flow()
+quantile_flow_andalucia <- andalucia_flow %>% fn_class_flow()
+quantile_flow_minho <- minho_flow %>% fn_class_flow()
+
+quantile_flow <- bind_rows(quantile_flow_sud_ouest,
+		quantile_flow_ter,
+		quantile_flow_oria,
+		quantile_flow_mondego,
+		quantile_flow_andalucia,
+		quantile_flow_minho)
+save(quantile_flow, file = str_c(ddatawd, "quantile_flow.Rdata"))
+
+# quantile_flow %>% print(n=50,  width=Inf)
+
+
+```
+
+### plot of quantile flows
+
+
+```{r plot_quantile_flow, echo=FALSE, fig.height=6, fig.width=9, message=FALSE, warning=FALSE}
+load(file = str_c(ddatawd, "quantile_flow.Rdata"))
+
+quantile_flow %>% select(code_hydro_station,q_1004_10,         
+				q_1004_20,
+				q_1004_30,
+				q_1004_40,         
+				q_1004_50,
+				q_1004_60,
+				q_1004_70,         
+				q_1004_80,
+				q_1004_90,
+				q_1004_95,         
+				q_1004_99) %>% pivot_longer(cols=2:12, names_to="class_flow", names_prefix = "q_1004_", values_to="Q") %>%
+		ggplot()+ geom_col(aes(x=class_flow, y=Q, fill=Q))+ facet_wrap( ~ code_hydro_station, scale= "free_y")+
+		viridis::scale_fill_viridis(option="plasma") +
+		scale_x_discrete("classified flows", breaks=c("10","50","90","95","99"), labels=c("10","50","90","95","99"))
+
+```
+plot, attention different scales for Y, classified flow 10-90% plus 95 and 99%
+
+### Table of quantile flow per station
+
+
+
+```{r table_quantile_flow, echo=FALSE, warning=FALSE, results="asis"}
+load(file = str_c(ddatawd, "quantile_flow.Rdata"))
+
+quantile_flow %>%
+		kbl()%>%
+		kable_paper() %>%
+		scroll_box(width = "800px", height = "600px")
+
+```
+
+
+
+# 4. Extrapolating quantile flows to all segments in the basin
+
+# 4.1 Selection of the basin surrounding an hydro-station
+
+```{sql connection=FALSE, eval=FALSE}
+-- see EDA/EDAcommun/sql/sudoang/import_flow.sql
+-- sudoang.hydro_stations_gt2
+
+```
+
+The following code will create a table joining rn and hydro-station. It is
+applied differently according to the position of the hydro station in a basin
+
+* If only one hydro station is in a basin, then the flows are applied to the
+  whole basin
+* If more than one hydro station is in a basin
+  * For the upstream station, the basin upstream from the station will be
+    matched with the station except if there is already a more upstream station
+  * For the most downstream station the basin upstream and downstream from the
+    station will apply the flow from the most downstream station except for
+    segments upstream already marked as belonging to another station
+* In France, all segments belonging to a sous-secteur hydro area are set as
+  corresponding to this hydro station, as marked in the table. For the most
+  downtream station, all sectors upstream and downstream from the station, which
+  have not been marked as belonging to a hydro station are marked using the same
+  function as in Spain and Portugal.
+
+
+
+For cédric and Maria technical notes : the table where the segments are stored
+is dbeel_rivers.rn_gt2, it uses an inheritance, constraint are set at the
+daughter table level (france spain portugal) to ensure the existence of an
+idsegment and that it is unique. Because there are no real values stored in the
+dbeel_rivers table (those only come from inheritance), the constrainst and
+following funcion work in the schema for specific countries (France, Spain and
+Portugal).  The table sent by Mathilde had more than one row for one station,
+below in the function the constraint distinct on should ensure that only one
+code_hydro_station is returned for the sudoang.hydro_stations_gt2, but we have
+added the reference to id which is really unique (based on both idsegment and
+codesectorhydro) because there were still duplicated values in the first run (we 
+had forgotted to add the primary key in the daughter table).
+
+
+```{r applystationtosegments, eval=FALSE, echo=TRUE}
+
+con=dbConnect(PostgreSQL(),
+		dbname="eda2.3",
+		host="localhost",
+		port=5432,
+		user= userlocal,
+		password= passwordlocal)
+
+
+
+
+fn_fill_basin <- function(idsegment, loc="upstream", schema='spain'){
+	con=dbConnect(PostgreSQL(),
+			dbname="eda2.3",
+			host="localhost",
+			port=5432,
+			user= userlocal,
+			password= passwordlocal)
+	on.exit(dbDisconnect(con))
+	
+	# --------------------
+	# when there are several stations in a basin only apply to 'upstream' and 'here' locations,
+	# otherwise write all idsegments : 'downstream', 'upstream' and 'here'.
+	# final_join_hydrostation_segments has columns <idsegment> <pos> <codehydrostation>
+	# --------------------
+	
+	if (loc=='upstream'){
+		subquery <- glue_sql(			
+				"INSERT INTO {`schema`}.rn_gt2 (idsegment, pos, code_hydro_station, id)
+						SELECT * FROM final_join_hydrostation_segments WHERE pos !='downstream'
+						EXCEPT 
+						SELECT hs.* FROM final_join_hydrostation_segments hs 
+						JOIN {`schema`}.rn_gt2 		
+						ON hs.idsegment = rn_gt2.idsegment
+						WHERE hs.pos !='downstream';					
+						", .con=con)
+	} else {
+		subquery <- glue_sql(
+				"INSERT INTO {`schema`}.rn_gt2 (idsegment, pos, code_hydro_station,id)
+						SELECT * FROM final_join_hydrostation_segments
+						EXCEPT 
+						SELECT hs.* FROM final_join_hydrostation_segments hs
+						JOIN {`schema`}.rn_gt2 
+						ON hs.idsegment = rn_gt2.idsegment;
+						", .con=con)
+	}
+	
+	# --------------------
+	# Main query will select all idsegments upstream and downstream from a given idsegment
+	# and then write to the dbeel_rivers.rn_gt2 table using <subquery>
+	# 
+	# --------------------
+	
+	sql <- glue_sql(
+			"WITH downstream_segments AS (
+					SELECT dbeel_rivers.downstream_segments_rn({idsegment}) AS idsegment, 'downstream' AS pos
+					),
+					-- below using dbeel_rivers is slower than national counter parts. As we check for 
+					-- constraints better us national query {`schema`} than 'dbeel_rivers'
+					upstream_segments AS (
+					SELECT {`schema`}.upstream_segments_rn({idsegment}) AS idsegment, 'upstream' AS pos
+					EXCEPT 
+					SELECT {idsegment} , 'upstream'
+					),
+					
+					all_segments AS (
+					SELECT {idsegment} AS idsegment , 'here' AS pos
+					UNION 
+					SELECT * FROM downstream_segments 
+					UNION 
+					SELECT * FROM upstream_segments),
+					
+					-- this will add a column with all values filled with the code of the idsegment
+					
+					all_segments_pluscolumn  AS (
+					SELECT * FROM all_segments FULL OUTER JOIN
+					(SELECT {idsegment} AS idsegmentstation) temp ON TRUE),
+					
+					-- joining with hydro station
+					
+					final_join_hydrostation_segments AS(					
+					SELECT all_segments_pluscolumn.idsegment, pos, code_hydro_station, id FROM all_segments_pluscolumn JOIN
+					(
+					SELECT DISTINCT ON (code_hydro_station) * FROM sudoang.hydro_stations_gt2) station_without_double
+					ON station_without_double.idsegment=idsegmentstation
+					)
+					{subquery}
+					", .con = con)
+	# tests query <- DBI::dbSendQuery(con, sql)    
+	#tests on select  res <-	DBI::dbFetch(query)
+	DBI::dbExecute(con, sql)	
+	
+	# Update geom ---------------
+	
+	sql_geom <- glue_sql("UPDATE {`schema`}.rn_gt2 SET geom=rn.geom 
+					FROM {`schema`}.rn 
+					WHERE rn.idsegment=rn_gt2.idsegment
+					AND rn_gt2.geom is null;", .con = con)
+	DBI::dbExecute(con, sql_geom)
+	
+}
+
+
+
+#dbGetQuery(con,"SELECT distinct code_hydro_station from spain.rn_gt2  ")
+#fn_fill_basin(idsegment, loc="upstream", schema='spain')
+#DBI::dbExecute(con, "DELETE from spain.rn_gt2 where code_hydro_station ='lasarte_oria'")
+
+
+fn_fill_whole_basin <- function(idsegment,  schema='spain'){
+	con=dbConnect(PostgreSQL(),
+			dbname="eda2.3",
+			host="localhost",
+			port=5432,
+			user= userlocal,
+			password= passwordlocal)
+	on.exit(dbDisconnect(con))
+	
+	# --------------------
+	# when there are several stations in a basin only apply to 'upstream' and 'here' locations,
+	# otherwise write all idsegments : 'downstream', 'upstream' and 'here'.
+	# final_join_hydrostation_segments has columns <idsegment> <pos> <codehydrostation>
+	# --------------------
+	
+	
+	subquery <- glue_sql(			
+			
+			"INSERT INTO {`schema`}.rn_gt2 (idsegment, pos, code_hydro_station,id)
+					SELECT * FROM final_join_hydrostation_segments
+					EXCEPT 
+					SELECT hs.* FROM final_join_hydrostation_segments hs
+					JOIN {`schema`}.rn_gt2 
+					ON hs.idsegment = rn_gt2.idsegment;
+					", .con=con)
+	
+	
+	# --------------------
+	# Main query will select all idsegments upstream and downstream from a given idsegment
+	# and then write to the dbeel_rivers.rn_gt2 table using <subquery>
+	# --------------------
+	
+	sql <- glue_sql(
+			"WITH seaidsegmenttable AS (
+					SELECT seaidsegment, idsegment,'whole basin' as pos 
+					FROM dbeel_rivers.rn 
+					WHERE idsegment={idsegment} 
+					),								
+					
+					all_basin  AS (
+					SELECT rn.idsegment, pos, {idsegment} as  idsegmentstation
+					FROM dbeel_rivers.rn 
+					JOIN seaidsegmenttable ON seaidsegmenttable.seaidsegment=rn.seaidsegment
+					),					
+					
+					final_join_hydrostation_segments AS(					
+					SELECT all_basin.idsegment, pos, code_hydro_station, id FROM all_basin JOIN
+					(
+					SELECT DISTINCT ON (code_hydro_station) * FROM sudoang.hydro_stations_gt2
+					) station_without_double
+					ON station_without_double.idsegment=idsegmentstation
+					)
+					{subquery}
+					", .con = con)
+	# tests query <- DBI::dbSendQuery(con, sql)    
+	#tests on select  res <-	DBI::dbFetch(query)
+	DBI::dbExecute(con, sql)	
+	
+	# Update geom ---------------
+	
+	sql_geom <- glue_sql("UPDATE {`schema`}.rn_gt2 SET geom=rn.geom 
+					FROM {`schema`}.rn 
+					WHERE rn.idsegment=rn_gt2.idsegment
+					AND rn_gt2.geom is null;", .con = con)
+	DBI::dbExecute(con, sql_geom)
+	
+}
+
+
+# get all the code_hydro_station in order
+
+query <- "SELECT code_hydro_station, distanceseam, rn_rna.country, g.idsegment 
+		FROM sudoang.hydro_stations_gt2 g 
+		JOIN dbeel_rivers.rn_rna ON rn_rna.idsegment = g.idsegment"
+tah <- dbGetQuery(con, query)
+
+# Guadalquivir ------------------------------------------------------------------
+
+tah %>% filter(country=='SP')%>% filter(str_detect(code_hydro_station, 'and_')) %>% 
+		filter(code_hydro_station %in% c('and_02','and_03'))  %>% 
+		arrange(desc(distanceseam)) # and_03 first 'SP83578' then 'SP87704'
+
+# flows from and_02 and and_03 correspond to hpp flow, but seem ok for and_02
+#fn_fill_basin(idsegment='SP83578', loc="upstream", schema='spain') # 33541
+#DBI::dbExecute(con, "DELETE from spain.rn_gt2 where code_hydro_station in ('and_02','and_03','and_I11_211_X')") --36038
+#fn_fill_basin(idsegment='SP87704', loc="all", schema='spain') # 2497
+fn_fill_basin(idsegment='SP74236', schema='spain', loc="upstream") # and_I11 22902
+
+fn_fill_basin(idsegment='SP78671', schema='spain', loc="upstream") # and_E53 7881
+fn_fill_basin(idsegment='SP87704', loc="all", schema='spain')  #  5255
+
+tah %>% filter(country=='SP')%>% filter(str_detect(code_hydro_station, 'and_')) %>% 
+		filter(code_hydro_station %in% c('and_01','and_04'))  %>% 
+		arrange(desc(distanceseam)) 
+
+fn_fill_whole_basin('SP115586') # 1703
+fn_fill_whole_basin('SP113757') # 2688
+
+# TER
+
+tah %>% filter(country=='SP')%>% filter(str_detect(code_hydro_station, 'Ter')) %>% 
+		arrange(desc(distanceseam)) 
+
+fn_fill_basin(idsegment='SP129142', loc="upstream", schema='spain') #  2946
+fn_fill_basin(idsegment='SP128140', loc="all", schema='spain')  # 654
+
+
+# Oria ----------------------------------------------------------------------------
+
+tah %>% filter(country=='SP')%>% filter(str_detect(code_hydro_station, 'oria')) %>% 
+		arrange(desc(distanceseam)) 
+
+fn_fill_basin(idsegment='SP233795', loc="upstream", schema='spain')  # agauntza_oria 17
+fn_fill_basin(idsegment='SP233193', loc="upstream", schema='spain')  # estanda_oria 68
+fn_fill_basin(idsegment='SP4708', loc="upstream", schema='spain')    # amundarain_oria 13
+fn_fill_basin(idsegment='SP232901', loc="upstream", schema='spain')  # ibiur_oria 5
+fn_fill_basin(idsegment='SP231815', loc="upstream", schema='spain')  # araxes_oria 91
+fn_fill_basin(idsegment='SP231993', loc="upstream", schema='spain')  # alegia_oria 153
+fn_fill_basin(idsegment='SP230833', loc="upstream", schema='spain')  # belauntza_oria 23
+fn_fill_basin(idsegment='SP228937', loc="upstream", schema='spain')  # leitzaran_oria 102
+fn_fill_basin(idsegment='SP227795', loc="all", schema='spain')       # lasarte_oria 239
+
+fn_fill_whole_basin(idsegment='SP227853',  schema='spain')     # discharge_urumea 227
+
+# Portugal and Spain (Minho, Mondego) ---------------------------------------------------
+
+tah %>% filter(country=='SP') %>% filter(str_detect(code_hydro_station, 'Minho'))  %>% 
+		arrange(desc(distanceseam)) 
+
+fn_fill_basin(idsegment='SP1432', loc="upstream", schema='spain')  # 10694
+
+# I have two stations at the same location, station 01G_03H is more recent, has larger flows,
+# than 01G_02H which is at the same location, for the period they run together.
+# Since the second station is more recent I will assume that it holds better data,
+# I will check with Carlos but for the moment I'm keeping it.
+tah %>% filter(country=='PT') %>%
+		arrange(desc(distanceseam)) 
+fn_fill_basin(idsegment='PT31034', loc="all", schema='portugal')  # Minho_FOZ_DO_MOURO_01G_03H # 182
+# Mondego
+tah %>% filter(country=='PT') %>%
+		arrange(desc(distanceseam)) 
+fn_fill_whole_basin('PT55414', schema='portugal') # Mondego_coimbra 12G 01A 5495
+
+
+-- France 
+
+# TODO check this with Pierre how do we extrapolate to the whole basin ?
+
+DBI::dbExecute(con,"
+with rr as (
+		select 
+				idsegment,
+		split_part(split_part(name,'[',2),']',1) as cdsoussect,
+		split_part(split_part(basin,'[',2),']',1) AS cdsecteurh,
+		substring( split_part(split_part(basin,'[',2),']',1),1,1) as cdregionh
+FROM france.rna)
+INSERT INTO france.rn_gt2
+SELECT rr.idsegment, 'soussecteurhydro' AS pos, code_hydro_station FROM rr JOIN 	sudoang.hydro_stations_gt2 g
+ON g.cdsoussect = rr.cdsoussect; -- 2913
+
+-- TODO apply TO the rest of the basin WHEN missing
+
+
+UPDATE france.rn_gt2 SET geom=rn.geom FROM france.rn WHERE rn.idsegment=rn_gt2.idsegment; --2913")
+
+```
+
+# 4.2 Extrapolation of quantile flows to the segments of the basin.
+
+The quantile flows $(Qi = Q10, Q20, ..., Q99)$ are extrapolated at the
+segment level using the ratio of median flow (Q50) at the segment level
+and at the station level. The Q50 flows are calculated from the RHT (TODO ref), or from
+the river Atlas (TODO Ref).
+
+$$Q_{seg}i=Qi_{sta}*R_{seg}i$$
+
+$$R1_{seg}i= \left( \frac{Q50_{seg}}{Q50_{sta}} \right) ^{\alpha_i}$$
+
+When no flows are avalaible -the coverage of river Atlas does not allow to
+calculate flow on the smallest tributaries - then the flow is extrapolated
+using the ratio of basin water surface between the station and the idsegment.
+
+$$R2_{seg}i=\left( \frac{S_{seg}}{S_{sta}} \right) ^{\beta_i}$$
+
+ These
+theoretical flow are larger than the "true" winter flow calculated at the
+station, and the difference is more important in Spain and Portugal,
+illustrating a more severe alteration of natural flows (see section Comparision of flow)
+
+When the flow are near the module $R{seg}i$ is calculated with values
+of $\beta_i$ close to 1 so one should use simply
+
+$$R2_{seg}50={\frac{S_{seg}}{S_{sta}}}$$
+
+For low water conditions  $\beta i$ should be 1.2, and for flood values of 0.8
+are advised. These have been used for the implementation of the mortality in
+the Adour basin [@martelet_mise_2019, @piton_methode_]
+
+$$R2_{seg}90=\left(\frac{S_{seg}}{S_{sta}}\right)^{\beta_i}$$
+
+For the moment we will consider $\alpha_i$ = $\beta_i$ and values of 0.8 (for test of conformity
+with Adour test case) and 1 otherwise.
+NOTE : I don't know if R2 should behave as R1
+NOTE : At this stage we have a hint the R2 should vary from 1.2 to 0.8.
+NOTE : As we have the classified flows in France for RHT maybe change the
+method to use those  
+
+
+```{r quantile_flow_basin, echo=TRUE, eval=FALSE}
+
+# Writing quantile flow at the station to postgres --------------------
+
+load(file = str_c(ddatawd, "quantile_flow.Rdata"))
+con=dbConnect(PostgreSQL(),
+		dbname="eda2.3",
+		host="localhost",
+		port=5432,
+		user= userlocal,
+		password= passwordlocal)
+quant <- as.data.frame(quantile_flow) %>%rename(q_1004_975 = q_1004_97.5)
+#quant %>% select(code_hydro_station) %>% distinct()
+DBI::dbExecute(con, "DROP TABLE if exists quantile_flow_temp ")
+DBI::dbExecute(con, "DROP TABLE if exists sudoang.quantile_flow_temp")
+DBI::dbWriteTable(con, "quantile_flow_temp",quant)
+DBI::dbExecute(con, "ALTER TABLE quantile_flow_temp set schema sudoang")
+#dbGetQuery(con,"SELECT * FROM   sudoang.quantile_flow_temp  ")
+#dbGetQuery(con,"SELECT * FROM   sudoang.hydro_stations_gt2")
+DBI::dbExecute(con, "DROP TABLE IF EXISTS sudoang.hydro_station_gt2_quantile")
+DBI::dbExecute(con, "CREATE TABLE sudoang.hydro_station_gt2_quantile 
+				AS (SELECT hydro_stations_gt2.*, 
+				q_1004_10,
+				q_1004_20,
+				q_1004_30,
+				q_1004_40,
+				q_1004_50,
+				q_1004_60,
+				q_1004_70,
+				q_1004_75,
+				q_1004_80,
+				q_1004_90,
+				q_1004_95,
+				q_1004_975,
+				q_1004_99,
+				year_min,
+				year_max
+				FROM
+				sudoang.quantile_flow_temp JOIN sudoang.hydro_stations_gt2
+				ON quantile_flow_temp.code_hydro_station = hydro_stations_gt2.code_hydro_station)") # 56
+DBI::dbExecute(con, "DROP TABLE if exists sudoang.quantile_flow_temp")
+#dbGetQuery(con,"SELECT * FROM   sudoang.hydro_station_gt2_quantile   ")
+
+# Getting the flow at the basin level -----------------------------------------
+
+prepare_flow <- DBI::dbGetQuery(con, "
+				WITH flowatstation AS ( 
+				SELECT 	
+				DISTINCT ON (code_hydro_station)
+				code_hydro_station, 	
+				q_1004_10 AS station_q_1004_10, 	
+				q_1004_20 AS station_q_1004_20, 	
+				q_1004_30 AS station_q_1004_30, 	
+				q_1004_40 AS station_q_1004_40, 	
+				q_1004_50 AS station_q_1004_50, 	
+				q_1004_60 AS station_q_1004_60, 	
+				q_1004_70 AS station_q_1004_70, 
+				q_1004_75 AS station_q_1004_75, 
+				q_1004_80 AS station_q_1004_80, 	
+				q_1004_90 AS station_q_1004_90, 
+				q_1004_95 AS station_q_1004_95, 
+				q_1004_975 AS station_q_1004_975, 
+				q_1004_99 AS station_q_1004_99, 	
+				qq.idsegment AS station_idsegment,
+				COALESCE(rna.medianflowm3ps, rna.dis_m3_pyr_riveratlas) AS station_Q50,
+				CASE WHEN rna.medianflowm3ps IS NULL AND rna.dis_m3_pyr_riveratlas IS NULL	THEN 'no flow' 	
+				WHEN  rna.medianflowm3ps IS NULL AND rna.dis_m3_pyr_riveratlas IS	NOT NULL THEN 'Q50 river Atlas'
+				WHEN rna.medianflowm3ps IS NOT NULL THEN 'Q50RHT' 	  
+				END AS station_source_flow, 	
+				surfacebvm2 AS station_surfacebvm2 	
+				FROM
+				sudoang.hydro_station_gt2_quantile qq JOIN 	dbeel_rivers.rna ON
+				rna.idsegment = qq.idsegment)
+				
+				SELECT 
+				flowatstation.*, 
+				gg.idsegment, 
+				COALESCE(rna.medianflowm3ps,	rna.dis_m3_pyr_riveratlas) AS idsegment_Q50,
+				CASE WHEN rna.medianflowm3ps IS NULL AND rna.dis_m3_pyr_riveratlas IS NULL THEN 'no flow'
+				WHEN rna.medianflowm3ps IS NULL AND rna.dis_m3_pyr_riveratlas IS NOT NULL THEN 'Q50 river Atlas'
+				WHEN rna.medianflowm3ps IS NOT NULL THEN 'Q50 RHT'
+				END AS idsegment_source_flow,
+				surfacebvm2 AS idsegment_surfacebvm2
+				FROM 
+				flowatstation JOIN 
+				dbeel_rivers.rn_gt2 gg ON flowatstation.code_hydro_station= gg.code_hydro_station JOIN 
+				dbeel_rivers.rna ON rna.idsegment = gg.idsegment")
+
+# prepare_flow  %>% select(code_hydro_station) %>% distinct()
+# there should be no duplicates
+stopifnot(sum(duplicated(prepare_flow$idsegment))==0)
+
+#' @title Function to calculate flow at segment from the flow at the hydro station
+#' @description takes either one value for alpha_i or beta_i or a vector of values
+#' @param alpha_i Qiseg=Qista*(Q50seg/Q50sta)alphai for flood alpha_i is 0.8 1.2 for low flows
+#' @param beta_i Same but using surface to extrapolate
+#' @param segment_data A data frame containing classified flows see above
+#' @return A data frame with flow caculated at segment level
+flow_at_segment <- function(alpha_i, beta_i, segment_data){
+	# vector  names of quantiles flow
+	
+	the_station_Qi <- colnames(segment_data)[grepl("station_q_1004",colnames(segment_data))]
+	the_segment_Qi <- gsub("station", "segment",the_station_Qi)
+	nflow <- length(the_station_Qi)
+	if (length(alpha_i)==1) {
+		alpha_i <- rep(alpha_i,nflow)
+	} else {
+		if (length(alpha_i)!=nflow) stop("You should have either length one or alpha_i of length equal to ", nflow)
+	}
+	if (length(beta_i)==1) {
+		beta_i <- rep(beta_i,nflow)
+	} else {
+		if (length(beta_i)!=nflow) stop("You should have either length one or alpha_i of length equal to", nflow)
+	}
+	
+	# calculation when flow are present ----------
+	segment_datar1 <- segment_data %>% 
+			filter(!(is.na(idsegment_q50)|is.na(station_q50))) 
+	mat1 <- matrix(rep(segment_datar1$idsegment_q50/segment_datar1$station_q50, nflow), nrow=nrow(segment_datar1), ncol=nflow)
+	mat2 <- matrix(rep(alpha_i, nrow(segment_datar1)), nrow=nrow(segment_datar1), ncol=nflow)
+	mat3 <- mat1^mat2		
+	mat4 <- segment_datar1 %>% select(starts_with("station_q_1004")) %>% 
+			as.matrix()
+	mat5 <- mat3 * mat4
+	df1 <- as.data.frame(mat5)
+	colnames(df1) <- the_segment_Qi	
+	
+	# calculation when flow are not present use surface ----------
+	segment_datar2 <- segment_data %>% 
+			filter((is.na(idsegment_q50)|is.na(station_q50))) 
+	mat1 <- matrix(rep(segment_datar2$idsegment_surfacebvm2/segment_datar2$station_surfacebvm2, nflow), nrow=nrow(segment_datar2), ncol=nflow)
+	mat2 <- matrix(rep(alpha_i, nrow(segment_datar2)), nrow=nrow(segment_datar2), ncol=nflow)
+	mat3 <- mat1^mat2		
+	mat4 <- segment_datar2 %>% select(starts_with("station_q_1004")) %>% 
+			as.matrix()
+	mat5 <- mat3 * mat4
+	df2 <- as.data.frame(mat5)		
+	colnames(df2) <- the_segment_Qi
+	
+	segment_dataf <- rbind(cbind(segment_datar1, df1), cbind(segment_datar2, df2))
+	return(segment_dataf)
+	
+}
+hydro_segment_gt2_quantile <- flow_at_segment(
+		alpha_i=1, 
+		beta_i=1, 
+		segment_data=prepare_flow)
+
+hydro_segment_gt2_quantile <- flow_at_segment(
+		alpha_i=c(1.2,1,1,1,1,1,1,1,0.8,0.8,0.8,0.8,0.8), 
+		beta_i=c(1.2,1,1,1,1,1,1,1,0.8,0.8,0.8,0.8,0.8), 
+		segment_data=prepare_flow)
+
+
+hydro_segment_gt2_quantile <- hydro_segment_gt2_quantile %>% select(
+		c("code_hydro_station", "station_idsegment", "station_q50", "station_source_flow", "station_surfacebvm2",
+				"idsegment", "idsegment_q50", "idsegment_source_flow", "idsegment_surfacebvm2",
+				"segment_q_1004_10", "segment_q_1004_20", "segment_q_1004_30", "segment_q_1004_40",
+				"segment_q_1004_50", "segment_q_1004_60", "segment_q_1004_70",  "segment_q_1004_75","segment_q_1004_80", 
+				"segment_q_1004_90", "segment_q_1004_95", "segment_q_1004_975", "segment_q_1004_99" )
+)
+
+DBI::dbExecute(con, "DROP TABLE if exists hydro_segment_gt2_quantile ")
+DBI::dbExecute(con, "DROP TABLE if exists sudoang.hydro_segment_gt2_quantile")
+DBI::dbWriteTable(con, "hydro_segment_gt2_quantile",hydro_segment_gt2_quantile)
+DBI::dbExecute(con, "ALTER TABLE hydro_segment_gt2_quantile set schema sudoang")
+DBI::dbExecute(con, "SELECT addgeometrycolumn('sudoang','hydro_segment_gt2_quantile','geom','3035','MULTILINESTRING',2)")
+DBI::dbExecute(con, "UPDATE sudoang.hydro_segment_gt2_quantile 
+					SET geom = rn.geom from dbeel_rivers.rn 
+					WHERE rn.idsegment= hydro_segment_gt2_quantile.idsegment") # 63476
+#hydro_segment_gt2_quantile %>% select(code_hydro_station) %>% distinct()
+```
+![classified flow calculated along the Adour](C:\workspace\EDAdata\report2.3\images\hydro_segment_quantiles.png) 
+
+# 4.3 Maps summarizing basin selection and classified flow calculation
+
+The following maps are summaring the classification done.
+
+![quantile flow basins and values for the Ter](C:\workspace\EDAdata\report2.3\images\hydro_station_gt2_quantile_ter.png)
+
+![quantile flow basins and values for the Oria (change in legend
+size)](C:\workspace\EDAdata\report2.3\images\hydro_station_gt2_quantile_oria.png)
+
+![quantile flow basins and values for the Mondego, the hydro station has been
+applied to the whole basins](C:\workspace\EDAdata\report2.3\images\hydro_station_gt2_quantile_mondego.png)
+
+![quantile flow basins and values for the Minho, two hydro stations selected, one in
+Portugal and one in
+Spain)](C:\workspace\EDAdata\report2.3\images\hydro_station_gt2_quantile_minho.png)
+
+
+Comment for Pierre : In France the coverage seems a bit poor ? Nothing happens
+downstream from those basins of maybe we choose to ignore them ? It will be
+difficult to calculate some "basin mortality" without having the most downstream
+basin. Do we apply the flow from the most donwtream station to the basin ? In
+any point of the basin, we will recalculate quantile flows according to the
+module and the quantile flow of the station. So for instance when looking at
+Gave de Pau or Adour it seems quite stable regionally and I don't think we will
+have much of a variation there.
+
+![quantile flow basins and values for French basins (Ariège, Aude, Garonne,
+Gave de Pau, Adour)](C:\workspace\EDAdata\report2.3\images\hydro_station_gt2_quantile_fr.png)
+
+
+Note : there is something fishy going on with flow station and_03 (Rio
+Guadalquivir hidro Cantillana). This is probably due to using values from HPP. All values have been set from another station upstream, Ramón is currently confirming this.
+
+![quantile flow basins and values for Andalucia and Guadalquivir](C:\workspace\EDAdata\report2.3\images\hydro_station_gt2_quantile_andalucia.png)
+
+
+# 5. Bonus : Comparision of flows from the hydro stations and rht (France) and riverAtlas (Spain and Portugal)
+
+The classified flows are calculated from october to April, they should be
+larger than RHT flow but are not. However RHT flows are "natural flow".
+
+```{r compare_flow, echo=FALSE, fig.height=6, fig.width=9, message=FALSE, warning=FALSE}
+con=dbConnect(PostgreSQL(), 		
+		dbname="eda2.3", 		
+		host="localhost",
+		port=5432, 		
+		user= userlocal, 		
+		password= passwordlocal)
+
+flow_at_station <- dbGetQuery(con,"WITH flowatstation AS ( SELECT 	code_hydro_station, 	q_1004_10, 	q_1004_20, 
+				q_1004_30, 	q_1004_40, 	q_1004_50, 	q_1004_60, 	q_1004_70, 	q_1004_80, 
+				q_1004_90, 	q_1004_95, 	q_1004_99, 	qq.idsegment AS station_idsegment,
+				rna.medianflowm3ps AS station_medianflowm3ps, 	rna.dis_m3_pyr_riveratlas 
+				AS station_dis_m3_pyr_riveratlas, qq.country FROM sudoang.hydro_station_gt2_quantile qq JOIN
+				dbeel_rivers.rna ON rna.idsegment = qq.idsegment) 
+				SELECT * FROM flowatstation")
+
+plot(flow_at_station$q_1004_50, 
+		flow_at_station$station_medianflowm3ps, 
+		xlab="Q50_10-04_station_m3.s-1", 
+		ylab="Q50_RHT")
+abline(a=0, b=1, col="red")
+
+ggplot(flow_at_station)+ 
+		geom_label(aes(x=q_1004_50,y=station_dis_m3_pyr_riveratlas,label=code_hydro_station)) +
+		geom_point(aes(x=q_1004_50,y=station_dis_m3_pyr_riveratlas, col= country)) +
+		geom_smooth(aes(x=q_1004_50,y=station_dis_m3_pyr_riveratlas, col= country), method='lm', formula= y~x+0, se = FALSE) +
+		xlab("Q50_10-04_station_m3.s-1") +
+		ylab("Q50_riverAtlas") +
+		geom_abline(aes(intercept =0, slope=1),col="purple") 
+
+
+plot(flow_at_station$station_dis_m3_pyr_riveratlas, 
+		flow_at_station$station_medianflowm3ps, 
+		xlab="Q50_riverAtlas", 
+		ylab="Q50_RHT")
+abline(a=0, b=1, col="red")
+```
+```{r correct_flow, echo=FALSE, fig.height=6, fig.width=9, message=FALSE, warning=FALSE}
+con=dbConnect(PostgreSQL(), 		
+		dbname="eda2.3", 		
+		host="localhost",
+		port=5432, 		
+		user= userlocal, 		
+		password= passwordlocal)
+
+flow_all <- dbGetQuery(con,
+"SELECT idsegment, strahler, basin, medianflowm3ps, dis_m3_pyr_riveratlas FROM france.rn_rna")
+flow_all <- flow_all[complete.cases(flow_all),]
+flow_all <- flow_all[flow_all$medianflowm3ps>0,]
+flow_all <- flow_all[flow_all$dis_m3_pyr_riveratlas>0,]
+lmdiff <- lm(log(dis_m3_pyr_riveratlas) ~ log(medianflowm3ps)+basin, data =flow_all)
+summary(lmdiff)
+flow_all$r <- rstandard(lmdiff)
+flow_all$pb<-abs(flow_all$r)>3
+ggplot(flow_all)+ 
+		geom_point(aes(x=log(medianflowm3ps),y=log(dis_m3_pyr_riveratlas), col=pb),size=0.5) +
+		#geom_smooth(aes(x=log(medianflowm3ps),y=log(dis_m3_pyr_riveratlas)), method='lm', formula= y~x, se = FALSE) +
+		scale_colour_manual(values=c("black","orangered"))+
+		xlab("medianflowm3ps") +
+		ylab("Q50_riverAtlas") +
+		geom_abline(aes(intercept =0, slope=1),col="green")+
+		theme_bw()
+temp_pb_corr_riveratlas_rht <- flow_all[flow_all$"pb",]
+dbExecute(con, "DROP TABLE IF EXISTS temp_pb_corr_riveratlas_rht")
+dbWriteTable(con, "temp_pb_corr_riveratlas_rht", temp_pb_corr_riveratlas_rht)
+dbExecute(con,
+"SELECT addgeometrycolumn('public','temp_pb_corr_riveratlas_rht','geom','3035','MULTILINESTRING',2)")
+DBI::dbExecute(con, "UPDATE public.temp_pb_corr_riveratlas_rht
+				SET geom = rn.geom from france.rn 
+				WHERE rn.idsegment= temp_pb_corr_riveratlas_rht.idsegment")
+#865
+dbExecute(con,
+		"UPDATE france.rna set dis_m3_pyr_riveratlas=NULL where idsegment in (SELECT idsegment FROM temp_pb_corr_riveratlas_rht)")
+--865
+```
+# References

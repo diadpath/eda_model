@@ -1,0 +1,190 @@
+\begin{thebibliography}{24}
+\providecommand{\natexlab}[1]{#1}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi:\discretionary{}{}{}#1}\else
+  \providecommand{\doi}{doi:\discretionary{}{}{}\begingroup
+  \urlstyle{rm}\Url}\fi
+
+\bibitem[{Akaike(1973)}]{akaike_information_1973}
+Akaike, H. 1973.
+\newblock Information therory and an extension the maximum likelihood
+  principle.
+\newblock Technical report, Institute of Statistical Mathematics.
+
+\bibitem[{{Anon}(2008)}]{aalbeheplan_2008}
+{Anon} 2008.
+\newblock The netherlands eel management plan.
+\newblock Technical report, {Ministerie van Landbouw, Natuur en
+  Voedselkwaliteit}.
+
+\bibitem[{Bierman et~al.(2012)Bierman, Tien, van~de Wolfshaar, Winter, and
+  de~Graaf}]{bierman_evaluation_2012}
+Bierman, S.M., Tien, N., van~de Wolfshaar, K.E., Winter, H.V., and de~Graaf, M.
+  2012.
+\newblock Evaluation of the Dutch Eel Management Plan 2009-2011.
+\newblock {IMARES} Wageningen {UR}.
+
+\bibitem[{Briand et~al.(2014)Briand, Sauvaget, and Eriau}]{briand_suivi_2014}
+Briand, C., Sauvaget, B., and Eriau, G. 2014.
+\newblock Suivi de la dévalaison en 2012-2013 sur la vilaine.
+\newblock Technical report, Institution d'Aménagement de la Vilaine, La Roche
+  Bernard.
+
+\bibitem[{Bruijs et~al.(2003)Bruijs, Polman, Van~Aerssen, Hadderingh, Winter,
+  Deerenberg, Jansen, Schwevers, Adam, and Dumont}]{bruijs_management_2003}
+Bruijs, M.C.M., Polman, H.J.G., Van~Aerssen, G., Hadderingh, R.H., Winter,
+  H.V., Deerenberg, C., Jansen, H.M., Schwevers, U., Adam, B., and Dumont, U.
+  2003.
+\newblock Management of silver eel: Human impact on downstream migrating eel in
+  the river meuse.
+\newblock {EU}-Report Contract Q5RS-2000-31141 .
+
+\bibitem[{Carle and Strub(1978)}]{carle_new_1978}
+Carle, F. and Strub, M. 1978.
+\newblock A new method for estimating population size from removal data.
+\newblock Biometrics \textbf{34}: 621--630.
+
+\bibitem[{Cohen(1968)}]{cohen_weighted_1968}
+Cohen, J. 1968.
+\newblock Weighted kappa: Nominal scale agreement provision for scaled
+  disagreement or partial credit.
+\newblock Psychological bulletin \textbf{70}(4): 213.
+
+\bibitem[{Dekker(2003)}]{dekker_did_2003}
+Dekker, W. 2003.
+\newblock Did lack of spawners cause the collapse of the european eel, anguilla
+  anguilla ?
+\newblock Fisheries Management and Ecology \textbf{10}: 365--376.
+
+\bibitem[{Hastie and
+  Tibshirani(1990)}]{hastie_t.j._&_tibshirani_generalized_1990}
+Hastie, T. and Tibshirani, R. 1990.
+\newblock Generalized additive models.
+\newblock Technical report, Monographs on statistics and applied probability.
+
+\bibitem[{Hoffmann(2008)}]{hoffmann_modelisation_2008}
+Hoffmann, M. 2008.
+\newblock Modélisation de l'impact des ouvrages sur les densités d'anguilles,
+  dans le bassin loire-bretagne.
+\newblock Technical report, Onema.
+
+\bibitem[{Ibbotson et~al.(2002)Ibbotson, Smith, Scarlett, and
+  Aprahamian}]{ibbotson_colonisation_2002}
+Ibbotson, A., Smith, J., Scarlett, P., and Aprahamian, M. 2002.
+\newblock Colonisation of freshwater habitat by the european eel anguilla
+  anguilla.
+\newblock Freshwater Biology \textbf{47}: 1696--1706.
+
+\bibitem[{{ICES}(2013)}]{wkepemp_ICES_2013}
+{ICES} 2013.
+\newblock Report of the workshop on evaluation progress eel management plans
+  (wkepemp), 13–15 may 2013, copenhagen, denmark. ices cm 2013/acom:32.
+\newblock Technical report, {EIFAAC/ICES}.
+
+\bibitem[{Jouanin et~al.(2012)Jouanin, Briand, Beaulaton, and
+  Lambert}]{jouanin_eel_2012}
+Jouanin, C., Briand, C., Beaulaton, L., and Lambert, P. 2012.
+\newblock Eel density analysis ({EDA2.x)} : un modèle statistique pour estimer
+  l'échappement des anguilles argentées (anguilla anguilla) dans un réseau
+  hydrographique.
+\newblock Technical report, {IRSTEA}, Bordeaux, {FRANCE}.
+
+\bibitem[{Manel et~al.(2001)Manel, Ceri~Williams, and
+  Ormerod}]{manel_evaluating_2001}
+Manel, S., Ceri~Williams, H., and Ormerod, S. 2001.
+\newblock Evaluating presence-absence in ecology : the need to account for
+  prevalence.
+\newblock Journal of Applied Ecology \textbf{38}: 921--931.
+
+\bibitem[{Mitchell et~al.(2003)Mitchell, Carter, Jones, Hulme, and
+  New}]{Mitchell_2003}
+Mitchell, T., Carter, T., Jones, P., Hulme, M., and New, M. 2003.
+\newblock A comprehensive set of high-resolution grids of monthly climate for
+  europe and the globe: the observed record (1901-2000) and 16 scenarios
+  (2001-2100).
+\newblock Technical report, Journal of Climate.
+
+\bibitem[{{Philippart, J.C and Ovidio, M. and Rimbaud, G. and Dierckk, A. and
+  Poncin, P.}(2008)}]{Phillipart_2010}
+{Philippart, J.C and Ovidio, M. and Rimbaud, G. and Dierckk, A. and Poncin, P.}
+  2008.
+\newblock Bilan des observations sur les populations de l'anguile dans les
+  sous-bassins hydrographiques meuse aval, ourthe, amblève et vesdre comme
+  bases biologiques a la prise de mesures de getion en rapport avec le
+  reglement anguille 2007 de l'union europeenne.
+\newblock Technical report, {ULG},{LDPH},{DIERCKX}.
+
+\bibitem[{Van De~Wolfshaar et~al.(2013)Van De~Wolfshaar, Tien, Winter,
+  De~Graaf, and Bierman}]{van_de_wolfshaar_spatial_2013}
+Van De~Wolfshaar, K., Tien, N., Winter, H., De~Graaf, M., and Bierman, S. 2013.
+\newblock A spatial assessment model for european eel ( \textit{Anguilla
+  anguilla} ) in a delta, the netherlands.
+\newblock Knowledge and Management of Aquatic Ecosystems (412): 02.
+\newblock \doi{10.1051/kmae/2013083}.
+
+\bibitem[{Verbiest et~al.(2008)Verbiest, Belpaire, and
+  Breukelaar}]{verbiest_downstream_2008}
+Verbiest, H., Belpaire, C., and Breukelaar, A. 2008.
+\newblock Downstream migration of female silver eel in the river meuse
+  (2007-2008).
+\newblock Technical report, {INBO}.
+
+\bibitem[{{Vlietinck, K.}(2012)}]{eel_manag_plan_2012}
+{Vlietinck, K.} 2012.
+\newblock Council regulation (ec) no 1100/2007 of 18 september 2007
+  establishing measures for the recovery of the stock of european eel. eel
+  management plan for belgium. first report to be submitted in line with
+  article 9 of the eel regulation 1100/2007.
+\newblock Technical report, {Nature and Forest Agency, Groupe de travail pour
+  l’anguille européenne coordonné par le Service le la pêche du Service public
+  de Wallonie}.
+
+\bibitem[{Vogt et~al.(2007)Vogt, Soile, Jager, Rimavicitute, Mehl, Foisneau,
+  Bodis, Dusart, Paracchini, Haastrup, and Bamps}]{Vogt_2007}
+Vogt, J., Soile, P., Jager, A., Rimavicitute, E., Mehl, W., Foisneau, S.,
+  Bodis, K., Dusart, J., Paracchini, M., Haastrup, P., and Bamps, C. 2007.
+\newblock A pan-european river catchment database.
+\newblock Technical report, {JRC},{ICES}.
+
+\bibitem[{{Walker, A.M. and Andonegi, E. and Apostolaki, P. and Aprahamian, M.
+  and Beaulaton, L. and Bevacqua, P. and Briand, C. and Cannas, A. and De Eyto,
+  E. and Dekker, W. and De Leo, G. and Diaz, E. and Doering-Arjes, P. and
+  Fladung, E. and Jouanin, C. and){Walker, A.M. and Andonegi, E. and
+  Apostolaki, P. and Aprahamian, M. and Beaulaton, L. and Bevacqua, P. and
+  Briand, C. and Cannas, A. and De Eyto, E. and Dekker, W. and De Leo, G. and
+  Diaz, E. and Doering-Arjes, P. and Fladung, E. and Jouanin, C. and Lambert,
+  P. and Poole, R. and Oeberst, R12. and Schiavina, M.}}]{walker_pose_2011}
+{Walker, A.M. and Andonegi, E. and Apostolaki, P. and Aprahamian, M. and
+  Beaulaton, L. and Bevacqua, P. and Briand, C. and Cannas, A. and De Eyto, E.
+  and Dekker, W. and De Leo, G. and Diaz, E. and Doering-Arjes, P. and Fladung,
+  E. and Jouanin, C. and Lambert, P. and Poole, R. and Oeberst, R12. and
+  Schiavina, M.} 2011.
+\newblock Studies and pilot projects for carrying out the common fisheries
+  policy lot 2: Pilot projects to estimate potential and actual escapement of
+  silver eel for the european commission.
+\newblock Technical report, Directorate-General for Maritime Affairs and
+  Fisheries.
+
+\bibitem[{Winter et~al.(2006)Winter, Jansen, and
+  Bruijs}]{winter_assessing_2006}
+Winter, H.V., Jansen, H.M., and Bruijs, M.C.M. 2006.
+\newblock Assessing the impact of hydropower and fisheries on downstream
+  migrating silver eel, anguilla anguilla, by telemetry in the river meuse.
+\newblock Ecology of Freshwater Fish \textbf{15}(2): 221–228.
+
+\bibitem[{Winter et~al.(2007)Winter, Jansen, and
+  Breukelaar}]{winter_silver_2007}
+Winter, H.V., Jansen, H.M., and Breukelaar, A.W. 2007.
+\newblock Silver eel mortality during downstream migration in the river meuse,
+  from a population perspective.
+\newblock {ICES} Journal of Marine Science: Journal du Conseil \textbf{64}(7):
+  1444–1449.
+
+\bibitem[{Wood(2000)}]{wood_modelling_2000}
+Wood, S.N. 2000.
+\newblock Modelling and smoothing parameter estimation with multiple quadratic
+  penalties.
+\newblock Journal of the Royal Statistical Society: Series B (Statistical
+  Methodology) \textbf{62}(2): 413–428.
+
+\end{thebibliography}

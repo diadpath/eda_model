@@ -1,0 +1,282 @@
+---
+title: "Recherche d'une erreur dans les prédictions sans barrage"
+author: "Cédric"
+date: "19 avril 2018"
+output: html_document
+---
+
+# init
+
+```{r init, echo=FALSE, eval=TRUE, include=FALSE}
+#COPY /Y X:\Cartographie\avpro\vecteur\poissons\image\*.* C:\Users\cedric.briand\Documents\workspace\EDA\sweave\images
+obj<-ls(all=TRUE)
+obj<-obj[!obj%in%c("passworddistant","passwordlocal")]
+getUsername <- function(){
+  name <- Sys.info()[["user"]]
+  return(name)
+}
+memory.limit(size =4000)
+if(getUsername() == 'cedric.briand') setwd("C:/workspace/EDA/")
+rivernetwork<-"RHT"
+source("EDACCM/init.r")
+#citation("sqldf")
+#citation("RPostgreSQL")
+#citation("RColorBrewer")
+#citation("plyr")
+#citation("ggplot2")
+#citation("stargazer")
+#citation("visreg")
+#citation("mgcv")
+#citation("PresenceAbsence")
+graphics.off() 
+require(sqldf)
+require(RPostgreSQL)
+require(stacomirtools)
+require(stringr)
+require(rgeos)
+require('Hmisc')
+require(graphics)
+library(RColorBrewer)
+library(plyr)
+require(ggplot2)
+require(reshape2)
+require(dplyr)
+require(Hmisc)
+require(stargazer)
+require(visreg)
+require(mgcv)
+require(PresenceAbsence)
+require(abind)
+require(xtable)
+require(abind)
+#options(warn=-1)
+options(sqldf.RPostgreSQL.user = "postgres", 
+	sqldf.RPostgreSQL.password = passwordlocal,
+	sqldf.RPostgreSQL.dbname = "eda2.2",
+	sqldf.RPostgreSQL.host = "localhost",#  1.100.1.6
+	sqldf.RPostgreSQL.port = 5432)
+#t<-tryCatch(sqldf("select gid from rht.rhtvs2 limit 1"),error=function(e) e)
+#is_simple_error <- function(x) inherits(x, "simpleError")
+#if (is_simple_error(t)) stop("distant call using w3.eptb-vilaine.fr failed, check connection to the database")
+
+
+baseODBCccm[1]<-"eda2"
+baseODBC[1]<-"ouvragelb"
+baseODBCdbeel[1]<-"dbeel"
+baseODBCrht[1]<-"eda2rht"
+
+options(warn=0)
+setwd("C:/workspace/EDA/rapport2.2.1")
+datawd<-"C:/workspace/EDAdata"
+ddatawd<-"C:/workspace/EDAdata/rapport2.2.1/data/"
+imgwd<-"C:/workspace/EDAdata/rapport2.2.1/images/"
+edawd="C:/workspace/EDA/"
+
+sanitizeLatexS <- function(str) {
+  gsub('([#$%&~_\\^\\\\{}])', '\\\\\\\\\\1', str, perl = TRUE);
+}
+# la fonction sn utilise maintenant le package siunitx
+# ajouter \usepackage{siunitx}
+#\sisetup{
+#round-mode = places, % nombre de décimales après la virgule
+#round-precision = 3
+#}%
+# Dans le préambule
+num <- function(x,round_precision=NULL)
+{
+  if (is.null(round_precision)) {
+    return(sprintf("\\num{%s}", x))
+  } else {
+    return(sprintf("\\num[round-precision=%s]{%s}",round_precision+1, x))
+  }
+}
+wd<-getwd()
+# choix de la version à charger
+rapport<-"2018" #"2012" "2015" "2009" données céline 
+secteur<-"France"
+open_in_excel <- function(some_df){
+  tFile<-paste("C:/temp/",gsub("\\\\","",tempfile(fileext=paste0(substitute(some_df), ".csv"),tmpdir="")),sep="")
+  write.table(some_df, tFile, row.names=F, sep=";", quote=F)
+  system(paste('open -a \"/ProgramData/Microsoft/Windows/Start Menu/Programs/Microsoft Office/Microsoft Excel 2010\"', tFile))
+}
+```
+
+```{r loadrdata, echo=FALSE, eval=TRUE, include=FALSE}
+# Ce chunk charge tous les jeux de données calculés par les programmes qui suivent
+# Les données affichées dans le texte sont dans la variable vvv.
+load(file=str_c(ddatawd,"var_roe.Rdata"))
+load(file=str_c(ddatawd,"vvv",secteur,rapport,".Rdata")) # list storing all results for \Sexpr text output
+if (!exists("mpa")){
+  load(file=paste(datawd,"/dataEDArht/rht_",secteur,rapport,".RData",sep=""))
+  load(file=str_c(datawd,"/dataEDArht/predictions/",secteur,rapport,"erst.Rdata"))
+  load(file=paste(datawd,"/dataEDArht/ers_",secteur,rapport,".RData",sep=""))
+  load(file=str_c(datawd,"/dataEDArht/predictions/",secteur,rapport,"tail_form_mpa.Rdata"))
+  load(file=str_c(datawd,"/dataEDArht/predictions/",secteur,rapport,"tail_mpa.Rdata"))
+  load(file=str_c(datawd,"/dataEDArht/predictions/",secteur,rapport,"tail_md.Rdata"))
+  load(file=str_c(datawd,"/dataEDArht/predictions/",secteur,rapport,"tail_form_md.Rdata"))
+  load(file=paste(datawd,"/dataEDArht/predictions/ModelYear",secteur,rapport,"tail.RData",sep=""))
+  load(file=paste(datawd,"/dataEDArht/predictions/ModelYearS",secteur,rapport,"tail.RData",sep=""))	
+  load(file=str_c(datawd,"/dataEDArht/predictions/",secteur,rapport,"vectoryearic.Rdata"))
+  load(file=str_c(datawd,"/dataEDArht/predictions/",secteur,rapport,"yelloweeltrend.Rdata"))
+  
+}
+vvv$N2015<- round(vectoryear[length(vectoryear)]/10^6,3)
+vvv$N2015p<- round(vectoryearicplus[length(vectoryear)]/10^6,3)
+vvv$N2015m<- round(vectoryearicminus[length(vectoryear)]/10^6,3)
+vvv$psilver_750_2015<-round(100*vectoryeartail[4,length(vectoryear)]/vectoryear[length(vectoryear)],1) #vectoryeartail # argentées par taille
+vvv$pbiomsilver_750_2015<-round(100*vectoryearbiomtail[4,length(vectoryear)]/vectoryearbiom[length(vectoryear)],1) # biomasses
+# vectoryearallall somme sur toutes les classes de tailles (et pas le regroupement > 450 mm)
+vvv$pyellow_750_2015<-sum(vectoryearallall[vectoryearallall$variable=="750"&vectoryearallall$years==2015,"value"])/
+	sum(vectoryearallall[vectoryearallall$years==2015,"value"])
+vvv$pfecsilver_750_2015<-round(100*vectoryearfectail[4,28]/sum(vectoryearfectail[1:4,28]),1) # fécondités
+# pourcentage des anguilles qui sont dans les classes jaunes pouvant s'argenter
+vvv$pouc_silvercl<-vectoryearallall[vectoryearallall$years==2015,"value"][3:6]/sum(vectoryearallall[vectoryearallall$years==2015,"value"])
+```
+# Creation d'un jeu de données pour la Bretagne
+
+```{r packages_suppl}
+
+library(ggmap)
+library(sp)
+library(rpostgis)
+```
+```{r traitement,eval=TRUE}
+# chargement des prédictions (une ligne par stade x id_drain)
+load(file=str_c(datawd,"/dataEDArht/predictions/",secteur,rapport,"dffss.Rdata"))
+dffss$mdxmpa<-dffss$md*dffss$mpa
+sum(is.na(dffss$mdxmpa)) # 108
+dcdfss<-dcast(dffss[,c("id_drain","taille","mdxmpa")] ,formula = id_drain~taille,fun.aggregate = sum,value.var = "mdxmpa")
+# caclul de la densité totale
+dcdfss$dss<-rowSums(dcdfss[,2:7])
+dcdfss[,2:8]<-round(dcdfss[,2:8],4)
+colnames(dcdfss)[2:7]<-str_c("mdxmpass",colnames(dcdfss)[2:7])
+mdss<-dcast(dffss[,c("id_drain","taille","md")] ,formula = id_drain~taille,fun.aggregate = sum,value.var = "md")
+colnames(mdss)[2:7]<-str_c("mdss",colnames(mdss)[2:7])
+mpass<-dcast(dffss[,c("id_drain","taille","mpa")] ,formula = id_drain~taille,fun.aggregate = sum,value.var = "mpa")
+colnames(mpass)[2:7]<-str_c("mpass",colnames(mpass)[2:7])
+#########################"
+# chargement postgis
+#########################
+
+
+
+#import d'une table postgis dans R via le package rpostgis
+#conn<-dbConnect("PostgreSQL",dbname='eda2.2',host='localhost',port='5432',user='postgres',password='postgres')
+#rht_spdf<-pgGetGeom(conn, name=c("rht","rhtvs2"), geom = "the_geom")
+#dbDisconnect(conn)
+#save(rht_spdf,file=str_c(datawd,"/dataEDArht/shape/",secteur,rapport,"rht_spdf.Rdata"))
+load(file=str_c(datawd,"/dataEDArht/shape/",secteur,rapport,"rht_spdf.Rdata"))
+rht_spdf@data$gid <- 1:nrow(rht_spdf@data)
+rht_spdf@data <- merge(rht_spdf@data,rht[,c("cs_heightp15","distance_sea","fUGA","id_drain")],by="id_drain",all.x=TRUE,all.y=FALSE)
+rht_spdf@data <-merge(rht_spdf@data,dcdfss,by="id_drain",all.x=TRUE,all.y=FALSE)
+rht_spdf@data <-merge(rht_spdf@data,mdss,by="id_drain",all.x=TRUE,all.y=FALSE)
+rht_spdf@data <-merge(rht_spdf@data,mpass,by="id_drain",all.x=TRUE,all.y=FALSE)
+rht_spdf@data <- rht_spdf@data[order(rht_spdf@data$gid),]
+
+################# 
+# DONNEES MODELE ORIGINAL
+#####################
+
+load(file=str_c(datawd,"/dataEDArht/predictions/",secteur,rapport,"dff.Rdata"))
+str(dff)
+dff$mdxmpa<-dff$md*dff$mpa
+sum(is.na(dff$mdxmpa)) # 108
+dcdf<-dcast(dff[,c("id_drain","taille","mdxmpa")] ,formula = id_drain~taille,fun.aggregate = sum,value.var = "mdxmpa")
+# caclul de la densité totale
+dcdf$d<-rowSums(dcdf[,2:7])
+dcdf[,2:8]<-round(dcdf[,2:8],4)
+
+md<-dcast(dff[,c("id_drain","taille","md")] ,formula = id_drain~taille,fun.aggregate = sum,value.var = "md")
+colnames(md)[2:7]<-str_c("md",colnames(md)[2:7])
+mpa<-dcast(dff[,c("id_drain","taille","mpa")] ,formula = id_drain~taille,fun.aggregate = sum,value.var = "mpa")
+colnames(mpa)[2:7]<-str_c("mpa",colnames(mpa)[2:7])
+rht_spdf@data <-merge(rht_spdf@data,dcdf,by="id_drain",all.x=TRUE,all.y=FALSE)
+rht_spdf@data <-merge(rht_spdf@data,md,by="id_drain",all.x=TRUE,all.y=FALSE)
+rht_spdf@data <-merge(rht_spdf@data,mpa,by="id_drain",all.x=TRUE,all.y=FALSE)
+rht_spdf@data <- rht_spdf@data[order(rht_spdf@data$gid),]
+brit<-rht_spdf[rht_spdf@data$fUGA=="Bre",]
+save(brit,file=str_c(datawd,"/dataEDArht/shape/","brit_spatial.Rdata"))
+save(rht_spdf,file=str_c(datawd,"/dataEDArht/shape/",secteur,rapport,"rht_spdf_final_spatial.Rdata"))
+```
+
+
+```{r analyse,eval=TRUE}
+load(file=str_c(datawd,"/dataEDArht/shape/","brit_spatial.Rdata"))
+# colnames(brit@data)
+#[1] "id_drain"        "gid"             "__gid"           "fnode"          
+#[5] "tnode"           "length"          "noeudmer"        "nextdownid"     
+#[9] "noeudsource"     "chemin"          "dmer"            "dsource"        
+#[13] "cumnbbar"        "id_drainmer"     "temp_cru_2000"   "cs_heightp15"   
+#[17] "distance_sea"    "fUGA"            "mdxmpass150"     "mdxmpass150_300"
+#[21] "mdxmpass300_450" "mdxmpass450_600" "mdxmpass600_750" "mdxmpass750"    
+#[25] "d.x"             "mdss150"         "mdss150_300"     "mdss300_450"    
+#[29] "mdss450_600"     "mdss600_750"     "mdss750"         "mpass150"       
+#[33] "mpass150_300"    "mpass300_450"    "mpass450_600"    "mpass600_750"   
+#[37] "mpass750"        "150"             "150_300"         "300_450"        
+#[41] "450_600"         "600_750"         "750"             "d.y"            
+#[45] "md150"           "md150_300"       "md300_450"       "md450_600"      
+#[49] "md600_750"       "md750"           "mpa150"          "mpa150_300"     
+#[53] "mpa300_450"      "mpa450_600"      "mpa600_750"      "mpa750"   
+spplot(brit,zcol="cs_heightp15",main="cs_heightp15")
+spplot(brit,zcol="distance_sea",main="distance_sea")
+
+colnames(brit@data)[colnames(brit@data)=="d.x"]<-"dss"
+colnames(brit@data)[colnames(brit@data)=="d.y"]<-"d"
+spplot(brit,zcol="d",main="densite")
+par(mfrow=c(3,2))
+hist(brit@data$mdss150-brit@data$md150)
+hist(brit@data$mdss150_300-brit@data$md150_300)
+hist(brit@data$mdss300_450-brit@data$md300_450)
+hist(brit@data$mdss450_600-brit@data$md450_600)
+hist(brit@data$mdss600_750-brit@data$md600_750)
+par(mfrow=c(1,1))
+hist(brit@data$dss-brit@data$d)
+
+```
+
+ci dessous une ligne par taille et par id_drain, la multiplication donne 84
+millions d'anguilles jaunes contre 38 millions. Il doit y avoir une erreur
+après c'est pas possible.
+
+
+
+```{r nombre_yellowss,eval=TRUE}
+load(file=str_c(datawd,"/dataEDArht/predictions/",secteur,rapport,"densityyear.Rdata"))
+matplot(t(densityyear),type="l")
+load(file=str_c(datawd,"/dataEDArht/predictions/",secteur,rapport,"dffss.Rdata"))
+dffss<-merge(dffss,rht[,c("id_drain","riverarea")],by="id_drain")
+str(dffss)
+dffss$mdxmpaxr<-dffss$md*dffss$mpa*dffss$riverarea/100
+sum(is.na(dffss$mdxmpa))
+sum(dffss$mdxmpaxr,na.rm=TRUE) # 8451281
+hist(dffss$md)
+hist(dffss$mpa)
+```
+
+
+```{r yellow_toutes_annees,eval=TRUE}
+dcdfrss<-dcast(dffss[,c("id_drain","taille","mdxmpaxr")] ,formula = id_drain~taille,fun.aggregate = sum,value.var = "mdxmpaxr") 
+mdcdfrss<-as.matrix(dcdfrss[,2:7]) 
+ModelYearSss<-mdcdfrss%*%as.matrix(densityyear)  # effectif total anguilles jaunes une colonne par an
+colSums(ModelYearSss,na.rm=TRUE)
+```
+
+```{r silver,eval=TRUE}
+load( file=paste(datawd,"/dataEDArht/arge.RData",sep=""))
+stopifnot(all(dcdfrss$id_drain==arge$id_drain))
+str(arge)
+ModelYearSsilverss2017<-mdcdfrss[-1,3:6]*as.matrix(arge[-1,c(2:5)])
+sum(ModelYearSsilverss2017,na.rm=TRUE)/10^6
+ModelYearSsilverss<-ModelYearSsilverss2017%*%as.matrix(densityyear[3:6,])
+colSums(ModelYearSsilverss,na.rm=TRUE)/10^6  
+load(file=paste(datawd,"/dataEDArht/predictions/ModelYearSsilverss",secteur,rapport,"tail.RData",sep=""))
+colSums(ModelYearSsilverss,na.rm=TRUE)/10^6  
+```
+```{r biomasses,eval=TRUE}
+pds<-t(array(rep(c(103,291,593,1298)/1000,114472),dim=c(4,114472))) 
+ModelYearSsilverss2017biom<-ModelYearSsilverss2017*pds
+sum(ModelYearSsilverss2017biom,na.rm=TRUE)/10^3 # 937 t
+ModelYearSsilverssbiom<-ModelYearSsilverss2017biom%*%as.matrix(densityyear[3:6,])
+save(ModelYearSsilverssbiom,file=paste(datawd,"/dataEDArht/predictions/ModelYearSsilverssbiom",secteur,rapport,"tail.RData",sep=""))
+```
+

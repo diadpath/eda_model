@@ -1,0 +1,141 @@
+\documentclass[a4paper]{article}
+\usepackage{Sweave}
+\usepackage[francais]{babel}
+\usepackage[latin1]{inputenc}
+\usepackage{geometry}
+\geometry{dvips,a4paper,margin=1in}
+\setcounter{secnumdepth}{10}
+\begin{document}
+\title{ Comparaison des résulats EDA2.1 aux bassin RSA}
+\author{Briand C., Jouanin C., Berger V., Beaulaton L., Lambert P.\\ version de développement}
+\date\today
+\maketitle
+\textit{Attention données provisoires, ne pas diffuser !}
+\newpage
+\tableofcontents
+\newpage
+%==========================================
+\section{Analyse du bassin de l'Adour}
+Les données sont chargées à l'aide de main\_rht\_result.R. 
+Ici on utilise un raccourci en chargeant les Rdata,
+les données RHT et les données du modèle ont été chargées au préalable à l'aide des classes BaseEdaRHTpate
+et BaseEdaRHTmodel. 
+Les principaux résultats ci-dessous concernent les \_10 bassin versants de référence, avec une sélection des ouvrages hydroélectriques
+situés les plus en aval sur les drains principaux du bassin versants (sur le bassin versant de la Bresle les \_2 ouvrages sont donnés).
+\subsection{Resultats pour Baigts de Béarn ROE44851}
+<< chargement, echo=TRUE, fig=FALSE, width=10, height=4 >>=
+###############################################################################
+# Traitement des données pour analyser les sorties par bassins
+###############################################################################
+source("EDACCM/init.r")
+load(file=str_c(datawd,"/dataEDArht/baseEdaRHTmodel.Rdata")) # resultmodel
+cat("Resultats pour Baigts de Béarn ROE44851")
+result_for_a_drain(resultmodel,119020,include=TRUE) 
+@
+\subsection{Resultats pour Puyoo ROE44848}
+<< chargement, echo=FALSE, fig=FALSE, width=10, height=4 >>=
+result_for_a_drain(resultmodel,118934,include=TRUE)
+@
+\subsection{Resultats pour Centrale Sorde l'Abbaye ROE34245}
+<< chargement, echo=FALSE, fig=FALSE, width=10, height=4 >>=
+result_for_a_drain(resultmodel,118972,include=TRUE)
+@
+\subsection{Resultats pour Moulin d'Arki ROE33595}
+<< chargement, echo=FALSE, fig=FALSE, width=10, height=4 >>=
+result_for_a_drain(resultmodel,119716,include=TRUE)
+@
+\subsection{Resultats pour Onard ROE4907}
+<< chargement, echo=FALSE, fig=FALSE, width=10, height=4 >>=
+result_for_a_drain(resultmodel,116909,include=TRUE)
+@
+\subsection{Resultats pour Microcentrale St-Maurice ROE52895}
+<< chargement, echo=FALSE, fig=FALSE, width=10, height=4 >>=
+result_for_a_drain(resultmodel,116902,include=TRUE) 
+@
+\section{Analyse du bassin de l'Arc-Touloubre}
+\subsection{Resultats pour MC de la Poudrerie ROE42087}
+<< chargement, echo=FALSE, fig=FALSE, width=10, height=4 >>=
+result_for_a_drain(resultmodel,20817,include=TRUE) 
+@
+\subsection{Resultats pour MC de Moulin du pont ROE45407}
+<< chargement, echo=FALSE, fig=FALSE, width=10, height=4 >>=
+result_for_a_drain(resultmodel,20882,include=TRUE) 
+@
+\section{Analyse du bassin du Blavet}
+\subsection{Resultats pour Moulin Neuf ROE33001}
+<< chargement, echo=FALSE, fig=FALSE, width=10, height=4 >>=
+result_for_a_drain(resultmodel,206290,include=TRUE) 
+@
+\subsection{Resultats pour Moulin de Tronchâteau ROE32742}
+<< chargement, echo=FALSE, fig=FALSE, width=10, height=4 >>=
+result_for_a_drain(resultmodel,207565,include=TRUE) 
+@
+\subsection{Resultats pour Barrage et Ecluse de Kérousse ROE11400}
+<< chargement, echo=FALSE, fig=FALSE, width=10, height=4 >>=
+result_for_a_drain(resultmodel,208357,include=TRUE) 
+@
+\section{Analyse du bassin de la Bresle}
+\subsection{Resultats pour Gamaches ROE34300}
+<< chargement, echo=FALSE, fig=FALSE, width=10, height=4 >>=
+result_for_a_drain(resultmodel,300081,include=TRUE) 
+@
+\subsection{Resultats pour Moulin de Saint Leger sur Bresle ROE39277}
+<< chargement, echo=FALSE, fig=FALSE, width=10, height=4 >>=
+result_for_a_drain(resultmodel,300329,include=TRUE) 
+@
+\section{Analyse du bassin de la Charente-Boutonne-Tardoire-Bonnieure}
+\subsection{Resultats pour Moulin de Chantecaille ROE27081}
+<< chargement, echo=FALSE, fig=FALSE, width=10, height=4 >>=
+result_for_a_drain(resultmodel,100099,include=TRUE) 
+@
+\subsection{Resultats pour Moulin de Veillard ROE50712}
+<< chargement, echo=FALSE, fig=FALSE, width=10, height=4 >>=
+result_for_a_drain(resultmodel,101607,include=TRUE) 
+@
+\section{Analyse du bassin de la Dronne}
+\subsection{Resultats pour Barrage de l'usine de Montfourrat ROE22525}
+<< chargement, echo=FALSE, fig=FALSE, width=10, height=4 >>=
+result_for_a_drain(resultmodel,105441,include=TRUE) 
+@
+\section{Analyse du bassin de l'Hérault}
+\subsection{Resultats pour Moulin Saint Thibery ROE5224}
+<< chargement, echo=FALSE, fig=FALSE, width=10, height=4 >>=
+result_for_a_drain(resultmodel,22175,include=TRUE) 
+@
+\section{Analyse du bassin de la Mayenne}
+\subsection{Resultats pour La Bavouze ROE20186}
+<< chargement, echo=FALSE, fig=FALSE, width=10, height=4 >>=
+result_for_a_drain(resultmodel,209564,include=TRUE) 
+@
+\section{Analyse du bassin de la Vilaine-Oust}
+\subsection{Resultats pour Moulin de Moque Souris ROE12249}
+<< chargement, echo=FALSE, fig=FALSE, width=10, height=4 >>=
+result_for_a_drain(resultmodel,210681,include=TRUE) 
+@
+\subsection{Resultats pour Moulin de Guéveneux ROE11480}
+<< chargement, echo=FALSE, fig=FALSE, width=10, height=4 >>=
+result_for_a_drain(resultmodel,210226,include=TRUE) 
+@
+\subsection{Resultats pour Moulin de la Béraudaie ROE11590}
+<< chargement, echo=FALSE, fig=FALSE, width=10, height=4 >>=
+result_for_a_drain(resultmodel,209193,include=TRUE) 
+@
+\subsection{Resultats pour Barrage de Beaumont ROE11388}
+<< chargement, echo=FALSE, fig=FALSE, width=10, height=4 >>=
+result_for_a_drain(resultmodel,209253,include=TRUE) 
+@
+\subsection{Resultats pour Moulin du Pont ROE33570}
+<< chargement, echo=FALSE, fig=FALSE, width=10, height=4 >>=
+result_for_a_drain(resultmodel,210264,include=TRUE) 
+@
+\subsection{Resultats pour Moulin de Roudun ROE21932}
+<< chargement, echo=FALSE, fig=FALSE, width=10, height=4 >>=
+result_for_a_drain(resultmodel,208481,include=TRUE) 
+@
+\section{Analyse du bassin de la Vire}
+\subsection{Resultats pour Usine hydroélectrique de Candol ROE7058}
+<< chargement, echo=FALSE, fig=FALSE, width=10, height=4 >>=
+result_for_a_drain(resultmodel,306610,include=TRUE) 
+@
+
+\end{document}
