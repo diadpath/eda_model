@@ -8575,6 +8575,8 @@ nb_ang_io = tapply(!is.na(silver_eel$maturite_durif), silver_eel$country, sum)
 save(silver_eel, file=file.path(ddatawd, "silver_eel.Rdata"))
 save(vvv,file=paste0(ddatawd,"vvv.Rdata"))
 
+
+
 @
 
 
@@ -8610,6 +8612,43 @@ silver_eel$sexe_durif <- as.factor(silver_eel$sexe_durif)
 # percentage of silver eels (DURIF)---------------------------------
 vvv$silver$final_perc_silver_eel <-
 		round((table(silver_eel$silver)/nrow(silver_eel))["TRUE"]*100, 1) # 10.2
+
+
+# Export of a "clean" file to Zenodo ------------------
+silver_eel_db <- silver_eel
+silver_eel <- silver_eel[,c(
+				"BL",
+				"Dv",
+				"FL",
+				"MD",
+				"W",
+				"contrast",
+				"Dh",
+				"diam_max",
+				"diam_min",
+				"distance_foyer_c",
+				"excentricite",
+				"IO",
+				"K_ful",
+				"maturite_durif",
+				"oc_surface",
+				"sexe_durif",
+				"silver",
+				"stade_pankhurst",
+				"stage_Durif",
+				"pdeltagamma",
+				"dist_from_gibraltar_km",
+				"surfacebvm2",
+				"altitudem.",
+				"BL",
+				"temperature",
+				"distanceseakm.",
+				"strahler", 
+				"month2",
+				"month",
+				"year",
+				"area_sudo")]
+save(silver_eel, file=file.path(ddatawd, "silver_eel_2022.Rdata"))
 
 table(silver_eel$sexe_durif,silver_eel$country)
 cols.selected <- c("sexe_durif","pdeltagamma","distanceseakm","dist_from_gibraltar_km","surfacebvm2","altitudem","BL","temperature")
