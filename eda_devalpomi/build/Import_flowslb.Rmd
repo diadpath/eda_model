@@ -29,8 +29,8 @@ load_library=function(necessary) {
 	for(i in 1:length(necessary))
 		library(necessary[i], character.only = TRUE)
 }
-load_library("sqldf")
-load_library("RPostgreSQL")
+load_library("RPostgres")
+load_library("DBI")
 load_library("stacomirtools")
 load_library("stringr")
 load_library("Hmisc")
@@ -48,6 +48,7 @@ load_library("tidyverse")
 load_library("readxl")
 load_library("kableExtra")
 load_library("glue")
+load_library("getPass")
 getusername <- function(){
 	name <- Sys.info()[["user"]]
 	return(name)
@@ -110,12 +111,54 @@ representative of the flow by local experts. The correspondance between hydro st
 and geographical sector is as following in France.
 
 
+```{r get_old_data, as.is=TRUE}
+load("C:/workspace/pdata/devalpomi/data/debits_classes.Rdata")
+kable(debits_classes)
+remotes::install_github("inrae/hubeau")
+library(hubeau)
+# cfg <- config::get(file = system.file("config.yml", package = "hubeau"))
+#get_available_params(api = "hydrometrie", endpoint="obs_elab")
+
+#[1] "bbox"                "code_entite"         "cursor"              "date_debut_obs_elab" "date_fin_obs_elab"   "distance"           
+#[7] "fields"              "grandeur_hydro_elab" "latitude"            "longitude"           "resultat_max"        "resultat_min"       
+
+# Retrieve the hydrometric monthly mean flow at site 'H0203020'
+# get_hydrometrie_obs_elab(list(code_entite = "K2593010", grandeur_hydro_elab = "QmM"))
+
+str(debits_classes)
+
+fngethydro <- function(code_hydro){
+	decade <- 195:201*10
+	datedebut <- str_c(decade,"-01-01")
+	datefin <- c(datedebut[2:length(datedebut)],"2020-01-01")
+	res1 <-tibble()
+	for (i in 1:length(decade)){
+		res <- get_hydrometrie_obs_elab(
+				list(code_entite = code_hydro,
+						date_debut_obs_elab = datedebut[i],
+						date_fin_obs_elab = datefin[i],
+						grandeur_hydro_elab = "QmJ"))
+		if (nrow(res)>0) res1 <- rbind(res1,res)
+	}
+	return(res1)
+}
+code_hydro <- debits_classes$code_hydro
+listres <- mapply(fngethydro, code_hydro)
+res_fin <- do.call(rbind, listres)
+
+```
 
 ```{r load_secteur, as.is=TRUE}
-sss0 <- read_excel("F:/eda/data/eda2.3/gt2/Station_hydro_et_sous_secteurs.xlsx")
+sss0 <- read_excel(str_c(ddatawd,"Station_hydro_et_sous_secteurs.xlsx"))
 kable(sss0) %>% kable_styling() %>% scroll_box(width = "600px", height="600px")
-ttt0 <- read_excel("F:/eda/data/eda2.3/gt2/flow/station_flow_location.xlsx")
-kable(ttt0) %>% kable_styling() %>% scroll_box(width = "600px", height="600px")
+options(sqldf.RPostgreSQL.user = "postgres", 
+		sqldf.RPostgreSQL.password = passworddistant,
+		sqldf.RPostgreSQL.dbname = "ouvragelb",
+		sqldf.RPostgreSQL.host = "w3.eptb-vilaine.fr",# w3.eptb-vilaine.fr 1.100.1.6
+		sqldf.RPostgreSQL.port = 5432)
+
+
+
 ```
 
 
