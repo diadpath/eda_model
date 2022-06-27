@@ -21,8 +21,10 @@ psql -U postgres  -c "ALTER TABLE rht.bv_hydro set schema devalpomi"  eda2.3
 psql -U postgres  -f "iabre.sql"  eda2.3
 psql -U postgres  -c "ALTER TABLE rht.iabre set schema devalpomi"  eda2.3
 psql -U postgres  -f "habitatgartempe.sql" eda2.3
+# require manual edition for compatibility
 psql -U postgres  -c "ALTER TABLE rht.habitatgartempe set schema devalpomi"  eda2.3
 psql -U postgres  -f "bomassi2.sql"  eda2.3
+# require manual edition for compatibility
 psql -U postgres  -c "ALTER TABLE rht.bomassi2 set schema devalpomi"  eda2.3
 psql -U postgres  -f "habitatgartempe.sql"  eda2.3
 psql -U postgres  -c "ALTER TABLE rht.habitatgartempe set schema devalpomi"  eda2.3
