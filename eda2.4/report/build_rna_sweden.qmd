@@ -1,0 +1,28 @@
+---
+title: "build_rna_sweden"
+format: html
+editor: visual
+---
+
+## Build rna
+
+
+Try to use the class from EDA rivers
+
+
+```{r init}
+require("RPostgres")
+require("sqldf")
+library("sp")
+library("rgdal")
+library("sf")
+source("EDACCM/init.r")
+```
+
+You can add options to executable code like this
+
+```{r}
+#| echo: false
+2 * 2
+```
+
