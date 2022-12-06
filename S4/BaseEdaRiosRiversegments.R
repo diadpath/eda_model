@@ -209,6 +209,7 @@ setMethod("distance_sea",signature=signature("BaseEdaRiosRiversegments"),definit
 			#+ 			riosdata[mtch(troncons_bordure,"idsegment"),"lengthm"]
 			
 			riosdata[mtch(troncon_mer,"idsegment"),"distanceseam"]<- riosdata[mtch(troncon_mer,"idsegment"),"lengthm"]
+			riosdata[mtch(troncon_mer,"idsegment"),"path"]
 			step=0
 			while (length(cur_seg)!=0){
 				step=step+1

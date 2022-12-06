@@ -38,8 +38,11 @@ system.time(rios_dist  <- loaddb(rios_dist))
 ```{r distance_to_the_sea}
 #|eval: TRUE
 #|results: hide
-
-rios_dist <- distance_sea(rios_dist)
+stopifnot(is.logical(rios_dist@data$issea))
+if (any(is.na(rios_dist@data$path[rios_dist@data$issea]))) {
+  stop("Some path at the sea are not set")
+}  
+system.time(rios_dist <- distance_sea(rios_dist))
 datarios <- rios_dist@data
 
 con <- DBI::dbConnect(drv=RPostgres::Postgres(), 
@@ -48,7 +51,14 @@ con <- DBI::dbConnect(drv=RPostgres::Postgres(),
                user=  getOption("sqldf.RPostgreSQL.user"),
                port=  getOption("sqldf.RPostgreSQL.port"),
                password=  getOption("sqldf.RPostgreSQL.password"))
-DBI::dbWriteTable(con, name= "temp_rnrna",)
+table <- DBI::Id(
+          schema = "Sweden",
+          table="temp_rna_distance"
+        )
+
+DBI::dbWriteTable(con, name= table,  temp_rna_distance)
+DBI::dbExecute(con, "UPDATE sweden.rn set (path, distancesea)=(temp.path::ltree, temp.distanceseam) FROM
+sweden.temp_rna_distance temp WHERE temp.idsegment=rn.idsegment;")
 
 
 ```
