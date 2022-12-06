@@ -21,6 +21,14 @@ source("../../S4/init.r")
 You can add options to executable code like this
 
 ```{r}
-#| echo: false
-2 * 2
+# loading all emus    
+rios_dist <- new('BaseEdaRiosRiversegments', 
+    baseODBC = "baseODBCrios", 
+    schema = "dbeel_rivers", 		
+	table = "rn", 
+    prkey = "idsegment",
+    zonegeo = 'Sweden')
+rios_dist  <- loaddb(rios_dist)
+
+
 ```
