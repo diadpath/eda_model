@@ -143,8 +143,7 @@ Britany), the hydro station is not in the basin.
 
 
 
-```{r}
-#| load_shp,
+```{r  load_shp}
 #| echo = TRUE,
 #| eval=TRUE,
 #| fig.cap= "Hydro basins and reference stations selected for the study"
@@ -152,15 +151,19 @@ Britany), the hydro station is not in the basin.
 bv_hydro <- read_sf(con,query=paste("select * FROM devalpomi.bv_hydro")) %>%
 		st_transform(3035)
 load("C:/workspace/pdata/devalpomi/data/debits_classes.Rdata")
-dc <- debits_classes %>% 		
+
+debits_classes_sf <- debits_classes %>% 		
 		sf::st_as_sf(coords = c("xl2","yl2")) %>%
-		st_set_crs(27572) %>%
-		st_transform(3035)
+		st_set_crs(27572) %>% # data on banque hydro are in Lambert2
+		st_transform(3035)%>%
+		cbind(st_coordinates(.)) 
 
-# plot(dc)
+# plot(debits_classes_sf)
 
-
-# data on banque hydro are in Lambert2
+DBI::dbExecute(con, "DROP TABLE if exists debits_classes")
+DBI::dbExecute(con, "DROP TABLE if exists devalpomi.debits_classes")
+st_write(debits_classes_sf, dsn=con, layer="debits_classes")
+DBI::dbExecute(con, "ALTER TABLE debits_classes set schema devalpomi")
 
 
 
@@ -178,7 +181,7 @@ dc <- debits_classes %>%
 #st_crs(sous_secteurs_hydro) # 4326
 #plot(sous_secteurs_hydro)
 #head(sous_secteurs_hydro$cdsoussect)
-#sous_secteurs_hydrosss <- inner_join(sous_secteurs_hydro,dc, by.x="cdsoussect", by.y="cdsoussect")
+#sous_secteurs_hydrosss <- inner_join(sous_secteurs_hydro,debits_classes_sf, by.x="cdsoussect", by.y="cdsoussect")
 
 # to add a logo
 #dfimage <- tibble(x=3000000, y=3000000, image=file.path(imgwd, "logoSUDOANG.png"))
@@ -188,7 +191,7 @@ g <- ggplot() +
 		geom_sf(data=bv_hydro, aes(fill=hydro_ref), alpha=0.6) +
 		theme(legend.position = "none") +		
 		#colorspace::scale_fill_discrete_qualitative(name="ref_hydro", palette="Harmonic") +
-		geom_sf(data = dc, colour="blue",size=1.2) +
+		geom_sf(data = debits_classes_sf, colour="blue",size=1.2) +
 		scale_colour_discrete(name="Hydro") +
 		theme(axis.line = element_blank(),
 				axis.text = element_blank(),
@@ -390,7 +393,7 @@ period.
 selected the right month [issue
 8](https://forgemia.inra.fr/pole-migrateurs/eda/eda_model/-/issues/8)
 
-```{r calcul_quantile_flow, echo=TRUE, eval=FALSE}
+```{r calcul_quantile_flow, echo=TRUE, eval=TRUE}
 load( file =str_c(datawd, "devalpomi/data/tableau_debit_loire_bretagne.Rdata"))
 tableau_debit_loire_bretagne_1 <- tableau_debit_loire_bretagne %>% 
 		mutate(Q = resultat_obs_elab /1000) %>%
@@ -507,15 +510,17 @@ ggplot() +
 
 This will write tables `rn_devalpomi` and `bv_hydro_2` to the database
 ```{r joinsegments2, echo=TRUE, eval =FALSE}
-rn <- read_sf(con,query=paste("select idsegment, 	
-						split_part(split_part(name,'[',2),']',1) as cdsoussect,
-						geom		
-						FROM france.rn_rna")) 
-rn_devalpomi <- rn %>% inner_join(res %>% as.data.frame() %>% rename(idsegmentstationhydro = idsegment)	, by= "cdsoussect") 
+
 DBI::dbExecute(con, "DROP TABLE if exists bv_hydro_2")
 DBI::dbExecute(con, "DROP TABLE if exists devalpomi.bv_hydro_2")
 st_write(bv_hydro_2, dsn=con, layer="bv_hydro_2")
 DBI::dbExecute(con, "ALTER TABLE bv_hydro_2 set schema devalpomi")
+
+rn_devalpomi <- read_sf(con,query=paste("select idsegment, 	
+						split_part(split_part(name,'[',2),']',1) as cdsoussect,
+						geom		
+						FROM france.rn_rna")) 
+rn_devalpomi <- rn %>% inner_join(res %>% as.data.frame() %>% rename(idsegmentstationhydro = idsegment)	, by= "cdsoussect") 
 DBI::dbExecute(con, "DROP TABLE if exists rn_devalpomi")
 DBI::dbExecute(con, "DROP TABLE if exists devalpomi.rn_devalpomi")
 st_write(rn_devalpomi, dsn=con, layer="rn_devalpomi")
@@ -754,15 +759,11 @@ library(d3scatter)
 
 st <- read_sf(con,query="select hs.*, medianflowm3ps FROM devalpomi.hydro_station_devalpomi_quantile hs
 				JOIN france.rna on rna.idsegment=hs.idsegment") %>% st_transform(4326)
-dc <- debits_classes %>% 		
-		sf::st_as_sf(coords = c("xl2","yl2")) %>%
-		st_set_crs(27572) %>%
-		st_transform(4326) %>%
-		cbind(st_coordinates(.)) %>%
+
+debits_classes_sf_4326 <- debits_classes_sf %>% st_transform(4326) %>%
 		left_join(as.data.frame(st))
 
-
-shared_dc <- SharedData$new(dc)
+shared_dc <- SharedData$new(debits_classes_sf_4326)
 bscols(
 		leaflet(shared_dc) %>% 
 				addProviderTiles("Esri.NatGeoWorldMap") %>% 
@@ -772,7 +773,8 @@ bscols(
 		#		addCircles(lng = ~X, lat = ~Y, weight = 1,
 		#				radius = ~medianflowm3ps*100, popup = ~nom_station, col="red"),
 		d3scatter(shared_dc, ~q_1004_50, ~medianflowm3ps, width = "100%", height = 300)
-)		
+)
+
 
 ```
 # References

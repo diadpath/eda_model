@@ -1,3 +1,9 @@
 .project
 .dbeaver/
 .Rproj.user
+<<<<<<< HEAD
+=======
+/EDAload23.xml
+/EDAload.xml
+/eda_model.Rproj
+>>>>>>> 8fb2abaf7015cb29fef997465ea870326a83b3cf
