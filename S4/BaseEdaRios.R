@@ -2,13 +2,13 @@
 #
 # EDA2.1 
 # ONEMA, IAV, IRSTEA
-# Author: Céline Jouanin, Cédric Briand
+# Author: C?line Jouanin, C?dric Briand
 ###############################################################################
 
 #' @title BaseEdaRios class 
 #' @note daughter class for working with the RHT database
 #' I'm obliged to initialize the shp with a system file of class shp otherwise setas does not work !!
-#' @author Celine Jouanin, Cédric Briand
+#' @author Celine Jouanin, C?dric Briand
 #' @slot data="data.frame" inherited from BaseEda
 #' @slot baseODBC="character" inherited from BaseEda
 #' @slot table the name of the table to load inherited from BaseEda
@@ -70,7 +70,7 @@ setMethod("initialize", "BaseEdaRios",
 #	  tx1 <- "You should be using spain or france or portugal, dbeel or dbeel_rivers schema"
 #      if (!rep1) stop(tx1)
       if (length(zonegeo)>0){
-	          if (!all(zonegeo %in% c("all","Spain","France","Portugal"))) stop("zonegeo should be one of 'all','Spain','France','Portugal' ")
+	          if (!all(zonegeo %in% c("all","Spain","France","Portugal","Sweden"))) stop("zonegeo should be one of 'all','Spain','France','Portugal', 'Sweden' ")
               #if (length(zonegeo)>1) warning ("You are using multiple choices currently developped for emu, not at the national level")
       }
 #      if (length(basin)>0){
@@ -99,10 +99,10 @@ setMethod("initialize", "BaseEdaRios",
 #TODO develop basins 
 setMethod("loaddb",signature=signature("BaseEdaRios"),definition=function(object) {
       # the connection below is needed to work with glue_sql
-      con <- DBI::dbConnect(drv = dbDriver("PostgreSQL"),
-          host = options("sqldf.RPostgreSQL.host")[[1]],
-          dbname= options("sqldf.RPostgreSQL.dbname")[[1]],
-          user= options("sqldf.RPostgreSQL.user")[[1]],
+      con <- DBI::dbConnect(drv = RPostgres::Postgres(),
+          host = getOption("sqldf.RPostgreSQL.host"),
+          dbname= getOption("sqldf.RPostgreSQL.dbname"),
+          user= getOption("sqldf.RPostgreSQL.user"),
           password= passwordlocal)
       # query for river data
       requete<-new("RequeteODBCwhere")
@@ -142,12 +142,12 @@ setMethod("loaddb",signature=signature("BaseEdaRios"),definition=function(object
 							AS area_sudo
 							FROM dbeel_rivers.rn JOIN dbeel_rivers.rna 
 							on rna.idsegment =  rn.idsegment
-							JOIN eda_gerem.assoc_dbeel_rivers aa
+							LEFT JOIN eda_gerem.assoc_dbeel_rivers aa
 						 	ON rn.seaidsegment = aa.seaidsegment",
 		  sep="")
       # if there is a zonegeo, currently we can select only data in France, Spain and Portugal
 	  if (any(object@zonegeo!='all')){
-			level_key <- c("France" = "FR", "Spain" = "SP", "Portugal" = "PT")
+			level_key <- c("France" = "FR", "Spain" = "SP", "Portugal" = "PT", "Sweden"= "SW")
 			zone <- dplyr::recode(object@zonegeo, !!!level_key)
       requete@where <- glue::glue_sql("WHERE rn.country in ({zone*})",.con=con)
         
@@ -480,7 +480,7 @@ setMethod("loaddb_all",signature=signature("BaseEdaRios"),definition=function(ob
 	                fill_column=function(){
                         # initial checks
                         con <- poolCheckout(pool)    
-                        # tableau des données de barrage par riversegment :
+                        # tableau des donn?es de barrage par riversegment :
                         data <- object@data
                         key <- object@prkey
                         data <- data[,c(key,columns)]
