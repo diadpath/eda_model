@@ -199,7 +199,7 @@ setMethod("distance_sea",signature=signature("BaseEdaRiosRiversegments"),definit
 			traveled_segments <- c(troncons_bordure, troncon_mer)
 			riosdata$distanceseam <- NA
 			riosdata$path <- NA
-			browser()
+			#browser()
 			# first step in the routine uses sea segments and frontier
 			riosdata[mtch(troncons_bordure,"idsegment"),"path"]<- riosdata [mtch(troncons_bordure,"idsegment"),"path"]
 			if (!is.null(datafrontier)){
@@ -209,13 +209,13 @@ setMethod("distance_sea",signature=signature("BaseEdaRiosRiversegments"),definit
 			#+ 			riosdata[mtch(troncons_bordure,"idsegment"),"lengthm"]
 			
 			riosdata[mtch(troncon_mer,"idsegment"),"distanceseam"]<- riosdata[mtch(troncon_mer,"idsegment"),"lengthm"]
-			etape=0
+			step=0
 			while (length(cur_seg)!=0){
-				cat(etape)
+				step=step+1
 				# set progress bar
 				setWinProgressBar(progres,
 						length(traveled_segments)/nrow(riosdata),
-						label = paste("lev=",etape,"sgcur",length(cur_seg),"segcum",length(traveled_segments),"/",nrow(riosdata)))
+						label = paste("lev=",step,"sgcur",length(cur_seg),"segcum",length(traveled_segments),"/",nrow(riosdata)))
 				# Segments immediately upstream from the current segment.
 				upst_seg<-riosdata[drain_in_tr(cur_seg,"nextdownidsegment"),"idsegment"]
 				# segments immediately downstream from the upstream segments 
