@@ -188,6 +188,11 @@ setMethod("loaddb",signature=signature("BaseEdaRios"),definition=function(object
       object@data<-requete@query
 			cat(paste("riversegment data loaded (@data):",nrow(object@data),"lines \n"))
       dbDisconnect(con)
+      object@data[,"isfrontier"] <- as.logical(object@data$isfrontier)
+      object@data[,"issource"] <- as.logical(object@data$issource)
+      object@data[,"issea"] <- as.logical(object@data$issea)
+      object@data[,"isendoreic"] <- as.logical(object@data$isendoreic)
+      object@data[,"isinternational"] <- as.logical(object@data$isinternational)
       return(object)
     })
 
@@ -289,6 +294,11 @@ setMethod("loaddb_all",signature=signature("BaseEdaRios"),definition=function(ob
 			cat(paste(requete@sql,"\n"))
       cat(paste("time for query (mins)",round(difftime(Sys.time(),t1,units="mins"),1)))
       object@data<-requete@query
+      object@data[,"isfrontier"] <- as.logical(object@data$isfrontier)
+      object@data[,"issource"] <- as.logical(object@data$issource)
+      object@data[,"issea"] <- as.logical(object@data$issea)
+      object@data[,"isendoreic"] <- as.logical(object@data$isendoreic)
+      object@data[,"isinternational"] <- as.logical(object@data$isinternational)
       return(object)
 	})
 

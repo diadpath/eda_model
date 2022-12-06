@@ -167,7 +167,7 @@ setMethod("distance_sea",signature=signature("BaseEdaRiosRiversegments"),definit
 			# gid
 			# nextdowid l'gid du tronçon aval
 			# length(m)
-			if (!all(c("distanceseam", "idsegment")%in%colnames(datafrontier))) stop("colnames distanceseam, and idsegment should be in the data frame datafrontier")
+			if (!is.null(datafrontier)) if (!all(c("distanceseam", "idsegment")%in%colnames(datafrontier))) stop("colnames distanceseam, and idsegment should be in the data frame datafrontier")
 			riosdata<-object@data # plus facile pour la débug d'avoir le nom utilisé dans le prg de test
 			
 			if (is.null(datafrontier)) {
@@ -199,26 +199,29 @@ setMethod("distance_sea",signature=signature("BaseEdaRiosRiversegments"),definit
 			traveled_segments <- c(troncons_bordure, troncon_mer)
 			riosdata$distanceseam <- NA
 			riosdata$path <- NA
-			# le premier étage du parcours est unique et comprend les drains mer et frontière
+			browser()
+			# first step in the routine uses sea segments and frontier
 			riosdata[mtch(troncons_bordure,"idsegment"),"path"]<- riosdata [mtch(troncons_bordure,"idsegment"),"path"]
+			if (!is.null(datafrontier)){
 			riosdata[mtch(troncons_bordure,"idsegment"),"distanceseam"]<- datafrontier$distanceseam 
+			}
 			# it's the same in the ccm the closest ccm segment includes its own distance
 			#+ 			riosdata[mtch(troncons_bordure,"idsegment"),"lengthm"]
 			
 			riosdata[mtch(troncon_mer,"idsegment"),"distanceseam"]<- riosdata[mtch(troncon_mer,"idsegment"),"lengthm"]
 			etape=0
 			while (length(cur_seg)!=0){
-				etape=etape+1
-				#print(cur_seg)
-				# set la barre de progression secondaire 
+				cat(etape)
+				# set progress bar
 				setWinProgressBar(progres,
 						length(traveled_segments)/nrow(riosdata),
 						label = paste("lev=",etape,"sgcur",length(cur_seg),"segcum",length(traveled_segments),"/",nrow(riosdata)))
-				# Segments à l'amont immédiat du segment en cours.
+				# Segments immediately upstream from the current segment.
 				upst_seg<-riosdata[drain_in_tr(cur_seg,"nextdownidsegment"),"idsegment"]
-				# segments à l'aval immédiat des segments amont (ce n'est pas la même chose que les segments de l'étape précédente 
-				# car certains ne se poursuivent pas...
-				# downst_seg peut avoir des répétitions....
+				# segments immediately downstream from the upstream segments 
+				# (this is not exactly the same as the previous step 
+				# as some are not continued upstream...
+				# downst_seg can have repeated values....
 				downst_seg<-riosdata[mtch(upst_seg,"idsegment"),"nextdownidsegment"]
 				stopifnot(length(downst_seg)==length(upst_seg))
 				# creation des ltree
@@ -231,11 +234,11 @@ setMethod("distance_sea",signature=signature("BaseEdaRiosRiversegments"),definit
 				riosdata[mtch(upst_seg,"idsegment"),"distanceseam"]<-
 						riosdata[mtch(downst_seg,"idsegment"),"distanceseam"]+
 						riosdata[mtch(upst_seg,"idsegment"),"lengthm"]
-				# pour éviter de passer deux fois au même endroit		
+				# to avoid going two times in the same place		
 				cur_seg<-cur_seg[!cur_seg%in%traveled_segments]
-				# enregistrement des id des segments parcours
+				# saving the id of traveled segments
 				traveled_segments=unique(c(traveled_segments,upst_seg))
-				# bouclage
+				# loop
 				cur_seg<-upst_seg	
 				
 			}# end while
