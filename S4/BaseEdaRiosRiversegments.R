@@ -155,7 +155,7 @@ setMethod("loaddb_all",signature=signature("BaseEdaRiosRiversegments"),definitio
 #' Method to calculate the distances from the sea
 #' @returnType Object of class BaseEdaRiosRiversegments
 #' @return BaseEdaRiosRiversegments
-#'  pour debug object<-rios_dist
+#' pour debug object<-rios_dist
 #' troncons_bordure<-217937 # Spain (4452)
 #' troncons_bordure<-100072 # Portugal
 #' riosdata$downs_point <- ifelse(riosdata$dmer == 0, riosdata$target,  0)
@@ -201,7 +201,7 @@ setMethod("distance_sea",signature=signature("BaseEdaRiosRiversegments"),definit
 			riosdata$path <- NA
 			#browser()
 			# first step in the routine uses sea segments and frontier
-			riosdata[mtch(troncons_bordure,"idsegment"),"path"]<- riosdata [mtch(troncons_bordure,"idsegment"),"path"]
+			riosdata[mtch(troncons_bordure,"idsegment"),"path"]<- riosdata [mtch(troncons_bordure,"idsegment"),"idsegment"]
 			if (!is.null(datafrontier)){
 			riosdata[mtch(troncons_bordure,"idsegment"),"distanceseam"]<- datafrontier$distanceseam 
 			}
@@ -237,7 +237,6 @@ setMethod("distance_sea",signature=signature("BaseEdaRiosRiversegments"),definit
 						riosdata[mtch(downst_seg,"idsegment"),"distanceseam"]+
 						riosdata[mtch(upst_seg,"idsegment"),"lengthm"]
 				# to avoid going two times in the same place		
-				cur_seg<-cur_seg[!cur_seg%in%traveled_segments]
 				# saving the id of traveled segments
 				traveled_segments=unique(c(traveled_segments,upst_seg))
 				# loop

@@ -29,11 +29,15 @@ rios_dist <- new('BaseEdaRiosRiversegments',
     schema = "dbeel_rivers", 		
 	table = "rn", 
     prkey = "idsegment",
-    zonegeo = 'Sweden')
+    zonegeo = 'Sweden',
+	        basin=as.character(NULL),
+        emu=as.character(NULL))
 system.time(rios_dist  <- loaddb(rios_dist))
 
 
 ```
+
+## Find path and calculate distance to sea
 
 ```{r distance_to_the_sea}
 #|eval: TRUE
@@ -61,5 +65,16 @@ DBI::dbWriteTable(con, name= table,  temp_rna_distance)
 DBI::dbExecute(con, "UPDATE sweden.rn set path=temp_rna_distance.path::ltree FROM
 sweden.temp_rna_distance WHERE temp_rna_distance.idsegment=rn.idsegment;")
 DBI::dbExecute(con, "")
+
+```
+
+# Calculate shreve order
+
+```{r calculate_shreve_order}
+#|eval: TRUE
+#|results: hide
+rios_dist_temp<-stream_order(rios_dist,silent=TRUE)
+
+
 
 ```
