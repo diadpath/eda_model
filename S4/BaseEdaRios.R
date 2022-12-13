@@ -131,6 +131,7 @@ setMethod("loaddb",signature=signature("BaseEdaRios"),definition=function(object
 							rna.dis_m3_pyr_riveratlas,
 							rna.slope,
               rna.surfacebvm2,
+							rna.surfaceunitbvm2,
 							rna.altitudem,
 							rna.distancesourcem,
 							gerem_zone_4,
