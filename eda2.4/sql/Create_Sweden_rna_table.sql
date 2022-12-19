@@ -86,12 +86,16 @@ SELECT path FROM  sweden.rn WHERE issea;
 -- update from the table created in R for path and distancesea
 CREATE INDEX ON sweden.temp_rna_distance USING btree(idsegment);
 UPDATE sweden.rn set path=temp_rna_distance.path::ltree FROM
-sweden.temp_rna_distance WHERE temp_rna_distance.idsegment=rn.idsegment; --Updated Rows 1353009
+sweden.temp_rna_distance WHERE temp_rna_distance.idsegment=rn.idsegment; --Updated Rows 1353007
 
 UPDATE sweden.rna set distanceseam=temp_rna_distance.distanceseam::numeric FROM 
-sweden.temp_rna_distance WHERE temp_rna_distance.idsegment=rna.idsegment; --Updated Rows  1353009
+sweden.temp_rna_distance WHERE temp_rna_distance.idsegment=rna.idsegment; --Updated Rows  1353007
 
+UPDATE sweden.rna set shreeve=temp_stream_order.shreeve FROM 
+sweden.temp_stream_order WHERE temp_stream_order.idsegment=rna.idsegment; --Updated Rows  1353007
 
+UPDATE sweden.rna set strahler=temp_stream_order.strahler FROM 
+sweden.temp_stream_order WHERE temp_stream_order.idsegment=rna.idsegment; --Updated Rows  1353007
 
 
 CREATE OR REPLACE VIEW sweden.rn_rna
