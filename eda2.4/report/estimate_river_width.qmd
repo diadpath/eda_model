@@ -66,176 +66,68 @@ DBI::dbExecute(con, "")
 
 ```
 
+# Open database connection
 
-
-
-<!-- # Collection of actual river width data -->
-
-```{r loaddata, echo=FALSE, eval=FALSE}
+```{r database connection}
 con <- DBI::dbConnect(drv=RPostgres::Postgres(), 
                dbname=  getOption("sqldf.RPostgreSQL.dbname"),
                host=  getOption("sqldf.RPostgreSQL.host"),
                user=  getOption("sqldf.RPostgreSQL.user"),
                port=  getOption("sqldf.RPostgreSQL.port"),
                password=  getOption("sqldf.RPostgreSQL.password"))
-table <- DBI::Id(
-          schema = "sweden",
-          table=""
-        )
-#------------------------------------
-# Loading width of streams from LST -
-#------------------------------------
-# Selecting the width in electrofishing operations (without 10, 20, 30, 40 and 50m)
-river <- new('BaseEdaRios',
-                     baseODBC = "baseODBCrios",
-                     schema = c('dbeel_rivers','sudoang'),
-                     table = c('dbeel_station', 'dbeel_electrofishing', 'rn', 'rna'),
-                     prkey = 'idsegment',
-                     zonegeo = c('Spain','Portugal'))
+```
 
-width_electro  <- loaddb_width(width_electro)
-datawidth <- width_electro@data
-#save(width_electro,file=str_c(ddatawd,"width_electro.Rdata"))
-#load(file=str_c(ddatawd,"width_electro.Rdata"))
 
-#str(datawidth) # 12307 obs. of  24 variables: uuid and geometry as characters!
-#summary(datawidth$ef_fished_width) # 0, 2775: outliers
-datawidth <- datawidth[,-match("geom",colnames(datawidth))]
-datawidth[datawidth$ef_fished_width>=500,]
-datawidth <- subset(datawidth, ef_fished_width > 0 & ef_fished_width < 500)
-#str(datawidth) # 10820 obs. of  24 variables
-datawidth$W <- datawidth$ef_fished_width
-datawidth$lW <- log(datawidth$ef_fished_width)
-datawidth$lS <- log(datawidth$surfacebvm2)
-datawidth$S <- datawidth$surfacebvm2
-datawidth$source <- "electrofishing_width"
+# Load river width data
+We are here using two data sources: (i) river inventory data and (ii) river width
+                                    data from the electrofishing data base SERS.
 
-# Width calculated in google maps after sampling points in the hydrographic network (in analyseRios.R)
-# data sent to Maria 30/09
-path <- "C://workspace//EDAdata//sudoang//river_width_sample.xlsx"
-file.exists(path)
-river_width_s1 <- read_excel(path, sheet=1, skip=0)
-river_width_s1$width<-as.numeric(river_width_s1$width)
-river_width_s1 <- river_width_s1[!is.na(river_width_s1$width),]
-nrow(river_width_s1) # 58
-river_width_s1$S <- river_width_s1$surfacebvm2
-river_width_s1$lS <- log(river_width_s1$surfacebvm2)
-river_width_s1$lW <-log(river_width_s1$width)
-river_width_s1$W <-river_width_s1$width
-river_width_s1$source <- "random_samples"
-# getting shreeve back
-river_width_s1<-dplyr::inner_join(river_width_s1,riosw)
-rm(riosw,rios_sp,rios_pt)
-sf_river_width_s1 <- st_as_sf(river_width_s1, coords = c("x", "y"), crs = 4326)
-#con <- str_c("PG:dbname='eda2.3' host='localhost' port='5432' user='postgres' password='",passwordlocal,"'")
-#st_write(sf_river_width_s1, dsn = con, layer = "river_width_s1")
-# Width collected by systematic sampling along the largest stream in the South
+The data sets have been snapped to the base river network(See Merge_riverwidth_data.sql
+and Snap_electrofishing_data.sql)
 
-# je lis le fichier excel je le mets sur postgis
-con <- str_c("PG:dbname='eda2.3' host='localhost' port='5432' user='postgres' password='",passwordlocal,"'")
-river_width <- read_excel("C:/workspace/EDAdata/sudoang/river_width.xlsx", sheet=1, skip=0)
-#str(river_width)
-river_width <- st_as_sf(river_width, coords = c("long", "lat"), crs = 4326)
-#st_write(river_width, dsn = con, layer = "river_width")
-# je vais le rechercher apr�s une jointure
-rm(river_width)
-river_width_systematic <- sqldf("with river_width2 as (select ogc_fid as id,
-				river_name,
-				width,
-				comment,
-				st_transform(wkb_geometry, 3035) as geom
-				from river_width),
-				--select * from river_width,--105
-				joining_all as(
-				select
-				river_width2.*,
-				rn.gid,
-				rn.idsegment,
-				rn.geom,
-				rn.country,
-				rna.distanceseam,
-				rna.surfacebvm2,
-				rna.name,
-				rna.basin,
-				rna.shreeve,
-				rna.riverwidthm,
-				rna.emu,
-				st_distance(river_width2.geom,rn.geom) as distance
-				from river_width2
-				join dbeel_rivers.rn on st_dwithin(river_width2.geom,rn.geom,500)
-				join dbeel_rivers.rna on rn.idsegment = rna.idsegment order by distance asc, surfacebvm2 desc
-				) select distinct on (id) river_name,
-				width, comment, idsegment,surfacebvm2,basin,shreeve, joining_all.riverwidthm,emu,distance from joining_all --105")
+```{sql postgis loaddata, connection=con, echo=FALSE, eval=FALSE, output.var= width}
 
-river_width_systematic$S <- river_width_systematic$surfacebvm2 # NA in portugal
-river_width_systematic$lS <- log(river_width_systematic$S)
-river_width_systematic$lW <-log(river_width_systematic$width)
-river_width_systematic$W <-river_width_systematic$width
-river_width_systematic$source <- "systematic sample"
-
-# Data from Andalucia: query has been done in analyseRios.R (line 349)
-river_width_andalucia <- sqldf("
-				with river_width2 as (	select sta_id as id,
-				watercourse as river_name,
-				width,
-				geom
-				from spain.width_andalucia),
-				joining_all as(	select
-				river_width2.*,
-				rn.gid,
-				rn.idsegment,
-				rn.geom,
-				rn.country,
-				rna.distanceseam,
-				rna.surfacebvm2,
-				rna.name,
-				rna.basin,
-				rna.shreeve,
-				rna.riverwidthm,
-				rna.emu,
-				st_distance(river_width2.geom, rn.geom) as distance
-				from river_width2
-				join dbeel_rivers.rn on st_dwithin(river_width2.geom, rn.geom, 500)
-				join dbeel_rivers.rna on rn.idsegment = rna.idsegment
-				order by distance asc, surfacebvm2 desc
-				)
-				select distinct on (id) river_name, width, idsegment, surfacebvm2, basin, shreeve,
-				joining_all.riverwidthm, emu, distance from joining_all")
-
-river_width_andalucia$S <- river_width_andalucia$surfacebvm2 # NA in portugal
-river_width_andalucia$lS <- log(river_width_andalucia$S)
-river_width_andalucia$lW <-log(river_width_andalucia$width)
-river_width_andalucia$W <-river_width_andalucia$width
-river_width_andalucia$source <- "Andalucian field samples"
-
-river_width_andalucia$id <- paste0("anda",1:nrow(river_width_andalucia))
-river_width_s1$id <- paste0("random",1:nrow(river_width_s1))
-river_width_systematic$id <- paste0("system",1:nrow(river_width_systematic))
-datawidth$id <- paste0("electro",1:nrow(datawidth))
-
-WW<- rbind(datawidth[,c("W","lW","lS","S","shreeve","source","basin","id")],
-           river_width_s1[,c("W","lW","lS","S","shreeve","source","basin","id")],
-           river_width_systematic[,c("W","lW","lS","S","shreeve","source","basin","id")],
-           river_width_andalucia[,c("W","lW","lS","S","shreeve","source","basin","id")]
-)
-save(WW, file=str_c(ddatawd,"WW.Rdata"))
+WITH 
+raw_width as(
+SELECT srn.idsegment, srn.geom, srna.shreeve, srna.strahler,
+       CASE 
+       WHEN rs.Lokalbre <> -9 THEN rs.Lokalbre
+       WHEN rs.Lokalbre = -9 AND rs.Bredd <>-9 THEN rs.Bredd
+       END width_ef, 
+       pisp.breddmedel width_bk 
+       FROM sweden.rn srn 
+       LEFT JOIN sweden.rna srna 
+       ON srn.idsegment=srna.idsegment
+       LEFT JOIN rawdata.sers rs
+       ON srn.idsegment=rs.idsegment
+       LEFT JOIN rawdata.prota_inv_str_punkt pisp
+       ON srn.idsegment=pisp.idsegment),
+avg_width as(
+SELECT idsegment, AVG(width_ef) width_ef, AVG(width_bk) width_bk
+       FROM raw_width
+       GROUP BY idsegment),
+"width" as(
+SELECT DISTINCT ON (rw.idsegment) rw.idsegment, rw.geom, rw.shreeve, aw.width_ef, aw. width_bk 
+FROM 
+raw_width rw
+LEFT JOIN avg_width aw
+ON rw.idsegment=aw.idsegment)
+SELECT *
+FROM 
+width;
 
 ```
 
-<!-- The data have been collected from electofishing data, a first trial of random sampling using google. Even thought this was designated to concentrate on large water bodies, this sampling very often ended on completely dy lang, in a field, or a dry stream. We have thus chosen a different method with systematic sampling using google and going up the river and trying to measure distance in places where there was no (or the least) influence of downstream dams. -->
+# calculate mean river width per river segment
+rwdata <- rwdata %>% group_by(idsegment) %>% 
+          summarize(geom=geom[1], shreeve=shreeve[1], strahler=strahler[1],
+                    width_ef=mean(width_ef), width_bk=mean(width_bk))
 
+# Initial plots
 
-
-<!-- The initial plot shows that a lot of data are missing in some basins, this becomes apparent in a map, a lot of the data for river widht in electrofishing are missing in the central part of Spain and  Portugal. -->
-<!-- We have checked in the source of data, this is not a problem with data integration, we have the surface but not the river width... -->
-
-<!-- ![Available data][avalaible_data] -->
-
-<!-- # River width for large streams and reservoirs -->
-
-<!-- Finally, we have used the MERIT Hydro wordwide river width computation to add with to the largest part of the rivers http://hydro.iis.u-tokyo.ac.jp/~yamadai/MERIT_Hydro/index.html (Yamazaki et al., 2019). We have projected the raster on the current layer using 10 point interpolation along the riversegment. -->
-
-<!-- ```{sql postgis, eval=FALSE} -->
+```{sql postgis, connection=con, eval=FALSE, output.var = swrn} 
+Select gid from sweden.rn
+```
 <!-- CREATE TABLE raster_width.rnsubset as ( -->
 <!--   WITH dumprn as ( -->
 <!--     SELECT idsegment,ST_GeometryN(geom,1) as geom FROM spain.rn WHERE ST_NumGeometries(geom) = 1 -->
