@@ -68,3 +68,32 @@ sweden.temp_rna_distance WHERE temp_rna_distance.idsegment=rna.idsegment;")
 DBI::dbExecute(con, "")
 
 ```
+
+# Calculate stream order(Warning!!! this chunk takes time!)
+
+```{r calculate_stream_order}
+#|eval: TRUE
+#|results: hide
+rios_dist_temp<-stream_order(rios_dist,silent=TRUE)
+
+datarios <- rios_dist_temp@data
+
+con <- DBI::dbConnect(drv=RPostgres::Postgres(), 
+               dbname=  getOption("sqldf.RPostgreSQL.dbname"),
+               host=  getOption("sqldf.RPostgreSQL.host"),
+               user=  getOption("sqldf.RPostgreSQL.user"),
+               port=  getOption("sqldf.RPostgreSQL.port"),
+               password=  getOption("sqldf.RPostgreSQL.password"))
+table <- DBI::Id(
+          schema = "sweden",
+          table="temp_stream_order"
+        )
+temp_stream_order <- datarios[,c("idsegment","shreeve","strahler")]
+DBI::dbExecute(con, "DROP TABLE IF EXISTS sweden.temp_stream_order")
+DBI::dbWriteTable(con, name= table,  temp_stream_order)
+DBI::dbExecute(con, "UPDATE sweden.rna set strahler=sweden.temp_stream_order.strahler, shreeve=sweden.temp_stream_order.shreeve FROM 
+               sweden.temp_stream_order WHERE sweden.rna.idsegment=sweden.temp_stream_order.idsegment;")
+DBI::dbExecute(con, "")
+
+
+```

@@ -147,15 +147,6 @@ AS SELECT rn.idsegment,
      JOIN sweden.rna ON rna.idsegment = rn.idsegment;
 
 
-update sweden.rna srna
-set basin = A."name"
-from 
-(SELECT rn.idsegment, ca."name", ca.haronr  
-FROM sweden.rn rn, rawdata.catchment_area ca 
-where ca.haro=52000 AND ST_INTERSECTS(rn.geom, ST_Transform(ca.geom,3035))) A
-where srna.idsegment = A.idsegment;
-
-
 ----------------------------------------
 -- Assign basin to each river segment --
 ----------------------------------------
