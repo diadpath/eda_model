@@ -21,6 +21,7 @@ library("sf", quietly = TRUE)
 library(mgcv)
 library(itsadug)
 library(mgcViz)
+library(ggforce)
 rivernetwork <- "RIOS"
 source("../../S4/init.r")
 ```
@@ -100,7 +101,7 @@ Here we plot data from river inventory data from länsstyrelsen and river width d
 
 -   Broader rivers in the länsstyrelsen data than in the electorfishing data.
 
--   A few more zero shreeve rank in the riverwidth_bk data set.
+-   A few more zero shreeve rank in the riverwidth_bk than in the electrofishing data set.
 
 ```{r initial plots}
 # calculate mean river width per river segment
@@ -113,17 +114,72 @@ rwdata_long <- pivot_longer(rwdata,cols=c("width_ef","width_bk"))
 rwdata_long <- rwdata_long %>% mutate(inv_type=recode(name,width_ef="Electrofishing", width_bk="Inventory"))
 
 # density plot of river width data
-ggplot(data=rwdata_long, aes(x=value,color=name)) + geom_density() + xlim(0,50)
+ggplot(data=rwdata_long, aes(x=value,color=name)) + geom_density() + ggtitle("River width all data") + xlim(0,50)
 
 # histogram of river width data 
-ggplot(data=rwdata_long, aes(x=value,fill=inv_type,y=..density..)) + geom_histogram(alpha=0.5, binwidth=1,position="identity") + xlim(0,50)
+ggplot(data=rwdata_long, aes(x=value,fill=inv_type,y=..density..)) + geom_histogram(alpha=0.5, binwidth=1,position="identity") + ggtitle("River width all data") + xlim(0,50)
 
 
 # density plot of shreeve river rank
-ggplot(data=subset(rwdata_long,!is.na(value)), aes(x=shreeve,color=name)) + geom_density() + geom_density(data=rwdata,color="black") + xlim(0,20)
+ggplot(data=subset(rwdata_long,!is.na(value)), aes(x=shreeve,color=name)) + geom_density() + geom_density(data=rwdata,color="black") + ggtitle("Shreeve all data") + xlim(0,20)
 
 # histogram of shreeve river rank
-ggplot(data=subset(rwdata_long,!is.na(value)), aes(x=shreeve,fill=inv_type, y=..density..)) + geom_histogram(alpha=0.5, binwidth=1,position="identity") + geom_histogram(data=rwdata,alpha=0.5, binwidth=1, position="identity", aes(x=shreeve, fill="Total Shreeve dist")) + scale_fill_manual(values=c("blue", "red", "black")) + xlim(-0.5,20)
+ggplot(data=subset(rwdata_long,!is.na(value)), aes(x=shreeve,fill=inv_type, y=..density..)) + geom_histogram(alpha=0.5, binwidth=1,position="identity") + geom_histogram(data=rwdata,alpha=0.5, binwidth=1, position="identity", aes(x=shreeve, fill="Total Shreeve dist")) + scale_fill_manual(values=c("blue", "red", "black")) + ggtitle("Shreeve all data") +xlim(-0.5,20)
+
+#------------------------------#
+#------------------------------#
+# plot data per river basin    #
+#------------------------------#
+#------------------------------#
+
+###############
+# River width #
+###############
+ggplot(data=subset(rwdata_long,!is.na(value)),
+                            aes(x=value,y=..density..)) +
+       geom_histogram(binwidth=1,position="identity") +
+       facet_wrap_paginate(~basin,nrow=3,ncol=3) -> width_per_basin
+
+# number of plots
+nb_pages <- n_pages(width_per_basin)
+
+# plot 9 basins at a time
+for(i in 1:nb_pages){
+ggplot(data=subset(rwdata_long,!is.na(value)),
+                            aes(x=value,y=..density..)) +
+       geom_histogram(binwidth=1,position="identity") +
+       facet_wrap_paginate(~basin,nrow=3,ncol=3,scales="free_x",page=i) +
+       ggtitle("River width per basin") -> 
+       width_per_basin
+  print(width_per_basin)
+}
+
+###########
+# shreeve #
+###########
+ggplot(data=subset(rwdata_long,!is.na(value)),
+                            aes(x=shreeve,y=..density..)) +
+       geom_histogram(binwidth=1,position="identity") +
+       facet_wrap_paginate(~basin,nrow=3,ncol=3) -> shreeve_per_basin
+
+# number of plots
+nb_pages <- n_pages(shreeve_per_basin)
+
+# plot 9 basins at a time
+for(i in 1:nb_pages){
+ggplot(data=subset(rwdata_long,!is.na(value)),
+                            aes(x=shreeve,y=..density..)) +
+       geom_histogram(binwidth=1,position="identity") +
+       facet_wrap_paginate(~basin,nrow=3,ncol=3,scales="free_x",page=i) +
+       ggtitle("Shreeve per basin") -> 
+       shreeve_per_basin
+  print(shreeve_per_basin)
+}
+
+
+
+#save workspace
+#save.image("eda2.4/report/river_width.RData")
 
 ```
 
@@ -133,16 +189,28 @@ In order to predict total eel abundance in the Swedish river network we model ri
 
 ```{r model river width}
 
+# load data
+load("eda2.4/report/river_width.RData")
 
-mod1 <- bam(value~shreeve+s(shreeve),data=rwdata_long, link=Gamma(type='log'))
+# filter out basins with few river width observations(only include basins with more than 10 observations)
+basins <- rwdata_long %>% group_by(basin) %>% 
+  summarize(nb_obs=sum(!is.na(value)), length(unique(shreeve[!is.na(value)]))-1) %>% filter(nb_obs>20) %>% select(basin)
+gamdata <- rwdata_long %>% filter(basin %in% basins$basin)
+gamdata <- gamdata %>% filter(!is.na(value)) # filter out na
+gamdata2 <- gamdata %>% filter(value!=0)
 
+
+# model fit no relationship across all basins
+mod1 <- bam(value~shreeve+s(shreeve),data=gamdata2, family=Gamma(link='log'))
 summary(mod1)
 
-mod2 <- bam(value~shreeve+s(shreeve, by=as.factor(basin)),data=rwdata_long, link=Gamma(type='log'))
+# model fit for individual relationships within basins
+mod2 <- bam(value~shreeve+s(shreeve, by=as.factor(basin)),data=gamdata2, family=Gamma(link='log'))
 
 summary(mod2)
 
 colnames(table(!is.na(rwdata_long$value),rwdata_long$basin))
+
 ```
 
 <!-- To choose the grouping of basins, the availability of data has been considered as well as the precipitation level. The runoff is avalaible in the swicca EU project. However as this data is not downloadable as a raster is has been downloaded as an image to help build off diagnostic. [SWICCA project](http://swicca.eu/climate-impacts-maps/) -->
