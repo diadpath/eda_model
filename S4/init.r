@@ -9,9 +9,9 @@ load_library("XML")
 load_library("stringr")
 if (rivernetwork== "RIOS")
 {
-filexml <- "../../EDAload23.xml"
+filexml <- "../../../EDAload23.xml"
 } else {
-filexml <- "../../EDAload.xml"	
+filexml <- "../../../EDAload.xml"	
 }
 stopifnot(file.exists(filexml))
 doc = xmlInternalTreeParse(filexml)
@@ -143,6 +143,12 @@ if(getUsername() == 'cedric.briand')
 			sqldf.RPostgreSQL.dbname = "eda2.3",
 			sqldf.RPostgreSQL.host = "localhost",# 1.100.1.6 w3.eptb-vilaine.fr
 			sqldf.RPostgreSQL.port = 5432)
+  con <- dbConnect(Postgres(), 		
+                   dbname="eda2.3", 		
+                   host="localhost",
+                   port=5432, 		
+                   user= userlocal, 		
+                   password= passwordlocal)
 }
 #if(getUsername() == 'mpa
 #{

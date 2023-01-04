@@ -131,6 +131,7 @@ setMethod("loaddb",signature=signature("BaseEdaRios"),definition=function(object
 							rna.dis_m3_pyr_riveratlas,
 							rna.slope,
               rna.surfacebvm2,
+
 							rna.altitudem,
 							rna.distancesourcem,
 							gerem_zone_4,
@@ -208,7 +209,7 @@ setMethod("loaddb",signature=signature("BaseEdaRios"),definition=function(object
 #' @note 
 #' for test write 	assign("showmerequest",1,envir=.GlobalEnv)
 setMethod("loaddb_all",signature=signature("BaseEdaRios"),definition=function(object) {
-	  con <- DBI::dbConnect(drv = dbDriver("PostgreSQL"),
+	  con <- DBI::dbConnect(drv = Postgres(),
           host = options("sqldf.RPostgreSQL.host")[[1]],
           dbname= options("sqldf.RPostgreSQL.dbname")[[1]],
           user= options("sqldf.RPostgreSQL.user")[[1]],
