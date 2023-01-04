@@ -70,7 +70,7 @@ setMethod("initialize", "BaseEdaRios",
 #	  tx1 <- "You should be using spain or france or portugal, dbeel or dbeel_rivers schema"
 #      if (!rep1) stop(tx1)
       if (length(zonegeo)>0){
-	          if (!all(zonegeo %in% c("all","Spain","France","Portugal","Sweden"))) stop("zonegeo should be one of 'all','Spain','France','Portugal', 'Sweden' ")
+	          if (!all(zonegeo %in% c("all","Spain","France","Portugal","Sweden"))) stop("zonegeo should be one of 'all','Spain','France','Portugal', 'Sweden', 'Finland', 'Norway' ")
               #if (length(zonegeo)>1) warning ("You are using multiple choices currently developped for emu, not at the national level")
       }
 #      if (length(basin)>0){
@@ -131,7 +131,7 @@ setMethod("loaddb",signature=signature("BaseEdaRios"),definition=function(object
 							rna.dis_m3_pyr_riveratlas,
 							rna.slope,
               rna.surfacebvm2,
-
+							rna.surfaceunitbvm2,
 							rna.altitudem,
 							rna.distancesourcem,
 							gerem_zone_4,
@@ -150,7 +150,13 @@ setMethod("loaddb",signature=signature("BaseEdaRios"),definition=function(object
 	  if (any(object@zonegeo!='all')){
 			level_key <- c("France" = "FR", "Spain" = "SP", "Portugal" = "PT", "Sweden"= "SW")
 			zone <- dplyr::recode(object@zonegeo, !!!level_key)
-      requete@where <- glue::glue_sql("WHERE rn.country in ({zone*})",.con=con)
+			if (object@zonegeo=="Sweden") {
+			  requete@where <- glue::glue_sql("WHERE rn.country in ('SW','FI','NO')",.con=con)
+			} else {
+			  requete@where <- glue::glue_sql("WHERE rn.country in ({zone*})",.con=con) 
+			}
+			}
+
         
 	  } else if (object@zonegeo=='all'){
 		requete@where=""	
