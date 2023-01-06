@@ -9,9 +9,9 @@ load_library("XML")
 load_library("stringr")
 if (rivernetwork== "RIOS")
 {
-filexml <- "../../../EDAload23.xml"
+filexml <- "EDAload23.xml"
 } else {
-filexml <- "../../../EDAload.xml"	
+filexml <- "EDAload.xml"	
 }
 stopifnot(file.exists(filexml))
 doc = xmlInternalTreeParse(filexml)
