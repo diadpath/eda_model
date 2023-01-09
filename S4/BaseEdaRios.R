@@ -155,6 +155,12 @@ setMethod("loaddb",signature=signature("BaseEdaRios"),definition=function(object
 			} else {
 			  requete@where <- glue::glue_sql("WHERE rn.country in ({zone*})",.con=con) 
 			}
+<<<<<<< HEAD
+=======
+			
+
+        
+>>>>>>> f7871a988993437c6bce1c0da36d297e221dafe7
 	  } else if (object@zonegeo=='all'){
 		requete@where=""	
 	  } else {
@@ -212,7 +218,7 @@ setMethod("loaddb",signature=signature("BaseEdaRios"),definition=function(object
 #' @note 
 #' for test write 	assign("showmerequest",1,envir=.GlobalEnv)
 setMethod("loaddb_all",signature=signature("BaseEdaRios"),definition=function(object) {
-	  con <- DBI::dbConnect(drv = dbDriver("PostgreSQL"),
+	  con <- DBI::dbConnect(drv = Postgres(),
           host = options("sqldf.RPostgreSQL.host")[[1]],
           dbname= options("sqldf.RPostgreSQL.dbname")[[1]],
           user= options("sqldf.RPostgreSQL.user")[[1]],

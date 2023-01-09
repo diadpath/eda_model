@@ -63,7 +63,7 @@ setMethod("loaddb",signature=signature("BaseEdaRiosRiversegmentsDbeel"),definiti
 			###########################
 			# 0 initialize for glue_sql
 			###########################
-			con <- DBI::dbConnect(drv = dbDriver("PostgreSQL"),
+			con <- DBI::dbConnect(drv = Postgres(),
 					host = options("sqldf.RPostgreSQL.host")[[1]],
 					dbname= options("sqldf.RPostgreSQL.dbname")[[1]],
 					user= options("sqldf.RPostgreSQL.user")[[1]],
@@ -124,7 +124,10 @@ setMethod("calculatedensities",signature=signature("BaseEdaRiosRiversegmentsDbee
 			ele$LCI <- NA
 			ele$UCI <- NA
 			ele$p <- NA
-			ele$densCS <- NA		
+			ele$densCS <- NA	
+			if (!"data_provider"%in% colnames(ele)) {
+			  ele$data_provider <- ele$ob_dp_name
+			}
 			# correcting the number of pass
 			#TODO correct dbeel 
 			ele$ef_nbpas[!is.na(ele$nbp2)&(ele$ef_nbpas==1&!is.na(ele$ef_nbpas))] <- 2
@@ -172,6 +175,7 @@ setMethod("calculatedensities",signature=signature("BaseEdaRiosRiversegmentsDbee
 			## MODEL OF EFFICIENCY
 			if (estimate1pass) {
 				model_data <- ele_calc
+			
 				ta <- table(model_data$data_provider)
 				# removing all data where less than 10 operations
 				tana <- names(ta[ta<=10])
