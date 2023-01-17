@@ -155,12 +155,6 @@ setMethod("loaddb",signature=signature("BaseEdaRios"),definition=function(object
 			} else {
 			  requete@where <- glue::glue_sql("WHERE rn.country in ({zone*})",.con=con) 
 			}
-<<<<<<< HEAD
-=======
-			
-
-        
->>>>>>> f7871a988993437c6bce1c0da36d297e221dafe7
 	  } else if (object@zonegeo=='all'){
 		requete@where=""	
 	  } else {
