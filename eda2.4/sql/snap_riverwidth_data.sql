@@ -1,6 +1,6 @@
 ------------------------------------------------------------------------------------------------------
 ------------------------------------------------------------------------------------------------------
--- Load riverwidth data                                                                             --
+-- Snap riverwidth data                                                                             --
 --  																								--
 -- This script is used to merge a GIS-layer from LST and											--
 -- its associated rawdata retrieved from LST Jönköping(see mail from Joel Jansson Lst Jönköping)	--
@@ -343,7 +343,7 @@ add column vattenforingklass bpchar(1);
 -- Add data from excel-file (Joel Andersson LST Jönköping) to prota_inv_str GIS-layer 
 UPDATE rawdata.prota_inv_str_punkt 
 SET 
-"Protokoll A" = predictors."Protokoll A",
+--"Protokoll A" = predictors."Protokoll A",
 langdmanuell =  predictors.langdmanuell, 
 breddmax = predictors.breddmax,
 breddmin = predictors.breddmin,
@@ -392,12 +392,12 @@ drop column "Protokoll A"
 
 -- add geometry column with inventory data merged to rivernetwork
 alter table rawdata.prota_inv_str_punkt 
-add column merged_geom geometry(point, 3035),
+add column snapped_geom geometry(point, 3035),
 add column idsegment text;
 
 -- find closest point in rivernetwork
-with merged_inventory as ( 
-select pisp.protaid, pisp.punkttyp, shortest_dist_point.idsegment, ST_Closestpoint(shortest_dist_point.geom, st_transform(pisp.geom,3035)) merged_geom
+with snapped_inventory as ( 
+select pisp.protaid, pisp.punkttyp, shortest_dist_point.idsegment, ST_Closestpoint(shortest_dist_point.geom, st_transform(pisp.geom,3035)) snapped_geom
 from rawdata.prota_inv_str_punkt pisp  
 cross join lateral (
 select 
@@ -408,18 +408,19 @@ order by st_transform(pisp.geom,3035) <-> srn.geom
 limit 1) shortest_dist_point)
 update rawdata.prota_inv_str_punkt pisp2 
 set 
-merged_geom = merged_inventory.merged_geom, 
-idsegment = merged_inventory.idsegment
-from merged_inventory
+snapped_geom = snapped_inventory.snapped_geom, 
+idsegment = snapped_inventory.idsegment
+from snapped_inventory
 where 
-pisp2.protaid = merged_inventory.protaid 
+pisp2.protaid = snapped_inventory.protaid 
 and 
-pisp2.punkttyp = merged_inventory.punkttyp;
+pisp2.punkttyp = snapped_inventory.punkttyp;
 
 -- delete some values that are completely off
 delete from rawdata.prota_inv_str_punkt 
 where gid in (22905, 101444, 53820, 32723, 80815);
 
+/*
 -- 
 select *
 from sweden.rn r 
@@ -459,4 +460,4 @@ select count(*) --101764
 from rawdata.prota_inv_str_punkt pisp 
 
 select *
-from rawdata.prota_inv_str_punkt pisp 
+from rawdata.prota_inv_str_punkt pisp */
