@@ -26,12 +26,47 @@ select distinct count(lo.gid) -- 3354
 from rawdata.dammregistret d, rawdata.lst_obstacles lo 
 where ST_Intersects(d.geom,lo.geom);
 
+-- Check which points are intersecting
+select *
+from rawdata.dammregistret d, rawdata.lst_obstacles lo 
+where ST_Intersects(d.geom,lo.geom);
+
+-- Check if there is any ids in the respective datasets that could be merged
+SELECT COUNT(*) --0
+FROM
+(SELECT LOWER(TRIM(BOTH '{}' FROM dammanlid)) localid 
+FROM 
+rawdata.dammregistret d2
+INTERSECT
+SELECT localid
+FROM
+rawdata.damorweir d) diff
+
+SELECT COUNT(*) -- 10702
+FROM
+(SELECT LOWER(TRIM(BOTH '{}' FROM dammanlid)) 
+FROM 
+rawdata.dammregistret d2) D
+
+SELECT COUNT(*) -- 4865
+FROM
+(SELECT localid
+FROM
+rawdata.damorweir d) E
+
+SELECT COUNT(*) --0
+FROM
+(SELECT LOWER(TRIM(BOTH '{}' FROM dammid)) localid 
+FROM 
+rawdata.dammregistret d2
+INTERSECT
+SELECT localid
+FROM
+rawdata.hydronode h) diff
 
 select *
-from 
-rawdata.dammregistret d 
-where dammanlid ='{D41E4B8C-7278-430C-ABF0-904EF116EBA8}'
-
+FROM 
+rawdata.hydronode_altered ha 
 ------------------------------------
 -- check columns in lst_obstacles --
 ------------------------------------
@@ -50,7 +85,7 @@ important columns:
 |damm            |14,369|
 |vägpassage      |1,151 |
 
-* fallhtot - total drop heigh of the obstacle. Ange vandringshindrets totala fallhöjd (mäts/uppskattas) i meter. Om
+* fallhtot - total drop height of the obstacle. Ange vandringshindrets totala fallhöjd (mäts/uppskattas) i meter. Om
 det finns flera avsatser räknas de ihop till en total höjd. Den totala fallhöjden
 ska ge ledning om hur hög höjden är som ska byggas förbi
 vid eventuellt fiskvägsbygge.
@@ -261,10 +296,98 @@ important columns:
 * fallh - the height(m) between the highest and the deepest part of the dam(10702) 
 
 */
+SELECT *
+FROM 
+rawdata.hydropower;
 
 select d.dammhojd, lo.fallhtot, d.geom, d.vhinder, lo.formort, lo.fororing, lo.foralyngel, lo.foral 
 from 
 rawdata.dammregistret d, rawdata.lst_obstacles lo 
 where ST_Intersects(d.geom, lo.geom)
 
+SELECT status, regl_typ, COUNT(*) 
+FROM 
+rawdata.dammregistret d
+GROUP BY status, regl_typ 
 
+/*
+important columns: 
+* status (1 - existing dam, 2 - previously existing dam)
+
+|status|count|
+|------|-----|
+|1     |9,298|
+|2     |1,404|
+
+* regl_typ (how the dam is regulated) (0 - no info; 1 - Set threshold; 2 - regulated through a sluice; 3 - intake; 4 - unregulated)  
+            for previously existing dam 1 - demolished; 2 - removed; 3- unknown  
+|regl_typ|count|
+|--------|-----|
+|0       |6,681|
+|1       |1,017|
+|2       |2,458|
+|3       |385  |
+|4       |161  |
+* vhtyp - type of obstacle
+|vhtyp           |count |
+|----------------|------|
+|naturligt hinder|5,938 |
+|ålkista         |97    |
+|                |7     |
+|trumma          |8,605 |
+|fiskgaller      |110   |
+|sjöutlopp       |160   |
+|övrigt hinder   |3,578 |
+|damm            |14,369|
+|vägpassage      |1,151 |
+**/
+
+WITH 
+filtered_dams AS( -- use this layer to place dams in their right position. Also av
+SELECT *
+FROM
+(
+SELECT DISTINCT ON (d.ogc_fid) d.*
+FROM
+sweden.rn srn, rawdata.damorweir d 
+WHERE ST_Intersects(ST_Transform(d.geometry,3035),srn.geom)) A),
+filtered_dr AS( -- dams registred as up running
+SELECT *
+FROM
+rawdata.dammregistret d2 
+WHERE status=1 OR (status=2 AND regl_typ=0 OR regl_typ=3)),
+water_obstacle AS (
+SELECT *
+FROM 
+rawdata.lst_obstacles lo 
+WHERE vhtyp IN ('ålkista','fiskgaller',)
+)
+
+DROP VIEW IF EXISTS rawdata.dam_overlap;
+CREATE VIEW rawdata.dam_overlap AS(
+SELECT count(*)
+FROM
+rawdata.dammregistret d ,rawdata.lst_obstacles lo 
+WHERE ST_DWithin(d.geom,lo.geom,2)
+)
+
+-- find closest point between dammregistret and lst_obstacle 
+DROP VIEW IF EXISTS rawdata.dam_overlap;
+CREATE VIEW rawdata.dam_overlap AS(
+SELECT d.*, lst.dist, lst.vhtyp, lst.fallhtot, lst.fallhutn, lst.naturl_vh, lst.lokalbeskr, 
+lst.formort, lst.fororing, lst.foralyngel, lst.foral, lst.fiskvag fiskvag_lst, lst.fiskvfunkt, lst.atgarder,
+lst.kommentar kommentar_lst
+FROM rawdata.dammregistret d  
+cross join lateral (
+select 
+*,
+d.geom <-> lo.geom dist
+from (SELECT * FROM rawdata.lst_obstacles) lo -- WHERE vhtyp='damm') lo 
+order by d.geom <-> lo.geom
+limit 1) lst
+WHERE dist <10);
+
+SELECT *
+FROM
+rawdata.dam_overlap do2 
+GROUP BY vhtyp

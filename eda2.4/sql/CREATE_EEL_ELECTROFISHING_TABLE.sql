@@ -412,8 +412,93 @@ FROM         sers.ELFISKE_UTFISKE_FACT INNER JOIN
                       sers.VATTENDRAG_DIM ON sers.ELFISKE_UTFISKE_FACT.VATTENDRAG_NR = sers.VATTENDRAG_DIM.VATTENDRAG_NR INNER JOIN
                       sers.VATTENDRAGBREDD_DIM ON sers.ELFISKE_UTFISKE_FACT.VDRAGBREDD_NYCKEL = sers.VATTENDRAGBREDD_DIM.VDRAGBREDD_NYCKEL
 )
-         
+
 /*
+DROP VIEW IF EXISTS raw_width 
+WITH 
+create temporary table raw_width as(
+SELECT srn.idsegment, srn.geom, srna.shreeve, srna.strahler, srna.basin,
+       CASE 
+       WHEN rs1.river_width_loc IS NOT NULL THEN rs1.river_width_loc
+       WHEN rs1.river_width_loc IS NULL AND rs1.full_width_pass<>'N' AND rs1.river_width IS NOT NULL THEN rs1.river_width
+       END width_ef, 
+       rs2.breddmedel width_bk 
+       FROM sweden.rn srn
+       LEFT JOIN sweden.rna srna 
+       ON srn.idsegment=srna.idsegment
+       LEFT JOIN 
+       (select *
+       from 
+       rawdata.eel_dens
+       except -- exclude Electrofishing points where we already have polygons
+       select rs.* 
+		from 
+		(select *
+		from
+		rawdata.watercourse w 
+		where geometrytype(w.geometry)='POLYGON') as wc, rawdata.eel_dens rs
+		where ST_Intersects(st_transform(rs.snapped_geom,3006),wc.geometry)) as rs1 -- points from electrofishing data were we do not have polygon data
+       on srn.idsegment=rs1.idsegment -- OK  
+       left join
+       (select *
+       from 
+       rawdata.prota_inv_str_punkt
+       except -- exclude river inventory points where we already have polygons
+       select rs.* 
+		from 
+		(select *
+		from
+		rawdata.watercourse w 
+		where geometrytype(w.geometry)='POLYGON') as wc, rawdata.prota_inv_str_punkt rs
+		where ST_Intersects(st_transform(rs.snapped_geom,3006),wc.geometry)) as rs2 
+       ON srn.idsegment=rs2.idsegment), --OK
+avg_width as( -- this part calculates average river widths
+SELECT idsegment, AVG(width_ef) width_ef, AVG(width_bk) width_bk
+       FROM raw_width
+       GROUP BY idsegment),
+"width" as(
+SELECT DISTINCT ON (rw.idsegment) rw.idsegment, rw.geom, ST_X(ST_centroid(rw.geom)) X, ST_Y(ST_centroid(rw.geom)) Y, rw.shreeve, rw.strahler, rw.basin, aw.width_ef, aw.width_bk 
+FROM 
+raw_width rw
+LEFT JOIN avg_width aw
+ON rw.idsegment=aw.idsegment)
+SELECT w.*
+FROM 
+width w
+left join sweden.rn srn
+on w.idsegment=srn.idsegment 
+where w.width_ef is not null or w.width_bk is not null and srn.fictitious is not true;
+
+WITH
+avg_width as( -- this part calculates average river widths
+SELECT idsegment, AVG(width_ef) width_ef, AVG(width_bk) width_bk
+       FROM raw_width
+       GROUP BY idsegment),
+"width" as(
+SELECT DISTINCT ON (rw.idsegment) rw.idsegment, rw.geom, ST_X(ST_centroid(rw.geom)) X, ST_Y(ST_centroid(rw.geom)) Y, rw.shreeve, rw.strahler, rw.basin, aw.width_ef, aw.width_bk 
+FROM 
+raw_width rw
+LEFT JOIN avg_width aw
+ON rw.idsegment=aw.idsegment)
+SELECT w.*
+FROM 
+width w
+left join sweden.rn srn
+on w.idsegment=srn.idsegment 
+where w.width_ef is not null or w.width_bk is not null and srn.fictitious is not true;
+
+select idsegment, COUNT(*)
+FROM
+(SELECT idsegment, AVG(width_ef) width_ef, AVG(width_bk) width_bk
+       FROM raw_width
+       GROUP BY idsegment) A
+GROUP BY idsegment       
+
+SELECT breddmedel, COUNT(*)
+FROM
+rawdata.prota_inv_str_punkt pisp
+GROUP BY breddmedel; 
+       /*
 CREATE TABLE eel_length AS(
 SELECT ed.elfisk_nyckel id,
 	   eel_length.langd "length",

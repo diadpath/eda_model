@@ -169,7 +169,7 @@ LEFT JOIN sweden.rna srna on srn.idsegment=srna.idsegment;
 ```{r mean river width per segment}
 
 # rearrange to long format
-rwdata_long <- pivot_longer(width,cols=c("width_ef","width_bk"))
+rwdata_long <- pivot_longer(rwdata,cols=c("width_ef","width_bk"))
 rwdata_long <- rwdata_long %>% mutate(inv_type=recode(name,width_ef="Electrofishing", width_bk="Inventory"))
 
 ```
@@ -308,7 +308,7 @@ gamdata <- rwdata_long %>% filter(!is.na(value),value!=0, shreeve!=0,shreeve!=1)
 mod1 <- gam(value~ log(shreeve)*log(y)+s(log(shreeve)) + s(log(y)),data=gamdata,family=Gamma(link="inverse"), method="REML")
 
 # additive smooth effects of log shreeeve and log y-coordinate
-mod2 <- gam(value ~ s(I(log(shreeve))) + s(I(log(y))) +s(I(log(x))), family=Gamma(link="inverse"), data=subset(gamdata,inv_type=="Electrofishing"), method="REML")
+mod2 <- gam(value ~ s(I(log(shreeve))) + te(I(log(y)),I(log(x))), family=Gamma(link="inverse"), data=subset(gamdata,inv_type=="Electrofishing"), method="REML")
 summary(mod2)
 
 mod3 <- glm(value ~ log(shreeve) + log(y) + log(x), family=Gamma(link="log"), data=gamdata)
@@ -347,12 +347,7 @@ AIC_summary <- AIC(mod1,mod2,mod3,mod4,mod5,mod6,mod7,mod8,mod9)
 
 #check residual patterns
 A <- getViz(mod2,nsim=200)
-ck1 <- check1D(A, "log(shreeve)")
-
-gridPrint(ck1 + l_dens(type = "cond", alpha = 0.8) + l_rug(alpha = 0.2), 
-          ck2 + l_points() + l_rug(alpha = 0.2), layout_matrix = matrix(c(1, 1, 1, 2, 2), 1, 5))
-
-print(plot(A, allTerms = T), pages = 1) 
+check.gamViz(A)
 
 ```
 
