@@ -8,8 +8,6 @@ output: html_document
 ```{r init, include=FALSE}
 knitr::opts_chunk$set(echo = FALSE)
 require(knitr)
-opts_knit$set(base.dir="C:/workspace/eda_model/eda2.3/report2.3/report_loire/images/",
-              root.dir="C:/workspace/eda_model")
 opts_knit$set(eval=FALSE, message=FALSE, warnings=FALSE, error=FALSE)
 # this will cause R to stop on errors
 # include = FALSE nothing will be produced from chunks
@@ -23,36 +21,38 @@ getUsername <- function(){
 	return(name)
 }
 rivernetwork <- "RIOS"
-source("S4/init.r")
+
 #memory.limit(size =4000)
 if(getUsername() == 'cedric.briand'|getUsername() == 'mmateo'){
-	
+	opts_knit$set(base.dir="C:/workspace/eda_model/eda2.3/report2.3/report_loire/images/",
+              root.dir="C:/workspace/eda_model")
 	ddatawd <- paste0("C:/workspace/eda_model/eda2.3/report/report_loire/data/")
 	imgwd <- "C:/workspace/eda_model/eda2.3/report/report_loire/images/"
 	modelwd <- "C:/workspace/eda_model/eda2.3/report/report_loire/model/"
 	setwd("C:/workspace/eda_model")
+	source("./S4/init.r")
 }
 
-if(getUsername() == 'denis') {
-	
-	setwd("/home/denis/Documents/workspace/EDA/")
-	ddatawd <- paste0("/home/denis/Documents/workspace/eda_model/eda2.3/report/report_loire//data/")
-	imgwd <- "/home/denis/Documents/workspace/eda_model/eda2.3/report/report_loire/images/"
-	tablewd <- "/home/denis/Documents/workspace/eda_model/eda2.3/report/report_loire/table/"
-	modelwd <- "/home/denis/Documents/workspace/eda_model/eda2.3/report/report_loire//model/"
-	setwd("/home/denis/Documents/workspace/EDA/")
-	
-}
-#TODO set path
+# if(getUsername() == 'denis') {
+# 	
+# 	setwd("/home/denis/Documents/workspace/EDA/")
+# 	ddatawd <- paste0("/home/denis/Documents/workspace/eda_model/eda2.3/report/report_loire//data/")
+# 	imgwd <- "/home/denis/Documents/workspace/eda_model/eda2.3/report/report_loire/images/"
+# 	tablewd <- "/home/denis/Documents/workspace/eda_model/eda2.3/report/report_loire/table/"
+# 	modelwd <- "/home/denis/Documents/workspace/eda_model/eda2.3/report/report_loire//model/"
+# 	setwd("/home/denis/Documents/workspace/EDA/")
+# 	
+# }
+
 if(getUsername() == 'marion.legrand') {
-	
-	setwd("")
-	ddatawd <- paste0("")
-	imgwd <- ""
-	tablewd <- ""
-	modelwd <- ""
-	setwd("")
-	
+  opts_knit$set(base.dir="D:/Documents/Workspace_eclipse/eda_model/eda2.3/report2.3/report_loire/images/",
+                root.dir="D:/Documents/Workspace_eclipse/eda_model")
+	ddatawd <- paste0("D:/Documents/Workspace_eclipse/eda_model/eda2.3/report/report_loire/data/")
+	imgwd <- "D:/Documents/Workspace_eclipse/eda_model/eda2.3/report/report_loire/images/"
+	modelwd <- "D:/Documents/Workspace_eclipse/eda_model/eda2.3/report/report_loire/model/"
+	setwd("D:/Documents/Workspace_eclipse/eda_model")
+  source("./S4/init.r")
+
 }
 
 
@@ -180,9 +180,9 @@ dbeel <- new("BaseEdaRiosRiversegmentsDbeel",
 #vvv$survey <- list()
 vvv$survey$loire <- list()
 system.time(dbeel <- loaddb(dbeel))#32s
-#data from the view electrofishing loaded: 28465  lines
+#data from the view electrofishing loaded: 28465  lines --> 7615 chez Marion (avant d'avoir relancer les script import_aspe.R)
 #data from the view electrofishing size loaded: 36972 lines (TODO A MODIFIER)
-#data from the station river projection  loaded: 7191 lines
+#data from the station river projection  loaded: 7191 lines --> 7085 chez Marion
 table(dbeel@datadbeel$ob_dp_name)
 table(dbeel@datadbeel$op_gis_layername)
 dbeel@datadbeel$ob_dp_name[dbeel@datadbeel$ob_dp_name=="F�d�ration de p�che 80"] <- "F�d�ration de p�che 37"

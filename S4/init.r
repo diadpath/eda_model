@@ -210,5 +210,19 @@ if(getUsername() == 'tnsa0001')
           sqldf.RPostgreSQL.host = "localhost", 
           sqldf.RPostgreSQL.port = 5432)
 }
+if(getUsername() == 'marion.legrand')
+{
+  options(sqldf.RPostgreSQL.user = userlocal, 
+          sqldf.RPostgreSQL.password = passwordlocal,
+          sqldf.RPostgreSQL.dbname = "eda2.3",
+          sqldf.RPostgreSQL.host = "localhost",
+          sqldf.RPostgreSQL.port = 5432)
+  con <- dbConnect(Postgres(), 		
+                   dbname="eda2.3", 		
+                   host="localhost",
+                   port=5432, 		
+                   user= userlocal, 		
+                   password= passwordlocal)
+}
 
 setwd(wd)
