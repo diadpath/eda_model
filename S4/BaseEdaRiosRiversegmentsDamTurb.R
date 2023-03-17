@@ -1,7 +1,7 @@
 # BaseEdaRiosRiversegmentsDamTurb.r  class for EDARios
 # EDA2.3  This
 # EPTB VILAINE, AFB, AZTI
-# Author: Cédric Briand, Mathilde Labedan, Maria Matteo
+# Author: Cï¿½dric Briand, Mathilde Labedan, Maria Matteo
 ###############################################################################
 
 #' @title BaseEdaRiosRiversegmentsDamTurb class 
@@ -241,7 +241,7 @@ setMethod("turbine_mortality",signature=signature("BaseEdaRiosRiversegmentsDamTu
 			
 			turbine <- object@tableturbinedbeel
 			hpp <- object@tablehppdbeel
-			hpp$op_id_pere<-hpp$op_id # par défaut l'ouvrage père est lui meme
+			hpp$op_id_pere<-hpp$op_id # par dï¿½faut l'ouvrage pï¿½re est lui meme
 			hpp$op_id_pere[!is.na(hpp$op_op_id)]	<- hpp$op_op_id[!is.na(hpp$op_op_id)]	
 			hpp_turb <- left_join(hpp, turbine, by=c("hpp_id"="turb_hpp_id")) 
 			
@@ -292,7 +292,7 @@ setMethod("turbine_mortality",signature=signature("BaseEdaRiosRiversegmentsDamTu
 			# 3_4 =  QND  Eel mortalities Gomes and larinier 2008
 			# 3_5 =  QN  Eel mortalities Gomes and larinier 2008
 			# 3_7 =  ND  Eel mortalities Gomes and larinier 2008
-			# 3_8 =  Taux de mortalité pour les Pelton ou Ichtyocompatibles
+			# 3_8 =  Taux de mortalitï¿½ pour les Pelton ou Ichtyocompatibles
 			# 4= (Mean.) Average all types : we don't know the type of turbines
 			# Average values kaplan 4_1
 			# Average values francis 4_2
@@ -407,7 +407,7 @@ setMethod("turbine_mortality",signature=signature("BaseEdaRiosRiversegmentsDamTu
 			# Missing equiment flow (2_3)
 			#==========================================
 # TODO check if we do this 
-#Pour les barrages en auto-consommation on met en débit d'équipement la moyenne des débits d'équipement où on a les données
+#Pour les barrages en auto-consommation on met en dï¿½bit d'ï¿½quipement la moyenne des dï¿½bits d'ï¿½quipement oï¿½ on a les donnï¿½es
 # this information is not available in our database
 #			hpp_turb[hpp_turb$autoconso_ou_production==1&is.na(hpp_turb$q_max_q_equipement)&!is.na(hpp_turb$autoconso_ou_production),"typecalca"]<-2
 #			hpp_turb[hpp_turb$autoconso_ou_production==1&is.na(hpp_turb$q_max_q_equipement)&!is.na(hpp_turb$autoconso_ou_production),"typecalcs"]<-2
@@ -1195,12 +1195,12 @@ setMethod("segment_mortality",signature=signature("BaseEdaRiosRiversegmentsDamTu
 #' @param output One or several of  c("hpp", "segment", "nb",  "hpp_mort")
 #' @param zoom Coefficient google to get maps
 #' @param midpoint= milieu de pred
-#' @param loct coefficients de positionnement de la légende des percentiles, pour sortie3 (effectifs)
-#' @param décallage en % par rapport au bas et à la gauche
-#' @param locnb localisation de la légende pour les nb
-#' @param loctx localisation de la légende pour les tx
+#' @param loct coefficients de positionnement de la lï¿½gende des percentiles, pour sortie3 (effectifs)
+#' @param dï¿½callage en % par rapport au bas et ï¿½ la gauche
+#' @param locnb localisation de la lï¿½gende pour les nb
+#' @param loctx localisation de la lï¿½gende pour les tx
 #' @param locsumnb location (in coordinates 0 1 ) of the text summing nb killed.
-#' @param  guidetx = "horizontal" si on veut la légende horizontale
+#' @param  guidetx = "horizontal" si on veut la lï¿½gende horizontale
 #' @returnType Object of class BaseEdapate
 #' @author Cedric Briand \email{cedric.briand@@lavilaine.com}, Celine Jouanin \email{celine.jouanin@@irstea.fr}
 #' 
@@ -1557,7 +1557,7 @@ setMethod("map",signature=signature("BaseEdaRiosRiversegmentsDamTurb"),
 								legend.box='horizontal',
 								legend.background = element_rect(colour = NA, fill = '#333333'))
 				
-				png(file=str_c(imgwd,"map_hpp_mort",bv, label,".png"),width=7, height=7, units="in", res=300) # il faut width/res=8 à 10
+				png(file=str_c(imgwd,"map_hpp_mort",bv, label,".png"),width=7, height=7, units="in", res=300) # il faut width/res=8 ï¿½ 10
 				print(g)
 				dev.off()
 				cat("image", str_c(imgwd,"map_hpp_mort",bv, label,".png"), "created\n")
@@ -1584,16 +1584,16 @@ setMethod("map",signature=signature("BaseEdaRiosRiversegmentsDamTurb"),
 #' @param Q Maximum flow of the turbine in m3/s
 #' @param typ Type of turbine one of "Kaplan","Francis","Pelton","Ichtyocompatible", Pelton mortality 100%, Icthyocompatible 0% mortality
 #' @param formulek = type of formula to apply for Kaplan turbines "Larinier_Travade_2002" or "Bosc_Larinier_2000" , Default: 'Larinier_Travade_2002'
-#' @param formulef = type of formulat to apply for Francis turbines "Larinier_Dartiguelongue_1989" or "Bosc_Larinier_2000", Default: 'Larinier_Dartiguelongue_1989'
+#' @param formulef = type of formulat to apply for Francis turbines "Larinier_Dartiguelongue_1989" (LD1989) or "Bosc_Larinier_2000" (BL2000) or 'Tomanova_2023_UDL' or 'Tomanova_2023_QHL', Default: 'Larinier_Dartiguelongue_1989'
 #' @returns A percentage
-#' @author Cédric Briand, Mathilde Labedan
+#' @author Cï¿½dric Briand, Mathilde Labedan
 #' @example 
 #' #' \dontrun{
 #' if(interactive()){
-#'smolt_mortality_size(Dr=2.4, nbblade=4, typ="Kaplan", H=3.75, n=140, Q=24,size=0.18, formulek = "Larinier_Travade_2002") # 10.11
-#'smolt_mortality_size(Dr=2.4, nbblade=4, typ="Kaplan", H=3.75, n=140, Q=24,size=0.18, formulek = "Bosc_Larinier_2000") # 5.11
-#'smolt_mortality_size(Dr=1.5, nbblade=9, typ="Francis", H=4.4, n=122, Q=5.5,size=0.18, formulef = "Larinier_Dartiguelongue_1989") # 17.5
-#'smolt_mortality_size(Dr=1.5, nbblade=9, typ="Francis", H=4.4, n=122, Q=5.5,size=0.18, formulef = "Bosc_Larinier_2000") # 11.00
+#'smolt_mortality_size(Dr=2.4, nbblade=4, typ="Kaplan", H=3.75, N=140, Q=24,size=0.18, formulek = "Larinier_Travade_2002") # 10.11
+#'smolt_mortality_size(Dr=2.4, nbblade=4, typ="Kaplan", H=3.75, N=140, Q=24,size=0.18, formulek = "Bosc_Larinier_2000") # 5.11
+#'smolt_mortality_size(Dr=1.5, nbblade=9, typ="Francis", H=4.4, N=122, Q=5.5,size=0.18, formulef = "Larinier_Dartiguelongue_1989") # 17.5
+#'smolt_mortality_size(Dr=1.5, nbblade=9, typ="Francis", H=4.4, N=122, Q=5.5,size=0.18, formulef = "Bosc_Larinier_2000") # 11.00
 #' }
 #' @rdname formule_smolts_size
 #' @export 
@@ -1611,8 +1611,10 @@ smolt_mortality_size <- function(size,
 		warning(sprintf("typ %s not processed, should be one of Kaplan, Francis, Pelton, Ichtyocompatible", 
 						unique( typ[!typ%in%c("Kaplan","Francis","Pelton","Ichtyocompatible")])))
 	M <- vector()
-	indexk <- typ=="Kaplan" & !is.na(Dr) & !is.na(nbblade)
-	indexf <- typ=="Francis" & !is.na(H) & !is.na(Dr) & !is.na(N)
+	indexk <- typ=="Kaplan" & !is.na(Dr) & !is.na(nbblade) & !is.na(typ)
+	indexf <- typ=="Francis" & !is.na(H) & !is.na(Dr) & !is.na(N) & !is.na(typ)
+	indexf1 <- typ=="Francis" & !is.na(Dr) & !is.na(N) & !is.na(typ) # UDL
+	indexf2 <- typ=="Francis" & !is.na(H) & !is.na(Dr) & !is.na(typ) # QHL
 	indexp <- typ=="Pelton" & !is.na(typ)
 	indexi <- typ=="Ichtyocompatible" & !is.na(typ)
 	if (length(size)!=1) stop ("Size argument must be length one")
@@ -1640,20 +1642,29 @@ smolt_mortality_size <- function(size,
 	if (formulef=="Larinier_Dartiguelongue_1989") {
 		# The calculation if done at mid blade (see Larinier and Dartiguelongue 1989,Briand et al., 2015)
 		Dr0.5<-vector()
-		Dr0.5[indexf]=Dr[indexf]-Q[indexf]/(7.82*Dr[indexf]*sqrt(H[indexf]))
+		Dr0.5[indexf]<-Dr[indexf]-Q[indexf]/(7.82*Dr[indexf]*sqrt(H[indexf]))
 		Dr0.5francis<-Dr0.5[indexf]
 		Dr0.5[indexf]<-pmax(Dr[indexf]/2,Dr0.5[indexf])
 		Dr0.5franciscor<-Dr0.5[indexf]
 		francis_Dr_list <<-list(Drfrancis, Dr0.5francis, Dr0.5franciscor)
 		if (sum(is.na(Q[indexf]))>0) cat("Attention you loose data by calculating mi-aube diameter (missing Q)") 
-		M[indexf]=
+		M[indexf]<-
 				100*sin((pi/180)*pmin(90,6.54+0.218*H[indexf]+118*size-3.88*Dr0.5[indexf]+0.0078*N[indexf]))^2					
 	} else if (formulef== "Bosc_Larinier_2000") {	
-		M[indexf] = 
+		M[indexf] <- 
 				100*sin((pi/180)*pmin(90,-17.98 + 45.62 *  H[indexf]^0.181 * Dr[indexf]^-0.207 * size^0.224))^2
+	} else if (formulef== "Tomanova_2023_UDL") {
+		U[indexf1] = pi * Dr[indexf1] * N[indexf1]/60
+		M[indexf1]<-
+				size * (-4.714 * 10^-4 * Dr[indexf1] + 1.035 * 10^-4 * U[indexf1]) + 7.841 * 10^-2
+	} else if (formulef== "Tomanova_2023_QHL") {
+		M[indexf2] <-
+				size * (-2.522 * 10^-4 * sqrt(Q[indexf2]) + 7.762 * 10^-4 * log(H[indexf2])) + 8.382 * 10^-2
+	} else {
+		stop("formulef should be one of Larinier_Dartiguelongue_1989, Bosc_Larinier_2000, Tomanova_2023_UDL, Tomanova_2023_QHL")
 	}
-	M[indexp]=100
-	M[indexi]=0
+	M[indexp]<-100
+	M[indexi]<-0
 	return(M)
 }
 
@@ -1671,7 +1682,7 @@ smolt_mortality_size <- function(size,
 #' otherwise it will return,  Default: c("vector", "matrix")
 #' @param ... Other parameters passed to the smolt_mortality_size function EXCEPT the size
 #' @return Either a matrix with size in column and turbine in line or a vector of mortalities per turbine
-#' @author Cédric Briand, Mathilde Labedan
+#' @author Cï¿½dric Briand, Mathilde Labedan
 #' #' @examples 
 #' \dontrun{
 #' if(interactive()){
@@ -1712,10 +1723,10 @@ smolt_mortality_allsize <-function(size_table, middle_class,return_type="vector"
 
 #========================================
 #=========================================
-# Mortalité anguille par type de turbine
+# Mortalitï¿½ anguille par type de turbine
 #========================================
 #=========================================
-# Il faut recalculer les formules pour les Francis et les Kaplan avec les nouvelles valeurs de débits
+# Il faut recalculer les formules pour les Francis et les Kaplan avec les nouvelles valeurs de dï¿½bits
 
 
 
@@ -1812,7 +1823,7 @@ eel_mortality_size<-function(
 #' otherwise it will return,  Default: c("vector", "matrix")
 #' @param ... Other parameters passed to the smolt_mortality_size function EXCEPT the size
 #' @return Either a matrix with size in column and turbine in line or a vector of mortalities per turbine
-#' @author Cédric Briand, Mathilde Labedan
+#' @author Cï¿½dric Briand, Mathilde Labedan
 #' #' @examples 
 #' \dontrun{
 #' if(interactive()){
@@ -1861,10 +1872,10 @@ eel_mortality_allsize <-function(size_table, middle_class,return_type="vector",.
 #' @param Qmodule: vector of modules (one per dam)
 #' @param Prop_preserve vector of preserved flow (min mandatory free flow) (in % of module) e.g. 0.1,0.1,0.1, the flow that the hpp is not authorized to use.
 #' @return Qturb/Q A matrix with the ratio of flows
-#' @author Cédric Briand, original code Hilaire Drouineau, Patrick Lambert, Celine Jouanin
+#' @author Cï¿½dric Briand, original code Hilaire Drouineau, Patrick Lambert, Celine Jouanin
 prop_turb <- function(Q, Qequipment, Qmodule, Prop_preserve){
 	Qpreserve <- Prop_preserve*Qmodule	
-	#on transforme tous les objects en matrice de même dimensions
+	#on transforme tous les objects en matrice de mï¿½me dimensions
 	Qpreserve_mat <- matrix(data=rep(Qpreserve,ncol(Q)),nrow=length(Qpreserve),ncol=ncol(Q),byrow=FALSE)
 	Qequipement_mat <- matrix(data=rep(Qequipment,ncol(Q)),nrow=length(Qequipment),ncol=ncol(Q),byrow=FALSE)
 	flow_without_Qpreserve <- as.matrix(pmax(Q-Qpreserve_mat,0))
