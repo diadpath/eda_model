@@ -1586,14 +1586,23 @@ setMethod("map",signature=signature("BaseEdaRiosRiversegmentsDamTurb"),
 #' @param formulek = type of formula to apply for Kaplan turbines "Larinier_Travade_2002" or "Bosc_Larinier_2000" , Default: 'Larinier_Travade_2002'
 #' @param formulef = type of formulat to apply for Francis turbines "Larinier_Dartiguelongue_1989" (LD1989) or "Bosc_Larinier_2000" (BL2000) or 'Tomanova_2023_UDL' or 'Tomanova_2023_QHL', Default: 'Larinier_Dartiguelongue_1989'
 #' @returns A percentage
-#' @author C�dric Briand, Mathilde Labedan
+#' @author Cédric Briand, Mathilde Labedan, Marion Legrand, Laetitia Legurun, Jules Oliviero, Lea Patau.
 #' @example 
 #' #' \dontrun{
 #' if(interactive()){
 #'smolt_mortality_size(Dr=2.4, nbblade=4, typ="Kaplan", H=3.75, N=140, Q=24,size=0.18, formulek = "Larinier_Travade_2002") # 10.11
 #'smolt_mortality_size(Dr=2.4, nbblade=4, typ="Kaplan", H=3.75, N=140, Q=24,size=0.18, formulek = "Bosc_Larinier_2000") # 5.11
-#'smolt_mortality_size(Dr=1.5, nbblade=9, typ="Francis", H=4.4, N=122, Q=5.5,size=0.18, formulef = "Larinier_Dartiguelongue_1989") # 17.5
+#' Poutes
+#'smolt_mortality_size(Dr=1.15, nbblade=4, typ="Francis", H=61.5, N=428, Q=14,size=.162, formulef = "Tomanova_2023_QHL") # 44
+#'smolt_mortality_size(Dr=1.15, nbblade=4, typ="Francis", H=61.5, N=428, Q=14,size=.162, formulef = "Tomanova_2023_UDL") # 42
+#'smolt_mortality_size(Dr=1.15, nbblade=4, typ="Francis", H=61.5, N=428, Q=14,size=.162, formulef = "Larinier_Dartiguelongue_1989") # 39
+#'smolt_mortality_size(Dr=1.15, nbblade=4, typ="Francis", H=61.5, N=428, Q=14,size=.162, formulef = "Bosc_Larinier_2000") # 39
+#' Mauzac
+#'smolt_mortality_size(Dr=4.45, nbblade=4, typ="Francis", H=5, N=55, Q=60,size=.195, formulef = "Tomanova_2023_UDL") # 48.5
+#'smolt_mortality_size(Dr=4.45, nbblade=4, typ="Francis", H=5, N=55, Q=60,size=.195, formulef = "Tomanova_2023_QHL") 
 #'smolt_mortality_size(Dr=1.5, nbblade=9, typ="Francis", H=4.4, N=122, Q=5.5,size=0.18, formulef = "Bosc_Larinier_2000") # 11.00
+#'smolt_mortality_size(Dr=1.5, nbblade=9, typ="Francis", H=4.4, N=122, Q=5.5,size=0.18, formulef = "Bosc_Larinier_2000") # 11.00
+
 #' }
 #' @rdname formule_smolts_size
 #' @export 
@@ -1646,7 +1655,7 @@ smolt_mortality_size <- function(size,
 		Dr0.5francis<-Dr0.5[indexf]
 		Dr0.5[indexf]<-pmax(Dr[indexf]/2,Dr0.5[indexf])
 		Dr0.5franciscor<-Dr0.5[indexf]
-		francis_Dr_list <<-list(Drfrancis, Dr0.5francis, Dr0.5franciscor)
+		francis_Dr_list <<-list(Dr0.5, Dr0.5francis, Dr0.5franciscor)
 		if (sum(is.na(Q[indexf]))>0) cat("Attention you loose data by calculating mi-aube diameter (missing Q)") 
 		M[indexf]<-
 				100*sin((pi/180)*pmin(90,6.54+0.218*H[indexf]+118*size-3.88*Dr0.5[indexf]+0.0078*N[indexf]))^2					
@@ -1654,12 +1663,13 @@ smolt_mortality_size <- function(size,
 		M[indexf] <- 
 				100*sin((pi/180)*pmin(90,-17.98 + 45.62 *  H[indexf]^0.181 * Dr[indexf]^-0.207 * size^0.224))^2
 	} else if (formulef== "Tomanova_2023_UDL") {
+    U <- vector()
 		U[indexf1] = pi * Dr[indexf1] * N[indexf1]/60
 		M[indexf1]<-
-				size * (-4.714 * 10^-4 * Dr[indexf1] + 1.035 * 10^-4 * U[indexf1]) + 7.841 * 10^-2
+				pmax(0,size * 1000 * (-4.714 * 10^-4 * Dr[indexf1] + 1.035 * 10^-4 * U[indexf1]) + 7.841 * 10^-2)
 	} else if (formulef== "Tomanova_2023_QHL") {
 		M[indexf2] <-
-				size * (-2.522 * 10^-4 * sqrt(Q[indexf2]) + 7.762 * 10^-4 * log(H[indexf2])) + 8.382 * 10^-2
+				pmax(0,size * 1000 * (-2.522 * 10^-4 * sqrt(Q[indexf2]) + 7.762 * 10^-4 * log(H[indexf2])) + 8.382 * 10^-2)
 	} else {
 		stop("formulef should be one of Larinier_Dartiguelongue_1989, Bosc_Larinier_2000, Tomanova_2023_UDL, Tomanova_2023_QHL")
 	}
