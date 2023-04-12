@@ -7,6 +7,7 @@ load_library=function(necessary) {
 
 load_library("XML")
 load_library("stringr")
+
 if (rivernetwork== "RIOS")
 {
 filexml <- "../../EDAload23.xml"
