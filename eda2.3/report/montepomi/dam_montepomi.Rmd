@@ -107,8 +107,8 @@ options("stacomiR.user"= userlocal)
 options("stacomiR.port"= 5432)
 } else {
   if (!exists("mainpass")) stop("mainpass must be provided, configure R at startup")
-  options(sqldf.RPostgreSQL.user = userdistant, 
-      sqldf.RPostgreSQL.password = passworddistant,
+  options(sqldf.RPostgreSQL.user = decrypt_string(userdistant, mainpass),
+      sqldf.RPostgreSQL.password = decrypt_string(passworddistant, mainpass),
       sqldf.RPostgreSQL.dbname = "eda2.3",
       sqldf.RPostgreSQL.host = decrypt_string(hostdistant, mainpass), 
       sqldf.RPostgreSQL.port = 5432)
@@ -136,7 +136,7 @@ sector <- "france"
 
 Commenter le code sql utilisé dans les différents chunks
 
-```sql
+```{sql}
 
 ```
 
