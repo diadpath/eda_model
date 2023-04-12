@@ -6,4 +6,5 @@
 eda_model.Rproj
 /.Rhistory
 *.html
-
+*.md
+/.RData
