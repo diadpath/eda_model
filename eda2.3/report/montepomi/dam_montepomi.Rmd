@@ -45,60 +45,37 @@ options(sqldf.RPostgreSQL.user = userlocal,
 #baseODBCdbeel[1] <- "dbeel"
 #baseODBCrht[1] <- "eda2rht"
 
-# Attention il faut crï¿½er les rï¿½pertoires
 options(warn =  0)
 #setwd("C:/workspace/EDA/report2.3")
-datawd <- "C:/workspace/EDAdata/"
-ddatawd <- paste0(datawd,"/report2.3/data/")
-#imgwd <- "C:/workspace/EDAdata/reportt2.3/images/"
-#edawd =  "C:/workspace/EDA/"
+datawd <- str_c(getwd(),"/data/")
+imgwd <-  str_c(getwd(),"/figure/")
 
-sanitizeLatexS <- function(str) {
-	gsub('([#$%&~_\\^\\\\{}])', '\\\\\\\\\\1', str, perl = TRUE);
-}
-# la fonction sn utilise maintenant le package siunitx
-# ajouter \usepackage{siunitx}
-#\sisetup{
-#round-mode = places, % nombre de decimales apres la virgule
-#round-precision = 3
-#}%
-# Dans le preambule
-num <- function(x,round_precision =  NULL)
-{
-	if (is.null(round_precision)) {
-		return(sprintf("\\num{%s}", x))
-	} else {
-		return(sprintf("\\num[round-precision=%s]{%s}",round_precision+1, x))
-	}
-}
-wd <- getwd()
-# choix de la version ï¿½ charger
-rapport <- "2020" #"2012" "2015" "2009" donnï¿½es cï¿½line 
-sector <- "spain"
-open_in_excel <- function(some_df){
-	tFile <- paste("C:/temp/",gsub("\\\\","",tempfile(fileext =  paste0(substitute(some_df), ".csv"),tmpdir =  "")),sep =  "")
-	write.table(some_df, tFile, row.names = F, sep = ";", quote = F)
-	system(paste('open -a \"/ProgramData/Microsoft/Windows/Start Menu/Programs/Microsoft Office/Microsoft Excel 2010\"', tFile))
-}
+# choix de la version 
+rapport <- "2023" 
+sector <- "france"
 
 ```
 
-## R Markdown
 
-This is an R Markdown document. Markdown is a simple formatting syntax for authoring HTML, PDF, and MS Word documents. For more details on using R Markdown see <http://rmarkdown.rstudio.com>.
+# Prédiction des hauteurs manquantes
 
-When you click the **Knit** button a document will be generated that includes both content as well as the output of any embedded R code chunks within the document. You can embed an R code chunk like this:
 
-```{r cars}
-summary(cars)
+
+
+
+
+# Calcul des cumuls d'ouvrages
+
+
+Note pour l'instant le programme pointe en localhost vers eda2.3 version anguille
+TODO A changer pour pointer vers le programme montepomi.
+
+
+```{r calcul cumul}
+
+
+
 ```
 
-## Including Plots
 
-You can also embed plots, for example:
 
-```{r pressure, echo=FALSE}
-plot(pressure)
-```
-
-Note that the `echo = FALSE` parameter was added to the code chunk to prevent printing of the R code that generated the plot.
