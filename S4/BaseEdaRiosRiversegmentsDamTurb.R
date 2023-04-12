@@ -1769,7 +1769,7 @@ smolt_mortality_allsize <-function(size_table, middle_class,return_type="vector"
 #' }
 #' @rdname eel_mortality_size
 #' @export 
-eel_mortality_size<-function(
+eel_mortality_size <- function(
 		Dr,
 		Q,
 		N,
