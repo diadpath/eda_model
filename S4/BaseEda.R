@@ -2,7 +2,7 @@
 #
 # EDA2.0 
 # ONEMA, IAV, IRSTEA
-# Author: Cédric Briand
+# Author: Cï¿½dric Briand
 ###############################################################################
 
 
@@ -107,7 +107,8 @@ setMethod("viewvector",signature=signature("BaseEda"),definition=function(object
 #' # object <- rios
 setMethod("pretty_table",signature=signature("BaseEda"),definition=function(object,sql) {
 			# verifying that the vector corresponds to the key
-			requete=new("RequeteODBC")
+			requete <- new("RequeteDB")
+      requete
 			requete@baseODBC=get(object@baseODBC) 
 			requete@sql=sql
 			requete@silent=TRUE

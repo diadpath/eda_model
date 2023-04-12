@@ -5,6 +5,11 @@ date: "2023-04-12"
 ---
 
 ```{r setup, include=FALSE}
+
+# choix du serveur 
+server <- "localhost" # sinon "distant"
+
+
 load_library=function(necessary) {
 	if(!all(necessary %in% installed.packages()[, 'Package']))
 		install.packages(necessary[!necessary %in% installed.packages()[, 'Package']], dep = T)
@@ -19,6 +24,8 @@ load_library("sf")
 load_library("DBI")
 load_library("RPostgres")
 load_library("sqldf")
+load_library("kableExtra")
+load_library("stacomirtools")
 #library(scam)
 opts_knit$set(eval.after = 'fig.cap')
 #options(error = browser())
@@ -87,12 +94,32 @@ source(file.path(rel_path,"S4/BaseEdaRiosRiversegmentsDbeel.R"))
 source(file.path(rel_path,"S4/BaseEdaRiosRiversegmentsDbeelSilver.R"))
 source(file.path(rel_path,"S4/BaseEdaRiosRiversegmentsDamTurb.R"))
 
-
+if (server == "localhost"){
 options(sqldf.RPostgreSQL.user = userlocal, 
 		sqldf.RPostgreSQL.password = passwordlocal,
 		sqldf.RPostgreSQL.dbname = "eda2.3",
 		sqldf.RPostgreSQL.host = "localhost",#  1.100.1.6
 		sqldf.RPostgreSQL.port = 5432)
+options("stacomiR.dbname"= "eda2.3")
+options("stacomiR.host"= "localhost")
+options("stacomiR.password"= passwordlocal)
+options("stacomiR.user"= userlocal)
+options("stacomiR.port"= 5432)
+} else {
+  if (!exists("mainpass")) stop("mainpass must be provided, configure R at startup")
+  options(sqldf.RPostgreSQL.user = userdistant, 
+      sqldf.RPostgreSQL.password = passworddistant,
+      sqldf.RPostgreSQL.dbname = "eda2.3",
+      sqldf.RPostgreSQL.host = decrypt_string(hostdistant, mainpass), 
+      sqldf.RPostgreSQL.port = 5432)
+  options("stacomiR.dbname"= "eda2.3")
+  options("stacomiR.host"= "localhost")
+  options("stacomiR.password"= decrypt_string(hostdistant, mainpass))
+  options("stacomiR.user"= decrypt_string(passworddistant, mainpass))
+  options("stacomiR.port"= 5432 )
+}
+
+
 
 
 datawd <- "/data/"
@@ -101,6 +128,34 @@ imgwd <-  "/figure/"
 # choix de la version 
 rapport <- "2023" 
 sector <- "france"
+
+```
+# Compilation des données d'ouvrage
+
+## décrire ici les différentes étapes du import dam france.
+
+Commenter le code sql utilisé dans les différents chunks
+
+```sql
+
+```
+
+Les types de sudoang sont définis ici :
+
+```{r obstruction_type, echo=TRUE}
+# this is just to load the method
+
+rios <- new('BaseEdaRiosRiversegments',
+		baseODBC = "baseODBCrios",
+		schema = "dbeel_rivers", 		
+		table = "rn",
+		prkey = "idsegment")
+# object <- rios
+sql="SELECT * FROM dbeel_nomenclature.obstruction_type limit 10;"
+# pretty_table is a class method from BaseEda.R
+pretty_table(rios, sql)%>%  
+	kable_styling(bootstrap_options = c("striped", "hover",
+				"condensed"))
 
 ```
 
