@@ -271,7 +271,7 @@ setMethod("map",
 					"predites"=dens<-object@pred,
 					{   #par défaut last si rien n'est trouvé avant type="nomcolonne"
 						# vérification
-						if (!(type %in% names(object@mpa$data))) stop("le nom de la variable n'est pas dans le jeu de données du modèle")
+						if (!(type %in% names(object@mpa$data))) stop("le nom de la variable n\'est pas dans le jeu de donn\u00e9es du mod\u00e8le")
 						#calcul
 						dens<-object@mpa$data[,type]						
 					}
@@ -324,7 +324,7 @@ setMethod("map",
 			}
 # ci dessous appel à la méthode decale pour déplacer les points
 			if (group=="decale"){
-				cat("application d'un decale\n")
+				cat("application d\'un decale\n")
 				object<-decale(object,cex=cex)	
 			}
 			assign("object",object,envir=.GlobalEnv)

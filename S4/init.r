@@ -13,6 +13,12 @@ filexml <- "../../EDAload23.xml"
 } else {
 filexml <- "../../EDAload.xml"	
 }
+if (rivernetwork== "montepomi")
+{
+  filexml <- "../../../EDAload23.xml"
+} else {
+  filexml <- "../../../EDAload.xml"	
+}
 stopifnot(file.exists(filexml))
 doc = xmlInternalTreeParse(filexml)
 doc=xmlRoot(doc)   # vire les infos d'ordre generales

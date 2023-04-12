@@ -24,9 +24,9 @@ getUsername <- function(){
 graphics.off() 
 #memory.limit(size =4000)
 
-if(getUsername() == 'marion.legrand') setwd("D:/Documents/workspace-eclipse/EDA/") else setwd("C:/workspace/EDA/")
-rivernetwork <- "RIOS"
-source("EDACCM/init.r")
+if(getUsername() == 'marion.legrand') setwd("D:/Documents/workspace-eclipse/eda_model/") else setwd("C:/workspace/eda_model/")
+rivernetwork <- "montepomi"
+source(str_c("../../../S4/init.r"))
 
 
 #options(warn =  -1)
@@ -47,8 +47,8 @@ options(sqldf.RPostgreSQL.user = userlocal,
 
 options(warn =  0)
 #setwd("C:/workspace/EDA/report2.3")
-datawd <- str_c(getwd(),"/data/")
-imgwd <-  str_c(getwd(),"/figure/")
+datawd <- "/data/"
+imgwd <-  "/figure/"
 
 # choix de la version 
 rapport <- "2023" 
