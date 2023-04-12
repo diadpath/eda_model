@@ -108,12 +108,14 @@ setMethod("viewvector",signature=signature("BaseEda"),definition=function(object
 setMethod("pretty_table",signature=signature("BaseEda"),definition=function(object,sql) {
 			# verifying that the vector corresponds to the key
 			requete <- new("RequeteDB")
-      requete
-			requete@baseODBC=get(object@baseODBC) 
-			requete@sql=sql
-			requete@silent=TRUE
-			requete<-connect(requete)
-			return(kable(requete@query))
+      requete@dbname <- getOption("eda.dbname")
+      requete@host <- 	 getOption("eda.host")
+      requete@port <-	 as.character(getOption("eda.port"))
+      requete@user <-		 getOption("eda.user")
+      requete@password <-	 getOption("eda.password")
+			requete@sql <- sql
+			requete <- query(requete)      
+			return(kable(getquery(requete)))
 		})
 
 #' import_colums add a vector using update in several columns of the database

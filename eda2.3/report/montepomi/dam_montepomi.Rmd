@@ -5,16 +5,17 @@ date: "2023-04-12"
 ---
 
 ```{r setup, include=FALSE}
-
+# si lancement sur Eclipse et données dans C:\workspace
+if (!grep("montepomi", getwd())) setwd("C:\\workspace\\eda_model\\eda2.3\\report\\montepomi")
 # choix du serveur 
 server <- "localhost" # sinon "distant"
 
 
 load_library=function(necessary) {
-	if(!all(necessary %in% installed.packages()[, 'Package']))
-		install.packages(necessary[!necessary %in% installed.packages()[, 'Package']], dep = T)
-	for(i in 1:length(necessary))
-		library(necessary[i], character.only = TRUE)
+  if(!all(necessary %in% installed.packages()[, 'Package']))
+    install.packages(necessary[!necessary %in% installed.packages()[, 'Package']], dep = T)
+  for(i in 1:length(necessary))
+    library(necessary[i], character.only = TRUE)
 }
 load_library("knitr")
 load_library("tidyverse")
@@ -36,8 +37,8 @@ obj <- ls(all=TRUE)
 obj <- obj[!obj%in%c("hostdistant","userdistant", "passworddistant","passwordlocal","userlocal","mainpass" )]
 rm(obj)
 getUsername <- function(){
-	name <- Sys.info()[["user"]]
-	return(name)
+  name <- Sys.info()[["user"]]
+  return(name)
 }
 graphics.off() 
 #memory.limit(size =4000)
@@ -95,40 +96,40 @@ source(file.path(rel_path,"S4/BaseEdaRiosRiversegmentsDbeelSilver.R"))
 source(file.path(rel_path,"S4/BaseEdaRiosRiversegmentsDamTurb.R"))
 
 if (server == "localhost"){
-options(sqldf.RPostgreSQL.user = userlocal, 
-		sqldf.RPostgreSQL.password = passwordlocal,
-		sqldf.RPostgreSQL.dbname = "eda2.3",
-		sqldf.RPostgreSQL.host = "localhost",#  1.100.1.6
-		sqldf.RPostgreSQL.port = 5432)
-options("stacomiR.dbname"= "eda2.3")
-options("stacomiR.host"= "localhost")
-options("stacomiR.password"= passwordlocal)
-options("stacomiR.user"= userlocal)
-options("stacomiR.port"= 5432)
+  options(sqldf.RPostgreSQL.user = userlocal, 
+      sqldf.RPostgreSQL.password = passwordlocal,
+      sqldf.RPostgreSQL.dbname = "eda2.3",
+      sqldf.RPostgreSQL.host = "localhost",#  1.100.1.6
+      sqldf.RPostgreSQL.port = 5432)
+  options(list(eda.dbname= "eda2.3",
+          eda.host= "localhost",
+          eda.password= passwordlocal,
+          eda.user= userlocal,
+          eda.port= 5432))
 } else {
   if (!exists("mainpass")) stop("mainpass must be provided, configure R at startup")
-  options(sqldf.RPostgreSQL.user = userdistant, 
-      sqldf.RPostgreSQL.password = passworddistant,
+  options(sqldf.RPostgreSQL.user = decrypt_string(userdistant, mainpass),
+      sqldf.RPostgreSQL.password = decrypt_string(passworddistant, mainpass),
       sqldf.RPostgreSQL.dbname = "eda2.3",
       sqldf.RPostgreSQL.host = decrypt_string(hostdistant, mainpass), 
       sqldf.RPostgreSQL.port = 5432)
-  options("stacomiR.dbname"= "eda2.3")
-  options("stacomiR.host"= "localhost")
-  options("stacomiR.password"= decrypt_string(hostdistant, mainpass))
-  options("stacomiR.user"= decrypt_string(passworddistant, mainpass))
-  options("stacomiR.port"= 5432 )
-}
-
-
-
-
-datawd <- "/data/"
-imgwd <-  "/figure/"
-
+  options(eda.dbname= "eda2.3",
+      eda.host= "localhost",
+      eda.password= decrypt_string(hostdistant, mainpass),
+      eda.user= decrypt_string(passworddistant, mainpass),
+      eda.port= 5432 )
+          }
+          
+          
+          
+          
+          datawd <- "/data/"
+          imgwd <-  "/figure/"
+          
 # choix de la version 
-rapport <- "2023" 
-sector <- "france"
-
+          rapport <- "2023" 
+          sector <- "france"
+          
 ```
 # Compilation des données d'ouvrage
 
@@ -149,7 +150,6 @@ CREATE TABLE montepomi.dbeel_obstruction_place (
                 REFERENCES dbeel_nomenclature.observation_place_type (no_id) 
                 MATCH SIMPLE ON UPDATE CASCADE ON DELETE RESTRICT
 ) INHERITS (dbeel.observation_places);
-
 
 -- Creation index spatial
 CREATE INDEX 
@@ -297,16 +297,16 @@ Les types de sudoang sont définis ici :
 # this is just to load the method
 
 rios <- new('BaseEdaRiosRiversegments',
-		baseODBC = "baseODBCrios",
-		schema = "dbeel_rivers", 		
-		table = "rn",
-		prkey = "idsegment")
+    baseODBC = "baseODBCrios",
+    schema = "dbeel_rivers", 		
+    table = "rn",
+    prkey = "idsegment")
 # object <- rios
 sql="SELECT * FROM dbeel_nomenclature.obstruction_type limit 10;"
 # pretty_table is a class method from BaseEda.R
 pretty_table(rios, sql)%>%  
-	kable_styling(bootstrap_options = c("striped", "hover",
-				"condensed"))
+    kable_styling(bootstrap_options = c("striped", "hover",
+            "condensed"))
 
 ```
 
