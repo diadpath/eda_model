@@ -262,8 +262,8 @@ WHERE dbeel_obstruction_place.id_original=roesudo.ref_id_national;
 ```
 
 
-Les digues, les épis en rivière, les grilles de pisciculture ont été supprimés
-des données ainsi que les ouvrages en construction ou en projet.
+Les digues,    les épis en rivière, les grilles de pisciculture ont été
+supprimés des données ainsi que les ouvrages en construction ou en projet.
 
 
 ```sql
