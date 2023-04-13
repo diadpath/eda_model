@@ -411,7 +411,7 @@ hauteurs
 Création de la table **dbeel_pysical_obstruction** dans laquelle on ajoutera les
 différents avis techniques (ICE, BDOE, ROE) pour SAT, LMP et ALA.
 
-```
+```sql
 DROP TABLE if exists montepomi.dbeel_physical_obstruction CASCADE;
 CREATE TABLE montepomi.dbeel_physical_obstruction (
   fishway_type INTEGER,
@@ -450,53 +450,7 @@ Création d'une requête pour ajouter les différents avis techniques à la tabl
 des bases de données BDOE et ICE. Pour la bdoe il peut y avoir plusieurs
 hauteurs de chutes différentes le meme jour, dans ce cas on prends la moyenne.
 
-**hauteur_chute_reordonne** : on ordonne les différentes structures en fonction
-de leur franchissabilité par les différentes espèces
-
-**hauteur_chute_ice_sto**, **hauteur_chute_ice_par_ouvrage**,
-**hauteur_chute_ice** : Au sein d'une opération on prend la première chute
-parmis l'ordre établi dans **hauteur_chute_reordonne** puis si on a deux chutes
-lors d'opérations successives, on prend la plus petite (***???????????????????????***)
-
-**selectionne_roe**, **hauteur_chute_roe** : modification du type ROE puis
-récupèration des hauteurs de chute ROE en suivant la méthode expliquée en 1.2.3
-
-**hauteur_chute_tous** : compilation des données disponibles dans les trois
-bases de données. On privilégie les données qui proviennent de BDOE, puis ICE
-et enfin ROE.
-
-**date_evenement_all** : Il peut y avoir differents types d'évennements qui
-modifient un ouvrage (insallation d'une passe, dérasement, arasement, mise en
-activité...). On groupe tous les evennements dans une colonne type evennement en
-gardant la date de modification de l'ouvrage.
-
-**ordre_periode** : Création d'une période avec la fonction window (over
-partition by) pour chaque évennement avec une date par défaut de début au
-01/01/1800 et une date de fin par défaut au 01/01/2035. Lorsque les informations
-sont disponibles on garde les dates fournies.
-
-**hauteur_chute_par_periode** : jointure de la table des hauteurs
-*hauteur_chute_tous* avec la table des dates *ordre_periode* pour relier les
-dates aux différentes hauteurs de chute. UNION permet d'ajouter les hauteurs de
-chute non associées à des dates et d'ajouter par défaut les hauteurs du ROE car
-elles ne sont jamais reliées à des dates.
-
-**ordered_hauteur_chute_par_periode** : Lorsqu'il n'y a pas de
-valeur de hauteur de chute ROE disponible on prend le ROE classe. Ensuite on va
-classer les différentes hauteurs de chute par période et choisir en priorité
-les **??ICE, BDOE, ROE??**.
-
-**height** : ? + virgule??
-
-**reception_devalaison_tous**, **reception_devalaison** : ajout des avis de
-problèmes de réception à l'aval des chutes puis SELECT DISTINCT pour ne pas
-avoir de doublon.
-
-**ice_presence_eel_pass** : TODO
-
-
-
-```
+```sql
 WITH 
 hauteur_chute_bdoe AS (	
 	SELECT round(avg(hco_hauteur),2) as h_chute_bdoe,
@@ -514,7 +468,11 @@ hauteur_chute_sto AS (
 	ice.partie_obstacle ON pao_opi_id=opi_id LEFT JOIN
 	ice.structure_obstacle on sto_pao_id=pao_id
 	),
+```
 
+**hauteur_chute_reordonne** : on ordonne les différentes structures en fonction
+de leur franchissabilité par les différentes espèces
+```sql
 hauteur_chute_reordonne AS (
 	SELECT opi_date_releve AS ice_date_mesure, *, -- contient opi_date_releve
 	 CASE WHEN sto_tso_id=5 THEN 2 -- ouvrage à marée
@@ -529,7 +487,14 @@ hauteur_chute_reordonne AS (
 	 FROM hauteur_chute_sto     
 	 WHERE pao_eco_id in (1,3) -- oui, ou discontinu
 	 ORDER BY order_sto_tso_id),
-	 
+```
+
+**hauteur_chute_ice_sto**, **hauteur_chute_ice_par_ouvrage**,
+**hauteur_chute_ice** : Au sein d'une opération on prend la première chute
+parmis l'ordre établi dans **hauteur_chute_reordonne** puis si on a deux chutes
+lors d'opérations successives, on prend la plus petite (***???????????????????????***)
+
+```sql
 hauteur_chute_ice_sto AS (
 	SELECT distinct on (ouv_id,opi_id) *
 	 FROM hauteur_chute_reordonne                	               
@@ -549,7 +514,12 @@ hauteur_chute_ice AS
 	coalesce(hauteur_chute_ice,hauteur_chute_ice_plus_limitante) AS h_chute_ice
 	FROM hauteur_chute_ice_par_ouvrage
 	WHERE coalesce(hauteur_chute_ice,hauteur_chute_ice_plus_limitante) IS NOT NULL ),
-	
+```
+
+**selectionne_roe**, **hauteur_chute_roe** : modification du type ROE puis
+récupèration des hauteurs de chute ROE en suivant la méthode expliquée en 1.2.3
+
+```sql
 selectionne_roe AS (	
 	SELECT regexp_replace(ref_id_national, 'ROE', '')::integer AS ouv_id,
 	CASE WHEN ref_typ_id = 0 THEN 291 -- barrage
@@ -592,7 +562,13 @@ hauteur_chute_roe AS (
  	  FROM selectionne_roe
  	  WHERE dbeel_op_id IS NOT NULL -- ON vire les ouvrages pas utilisés à l'étape précédente (table observation place)
  	  ),
- 
+```
+
+**hauteur_chute_tous** : compilation des données disponibles dans les trois
+bases de données. On privilégie les données qui proviennent de BDOE, puis ICE
+et enfin ROE.
+
+```sql
 hauteur_chute_tous AS (
  SELECT
    ouv_id,
@@ -616,9 +592,14 @@ UNION
   FROM hauteur_chute_roe
   WHERE h_chute_roe IS NOT NULL
      ),
-     
+```
 
-     
+**date_evenement_all** : Il peut y avoir differents types d'évennements qui
+modifient un ouvrage (insallation d'une passe, dérasement, arasement, mise en
+activité...). On groupe tous les evennements dans une colonne type evennement en
+gardant la date de modification de l'ouvrage.
+
+```sql
 date_evenement_all AS (
   SELECT ouv_id, 
   ouv_debut_activite AS date_evt,
@@ -662,11 +643,14 @@ date_evenement_all AS (
   FROM roe.roesudo
   WHERE ref_date_construction_ouvrage IS NOT NULL
   ORDER BY ouv_id, date_evt),
-  
+```
 
+**ordre_periode** : Création d'une période avec la fonction window (over
+partition by) pour chaque évennement avec une date par défaut de début au
+01/01/1800 et une date de fin par défaut au 01/01/2035. Lorsque les informations
+sont disponibles on garde les dates fournies.
 
-
-  
+```sql
 ordre_periode AS (
 (SELECT ouv_id, 
 'date debut (defaut)' AS type_evt, 
@@ -694,7 +678,15 @@ LEAD(date_evt, 1, '2035-01-01')
 OVER (PARTITION BY ouv_id ORDER BY date_evt) AS datefin 
 FROM date_evenement_all 
 ORDER BY ouv_id, datedebut),
+```
 
+**hauteur_chute_par_periode** : jointure de la table des hauteurs
+*hauteur_chute_tous* avec la table des dates *ordre_periode* pour relier les
+dates aux différentes hauteurs de chute. UNION permet d'ajouter les hauteurs de
+chute non associées à des dates et d'ajouter par défaut les hauteurs du ROE car
+elles ne sont jamais reliées à des dates.
+
+```sql
 hauteur_chute_par_periode AS (
 
  SELECT
@@ -725,7 +717,14 @@ hauteur_chute_par_periode AS (
  ordre_periode.ouv_id=hauteur_chute_tous.ouv_id
  WHERE date_mesure IS NULL
 ),
+```
 
+**ordered_hauteur_chute_par_periode** : Lorsqu'il n'y a pas de
+valeur de hauteur de chute ROE disponible on prend le ROE classe. Ensuite on va
+classer les différentes hauteurs de chute par période et choisir en priorité
+les **??ICE, BDOE, ROE??**.
+
+```sql
 ordered_hauteur_chute_par_periode AS (
 SELECT 
 hauteur_chute_roe.ouv_id,
@@ -747,10 +746,21 @@ ORDER BY ouv_id,datedebut, CASE WHEN source_hchute = 'ice' THEN 1
                                 WHEN source_hchute = 'bdoe' THEN 2
                                 WHEN source_hchute = 'roe'  THEN 3
                                 END),
-                                
+```
+
+**height** : afin d'éviter les doublons on fait un distinct pour récupérer les
+hauteurs de chute pour chaque période.
+
+```sql
 height AS (
- 	  SELECT  DISTINCT ON (ouv_id,datedebut)  * FROM ordered_hauteur_chute_par_periode)
- 
+ 	  SELECT  DISTINCT ON (ouv_id,datedebut)  * FROM ordered_hauteur_chute_par_periode),
+```
+
+**reception_devalaison_tous**, **reception_devalaison** : ajout des avis de
+problèmes de réception à l'aval des chutes puis SELECT DISTINCT pour ne pas
+avoir de doublon.
+
+```sql
 reception_devalaison_tous AS (
 	SELECT ooi_ref_id AS ouv_id, 
 	TRUE AS po_downs_pb
@@ -762,13 +772,12 @@ reception_devalaison_tous AS (
 	),
 	
 reception_devalaison AS (SELECT DISTINCT on (ouv_id) * FROM reception_devalaison_tous),
-	
---SELECT * FROM reception_devalaison --583 -->543
+```
 
--- si presence d'une passe correspondant à la liste et ouvrage noté infranchissable à une date existante (correspond aux avis récents)
--- Avis technique global Avis technique à la montaison
+**ice_presence_eel_pass**, **roe_presence_eel_pass**,
+**presence_eel_pass** : TODO SAT, ALA, LPM
 
--- TODO adapter pour Lamproie, Saumon, Alose
+```sql
 ice_presence_eel_pass AS(
 -- On récupère la première des passes 
 SELECT  distinct on (ouv_id) 
@@ -792,7 +801,6 @@ SELECT  distinct on (ouv_id)
         JOIN ice.dispositif_franchissement_piscicole  on sto_id= dfp_id 
          JOIN hauteur_chute_roe hh on hh.ouv_id=ooi_ref_id -- pour virer les codes gelés et autres
         ),
- --SELECT * FROM ice_presence_eel_pass --125
 
 union_roe_pass AS (
           SELECT fty_code::numeric AS cdtypedisp, 
@@ -825,14 +833,26 @@ presence_eel_pass AS (
 	SELECT coalesce(ice.ouv_id,roe.ouv_id) AS ouv_id,
 	CASE WHEN ice.fishway_type is not NULL THEN ice.fishway_type else roe.fishway_type END AS fishway_type,
 	CASE WHEN ice.po_presence_eel_pass is not NULL THEN ice.po_presence_eel_pass else roe.po_presence_eel_pass END AS po_presence_eel_pass  
-       FROM roe_presence_eel_pass roe FULL OUTER JOIN ice_presence_eel_pass ice on roe.ouv_id=ice.ouv_id),
+       FROM roe_presence_eel_pass roe FULL OUTER JOIN ice_presence_eel_pass ice on roe.ouv_id=ice.ouv_id),   
+```
 
+**union_roe_pass** : Ajout du type de passe via le ROE
 
---SELECT * FROM presence_eel_pass--58754
---SELECT DISTINCT on (ouv_id) * FROM presence_eel_pass
+```sql
 
--- THE DISTINCT CLAUSE MUST BE IN THE SAME TABLE AS ORDER BY OTHERWISE WON'T WORK       
-       
+```
+
+**expertise_devalaison_tous**, **expertise_devalaison** : En ce qui concerne
+l’expertise de dévalaison, il existe trois modalités: turbines
+ichtyocompatibles, équipement de prise d’eau et gestion. Il est possible que
+pour un même ouvrage on ait plusieurs de ces modalités. Afin d’avoir une seule
+modalité par ouvrage on va ordonner ces modalité:
+- Turbine ichtyocompatible
+- Equipement de prise d’eau
+- Gestion
+Seule la première de ces modalités rencontrée sera conservée
+
+```sql
 expertise_devalaison_tous AS (
 SELECT DISTINCT ON (doe_ouv_id) * FROM bdoe.devalaison_ouvrage dou
 --JOIN	hauteur_chute_roe hh on hh.ouv_id=dou.doe_ouv_id
@@ -849,9 +869,17 @@ SELECT doe_ouv_id AS ouv_id,
 	END AS mitigationmeasureid
 FROM expertise_devalaison_tous  
 ),  
-  
--- TODO note expertise devalaison
+```
 
+**notes_expertise**, **final_franch**, **ice_all_species**, **ice_unique**,
+**orderedbdoe**, **decision_note** : S’il y a eu différentes expertises
+réalisées, on prend la plus récente. En ce qui concerne les expertises pour
+lesqelles nous n’avons pas de date, on a utilisé arbitrairelent la date
+‘1900-01-01’. Les deux modalités qui seront estimées comme franchissables sont :
+“Absence d’obstacle” et “Franchissement sans difficulté apparente”. Lorsqu’on a
+une note BDOe et une note ICE nous coservons le dignostic le plus récent.
+
+```sql
 notes_expertise AS (
 SELECT calcul_ice.*,
 ooi_ref_id,
@@ -932,9 +960,14 @@ CASE	 WHEN exm_not_id=0 THEN 209
 		END AS	po_no_obstruction_passability,
 	CASE WHEN coalesce(exm_date,opi_date_releve)  = '1900-01-01' THEN NULL ELSE COALESCE(exm_date,opi_date_releve) END AS exm_date
 FROM decision_note),--10879 -- montepomi : 31 482
---select* from final_franch;
-/*countme AS (SELECT count (*)  over (partition by ouv_id), * FROM final_franch )
-SELECT * FROM countme WHERE count>1*/
+```
+
+
+
+**obstruction** : on récupère le code ROE de **obstruction_place** et le reste
+est trop mystique pour le moment...................
+
+```sql
 obstruction AS (
 SELECT replace(id_original,'ROE','')::integer AS ouv_id, 
 op_id, 
@@ -943,6 +976,12 @@ op_id,
 FROM montepomi.dbeel_obstruction_place WHERE id_original like 'ROE%' ),--91188
 --select * from obstruction
 --TODO : aller chercher les infos suivantes dans les différentes tables
+```
+
+**add_column_bdoe**, **add_column_roe** : on récupère les colonnes de
+commentaires et de dates
+
+```sql
 add_column_bdoe as (
 	select ouv_atg_id AS ouv_avis_tech_global_id,
 		ouv_commentaire_chute AS ouv_commentaire_chute_bdoe,
@@ -963,29 +1002,11 @@ add_column_roe as (
 	from roe.obstacle_referentiel
 	)
 	
--- ajouter ouv_atg_id de bdoe, ouv_commentaires_bdoe, ouv_commentaires_mesurebdoe, ouv_commentaire_roe
--- récupérer les différentes dates
--- ouv_debut_activite
--- la fin d'un ouvrage est une combinaison de :
--- ouv_fin_activite
--- ouv_derasement_date
--- ouv_arasement_date
+```
 
-/*
-ouv_debut_activité | NULL
-à   > aller chercher les hauteurs de chutes dans cette période
-ouv_arasement ou derasement
+On insère ce dont on a besoin dans la table dbeel_physical_obstruction
 
-ouv_arasement derasement
-à   > pour dérasement systématiquement 0 pour arasement chercher la hauteur de chute
-NULL
-*/
-
--- pour les ouvrages arasés
- -- modifier pour aller chercher la hauteur de chute entre le début et la fin de l'activité de l'ouvrage
-
-
-
+```sql
 INSERT INTO montepomi.dbeel_physical_obstruction(
 ob_id,
 ob_no_origin,
