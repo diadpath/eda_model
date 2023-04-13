@@ -309,6 +309,109 @@ WHERE dbeel_obstruction_place.id_original=roesudo.ref_id_national;
 
 ## 1.2 Importation de la hauteur de chute
 
+Dans un premier temps, les hauteurs de chute présentes dans les trois bases ROE,
+ICE et BDOe sont importées.
+
+# 
+# 1.2.1 BDOE 
+La récupération de ces données est simple. Plusieurs relevés peuvent
+avoir été réalisés sur un même ouvrage à différentes dates, le relevé le plus
+récent sera conservé.
+
+# 1.2.2 ICE
+ 1.2.2.1 Valeur de hauteur de chute des structures 
+ Pour ICE c’est un
+peu plus compliqué, il y a une hauteur de chute différente pour chaque structure
+d’ouvrage. Dans un premier temps, seuls les structures qui ont un écoulement
+(continu ou discontinu) vont être conservées. Les différentes structures ont
+ensuite été ordonnées (voir ci-dessous) en tenant compte de leur
+franchissabilité éventuelle par les anguilles. La première de ces structures qui
+possède une hauteur de chute sera la hauteur de chute sélectionnée pour ICE.
+
+Voie de reptation sur berge
+
+Ouvrage à marée
+
+Seuil
+
+Vannage
+
+Seuil en enrochement
+
+Prise d’eau
+
+Ouvrage routier
+
+Dispositif de franchissement piscicole
+
+Il est possible que plusieurs ICE aient été réalisés sur une même structure à
+différentes dates, la hauteur la plus faible sera alors conservée.
+
+1.2.2.2 Valeur des hauteurs de chute globale de la fiche ICE 
+Une hauteur de
+chute globale à tout l’ouvrage est relevée lors de la réalisation des protocoles
+ICE. Plusieurs protocoles ICE peuvent avoir été réalisés sur un même ouvrage, la
+hauteur la plus grande (la plus limitante) sera alors conservée.
+
+La hauteur de chute des structures d’obstacles sera la hauteur de chute
+prioritairement conservée. Si cette valeur n’est pas disponible mais qu’on a une
+hauteur de chute globale, cette dernière valeur sera utilisée.
+
+# 1.2.3 ROE 
+Pour la hauteur de chute ROE on a des classes (Inférieur à 0.5, 0.5-1,
+1-1.5, 1.5-2, 2-3, 3-5, 5-10, supérieur à 10) (Il y a une classe de plus par
+rapport à ce qu’on avait initialement écrit… Je crois qu’il manque la classe 3
+dans le code. Problème aussi pour la classe de 5 à 10: 7 dans le script alors
+que normalement c’est 7,5). Mais aussi des valeurs anciennement mesurées
+présentes en lecture seule sur Geobs.
+
+En ce qui concerne les hauteurs de chute en classes du ROE, le centre de chaque
+classe sera utilisé comme valeur de hauteur de chute:
+
+Classe inférieure à 0.5 => 0.25
+
+Classe 0.5-1 => 0.75
+
+Classe 1-1.5 => 1.25
+
+Classe 1.5-2 => 1.75
+
+Classe 2-3 => 2.5
+
+Classe 3-5 => 4
+
+Classe 5-10 => 7.5
+
+Classe supérieur à 10 => 20
+
+Bilan:
+
+On prend en premier ICE
+
+En deuxième BDOe
+
+En troisième les anciennes valeurs de ROE
+
+En dernier les classes de ROE
+
+S’il n’y a qu’une seule valeur disponible on la prend
+
+Règle de décision pour le choix des hauteurs Règle de décision pour le choix des
+hauteurs
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
