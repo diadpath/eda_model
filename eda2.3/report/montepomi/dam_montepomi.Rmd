@@ -438,7 +438,122 @@ pretty_table(rios, sql)%>%
 # Prédiction des hauteurs manquantes
 
 
+```{r loaddatadamheight, echo=FALSE, eval=TRUE}
+# chunk de chargement des données de hauteur
+# On charge la table de jointure view_obstruction à partir de la classe EDA
+# Je ne comprends pas pourquoi lancé dans markdown se chunk plante
+dam_rios <- new("BaseEdaRiosRiversegmentsDam", 
+		baseODBC = "baseODBCrios", # must be set in init length 1
+		schema = "dbeel_rivers",
+		table = "rn",
+		zonegeo = "France",
+		basin=as.character(NULL),
+		prkey = "idsegment")
+dam_rios@join_obstruction_rn_downstream <-	"france.join_obstruction_rn_downstream"
+dam_rios@joinschema <- "sudoang"
+dam_rios@jointable <- "view_obstruction"
 
+# object <- dam_rios # pour débug
+dam_rios <- loaddb2(dam_rios) 
+# time for query on dams (mins) = 0.05  
+# time for query (mins) 1.2 data from the riversegments loaded: 114384 lines 18/12
+# time for query on rivers (mins) = 0.2  
+# Final join_downstream_obstruction_rn size  6268008 
+save(dam_rios, file=str_c(ddatawd,"dam_rios.Rdata"))
+
+# Predicting missing values RUNONCE (this will work for France only, adapt another model to spain and portugal
+
+require(dplyr)
+dams <- dam_rios@datadam # 85035 18/12
+rm(dam_rios)
+# slope was used in eda2.3 why not ? let's get it back from rht
+#load(file=paste(datawd,"/dataEDArht/rht_","France","2018",".RData",sep=""))
+#rht <- rht[,c("id_drain","slope","module")]
+#rht$idsegment <- str_c("FR",rht$id_drain)
+#rht <- rht[,-1]
+# load the rios (this one was loaded using loaddball() see report2.3/EDA_build main_rios_France) chunk 
+ddatawd <- paste0(datawd,"/report2.3/data/")
+load(file = paste0(ddatawd,"rios_france.RData"))
+rn <- rios@data 
+
+join_dam_rn <- sqldf("select * from france.join_obstruction_rn") # 85037
+
+dd <- dplyr::inner_join(join_dam_rn,dams, by="op_id") # 84272 => 85037
+rr <- dplyr::inner_join(dd,rn, by="idsegment") # 84269 =>85035
+# table joining 
+
+rr<- rename(rr,"h"="po_obstruction_height")
+save(rr,file=str_c(ddatawd,"rr.Rdata"))
+```
+
+```{r modeldamheight, echo=TRUE, eval=TRUE}
+library(colorspace)
+library(tidyr)
+load(file=str_c(ddatawd,"rr.Rdata"))
+# recodage du jeu de données
+rr$basinh <- gsub("]","",sapply(strsplit(rr$basin, "\\["), "[", 2))
+rr$basinh<-substring(rr$basinh,1,1)
+
+rr$obstruction_type_code <- replace(
+		rr$obstruction_type_code,
+		which(rr$obstruction_type_code=='OT'), # OTHER
+		"UN")
+rrm<-rr[rr$h<50&!is.na(rr$h)&rr$h>0,]# 51740 rrmodele
+
+ggplot(rrm)+geom_point(aes(x=log(slope+1),y=log(h)))+
+		geom_smooth(aes(x=log(slope+1),y=log(h)),method = "lm", color="purple")+
+		facet_wrap(~ obstruction_type_code)+
+		ggtitle("Trend between slope and dam height according to dam type")
+
+
+ggplot(rrm)+geom_point(aes(x=log(medianflowm3ps+1),y=log(h)))+
+		geom_smooth(aes(x=log(medianflowm3ps+1),y=log(h)),method = "lm", color="green")+
+		facet_wrap(~ obstruction_type_code)+
+		ggtitle("Trend between module and dam height according to dam type")
+
+
+ggplot(rrm)+geom_boxplot(aes(x=basinh,y=log(h),fill=basinh))+
+		scale_fill_discrete_qualitative(palette = "Warm")+
+		facet_wrap(~ obstruction_type_code)+
+		ggtitle("Trend between dam height and basin according to dam type")
+
+
+
+# GLM for the prediction of obstacles heights -------------------
+
+
+# The responses are linear after log transformation
+
+
+densityplot(log(rrm$h)) 
+
+
+gg<-glm(log(h)~log(medianflowm3ps+1)*obstruction_type_code+log(slope+1)*obstruction_type_code+basinh*obstruction_type_code,data=rrm)
+# diagnostic du modèle
+
+summary(gg)
+# toutes les variables sont significatives
+# voir xtable dans le chunk qui suit
+#anova(gg,test="Chisq")
+
+
+# GLM diagnostics ------------------------
+
+
+pdev<-function(mod){
+	(mod$null.deviance-mod$deviance)/mod$null.deviance
+}
+pdev(gg) # 24 (previous time) now 29.9 18/12
+plot(gg,ask=FALSE)
+save(gg, file=str_c(ddatawd,"gg_glm_hauteur_obstacle.Rdata"))
+```
+```{r xtableanova, results="asis", echo=FALSE, eval=TRUE}
+xtable::print.xtable(xtable::xtable(anova(gg,test="F"),
+				caption="Anova du modèle des hauteurs"),
+				caption.placement="top",
+type='html'
+)
+```
 
 
 
