@@ -332,7 +332,7 @@ dam_rios@jointable <- "view_obstruction"
 # object <- dam_rios # pour débug
 dam_rios <- loaddb2(dam_rios) 
 # time for query on dams (mins) = 0.05  
-# time for query (mins) 1.2data from the riversegments loaded: 114384 lines 18/12
+# time for query (mins) 1.2 data from the riversegments loaded: 114384 lines 18/12
 # time for query on rivers (mins) = 0.2  
 # Final join_downstream_obstruction_rn size  6268008 
 save(dam_rios, file=str_c(ddatawd,"dam_rios.Rdata"))
@@ -440,7 +440,7 @@ Note pour l'instant le programme pointe en localhost vers eda2.3 version anguill
 TODO A changer pour pointer vers le programme montepomi.
 
 
-```{r calcul cumul}
+```{r calcul_cumul}
 
 
 

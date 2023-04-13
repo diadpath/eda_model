@@ -487,8 +487,7 @@ setMethod(
       #Sys.sleep(10)
     }
     
-    if (!is.null(ch
-                 ecksegment)) {
+    if (!is.null(checksegment)) {
       theseaidsegment <- rios[rios$idsegment == checksegment, "seaidsegment"]
       graphics.off()
       X11(
