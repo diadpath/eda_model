@@ -351,6 +351,7 @@ setMethod(
   }
 )
 
+#TODO 2023 program with EMU or bassin
 #' load method for BaseEdaRiosRiversegmentsDam , this method has
 #' been developped to use the table joining all segments with dams downstream
 #' @returnType Object of class BaseEdaRiosRiversegmentsDam
