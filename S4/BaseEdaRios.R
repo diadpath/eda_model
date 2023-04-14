@@ -11,7 +11,9 @@
 #' @slot schema="character" the schema name of the table inherited from BaseEda
 #' @slot jointable="character" the table to join with the Rios (projection of points on rn)
 #' @slot joinschema="character" the schema to join with the Rios (projection of points on rn)
-#' @slot zonegeo="character" the area of the ccm selected for the analysis (should contain all sea outlets (wso_id corresponding to the area)
+#' @slot zonegeo "character" the area of the ccm selected for the analysis (should contain all sea outlets (wso_id corresponding to the area)
+#' @slot emu A vector of EMU
+#' @slot basin A vector of basins
 #' @slot prkey the primary key of the table to load inherited from BaseEda
 #' @slot traveled_segments the vector of all segments traveled when getting upstream in the rivers
 
@@ -52,11 +54,16 @@ setMethod("initialize", "BaseEdaRios",
               callNextMethod(.Object, ...) #  It then results in a call to the first inherited method after the current method, with the arguments to the current method passed down to the next method
             # check that basins are existing
             if (length(basin) > 0) {
-              requete <- new("RequeteODBC")
-              requete@baseODBC <- get(.Object@baseODBC, .GlobalEnv)
+              requete <- new("RequeteDB")
+              base <- c(
+                  getOption("eda.dbname"),
+                  getOption("eda.host"),
+                  getOption("eda.port"),
+                  getOption("eda.user"),
+                  getOption("eda.password"))
               requete@sql <-
                 paste0("select distinct on (basin) basin from dbeel_rivers.rna")
-              requete <- connect(requete)
+              requete <- query(requete, base)
               the_basins <- requete@query
               if (!all(basin %in% the_basins$basin))
                 stop(paste(
@@ -68,11 +75,9 @@ setMethod("initialize", "BaseEdaRios",
             }
             # check that emu are existing
             if (length(emu) > 0) {
-              requete <- new("RequeteODBC")
-              requete@baseODBC <- get(.Object@baseODBC, .GlobalEnv)
               requete@sql <-
                 paste0("select distinct on (emu) emu from dbeel_rivers.rna")
-              requete <- connect(requete)
+              requete <- query(requete, base)
               the_emus <- requete@query
               if (!all(emu %in% the_emus$emu))
                 stop(paste(
