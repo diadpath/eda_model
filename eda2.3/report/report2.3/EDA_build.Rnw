@@ -1252,7 +1252,7 @@ columns <- c(tidyselect::vars_select(colnames(dam_rios_frsppt_data),starts_with(
 		"idsegment")
 
 datadam <- dam_rios_frsppt_data[,columns]
-
+save(datadam, file=str_c(ddatawd, "cumulated_dam_impact_SUDOANG.Rdata"))
 
 
 # Assign a country
