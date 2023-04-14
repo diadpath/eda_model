@@ -7,11 +7,18 @@ load_library=function(necessary) {
 
 load_library("XML")
 load_library("stringr")
+
 if (rivernetwork== "RIOS")
 {
 filexml <- "../../../EDAload23.xml"
 } else {
 filexml <- "../../EDAload.xml"	
+}
+if (rivernetwork== "montepomi")
+{
+  filexml <- "../../../EDAload23.xml"
+} else {
+  filexml <- "../../../EDAload.xml"	
 }
 stopifnot(file.exists(filexml))
 doc = xmlInternalTreeParse(filexml)
