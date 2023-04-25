@@ -6,9 +6,9 @@ date: "2023-04-12"
 
 ```{r setup, include=FALSE}
 # si lancement sur Eclipse et données dans C:\workspace
-if (!grep("montepomi", getwd())) setwd("C:\\workspace\\eda_model\\eda2.3\\report\\montepomi")
+if (!grepl("montepomi", getwd())) setwd("C:\\workspace\\eda_model\\eda2.3\\report\\montepomi")
 # choix du serveur 
-server <- "localhost" # sinon "distant"
+server <- "distant"# sinon  "localhost" 
 
 
 load_library=function(necessary) {
@@ -96,11 +96,6 @@ source(file.path(rel_path,"S4/BaseEdaRiosRiversegmentsDbeelSilver.R"))
 source(file.path(rel_path,"S4/BaseEdaRiosRiversegmentsDamTurb.R"))
 
 if (server == "localhost"){
-  options(sqldf.RPostgreSQL.user = userlocal, 
-      sqldf.RPostgreSQL.password = passwordlocal,
-      sqldf.RPostgreSQL.dbname = "eda2.3",
-      sqldf.RPostgreSQL.host = "localhost",#  1.100.1.6
-      sqldf.RPostgreSQL.port = 5432)
   options(list(eda.dbname= "eda2.3",
           eda.host= "localhost",
           eda.password= passwordlocal,
@@ -108,28 +103,22 @@ if (server == "localhost"){
           eda.port= 5432))
 } else {
   if (!exists("mainpass")) stop("mainpass must be provided, configure R at startup")
-  options(sqldf.RPostgreSQL.user = decrypt_string(userdistant, mainpass),
-      sqldf.RPostgreSQL.password = decrypt_string(passworddistant, mainpass),
-      sqldf.RPostgreSQL.dbname = "eda2.3",
-      sqldf.RPostgreSQL.host = decrypt_string(hostdistant, mainpass), 
-      sqldf.RPostgreSQL.port = 5432)
   options(eda.dbname= "eda2.3",
-      eda.host= "localhost",
-      eda.password= decrypt_string(hostdistant, mainpass),
-      eda.user= decrypt_string(passworddistant, mainpass),
+      eda.host= decrypt_string(hostdistant, mainpass),
+      eda.password= decrypt_string(passworddistant, mainpass),
+      eda.user= decrypt_string(userdistant, mainpass),
       eda.port= 5432 )
-          }
-          
-          
-          
-          
-          datawd <- "/data/"
-          imgwd <-  "/figure/"
-          
+}
+
+
+
+datawd <- "/data/"
+imgwd <-  "/figure/"
+
 # choix de la version 
-          rapport <- "2023" 
-          sector <- "france"
-          
+rapport <- "2023" 
+sector <- "france"
+
 ```
 # Compilation des données d'ouvrage
 
@@ -1141,14 +1130,14 @@ pretty_table(rios, sql)%>%
 # On charge la table de jointure view_obstruction à partir de la classe EDA
 # Je ne comprends pas pourquoi lancé dans markdown se chunk plante
 dam_rios <- new("BaseEdaRiosRiversegmentsDam", 
-		baseODBC = "baseODBCrios", # must be set in init length 1
-		schema = "dbeel_rivers",
-		table = "rn",
-		zonegeo = "France",
-		basin=as.character(NULL),
-		prkey = "idsegment")
-dam_rios@join_obstruction_rn_downstream <-	"france.join_obstruction_rn_downstream"
-dam_rios@joinschema <- "sudoang"
+    baseODBC = "baseODBCrios", # must be set in init length 1
+    schema = "dbeel_rivers",
+    table = "rn",
+    zonegeo = "France",
+    basin = as.character(NULL),
+    prkey = "idsegment")
+dam_rios@join_obstruction_rn_downstream <-	"montepomi.join_obstruction_rn_downstream"
+dam_rios@joinschema <- "montepomi"
 dam_rios@jointable <- "view_obstruction"
 
 # object <- dam_rios # pour débug
@@ -1193,27 +1182,27 @@ rr$basinh <- gsub("]","",sapply(strsplit(rr$basin, "\\["), "[", 2))
 rr$basinh<-substring(rr$basinh,1,1)
 
 rr$obstruction_type_code <- replace(
-		rr$obstruction_type_code,
-		which(rr$obstruction_type_code=='OT'), # OTHER
-		"UN")
+    rr$obstruction_type_code,
+    which(rr$obstruction_type_code=='OT'), # OTHER
+    "UN")
 rrm<-rr[rr$h<50&!is.na(rr$h)&rr$h>0,]# 51740 rrmodele
 
 ggplot(rrm)+geom_point(aes(x=log(slope+1),y=log(h)))+
-		geom_smooth(aes(x=log(slope+1),y=log(h)),method = "lm", color="purple")+
-		facet_wrap(~ obstruction_type_code)+
-		ggtitle("Trend between slope and dam height according to dam type")
+    geom_smooth(aes(x=log(slope+1),y=log(h)),method = "lm", color="purple")+
+    facet_wrap(~ obstruction_type_code)+
+    ggtitle("Trend between slope and dam height according to dam type")
 
 
 ggplot(rrm)+geom_point(aes(x=log(medianflowm3ps+1),y=log(h)))+
-		geom_smooth(aes(x=log(medianflowm3ps+1),y=log(h)),method = "lm", color="green")+
-		facet_wrap(~ obstruction_type_code)+
-		ggtitle("Trend between module and dam height according to dam type")
+    geom_smooth(aes(x=log(medianflowm3ps+1),y=log(h)),method = "lm", color="green")+
+    facet_wrap(~ obstruction_type_code)+
+    ggtitle("Trend between module and dam height according to dam type")
 
 
 ggplot(rrm)+geom_boxplot(aes(x=basinh,y=log(h),fill=basinh))+
-		scale_fill_discrete_qualitative(palette = "Warm")+
-		facet_wrap(~ obstruction_type_code)+
-		ggtitle("Trend between dam height and basin according to dam type")
+    scale_fill_discrete_qualitative(palette = "Warm")+
+    facet_wrap(~ obstruction_type_code)+
+    ggtitle("Trend between dam height and basin according to dam type")
 
 
 
@@ -1239,7 +1228,7 @@ summary(gg)
 
 
 pdev<-function(mod){
-	(mod$null.deviance-mod$deviance)/mod$null.deviance
+  (mod$null.deviance-mod$deviance)/mod$null.deviance
 }
 pdev(gg) # 24 (previous time) now 29.9 18/12
 plot(gg,ask=FALSE)
@@ -1247,9 +1236,9 @@ save(gg, file=str_c(ddatawd,"gg_glm_hauteur_obstacle.Rdata"))
 ```
 ```{r xtableanova, results="asis", echo=FALSE, eval=TRUE}
 xtable::print.xtable(xtable::xtable(anova(gg,test="F"),
-				caption="Anova du modèle des hauteurs"),
-				caption.placement="top",
-type='html'
+        caption="Anova du modèle des hauteurs"),
+    caption.placement="top",
+    type='html'
 )
 ```
 
