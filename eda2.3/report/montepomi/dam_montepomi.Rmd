@@ -568,8 +568,7 @@ hauteur_chute_roe AS (
 ```
 
 **hauteur_chute_tous** : compilation des données disponibles dans les trois
-bases de données. On privilégie les données qui proviennent de BDOE, puis ICE
-et enfin ROE.
+bases de données. 
 
 ```sql
 hauteur_chute_tous AS (
@@ -725,7 +724,7 @@ hauteur_chute_par_periode AS (
 **ordered_hauteur_chute_par_periode** : Lorsqu'il n'y a pas de
 valeur de hauteur de chute ROE disponible on prend le ROE classe. Ensuite on va
 classer les différentes hauteurs de chute par période et choisir en priorité
-les **??ICE, BDOE, ROE??**.
+les hauteurs de chute venant de ICE, puis BDOE, puis ROE.
 
 ```sql
 ordered_hauteur_chute_par_periode AS (
