@@ -1131,8 +1131,8 @@ pretty_table(rios, sql)%>%
 # On charge la table de jointure view_obstruction à partir de la classe EDA
 # Je ne comprends pas pourquoi lancé dans markdown se chunk plante
 dam_rios <- new("BaseEdaRiosRiversegmentsDam", 
-    baseODBC = "baseODBCrios", # must be set in init length 1
-    schema = "dbeel_rivers",
+    baseODBC = "baseODBCrios", #DEPRECATED !!!!
+    schema = "france",
     table = "rn",
     zonegeo = "France",
     basin = as.character(NULL),
@@ -1140,6 +1140,35 @@ dam_rios <- new("BaseEdaRiosRiversegmentsDam",
 dam_rios@join_obstruction_rn_downstream <-	"montepomi.join_obstruction_rn_downstream"
 dam_rios@joinschema <- "montepomi"
 dam_rios@jointable <- "view_obstruction"
+dam_rios@emu <- c("FR_Bret","FR_Loir")
+# NOTE LE WHERE SUR basin ne marche pas bien ? Le champ texte est trop compliqué ?
+
+# object <- dam_rios # pour débug
+dam_rios <- loaddb2(dam_rios) 
+#Calling loadb2 method for zonegeo :France, emu:, basin: (prend tous)
+# join_obstruction_rn_downstream  loaded 6592292 lines
+# time for query on downstream path (mins) = 5.96  
+# time for query (mins) 1.2 data from the riversegments loaded: 114384 lines 18/12
+# time for query on rivers (mins) = 0.2  
+# Final join_downstream_obstruction_rn size  6268008 
+save(dam_rios, file=str_c(ddatawd,"dam_rios.Rdata"))
+
+# TODO SAME FOR A LIMITE RANGE OF VALUES
+# In that case table must be the view rn_rna because there are AND clause
+# AND emu in ('FR_Loir', 'FR_Bre') that needs the column emu in the dataset
+dam_rios <- new("BaseEdaRiosRiversegmentsDam", 
+    baseODBC = "baseODBCrios", # must be set in init length 1
+    schema = "france",
+    table = "rn_rna",
+    zonegeo = "France", # this will not be used really if we use 
+    emu = c("FR_Loir", "FR_Bre"),
+    basin = as.character(NULL),
+    prkey = "idsegment")
+dam_rios@join_obstruction_rn_downstream <-	"montepomi.join_obstruction_rn_downstream"
+dam_rios@joinschema <- "montepomi"
+dam_rios@jointable <- "view_obstruction"
+
+# TODO same on basin
 
 # object <- dam_rios # pour débug
 dam_rios <- loaddb2(dam_rios) 
@@ -1148,6 +1177,9 @@ dam_rios <- loaddb2(dam_rios)
 # time for query on rivers (mins) = 0.2  
 # Final join_downstream_obstruction_rn size  6268008 
 save(dam_rios, file=str_c(ddatawd,"dam_rios.Rdata"))
+
+
+
 
 # Predicting missing values RUNONCE (this will work for France only, adapt another model to spain and portugal
 

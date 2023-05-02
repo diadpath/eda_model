@@ -75,6 +75,13 @@ setMethod("initialize", "BaseEdaRios",
             }
             # check that emu are existing
             if (length(emu) > 0) {
+              requete <- new("RequeteDB")
+              base <- c(
+                  getOption("eda.dbname"),
+                  getOption("eda.host"),
+                  getOption("eda.port"),
+                  getOption("eda.user"),
+                  getOption("eda.password"))
               requete@sql <-
                 paste0("select distinct on (emu) emu from dbeel_rivers.rna")
               requete <- query(requete, base)

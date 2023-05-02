@@ -3,18 +3,20 @@
 #' the joinschema should be processed ahead the class to contain all usefull informations
 #' @author Cedric Briand \email{cedric.briand@@lavilaine.com}
 #' @slot data="data.frame" inherited from BaseEda
-#' @slot baseODBC="character" inherited from BaseEda
+#' @slot baseODBC "character" inherited from BaseEda
 #' @slot table the name of the table to load inherited from BaseEda
 #' @slot prkey the primary key of the table to load inherited from BaseEda
-#' @slot schema="character" the schema name of the table inherited from BaseEda
-#' @slot jointable="character" the table to join with the Rios inherited from BaseEdaRios
-#' @slot joinschema="character" the schema to join with the Rios inherited from BaseEdaRios
+#' @slot schema "character" the schema name of the table inherited from BaseEda
+#' @slot jointable "character" the table to join with the Rios inherited from BaseEdaRios
+#' @slot joinschema "character" the schema to join with the Rios inherited from BaseEdaRios
 #' @slot traveled_segments the vector of all segments traveled when getting upstream in the rivers inherited from BaseEdaRios
-#' @slot zonegeo="character" the area of the Rios selected for the analysis (France Spain Portugal or All)
-#' @slot datadam="data.frame" the data from the dam
-#' @slot dam_rn_dwn = table joining each dam with the dam downstream
-#' @slot shp = shape of rivers
-#' @slot shpdam = shape of dams
+#' @slot zonegeo "character" the area of the Rios selected for the analysis (France Spain Portugal or All)
+#' @slot emu  A vector of emu.
+#' @slot basin A vector of bassin.
+#' @slot datadam "data.frame" the data from the dam
+#' @slot dam_rn_dwn  table joining each dam with the dam downstream
+#' @slot shp  shape of rivers
+#' @slot shpdam  shape of dams
 #' @example object=new("BaseEdaRiosRiversegmentsDam")
 setClass(
   Class = "BaseEdaRiosRiversegmentsDam",
@@ -71,8 +73,7 @@ setMethod("initialize", "BaseEdaRiosRiversegmentsDam",
 #' Method to transform from BaseEdaRiosRiversegmentsDam class to BaseEdaRios class
 setAs("BaseEdaRiosRiversegmentsDam", "BaseEdaRios", function(from) {
   bb = new(
-    "BaseEdaRios",
-    baseODBC = from@baseODBC,
+    "BaseEdaRios",    
     table = from@table,
     prkey = from@prkey,
     schema = from@schema,
@@ -365,10 +366,11 @@ setMethod(
   "loaddb2",
   signature = signature("BaseEdaRiosRiversegmentsDam"),
   definition = function(object) {
-    cat(paste(
+    cat(paste0(
       "Calling loadb2 method for",
-      paste(object@zonegeo, collapse = ","),
-      paste(object@basin, object@emu, collapse = ","),
+      " zonegeo :", paste(object@zonegeo, collapse = ","),
+      ", emu:", paste(object@emu,  collapse = ","),
+      ", basin:", paste(object@basin,  collapse = ","),
       "\n"
     ))
     cat(
@@ -389,14 +391,34 @@ setMethod(
     # loading downstream riversegments
     ################################
     
-    join_obstruction_rn_downstream <-
-      object@join_obstruction_rn_downstream
-    requete = glue::glue_sql("select * from ", join_obstruction_rn_downstream)
+      
+    mainquery <- glue::glue_sql("SELECT join_obstruction_rn_downstream.* FROM ", object@join_obstruction_rn_downstream,
+        " JOIN ",object@schema, ".", " rn_rna ON join_obstruction_rn_downstream.idsegmentsource = rn_rna.idsegment", .con = con )
+    if (any(object@zonegeo != 'all')) {
+      level_key <- c("France" = "FR",
+          "Spain" = "SP",
+          "Portugal" = "PT")
+      zone <- dplyr::recode(object@zonegeo,!!!level_key)
+      where <- glue::glue_sql(" WHERE country in ({zone*})", .con = con)
+    } else if (object@zonegeo == 'all') {
+      where <- " WHERE TRUE"
+    }
+    if (!length(object@emu)==0){
+      emu <- object@emu
+      andemu <- glue::glue_sql(" AND emu in ({emu*})", .con = con)
+    } else {
+      andemu <- ""
+    }
+    if (!length(object@basin)==0){
+      basin <- object@basin
+      andbasin <- glue::glue_sql(" AND basin in ({basin*})", .con = con)
+    } else {
+      andbasin <- ""
+    }
     t1 <- Sys.time()
+    requete <- paste0(mainquery, where, andemu, andbasin, ";") 
     object@dam_rn_dwn <- dbGetQuery(con, requete)
     
-    # ATTENTION THERE : AT THIS PLACE I WAS TURNING op_id to upper case
-    # uuid loaded by odbc end up uppercase !
     cat(paste(
       "join_obstruction_rn_downstream  loaded",
       nrow(object@dam_rn_dwn),
@@ -413,21 +435,40 @@ setMethod(
     ################################
     
     t1 <- Sys.time()
-    requete <-
-      glue::glue_sql("select * from ", object@joinschema, ".", object@jointable)
+    # In the following the two join only serve to restrict on basin and emu by joining the rn_rna table
+    mainquery <-
+      glue::glue_sql("SELECT ","o.* FROM ", object@joinschema, ".", object@jointable," o",
+          " JOIN ", object@joinschema, ".", "join_obstruction_rn jo ON jo.op_id = o.op_id",
+          " JOIN ", object@schema, ".", " rn_rna ON jo.idsegment = rn_rna.idsegment", .con = con )
     
-    if (any(object@zonegeo != 'all')) {
-      level_key <- c("France" = "FR",
-                     "Spain" = "SP",
-                     "Portugal" = "PT")
-      zone <- dplyr::recode(object@zonegeo,!!!level_key)
-      requete <-
-        paste(requete,
-              glue::glue_sql("WHERE country in ({zone*})", .con = con))
+  if (any(object@zonegeo != 'all')) {
+    level_key <- c("France" = "FR",
+        "Spain" = "SP",
+        "Portugal" = "PT")
+    zone <- dplyr::recode(object@zonegeo,!!!level_key)
+    where <-             glue::glue_sql(" WHERE rn_rna.country in ({zone*})", .con = con)
       
     } else if (object@zonegeo == 'all') {
-      requete <- requete
+      where <- " WHERE TRUE"
     }
+    
+    
+    if (!length(object@emu)==0){
+      emu <- object@emu
+      andemu <- glue::glue_sql(" AND emu in ({emu*})", .con = con)
+    } else {
+      andemu <- ""
+    }
+    if (!length(object@basin)==0){
+      basin <- object@basin
+      andbasin <- glue::glue_sql(" AND basin in ({basin*})", .con = con)
+    } else {
+      andbasin <- ""
+    }
+    
+    requete <- paste0(mainquery, where, andemu, andbasin, ";") 
+    
+    
     object@datadam <- dbGetQuery(con, requete)
     cat(paste(
       "dam data loaded (@datadam):",
@@ -441,7 +482,7 @@ setMethod(
     ###################################
     # loading the data from the riversegments (all riversegments are loaded)
     ######################################
-    
+
     rios <-
       as(object, "BaseEdaRios") # extract rios from current class to use loaddb method there
     t2 <- Sys.time()
