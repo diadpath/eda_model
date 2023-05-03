@@ -119,7 +119,7 @@ imgwd <-  "/figure/"
 # choix de la version 
 rapport <- "2023" 
 sector <- "france"
-setwd()
+
 
 ```
 # Compilation des données d'ouvrage

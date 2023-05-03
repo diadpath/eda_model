@@ -483,10 +483,12 @@ setMethod(
     # loading the data from the riversegments (all riversegments are loaded)
     ######################################
 
-#    rios <-
-#      as(object, "BaseEdaRios") # extract rios from current class to use loaddb method there
+    rios <-
+      as(object, "BaseEdaRios") # extract rios from current class to use loaddb method there
     t2 <- Sys.time()
-    object <- loaddb_all(object)
+    rios <- loaddb(rios)
+    object@data <- rios@data
+    rm(rios)
     cat(paste(
       "data from the riversegments loaded:",
       nrow(object@data),
