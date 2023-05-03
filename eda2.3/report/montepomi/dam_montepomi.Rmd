@@ -27,6 +27,7 @@ load_library("RPostgres")
 load_library("sqldf")
 load_library("kableExtra")
 load_library("stacomirtools")
+load_library("dplyr")
 #library(scam)
 opts_knit$set(eval.after = 'fig.cap')
 #options(error = browser())
@@ -118,6 +119,7 @@ imgwd <-  "/figure/"
 # choix de la version 
 rapport <- "2023" 
 sector <- "france"
+setwd()
 
 ```
 # Compilation des données d'ouvrage
@@ -1140,34 +1142,23 @@ dam_rios@join_obstruction_rn_downstream <-	"montepomi.join_obstruction_rn_downst
 dam_rios@joinschema <- "montepomi"
 dam_rios@jointable <- "view_obstruction"
 dam_rios@emu <- c("FR_Bret","FR_Loir")
-# NOTE LE WHERE SUR basin ne marche pas bien ? Le champ texte est trop compliqué ?
+# NOTE The where clause on basin in France does not work ? Is the text filed for basin too complicated. Use EMU instead ?)
 
 # object <- dam_rios # pour débug
 dam_rios <- loaddb2(dam_rios) 
-#Calling loadb2 method for zonegeo :France, emu:, basin: (prend tous)
-# join_obstruction_rn_downstream  loaded 6592292 lines
-# time for query on downstream path (mins) = 5.96  
-# time for query (mins) 1.2 data from the riversegments loaded: 114384 lines 18/12
-# time for query on rivers (mins) = 0.2  
-# Final join_downstream_obstruction_rn size  6268008 
-save(dam_rios, file=str_c(ddatawd,"dam_rios.Rdata"))
+#Calling loadb2 method for zonegeo :France, emu:FR_Bret,FR_Loir, basin:
+#    Attention use loaddb() with cumulated_dam_impact (the version using routing from downstream) and loaddb2() with cumulated_dam_impact2  (the version using the join_obstruction_rn_downstream big big table)
+#join_obstruction_rn_downstream  loaded 1784404 lines
+#time for query on downstream path (mins) = 1.77  
+#dam data loaded (@datadam): 27265 lines 
+#time for query on dams (mins) = 0.11  
+#time for query (mins) 1.9riversegment data loaded (@data): 114556 lines 
+#data from the riversegments loaded: 114556 lines 
+#time for query on rivers (mins) = 1.93  
+#Final join_downstream_obstruction_rn size 1784404 
+save(dam_rios, file=file.path(getwd(),datawd,"dam_rios.Rdata"))
 
-# TODO SAME FOR A LIMITE RANGE OF VALUES
-# In that case table must be the view rn_rna because there are AND clause
-# AND emu in ('FR_Loir', 'FR_Bre') that needs the column emu in the dataset
-dam_rios <- new("BaseEdaRiosRiversegmentsDam", 
-    baseODBC = "baseODBCrios", # must be set in init length 1
-    schema = "france",
-    table = "rn_rna",
-    zonegeo = "France", # this will not be used really if we use 
-    emu = c("FR_Loir", "FR_Bre"),
-    basin = as.character(NULL),
-    prkey = "idsegment")
-dam_rios@join_obstruction_rn_downstream <-	"montepomi.join_obstruction_rn_downstream"
-dam_rios@joinschema <- "montepomi"
-dam_rios@jointable <- "view_obstruction"
 
-# TODO same on basin
 
 # object <- dam_rios # pour débug
 dam_rios <- loaddb2(dam_rios) 
@@ -1182,8 +1173,8 @@ save(dam_rios, file=str_c(ddatawd,"dam_rios.Rdata"))
 
 # Predicting missing values RUNONCE (this will work for France only, adapt another model to spain and portugal
 
-require(dplyr)
-dams <- dam_rios@datadam # 85035 18/12
+
+dams <- dam_rios@datadam # 27265 Loire and Britany
 rm(dam_rios)
 # slope was used in eda2.3 why not ? let's get it back from rht
 #load(file=paste(datawd,"/dataEDArht/rht_","France","2018",".RData",sep=""))
@@ -1191,14 +1182,17 @@ rm(dam_rios)
 #rht$idsegment <- str_c("FR",rht$id_drain)
 #rht <- rht[,-1]
 # load the rios (this one was loaded using loaddball() see report2.3/EDA_build main_rios_France) chunk 
-ddatawd <- paste0(datawd,"/report2.3/data/")
+
+# TODO pour CEDRIC reprogrammer pour utiliser la methode loaddb_all
 load(file = paste0(ddatawd,"rios_france.RData"))
 rn <- rios@data 
 
-join_dam_rn <- sqldf("select * from france.join_obstruction_rn") # 85037
 
-dd <- dplyr::inner_join(join_dam_rn,dams, by="op_id") # 84272 => 85037
-rr <- dplyr::inner_join(dd,rn, by="idsegment") # 84269 =>85035
+join_dam_rn <- dam_rios@dam_rn_dwn %>% filter(vecteurchemin==idsegmentsource) %>% select(op_id,idsegmentsource,position_ouvrage_segment) %>%
+    distinct() %>% rename(idsegment = idsegmentsource) # 26310
+
+dd <- dplyr::inner_join(join_dam_rn,dams, by="op_id") # 27265 TODO pb doublons à règler
+rr <- dplyr::inner_join(dd,rn, by="idsegment") # 27265
 # table joining 
 
 rr<- rename(rr,"h"="po_obstruction_height")
