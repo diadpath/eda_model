@@ -114,6 +114,7 @@ if (server == "localhost"){
 
 
 datawd <- "/data/"
+ddatawd <- str_c(getwd(),datawd)
 imgwd <-  "/figure/"
 
 # choix de la version 
@@ -1185,7 +1186,7 @@ rm(dam_rios)
 
 # DONE pour CEDRIC reprogrammer pour utiliser la methode loaddb_all
 # note the method loaddb loads slope and flow so is OK.
-load(file = file=file.path(getwd(),datawd,,"rios_france.RData"))
+load(file = file.path(getwd(),datawd,"rios_france.RData"))
 rn <- rios@data 
 
 
@@ -1203,7 +1204,7 @@ save(rr,file=file.path(getwd(),datawd,"rr.Rdata"))
 ```{r modeldamheight, echo=TRUE, eval=TRUE}
 library(colorspace)
 library(tidyr)
-load(file=str_c(ddatawd,"rr.Rdata"))
+load(file=file.path(getwd(),datawd,"rr.Rdata"))
 # recodage du jeu de données
 rr$basinh <- gsub("]","",sapply(strsplit(rr$basin, "\\["), "[", 2))
 rr$basinh<-substring(rr$basinh,1,1)
@@ -1212,6 +1213,15 @@ rr$obstruction_type_code <- replace(
     rr$obstruction_type_code,
     which(rr$obstruction_type_code=='OT'), # OTHER
     "UN")
+rr$obstruction_type_code <- replace(
+		rr$obstruction_type_code,
+		which(rr$obstruction_type_code=='PU'), # Physical unknown en Unknown
+		"UN")
+rr$obstruction_type_code <- replace(
+		rr$obstruction_type_code,
+		which(rr$obstruction_type_code=='FO'), # Passages à gué en ponts
+		"BR")
+
 rrm<-rr[rr$h<50&!is.na(rr$h)&rr$h>0,]# 51740 rrmodele
 
 ggplot(rrm)+geom_point(aes(x=log(slope+1),y=log(h)))+
@@ -1238,19 +1248,24 @@ ggplot(rrm)+geom_boxplot(aes(x=basinh,y=log(h),fill=basinh))+
 
 # The responses are linear after log transformation
 
+lattice::densityplot(log(rrm$h))
+lattice::densityplot(log(log(rrm$medianflowm3ps+1)))
+lattice::densityplot(slope)
 
-densityplot(log(rrm$h)) 
+table(rrm$basinh)
+table(rrm$basinh,rrm$obstruction_type_code)
 
-
-gg <- glm(log(h)~log(medianflowm3ps+1)*obstruction_type_code+log(slope+1)*obstruction_type_code+basinh*obstruction_type_code,data=rrm)
+gg <- glm(log(h)~log(medianflowm3ps+1)*obstruction_type_code+slope*obstruction_type_code+basinh*obstruction_type_code,data=rrm)
 # diagnostic du modèle
 
+
 summary(gg)
+
 # toutes les variables sont significatives
 # voir xtable dans le chunk qui suit
-#anova(gg,test="Chisq")
+anova(gg,test="Chisq")
 
-
+drop1(gg)
 # GLM diagnostics ------------------------
 
 
@@ -1259,8 +1274,9 @@ pdev<-function(mod){
 }
 pdev(gg) # 24 (previous time) now 29.9 18/12
 plot(gg,ask=FALSE)
-save(gg, file=str_c(ddatawd,"gg_glm_hauteur_obstacle.Rdata"))
+save(gg, file=file.path(getwd(),datawd,"gg_glm_hauteur_obstacle.Rdata"))
 ```
+
 ```{r xtableanova, results="asis", echo=FALSE, eval=TRUE}
 xtable::print.xtable(xtable::xtable(anova(gg,test="F"),
         caption="Anova du modèle des hauteurs"),
@@ -1269,6 +1285,36 @@ xtable::print.xtable(xtable::xtable(anova(gg,test="F"),
 )
 ```
 
+```{r  predictmodeldamheight, echo=TRUE, eval=TRUE}
+load(file=str_c(ddatawd,"gg_glm_hauteur_obstacle.Rdata")) # gg glm model
+load(file=str_c(ddatawd,"rr.Rdata"))
+# recodage du jeu de données
+rr$basinh <- gsub("]","",sapply(strsplit(rr$basin, "\\["), "[", 2))
+rr$basinh<-substring(rr$basinh,1,1)
+
+rr$obstruction_type_code <- replace(
+		rr$obstruction_type_code,
+		which(rr$obstruction_type_code=='OT'), # OTHER
+		"UN")
+rr$obstruction_type_code <- replace(
+		rr$obstruction_type_code,
+		which(rr$obstruction_type_code=='PU'), # Physical unknown en Unknown
+		"UN")
+rr$obstruction_type_code <- replace(
+		rr$obstruction_type_code,
+		which(rr$obstruction_type_code=='FO'), # Passages à gué en ponts
+		"BR")
+
+rr$pred <- predict(gg, newdata=rr)
+rr$is_height_predicted<-FALSE
+rr$is_height_predicted[is.na(rr$h)]<-TRUE # 27265
+rr$hpred<-rr$h
+rr$hpred[is.na(rr$h)] <- exp(rr$pred[is.na(rr$h)])
+# note this will be loaded later in the class method BaseEdaRiosriversegmentsDam
+rrp<-rr[,c("id_original","is_height_predicted","hpred")] 
+save(rrp,file=str_c(ddatawd,"rrp.Rdata"))
+
+```
 
 
 # Calcul des cumuls d'ouvrages
@@ -1278,9 +1324,39 @@ Note pour l'instant le programme pointe en localhost vers eda2.3 version anguill
 TODO A changer pour pointer vers le programme montepomi.
 
 
-```{r calcul_cumul}
+```{r  calculating_cumuls, echo=TRUE, eval=FALSE}
+ddatawd <- paste0(datawd,"/report2.3/data/")
+load(file=str_c(ddatawd,"rrp.Rdata")) # gg glm model
+load(file=str_c(ddatawd,"dam_rios.Rdata"))
+dam_rios<-cumulated_dam_impact2(dam_rios,predicted_height=rrp)
+# TODO 
+dam_rios_p <-dam_rios # predicted
+save(dam_rios_p,file=str_c(ddatawd,"dam_rios_p.Rdata"))
+str(dam_rios@data)
+
+ddatawd <- paste0(datawd,"/report2.3/data/")
+load(file=str_c(ddatawd,"dam_rios_p.Rdata"))
+		names_to = c("cs_heightpps"),
+		values_to = "h",
+		values_drop_na = TRUE)
+x11()
+ggplot(test)+geom_point(aes(x=distanceseam,y=h,color=cs_heightpps))
 
 
+# sea idsegments for Gave de Pau, FR118671
+
+x11()
+ggplot(test[test$seaidsegment=="FR118671",])+geom_point(aes(x=distanceseam,y=h,color=cs_heightpps))
+
+test = pivot_longer(dam_rios_p@data, 
+		cols=c("cs_height_10_n","cs_height_10_p","cs_height_10_pp","cs_height_10_pps"),
+		names_to = c("cs_height10"),
+		values_to = "h",
+		values_drop_na = TRUE)
+
+x11()
+ggplot(test[test$seaidsegment=="FR118671",])+
+		geom_point(aes(x=distanceseam/1000,y=h,color=cs_height10),size=0.5, alpha=0.5)
 
 ```
 
