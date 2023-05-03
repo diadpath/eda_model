@@ -1156,7 +1156,7 @@ dam_rios <- loaddb2(dam_rios)
 #data from the riversegments loaded: 114556 lines 
 #time for query on rivers (mins) = 1.93  
 #Final join_downstream_obstruction_rn size 1784404 
-save(dam_rios, file=file.path(getwd(),datawd,"dam_rios.Rdata"))
+
 
 
 
@@ -1166,7 +1166,7 @@ dam_rios <- loaddb2(dam_rios)
 # time for query (mins) 1.2 data from the riversegments loaded: 114384 lines 18/12
 # time for query on rivers (mins) = 0.2  
 # Final join_downstream_obstruction_rn size  6268008 
-save(dam_rios, file=str_c(ddatawd,"dam_rios.Rdata"))
+save(dam_rios, file=file.path(getwd(),datawd,"dam_rios.Rdata"))
 
 
 
@@ -1183,8 +1183,9 @@ rm(dam_rios)
 #rht <- rht[,-1]
 # load the rios (this one was loaded using loaddball() see report2.3/EDA_build main_rios_France) chunk 
 
-# TODO pour CEDRIC reprogrammer pour utiliser la methode loaddb_all
-load(file = paste0(ddatawd,"rios_france.RData"))
+# DONE pour CEDRIC reprogrammer pour utiliser la methode loaddb_all
+# note the method loaddb loads slope and flow so is OK.
+load(file = file=file.path(getwd(),datawd,,"rios_france.RData"))
 rn <- rios@data 
 
 
@@ -1196,7 +1197,7 @@ rr <- dplyr::inner_join(dd,rn, by="idsegment") # 27265
 # table joining 
 
 rr<- rename(rr,"h"="po_obstruction_height")
-save(rr,file=str_c(ddatawd,"rr.Rdata"))
+save(rr,file=file.path(getwd(),datawd,"rr.Rdata"))
 ```
 
 ```{r modeldamheight, echo=TRUE, eval=TRUE}
@@ -1241,7 +1242,7 @@ ggplot(rrm)+geom_boxplot(aes(x=basinh,y=log(h),fill=basinh))+
 densityplot(log(rrm$h)) 
 
 
-gg<-glm(log(h)~log(medianflowm3ps+1)*obstruction_type_code+log(slope+1)*obstruction_type_code+basinh*obstruction_type_code,data=rrm)
+gg <- glm(log(h)~log(medianflowm3ps+1)*obstruction_type_code+log(slope+1)*obstruction_type_code+basinh*obstruction_type_code,data=rrm)
 # diagnostic du modèle
 
 summary(gg)
