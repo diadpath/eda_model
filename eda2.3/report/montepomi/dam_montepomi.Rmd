@@ -1193,6 +1193,8 @@ rn <- rios@data
 join_dam_rn <- dam_rios@dam_rn_dwn %>% filter(vecteurchemin==idsegmentsource) %>% select(op_id,idsegmentsource,position_ouvrage_segment) %>%
     distinct() %>% rename(idsegment = idsegmentsource) # 26310
 
+dam_rios@datadam[duplicated(dam_rios@datadam$op_id),]
+
 dd <- dplyr::inner_join(join_dam_rn,dams, by="op_id") # 27265 TODO pb doublons à règler
 rr <- dplyr::inner_join(dd,rn, by="idsegment") # 27265
 # table joining 
@@ -1305,6 +1307,7 @@ rr$obstruction_type_code <- replace(
 		which(rr$obstruction_type_code=='FO'), # Passages à gué en ponts
 		"BR")
 
+
 rr$pred <- predict(gg, newdata=rr)
 rr$is_height_predicted<-FALSE
 rr$is_height_predicted[is.na(rr$h)]<-TRUE # 27265
@@ -1325,7 +1328,7 @@ TODO A changer pour pointer vers le programme montepomi.
 
 
 ```{r  calculating_cumuls, echo=TRUE, eval=FALSE}
-ddatawd <- paste0(datawd,"/report2.3/data/")
+#ddatawd <- paste0(datawd,"/report2.3/data/")
 load(file=str_c(ddatawd,"rrp.Rdata")) # gg glm model
 load(file=str_c(ddatawd,"dam_rios.Rdata"))
 dam_rios<-cumulated_dam_impact2(dam_rios,predicted_height=rrp)
@@ -1334,29 +1337,30 @@ dam_rios_p <-dam_rios # predicted
 save(dam_rios_p,file=str_c(ddatawd,"dam_rios_p.Rdata"))
 str(dam_rios@data)
 
-ddatawd <- paste0(datawd,"/report2.3/data/")
+#ddatawd <- paste0(datawd,"/report2.3/data/")
 load(file=str_c(ddatawd,"dam_rios_p.Rdata"))
 		names_to = c("cs_heightpps"),
 		values_to = "h",
 		values_drop_na = TRUE)
 x11()
-ggplot(test)+geom_point(aes(x=distanceseam,y=h,color=cs_heightpps))
+ggplot(test)+geom_point(aes(x=distanceseam/1000,y=h,color=cs_heightpps))
 
 
-# sea idsegments for Gave de Pau, FR118671
+# sea idsegments for côtiers du trieux (nc) à la pointe de bloscon [J2], FR200012
 
 x11()
-ggplot(test[test$seaidsegment=="FR118671",])+geom_point(aes(x=distanceseam,y=h,color=cs_heightpps))
+ggplot(test[test$seaidsegment=="FR200012",])+geom_point(aes(x=distanceseam,y=h,color=cs_heightpps))
 
 test = pivot_longer(dam_rios_p@data, 
 		cols=c("cs_height_10_n","cs_height_10_p","cs_height_10_pp","cs_height_10_pps"),
-		names_to = c("cs_height10"),
+		names_to = c("cs_heightpps"),
 		values_to = "h",
 		values_drop_na = TRUE)
+test = test %>% subset(gid != "71325") #On retire car valeur de height trop élevée (200.000m)
 
 x11()
-ggplot(test[test$seaidsegment=="FR118671",])+
-		geom_point(aes(x=distanceseam/1000,y=h,color=cs_height10),size=0.5, alpha=0.5)
+ggplot(test[test$seaidsegment=="FR200012",])+
+		geom_point(aes(x=distanceseam/1000,y=h,color=cs_heightpps),size=0.5, alpha=0.5)
 
 ```
 
