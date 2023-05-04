@@ -27,6 +27,8 @@ setClass(
     # this is view_obstruction
     datadam = "data.frame",
     dam_rn_dwn = "data.frame",
+	dbeel_view_pass = "data.frame",
+	dbeel_view_score = "data.frame",
     shpdam = "ANY"
   ) ,
   prototype = prototype(),
@@ -359,7 +361,7 @@ setMethod(
 #' @return BaseEda
 #' @author Cedric Briand \email{cedric.briand@@lavilaine.com}
 #' @example
-#' object=new("BaseEdaRiosRiversegmentsDam", baseODBC="baseODBCrios",schema="dbeel",table="rn",joinschema="sudoang",jointable="dbeel_obstruction_place")
+#' object=new("BaseEdaRiosRiversegmentsDam", baseODBC="baseODBCrios",schema="dbeel",table="rn",joinschema="montepomi",jointable="dbeel_obstruction_place")
 #' object <- dam_rios
 #' for test write 	assign("showmerequest",1,envir=.GlobalEnv)
 setMethod(
@@ -512,8 +514,44 @@ setMethod(
       warnings(
         "nrow(objectdatadam) != nrow(object@data) this is unexpected and shouldn't happen, there is something wrong please check "
       )
-    on.exit(dbDisconnect(con))
-    return(object)
+
+	
+	######################################
+	# loading the data from dbeel_view_pass
+	######################################
+	t3 <- Sys.time()
+	requete <-
+			glue::glue_sql("SELECT dbeel_view_pass.* FROM ", object@joinschema,".dbeel_view_pass;", .con = con )
+	
+	object@dbeel_view_pass <- dbGetQuery(con, requete)
+	# Restricting the number of data to the loaded dam
+	object@dbeel_view_pass <- object@dbeel_view_pass[object@datadam$ob_id %in% object@dbeel_view_pass$ob_id,]
+	
+	
+	cat(paste("time for query on pass (mins) =", round(
+							difftime(Sys.time(), t3, units = "mins"), 2
+					), " \n"))
+	cat(sprintf("number of rows for dbeel_view_pass :%s \n",nrow(object@dbeel_view_pass)))
+	
+	######################################
+	# loading the data from view_score
+	######################################
+	t4 <- Sys.time()
+	requete <-
+			glue::glue_sql("SELECT dbeel_view_score.* FROM ", object@joinschema,".dbeel_view_score;", .con = con )
+	
+	object@dbeel_view_score <- dbGetQuery(con, requete)
+	# Restricting the number of data to the loaded dam
+	object@dbeel_view_score <- object@dbeel_view_score[object@datadam$ob_id %in% object@dbeel_view_score$ob_id,]
+	
+	cat(paste("time for query on score (mins) =", round(
+							difftime(Sys.time(), t4, units = "mins"), 2
+					), " \n"))
+	cat(sprintf("number of rows for dbeel_view_score :%s \n",nrow(object@dbeel_view_score)))
+	
+	on.exit(dbDisconnect(con))
+	return(object)
+	
   }
 )
 
@@ -872,14 +910,14 @@ setMethod(
 #' @returnType Object of class BaseEdaRios#'
 #' @return BaseEdaRios
 #' @author Cedric Briand \email{cedric.briand@@lavilaine.com}
-#'  pour la debug object <- dam_rios_frsppt
-#' predicted_height <- rrp
+#'  pour la debug 
+#' object <- dam_rios; predicted_height <- rrp; year <- 2018; sps <- "saumon"
 #' this method is used in analyseRiosDams
 #' Vilaine 234706
 setMethod(
   "cumulated_dam_impact2",
   signature = signature("BaseEdaRiosRiversegmentsDam"),
-  definition = function(object, predicted_height) {
+  definition = function(object, predicted_height, year, sps) {
     # the predictions have been calculated with a glm model see Dams.Rmd
     if (!all(c("id_original", "is_height_predicted", "hpred") %in% colnames(predicted_height)))
       stop (
@@ -889,24 +927,38 @@ setMethod(
       warnings(
         "nrow(object@dam_rn_dwn)=0 this is unexpected and shouldn't happen, you should use loaddb2"
       )
-    dams <-
-      dplyr::inner_join(object@datadam, object@dam_rn_dwn, by = "op_id") #17306863
+  
+    # I use a left join but will have some missing values
+  	dams <- dplyr::left_join(object@datadam, predicted_height, by = "ob_id")
+	
+  	dams <-
+      dplyr::inner_join(dams, object@dam_rn_dwn, by = "op_id", relationship = "many-to-many") #2032634
+	
+	# selecting dams for a given year
+	# TODO vérifier que within ne créé pas deux lignes à l'intersection entre deux périodes
+	dams <- dams %>% 
+			filter(strptime(str_c(year, "-01-01"), format = "%Y-%m-%d")%within%interval(start = as.POSIXlt(ob_starting_date), end = as.POSIXlt(ob_ending_date))) #243876
     # change 21/03
     # I don't want no linked dams
-    dams <- dams %>% filter(is.na(op_op_id)) # 15978219
+    dams <- dams %>% filter(is.na(op_op_id)) # 237723
     # remove penstock pipes from dataset
     dams <-
-      dams %>% filter(dams$obstruction_type_code != 'PP') #  15899504
-    nr <- nrow(dams)
-    # I use a left join but will have some missing values
-    dams <- dplyr::left_join(dams, predicted_height, by = "id_original")
-    nr1 <- nrow(dams)
-    if (nr1 - nr < 0)
-      warning(str_c("You are loosing ", nr - nr1, " rows by joining with predictions"))
+      dams %>% filter(dams$obstruction_type_code != 'PP') #  237723
+
+    
     h <- dams$po_obstruction_height
     hp <- dams$hpred
-    pass <- dams$po_presence_eel_pass
-    pass[is.na(pass)] <- FALSE
+	#TODO recupérer pass pour espèce via les views + utiliser agrument species
+	# view -> object@dbeel_view_pass
+	pass <- object@dbeel_view_pass%>% select(ob_id,species, po_presence_pass)%>%
+			filter(species == sps)
+	pass$po_presence_pass[is.na(pass$po_presence_pass)] <- FALSE
+	
+	dams <-
+			dplyr::inner_join(dams, pass, by="ob_id", relationship = "many-to-many")
+	
+    
+    #TODO récupérer les scores dans object@dbeel_view_score
     score <- dams$obstruction_impact_code
     country <- dams$country
     type <- dams$obstruction_type_code
