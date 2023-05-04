@@ -937,8 +937,10 @@ setMethod(
 	# selecting dams for a given year
 	# TODO vérifier que within ne créé pas deux lignes à l'intersection entre deux périodes
 	dams <- dams %>% 
-			filter(strptime(str_c(year, "-01-01"), format = "%Y-%m-%d")%within%interval(start = as.POSIXlt(ob_starting_date), end = as.POSIXlt(ob_ending_date))) #243876
-    # change 21/03
+			filter(strptime(str_c(year, "-01-01"), 
+				format = "%Y-%m-%d")%within%interval(start = as.POSIXlt(ob_starting_date), end = as.POSIXlt(ob_ending_date))) #243876
+    
+	# change 21/03
     # I don't want no linked dams
     dams <- dams %>% filter(is.na(op_op_id)) # 237723
     # remove penstock pipes from dataset
@@ -950,16 +952,27 @@ setMethod(
     hp <- dams$hpred
 	#TODO recupérer pass pour espèce via les views + utiliser agrument species
 	# view -> object@dbeel_view_pass
-	pass <- object@dbeel_view_pass%>% select(ob_id,species, po_presence_pass)%>%
+	pass <- object@dbeel_view_pass%>% select(ob_id, op_id, species, gre_id, fpi_id, po_presence_pass, date_passe)%>%
 			filter(species == sps)
 	pass$po_presence_pass[is.na(pass$po_presence_pass)] <- FALSE
 	
 	dams <-
-			dplyr::inner_join(dams, pass, by="ob_id", relationship = "many-to-many")
+			dplyr::left_join(dams, pass, by=c("ob_id","op_id"), relationship = "many-to-many") #691424
+	#Doublons indifférentiables mis à part pour po_presence_pass
+
 	
-    
     #TODO récupérer les scores dans object@dbeel_view_score
-    score <- dams$obstruction_impact_code
+	score  <- object@dbeel_view_score%>% select(ob_id,species, score, date_releve, libelle_score, source_note)%>%
+			filter(species == sps)
+	
+	dams <-
+			dplyr::left_join(dams, score, by=c("ob_id","species"), relationship = "many-to-many") #691424
+	
+	
+    #score <- dams$obstruction_impact_code
+	
+	
+	
     country <- dams$country
     type <- dams$obstruction_type_code
     # the function takes as crossable by default, the levels 0 no impact and 1 minor impact for
