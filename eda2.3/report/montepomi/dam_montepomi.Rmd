@@ -1314,7 +1314,7 @@ rr$is_height_predicted[is.na(rr$h)]<-TRUE # 27265
 rr$hpred<-rr$h
 rr$hpred[is.na(rr$h)] <- exp(rr$pred[is.na(rr$h)])
 # note this will be loaded later in the class method BaseEdaRiosriversegmentsDam
-rrp<-rr[,c("id_original","is_height_predicted","hpred")] 
+rrp<-rr[,c("ob_id","id_original","is_height_predicted","hpred")] 
 save(rrp,file=str_c(ddatawd,"rrp.Rdata"))
 
 ```
@@ -1331,7 +1331,7 @@ TODO A changer pour pointer vers le programme montepomi.
 #ddatawd <- paste0(datawd,"/report2.3/data/")
 load(file=str_c(ddatawd,"rrp.Rdata")) # gg glm model
 load(file=str_c(ddatawd,"dam_rios.Rdata"))
-dam_rios<-cumulated_dam_impact2(dam_rios,predicted_height=rrp)
+dam_rios<-cumulated_dam_impact2(dam_rios,predicted_height=rrp,year=2018,sps=alose)
 # TODO 
 dam_rios_p <-dam_rios # predicted
 save(dam_rios_p,file=str_c(ddatawd,"dam_rios_p.Rdata"))
