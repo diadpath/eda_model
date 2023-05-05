@@ -929,49 +929,56 @@ setMethod(
       )
   
     # I use a left join but will have some missing values
-  	dams <- dplyr::left_join(object@datadam, predicted_height, by = "ob_id")
+  	dams <- dplyr::left_join(object@datadam, predicted_height, by = "ob_id") #27265
 	
-  	dams <-
-      dplyr::inner_join(dams, object@dam_rn_dwn, by = "op_id", relationship = "many-to-many") #2032634
+  	
 	
 	# selecting dams for a given year
 	# TODO vérifier que within ne créé pas deux lignes à l'intersection entre deux périodes
 	dams <- dams %>% 
-			filter(strptime(str_c(year, "-01-01"), 
-				format = "%Y-%m-%d")%within%interval(start = as.POSIXlt(ob_starting_date), end = as.POSIXlt(ob_ending_date))) #243876
+			filter(strptime(str_c(year, "-01-01"), format = "%Y-%m-%d")
+			%within%interval(start = as.POSIXlt(ob_starting_date), end = as.POSIXlt(ob_ending_date))
+				& (strptime(str_c(year, "-01-01"), format = "%Y-%m-%d") != as.POSIXlt(ob_ending_date))) #26226
     
 	# change 21/03
     # I don't want no linked dams
-    dams <- dams %>% filter(is.na(op_op_id)) # 237723
+    dams <- dams %>% filter(is.na(op_op_id)) # 24641
     # remove penstock pipes from dataset
     dams <-
-      dams %>% filter(dams$obstruction_type_code != 'PP') #  237723
+      dams %>% filter(dams$obstruction_type_code != 'PP') #  24641
 
     
     h <- dams$po_obstruction_height
     hp <- dams$hpred
 	#TODO recupérer pass pour espèce via les views + utiliser agrument species
 	# view -> object@dbeel_view_pass
-	pass <- object@dbeel_view_pass%>% select(ob_id, op_id, species, gre_id, fpi_id, po_presence_pass, date_passe)%>%
-			filter(species == sps)
-	pass$po_presence_pass[is.na(pass$po_presence_pass)] <- FALSE
+	pass <- object@dbeel_view_pass%>% filter(species == sps)%>%
+			select(ob_id, species, gre_id, fpi_id, po_presence_pass, date_passe)
+			
+	
 	
 	dams <-
-			dplyr::left_join(dams, pass, by=c("ob_id","op_id"), relationship = "many-to-many") #691424
+			dplyr::left_join(dams, pass, by="ob_id") #55905 (sans filtre species)/ 24682 saumon
+	dams$species[is.na(dams$species)] <- sps
+	dams$po_presence_pass[is.na(dams$po_presence_pass)] <- FALSE
+	
 	#Doublons indifférentiables mis à part pour po_presence_pass
 
 	
     #TODO récupérer les scores dans object@dbeel_view_score
-	score  <- object@dbeel_view_score%>% select(ob_id,species, score, date_releve, libelle_score, source_note)%>%
-			filter(species == sps)
+	score  <- object@dbeel_view_score %>%
+			select(ob_id, species, score, date_releve, libelle_score, source_note) #55905 (sans filtre species)/ 24682 saumon
+			
 	
 	dams <-
-			dplyr::left_join(dams, score, by=c("ob_id","species"), relationship = "many-to-many") #691424
+			dplyr::left_join(dams, score%>%filter(species==sps), by=c("ob_id","species")) #24682 saumon
 	
 	
     #score <- dams$obstruction_impact_code
-	
-	
+
+	# Join with all downstream dams
+	dams <-
+		dplyr::inner_join(dams, object@dam_rn_dwn, by = "op_id", relationship = "many-to-many") #1489889
 	
     country <- dams$country
     type <- dams$obstruction_type_code
