@@ -1162,13 +1162,13 @@ dam_rios <- loaddb2(dam_rios)
 
 
 # object <- dam_rios # pour débug
-dam_rios <- loaddb2(dam_rios) 
+# dam_rios <- loaddb2(dam_rios) 
 # time for query on dams (mins) = 0.05  
 # time for query (mins) 1.2 data from the riversegments loaded: 114384 lines 18/12
 # time for query on rivers (mins) = 0.2  
 # Final join_downstream_obstruction_rn size  6268008 
 save(dam_rios, file=file.path(getwd(),datawd,"dam_rios.Rdata"))
-
+# load(file=file.path(getwd(),datawd,"dam_rios.Rdata"))
 
 
 
@@ -1176,7 +1176,7 @@ save(dam_rios, file=file.path(getwd(),datawd,"dam_rios.Rdata"))
 
 
 dams <- dam_rios@datadam # 27265 Loire and Britany
-rm(dam_rios)
+# rm(dam_rios)
 # slope was used in eda2.3 why not ? let's get it back from rht
 #load(file=paste(datawd,"/dataEDArht/rht_","France","2018",".RData",sep=""))
 #rht <- rht[,c("id_drain","slope","module")]
@@ -1186,8 +1186,8 @@ rm(dam_rios)
 
 # DONE pour CEDRIC reprogrammer pour utiliser la methode loaddb_all
 # note the method loaddb loads slope and flow so is OK.
-load(file = file.path(getwd(),datawd,"rios_france.RData"))
-rn <- rios@data 
+# load(file = file.path(getwd(),datawd,"rios_france.RData"))
+rn <- dam_rios@data 
 
 
 join_dam_rn <- dam_rios@dam_rn_dwn %>% filter(vecteurchemin==idsegmentsource) %>% select(op_id,idsegmentsource,position_ouvrage_segment) %>%
@@ -1331,7 +1331,7 @@ TODO A changer pour pointer vers le programme montepomi.
 #ddatawd <- paste0(datawd,"/report2.3/data/")
 load(file=str_c(ddatawd,"rrp.Rdata")) # gg glm model
 load(file=str_c(ddatawd,"dam_rios.Rdata"))
-dam_rios<-cumulated_dam_impact2(dam_rios,predicted_height=rrp,year=2018,sps=alose)
+dam_rios<-cumulated_dam_impact2(dam_rios,predicted_height=rrp,year=2018,sps="alose")
 # TODO 
 dam_rios_p <-dam_rios # predicted
 save(dam_rios_p,file=str_c(ddatawd,"dam_rios_p.Rdata"))
