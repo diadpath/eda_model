@@ -21,13 +21,14 @@ load_library("knitr")
 load_library("tidyverse")
 #library(readxl)
 load_library("sf")
-load_library("sf")
+load_library("ggmap")  
 load_library("DBI")
 load_library("RPostgres")
 load_library("sqldf")
 load_library("kableExtra")
 load_library("stacomirtools")
 load_library("dplyr")
+load_library("lubridate")
 #library(scam)
 opts_knit$set(eval.after = 'fig.cap')
 #options(error = browser())
@@ -1216,13 +1217,13 @@ rr$obstruction_type_code <- replace(
     which(rr$obstruction_type_code=='OT'), # OTHER
     "UN")
 rr$obstruction_type_code <- replace(
-		rr$obstruction_type_code,
-		which(rr$obstruction_type_code=='PU'), # Physical unknown en Unknown
-		"UN")
+    rr$obstruction_type_code,
+    which(rr$obstruction_type_code=='PU'), # Physical unknown en Unknown
+    "UN")
 rr$obstruction_type_code <- replace(
-		rr$obstruction_type_code,
-		which(rr$obstruction_type_code=='FO'), # Passages à gué en ponts
-		"BR")
+    rr$obstruction_type_code,
+    which(rr$obstruction_type_code=='FO'), # Passages à gué en ponts
+    "BR")
 
 rrm<-rr[rr$h<50&!is.na(rr$h)&rr$h>0,]# 51740 rrmodele
 
@@ -1295,17 +1296,17 @@ rr$basinh <- gsub("]","",sapply(strsplit(rr$basin, "\\["), "[", 2))
 rr$basinh<-substring(rr$basinh,1,1)
 
 rr$obstruction_type_code <- replace(
-		rr$obstruction_type_code,
-		which(rr$obstruction_type_code=='OT'), # OTHER
-		"UN")
+    rr$obstruction_type_code,
+    which(rr$obstruction_type_code=='OT'), # OTHER
+    "UN")
 rr$obstruction_type_code <- replace(
-		rr$obstruction_type_code,
-		which(rr$obstruction_type_code=='PU'), # Physical unknown en Unknown
-		"UN")
+    rr$obstruction_type_code,
+    which(rr$obstruction_type_code=='PU'), # Physical unknown en Unknown
+    "UN")
 rr$obstruction_type_code <- replace(
-		rr$obstruction_type_code,
-		which(rr$obstruction_type_code=='FO'), # Passages à gué en ponts
-		"BR")
+    rr$obstruction_type_code,
+    which(rr$obstruction_type_code=='FO'), # Passages à gué en ponts
+    "BR")
 
 
 rr$pred <- predict(gg, newdata=rr)
@@ -1327,47 +1328,60 @@ Note pour l'instant le programme pointe en localhost vers eda2.3 version anguill
 TODO A changer pour pointer vers le programme montepomi.
 
 
-```{r  calculating_cumuls, echo=TRUE, eval=FALSE}
+```{r  calculating_cumulated_dam_height, echo=TRUE, eval=FALSE}
 #ddatawd <- paste0(datawd,"/report2.3/data/")
 load(file=str_c(ddatawd,"rrp.Rdata")) # gg glm model
 load(file=str_c(ddatawd,"dam_rios.Rdata"))
 
 dam_rios<-cumulated_dam_impact2(dam_rios,
-		predicted_height=rrp,
-		year=2018,
-		sps="alose",
-		vectorscore_bdoe=as.integer(c(0,1)),
-		vectorscore_ice=as.integer(4))
+    predicted_height=rrp,
+    year=2018,
+    sps="alose",
+    vectorscore_bdoe=as.integer(c(0,1)),
+    vectorscore_ice=as.integer(4))
 
-# TODO 
+
 dam_rios_p <-dam_rios # predicted
 save(dam_rios_p,file=str_c(ddatawd,"dam_rios_p.Rdata"))
-str(dam_rios@data)
+```
 
+TODO certaines valeurs de hauteur sont biaisées, les virer à la main avec des
+corrections dans le script.
+
+```{r  plot_and_maps_cumulated, echo=TRUE, eval=FALSE}
 #ddatawd <- paste0(datawd,"/report2.3/data/")
 load(file=str_c(ddatawd,"dam_rios_p.Rdata"))
-		names_to = c("cs_heightpps"),
-		values_to = "h",
-		values_drop_na = TRUE)
-x11()
-ggplot(test)+geom_point(aes(x=distanceseam/1000,y=h,color=cs_heightpps))
 
 
-# sea idsegments for côtiers du trieux (nc) à la pointe de bloscon [J2], FR200012
+dam_rios_p@data %>% 
+    select(distanceseam, cs_height_10_n, cs_height_12_n, cs_height_15_n, cs_height_10_p, cs_height_10_pp, cs_height_10_pps) %>%
+    pivot_longer(cols=starts_with("cs_height"),names_to= "type", values_to="cs_height", names_prefix = "cs_height_") %>%
+    filter(cs_height<200) %>%
+    ggplot()+
+    geom_point(aes(x=distanceseam/1000,y=cs_height,color=type))
 
-x11()
-ggplot(test[test$seaidsegment=="FR200012",])+geom_point(aes(x=distanceseam,y=h,color=cs_heightpps))
 
-test = pivot_longer(dam_rios_p@data, 
-		cols=c("cs_height_10_n","cs_height_10_p","cs_height_10_pp","cs_height_10_pps"),
-		names_to = c("cs_heightpps"),
-		values_to = "h",
-		values_drop_na = TRUE)
-test = test %>% subset(gid != "71325") #On retire car valeur de height trop élevée (200.000m)
+# loading shape values, this will be restricted to object@emu and object@basin
 
-x11()
-ggplot(test[test$seaidsegment=="FR200012",])+
-		geom_point(aes(x=distanceseam/1000,y=h,color=cs_heightpps),size=0.5, alpha=0.5)
+loadshp(
+    object = dam_rios_p,
+    geom = "the_geom",
+    schema = "montepomi",
+    table = "dbeel_obstruction_place")
+
+map(dam_rios_p)
+
+
+
+g <- ggmap(fond, darken = c(0.6, "black"))	+
+    geom_sf(
+        col = "white",
+        data = bv_layer,
+        lwd = 0.1,
+        alpha = 1,
+        inherit.aes = FALSE
+    )
+
 
 ```
 

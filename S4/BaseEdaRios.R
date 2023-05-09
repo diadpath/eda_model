@@ -528,20 +528,7 @@ setMethod(
       user = getOption("eda.user"),
       password = getOption("eda.password")
     )
-    # get distant server name
-    dsn <-  paste0(
-      "PG:dbname='",
-      getOption("eda.host"),
-      "' host='",
-      getOption("eda.host"),
-      "' port='",
-      getOption("eda.port"),
-      "' user='",
-      getOption("eda.user"),
-      "' password='",
-      getOption("eda.password"),
-      "'"
-    )
+   
     # name of the layer according to zonegeo
     schema <- object@schema
     table  <- object@table
@@ -561,8 +548,7 @@ setMethod(
              ".",
              table,
              " r ")
-    object@shp <- st_read(dsn = dsn,
-                          layer = layer,
+    object@shp <-  st_read(dsn= con,
                           query = select)
     
     dbDisconnect(con)
