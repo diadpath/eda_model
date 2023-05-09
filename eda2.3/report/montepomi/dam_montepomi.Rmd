@@ -1345,6 +1345,43 @@ structures that are equipped with a functional pass for the species do not
 constitute a total barrier and we reduce their impact in the model (and thus
 the associated height).
 
+## Scores 
+
+Scores:
+
+We start by creating a view including the partitions of franchisability then we
+recover the partitions by species with the dates, the labels and the sources.
+Indeed the scores will not be the same according to the species. 
+
+The crossing score of a structure is a code based on an
+expertise score of the structure. 
+This score allows to have a scale of the impact of the structures on the
+migratory fish.  
+*insert code* 
+The two databases ICE and BDOE do not use the
+same code, so a reorganization of the data will be done afterwards to process
+our data.
+
+t4 <-
+Sys.time() 	requete <-glue::glue_sql("SELECT dbeel_view_score.* FROM ",
+object@joinschema,".dbeel_view_score;", .con = con ) object@dbeel_view_score <-
+dbGetQuery(con, requete) object@dbeel_view_score <-
+object@dbeel_view_score[object@datadam$ob_id %in% object@dbeel_view_score$ob_id,]
+cat(paste("time for query on score (mins) =", round(difftime(Sys.time(), t4,
+units = "mins"), 2), " \n"))cat(sprintf("number of rows for dbeel_view_score :%s
+\n",nrow(object@dbeel_view_score)))on.exit(dbDisconnect(con))return(object)
+
+score  <- object@dbeel_view_score %>%select(ob_id, species, score, date_releve,
+libelle_score, source_note) #55905 (sans filtre species)/ 24682 saumon dams <-
+dplyr::left_join(dams, score%>%filter(species==sps) 
+The score codes between ICE and BDOE do not match, so you have to create 2
+vectors 
+@paramvectorscore_ice a list of impact scores from ice database 
+@paramvectorscore_bdoe a list of impact scores from bdoe database 
+
+We keep only the passable scores for the species. The other scores will be
+transformed into NA 
+ICE ==> 4 BDOE ==>1,2, 5 ?
 
  
  
