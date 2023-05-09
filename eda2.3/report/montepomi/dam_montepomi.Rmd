@@ -1351,7 +1351,40 @@ the associated height).
  
  
  
+ ## cumulated impact
  
+ The cumulated impact function allows for the computation of sums of dam height
+based on different choices. It allows for the selection of a target species
+(LMP, ALA, SAT, ANG) and a cutoff year that takes into account dam modifications
+made before this date. For each simulation, several sums will be calculated
+based on pre-established scenarios. Additionally, for each scenario, a power
+($x$ = c(0.8, 1, 1.2, 1.5)) will be applied to heights greater than 1m in order
+to accentuate their impact on migration.
+
+In addition to the sum of cumulated heights, the number of dams' sum with a
+height > 0 is also calculated.
+
+First, ***cs_height_x_n*** corresponds to the sums of heights power $x$ that
+will be calculated in a raw manner without taking into account the presence of
+fishways, the navigability of the dam, and without predicting dam height when
+data is missing.
+
+Next, ***cs_height_x_p*** corresponds to the sums calculated with the addition
+of predicted values for missing dam heights using a prediction model.
+
+Then, ***cs_height_x_pp*** are the sums calculated with predicted dam heights
+and the consideration of fishways. Here, when a fishway is present on a dam, the
+dam will be considered erased and its height will be removed from the sum
+calculation by transforming it into 0.
+
+The sum ***cs_height_x_pps*** takes into account predicted dam heights, the
+presence of fishways, and their navigability score. The navigability score
+allows for the selection of only those fishways considered navigable by the
+target species in the impact calculation. For fishways considered non-navigable
+or limiting, the dam height is retained.
+
+Finally, ***cs_height_x_ppass1*** and ***cs_height_x_ppass0*** contain the sums
+of dam heights for all dams with or without fishways.
  
  
 Note pour l'instant le programme pointe en localhost vers eda2.3 version anguille
