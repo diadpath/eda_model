@@ -1331,7 +1331,14 @@ TODO A changer pour pointer vers le programme montepomi.
 #ddatawd <- paste0(datawd,"/report2.3/data/")
 load(file=str_c(ddatawd,"rrp.Rdata")) # gg glm model
 load(file=str_c(ddatawd,"dam_rios.Rdata"))
-dam_rios<-cumulated_dam_impact2(dam_rios,predicted_height=rrp,year=2018,sps="alose")
+
+dam_rios<-cumulated_dam_impact2(dam_rios,
+		predicted_height=rrp,
+		year=2018,
+		sps="alose",
+		vectorscore_bdoe=as.integer(c(0,1)),
+		vectorscore_ice=as.integer(4))
+
 # TODO 
 dam_rios_p <-dam_rios # predicted
 save(dam_rios_p,file=str_c(ddatawd,"dam_rios_p.Rdata"))

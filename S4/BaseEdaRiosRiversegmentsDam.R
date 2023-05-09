@@ -899,8 +899,10 @@ setMethod(
 #' Method to calculate variables related to dams with the Dam database using table merging segments and downstream segments
 #' this method should write into the database the following columns
 #' @param predicted_height a dataset with height (whether predicted or actual) and a column is_height_predicted
-#' @param columns Name of the column that need to be udpated at the frontier
-#' @param columnsbase Name of the column name in database for the data that need to be udpdated at the frontier
+#' @param year a selected year to compute the cumulated impact
+#' @param sps a given species that will be evaluated
+#' @param vectorscore_ice a list of impact scores from ice database
+#' @param vectorscore_bdoe a list of impact scores from bdoe database
 #' nbdams : the number of dam of the riversegment
 #' cs_nbdams : the number of dams cumulated from the sea included those within the riversegment
 #' c_height  : the cumulated heigth of dams within the riversegment
@@ -917,7 +919,7 @@ setMethod(
 setMethod(
   "cumulated_dam_impact2",
   signature = signature("BaseEdaRiosRiversegmentsDam"),
-  definition = function(object, predicted_height, year, sps) {
+  definition = function(object, predicted_height, year, sps, vectorscore_ice, vectorscore_bdoe) {
     # the predictions have been calculated with a glm model see Dams.Rmd
     if (!all(c("id_original", "is_height_predicted", "hpred") %in% colnames(predicted_height)))
       stop (
@@ -948,8 +950,7 @@ setMethod(
       dams %>% filter(dams$obstruction_type_code != 'PP') #  24641
 
     
-    h <- dams$po_obstruction_height
-    hp <- dams$hpred
+    
 	#TODO recupérer pass pour espèce via les views + utiliser agrument species
 	# view -> object@dbeel_view_pass
 	pass <- object@dbeel_view_pass%>% filter(species == sps)%>%
@@ -980,8 +981,12 @@ setMethod(
 	dams <-
 		dplyr::inner_join(dams, object@dam_rn_dwn, by = "op_id", relationship = "many-to-many") #1489889
 	
-    country <- dams$country
+	h <- dams$po_obstruction_height
+	hp <- dams$hpred
+	## country <- dams$country
     type <- dams$obstruction_type_code
+	
+	
     # the function takes as crossable by default, the levels 0 no impact and 1 minor impact for
     # the 5 scale score, and LO (low 3 scales) and LI (limited from ICE) impacts
     
@@ -997,28 +1002,38 @@ setMethod(
     # scorelonly=NULL ignore this argument calculate for all values
     # passonly= NULL ignore this argument calculate for all values
     fntrans <- function(h,
-                        pass_ = pass,
-                        score_ = score,
+                        pass_,
+                        score_,
+						score_source_,
                         power = 1,
                         rm_h_pass = FALSE,
                         rm_h_score = FALSE,
-                        vectorscore = c("0", "1", "LO", "LI"),
+                        vectorscore_ice_ = vectorscore_ice,
+						vectorscore_bdoe_ = vectorscore_bdoe,
                         passonly = NULL,
-                        scoreonly = NULL,
-                        the_country = NULL) {
+                        scoreonly = NULL){
+						## the_country = NULL) 
       #browser()
       argList <-  as.list(match.call(expand.dots = FALSE)[-1])
-      if (!"vectorscore" %in% names(argList) &
+      if (!"vectorscore_ice" %in% names(argList) &
           rm_h_score)
         cat(
-          "removing height from score 0, 1 (5 score scale),LO(low 3 score scale),LI(limited ICE)\n"
-        )
+          sprintf("for ice removing height from score %s\n",paste(vectorscore_ice,collapse=", ")
+        ))
+		cat(
+		sprintf("for bdoe removing height from score %s\n",paste(vectorscore_bdoe,collapse=", ")
+		))
+	  stopifnot(is.integer(vectorscore_ice))
+	  stopifnot(is.integer(vectorscore_bdoe))
       stopifnot(is.numeric(power))
       stopifnot(is.logical(rm_h_pass))
       stopifnot(is.logical(rm_h_score))
       if (rm_h_score &
-          length(vectorscore) == 0)
-        stop("You should provide vectorscore\n")
+          length(vectorscore_ice) == 0)
+        stop("You should provide vectorscore_ice\n")
+	  if (rm_h_score &
+			length(vectorscore_bdoe) == 0)
+		stop("You should provide vectorscore_bdoe\n")
       if (power != 1) {
         cat(str_c("Power transformation ", power , " \n"))
         if (sum(is.na(h)) > 0) {
@@ -1038,7 +1053,8 @@ setMethod(
         cat("removing height from dams with pass \n")
       }
       if (rm_h_score) {
-        h[score_ %in% vectorscore & !is.na(score_ %in% vectorscore)] <- 0
+        h[score_ %in% vectorscore_bdoe & !is.na(score_ %in% vectorscore_bdoe) & score_source_ == "bdoe"] <- 0
+		h[score_ %in% vectorscore_ice & !is.na(score_ %in% vectorscore_ice) & score_source_ == "ice"] <- 0
       }
       # calculate only for dams (1) or without (0) pass
       if (!is.null(passonly)) {
@@ -1077,11 +1093,16 @@ setMethod(
         if (scoreonly == 1) {
           # sets to NA the dams that do not correspond to vectorscore e.g. crossable dams
           # thus calculates the sum of "uncrossable dam" only
-          h[!score_ %in% vectorscore &
-              !is.na(score_ %in% vectorscore)] <- NA
+          h[(!score_ %in% vectorscore_bdoe &
+              !is.na(score_ %in% vectorscore_bdoe) &
+			  score_source_ == "bdoe") |
+			  (!score_ %in% vectorscore_ice &
+			  !is.na(score_ %in% vectorscore_ice) &
+			  score_source_ == "ice")] <- NA
           #calculate the sum of crossable dams
         } else if (scoreonly == 0) {
-          h[score_ %in% vectorscore & !is.na(score_ %in% vectorscore)] <- NA
+          h[(score_ %in% vectorscore_bdoe & !is.na(score_ %in% vectorscore_bdoe) & score_source_ == "bdoe") | 
+			(score_ %in% vectorscore_ice & !is.na(score_ %in% vectorscore_ice) & score_source_ == "ice")] <- NA
           
         } else {
           stop(
@@ -1091,16 +1112,16 @@ setMethod(
         }
       }
       
-      if (!is.null(the_country)) {
-        cat("country=", the_country, "\n")
-        cat(str_c(
-          "Setting ",
-          sum(!country == the_country, na.rm = TRUE),
-          " values to NA \n"
-        ))
-        h[!country == the_country] <- NA
-        
-      }
+	  ## if (!is.null(the_country)) {
+	  ##   cat("country=", the_country, "\n")
+	  ##   cat(str_c(
+	  ##     "Setting ",
+	  ##     sum(!country == the_country, na.rm = TRUE),
+	  ##     " values to NA \n"
+	  ##   ))
+	  ##   h[!country == the_country] <- NA
+	  ## 
+	  ## }
       
       return(h)
     }# end fntrans
@@ -1138,6 +1159,7 @@ setMethod(
         cat(str_c(namecol, ": \n"))
         stopifnot(is.character(namecol))
         # h <- fntrans(h=h,pass_=pass,score_=score,power=1)
+		#browser()
         h <- fntrans(...)
         dat <- tibble(h, id, type)
         sumdat <-
@@ -1153,7 +1175,13 @@ setMethod(
     # cs_height, no pass, no score, no prediction, no power
     
     datarn <- object@data
-    datarn <- fnnb(namecol = "cumnbdam", rn = datarn, h = h)
+    datarn <- fnnb(namecol = "cumnbdam",
+			rn = datarn,
+			h = h,
+			pass_ = dams$po_presence_pass,
+			score_ = dams$score,
+			score_source_ = dams$source_note)
+	
     datarn <-
       fncum(
         namecol = "cs_height_10_n",
@@ -1161,7 +1189,10 @@ setMethod(
         h = h,
         power = 1,
         rm_h_pass = FALSE,
-        rm_h_score = FALSE
+        rm_h_score = FALSE,
+		pass_ = dams$po_presence_pass,
+		score_ = dams$score,
+		score_source_ = dams$source_note
       )
     datarn <-
       fncum(
@@ -1170,7 +1201,10 @@ setMethod(
         h = h,
         power = 0.8,
         rm_h_pass = FALSE,
-        rm_h_score = FALSE
+        rm_h_score = FALSE,
+		pass_ = dams$po_presence_pass,
+		score_ = dams$score,
+		score_source_ = dams$source_note
       )
     datarn <-
       fncum(
@@ -1179,7 +1213,10 @@ setMethod(
         h = h,
         power = 1.2,
         rm_h_pass = FALSE,
-        rm_h_score = FALSE
+        rm_h_score = FALSE,
+		pass_ = dams$po_presence_pass,
+		score_ = dams$score,
+		score_source_ = dams$source_note
       )
     datarn <-
       fncum(
@@ -1188,11 +1225,19 @@ setMethod(
         h = h,
         power = 1.5,
         rm_h_pass = FALSE,
-        rm_h_score = FALSE
+        rm_h_score = FALSE,
+		pass_ = dams$po_presence_pass,
+		score_ = dams$score,
+		score_source_ = dams$source_note
       )
     # predicted height when missing (some values lost in the left join during, corresponds to segments not
     # in parcours downstream
-    datarn <- fnnb(namecol = "cumnbdamp", rn = datarn, h = hp)
+    datarn <- fnnb(namecol = "cumnbdamp",
+			rn = datarn,
+			h = hp,
+			pass_ = dams$po_presence_pass,
+			score_ = dams$score,
+			score_source_ = dams$source_note)
     datarn <-
       fncum(
         namecol = "cs_height_10_p",
@@ -1200,7 +1245,10 @@ setMethod(
         h = hp,
         power = 1,
         rm_h_pass = FALSE,
-        rm_h_score = FALSE
+        rm_h_score = FALSE,
+		pass_ = dams$po_presence_pass,
+		score_ = dams$score,
+		score_source_ = dams$source_note
       )
     datarn <-
       fncum(
@@ -1209,7 +1257,10 @@ setMethod(
         h = hp,
         power = 0.8,
         rm_h_pass = FALSE,
-        rm_h_score = FALSE
+        rm_h_score = FALSE,
+		pass_ = dams$po_presence_pass,
+		score_ = dams$score,
+		score_source_ = dams$source_note
       )
     datarn <-
       fncum(
@@ -1218,7 +1269,10 @@ setMethod(
         h = hp,
         power = 1.2,
         rm_h_pass = FALSE,
-        rm_h_score = FALSE
+        rm_h_score = FALSE,
+		pass_ = dams$po_presence_pass,
+		score_ = dams$score,
+		score_source_ = dams$source_note
       )
     datarn <-
       fncum(
@@ -1227,7 +1281,10 @@ setMethod(
         h = hp,
         power = 1.5,
         rm_h_pass = FALSE,
-        rm_h_score = FALSE
+        rm_h_score = FALSE,
+		pass_ = dams$po_presence_pass,
+		score_ = dams$score,
+		score_source_ = dams$source_note
       )
     # predicted height and pass
     datarn <-
@@ -1237,7 +1294,10 @@ setMethod(
         h = hp,
         power = 1,
         rm_h_pass = TRUE,
-        rm_h_score = FALSE
+        rm_h_score = FALSE,
+		pass_ = dams$po_presence_pass,
+		score_ = dams$score,
+		score_source_ = dams$source_note
       )
     datarn <-
       fncum(
@@ -1246,7 +1306,10 @@ setMethod(
         h = hp,
         power = 0.8,
         rm_h_pass = TRUE,
-        rm_h_score = FALSE
+        rm_h_score = FALSE,
+		pass_ = dams$po_presence_pass,
+		score_ = dams$score,
+		score_source_ = dams$source_note
       )
     datarn <-
       fncum(
@@ -1255,7 +1318,10 @@ setMethod(
         h = hp,
         power = 1.2,
         rm_h_pass = TRUE,
-        rm_h_score = FALSE
+        rm_h_score = FALSE,
+		pass_ = dams$po_presence_pass,
+		score_ = dams$score,
+		score_source_ = dams$source_note
       )
     datarn <-
       fncum(
@@ -1264,7 +1330,10 @@ setMethod(
         h = hp,
         power = 1.5,
         rm_h_pass = TRUE,
-        rm_h_score = FALSE
+        rm_h_score = FALSE,
+		pass_ = dams$po_presence_pass,
+		score_ = dams$score,
+		score_source_ = dams$source_note
       )
     # predicted height and pass and score
     datarn <-
@@ -1274,7 +1343,10 @@ setMethod(
         h = hp,
         power = 1,
         rm_h_pass = TRUE,
-        rm_h_score = TRUE
+        rm_h_score = TRUE,
+		pass_ = dams$po_presence_pass,
+		score_ = dams$score,
+		score_source_ = dams$source_note
       )
     datarn <-
       fncum(
@@ -1283,7 +1355,10 @@ setMethod(
         h = hp,
         power = 0.8,
         rm_h_pass = TRUE,
-        rm_h_score = TRUE
+        rm_h_score = TRUE,
+		pass_ = dams$po_presence_pass,
+		score_ = dams$score,
+		score_source_ = dams$source_note
       )
     datarn <-
       fncum(
@@ -1292,7 +1367,10 @@ setMethod(
         h = hp,
         power = 1.2,
         rm_h_pass = TRUE,
-        rm_h_score = TRUE
+        rm_h_score = TRUE,
+		pass_ = dams$po_presence_pass,
+		score_ = dams$score,
+		score_source_ = dams$source_note
       )
     datarn <-
       fncum(
@@ -1301,7 +1379,10 @@ setMethod(
         h = hp,
         power = 1.5,
         rm_h_pass = TRUE,
-        rm_h_score = TRUE
+        rm_h_score = TRUE,
+		pass_ = dams$po_presence_pass,
+		score_ = dams$score,
+		score_source_ = dams$source_note
       )
     # calculate only the sum for dams with pass or without pass
     datarn <-
@@ -1310,7 +1391,10 @@ setMethod(
         rn = datarn,
         h = hp,
         power = 1,
-        passonly = 1
+        passonly = 1,
+		pass_ = dams$po_presence_pass,
+		score_ = dams$score,
+		score_source_ = dams$source_note
       )
     datarn <-
       fncum(
@@ -1318,7 +1402,10 @@ setMethod(
         rn = datarn,
         h = hp,
         power = 1,
-        passonly = 0
+        passonly = 0,
+		pass_ = dams$po_presence_pass,
+		score_ = dams$score,
+		score_source_ = dams$source_note
       )
     datarn <-
       fncum(
@@ -1326,7 +1413,10 @@ setMethod(
         rn = datarn,
         h = hp,
         power = 1,
-        scoreonly = 1
+        scoreonly = 1,
+		pass_ = dams$po_presence_pass,
+		score_ = dams$score,
+		score_source_ = dams$source_note
       )
     datarn <-
       fncum(
@@ -1334,7 +1424,10 @@ setMethod(
         rn = datarn,
         h = hp,
         power = 1,
-        scoreonly = 0
+        scoreonly = 0,
+		pass_ = dams$po_presence_pass,
+		score_ = dams$score,
+		score_source_ = dams$source_note
       )
     
     datarn <-
@@ -1343,7 +1436,10 @@ setMethod(
         rn = datarn,
         h = h,
         power = 1,
-        passonly = 1
+        passonly = 1,
+		pass_ = dams$po_presence_pass,
+		score_ = dams$score,
+		score_source_ = dams$source_note
       )
     datarn <-
       fncum(
@@ -1351,7 +1447,10 @@ setMethod(
         rn = datarn,
         h = h,
         power = 1,
-        passonly = 0
+        passonly = 0,
+		pass_ = dams$po_presence_pass,
+		score_ = dams$score,
+		score_source_ = dams$source_note
       )
     datarn <-
       fncum(
@@ -1359,7 +1458,10 @@ setMethod(
         rn = datarn,
         h = h,
         power = 1,
-        scoreonly = 1
+        scoreonly = 1,
+		pass_ = dams$po_presence_pass,
+		score_ = dams$score,
+		score_source_ = dams$source_note
       )
     datarn <-
       fncum(
@@ -1367,33 +1469,36 @@ setMethod(
         rn = datarn,
         h = h,
         power = 1,
-        scoreonly = 0
+        scoreonly = 0,
+		pass_ = dams$po_presence_pass,
+		score_ = dams$score,
+		score_source_ = dams$source_note
       )
     
-    datarn <-
-      fncum(
-        namecol = "cs_height_10_FR",
-        rn = datarn,
-        h = hp,
-        power = 1,
-        the_country = 'FR'
-      )
-    datarn <-
-      fncum(
-        namecol = "cs_height_10_SP",
-        rn = datarn,
-        h = hp,
-        power = 1,
-        the_country = 'SP'
-      )
-    datarn <-
-      fncum(
-        namecol = "cs_height_10_PT",
-        rn = datarn,
-        h = hp,
-        power = 1,
-        the_country = 'PT'
-      )
+	## datarn <-
+	##   fncum(
+	##     namecol = "cs_height_10_FR",
+	##     rn = datarn,
+	##     h = hp,
+	##     power = 1,
+	##     the_country = 'FR'
+	##   )
+	## datarn <-
+	##   fncum(
+	##     namecol = "cs_height_10_SP",
+	##     rn = datarn,
+	##     h = hp,
+	##     power = 1,
+	##     the_country = 'SP'
+	##   )
+	## datarn <-
+	##   fncum(
+	##     namecol = "cs_height_10_PT",
+	##     rn = datarn,
+	##     h = hp,
+	##     power = 1,
+	##     the_country = 'PT'
+	##   )
     
     
     
