@@ -1348,10 +1348,6 @@ the associated height).
 
 
  
- 
- 
- 
- 
  ## cumulated impact
  
  The cumulated impact function allows for the computation of sums of dam height
@@ -1388,9 +1384,6 @@ Finally, ***cs_height_x_ppass1*** and ***cs_height_x_ppass0*** contain the sums
 of dam heights for all dams with or without fishways.
  
  
-Note pour l'instant le programme pointe en localhost vers eda2.3 version anguille
-TODO A changer pour pointer vers le programme montepomi.
-
 
 ```{r  calculating_cumulated_dam_height, echo=TRUE, eval=FALSE}
 #ddatawd <- paste0(datawd,"/report2.3/data/")
