@@ -559,7 +559,7 @@ setMethod(
 setMethod(
   "loadshp",
   signature = signature("BaseEdaRiosRiversegmentsDam"),
-  definition = function(object, geom = "the_geom") {
+  definition = function(object, geom = "the_geom", schema="sudoang", table="dbeel_obstruction_place" ) {
     # open connexion for glue_sql
     cat ("loading river data using BaseEdaRios loadshp method (slot shp) \n")
     rios <- as(object, "BaseEdaRios")
@@ -575,23 +575,21 @@ setMethod(
       password = getOption("eda.password")
     )
     on.exit(dbDisconnect(con))
-    # get distant server name
-    dsn <-  paste0(
-      "PG:dbname='",
-      getOption("eda.host"),
-      "' host='",
-      getOption("eda.host"),
-      "' port='",
-      getOption("eda.port"),
-      "' user='",
-      getOption("eda.user"),
-      "' password='",
-      getOption("eda.password"),
-      "'"
-    )
+#    # get distant server name
+#    dsn <-  paste0(
+#      "PG:dbname='",
+#      getOption("eda.dbname"),
+#      "' host='",
+#      getOption("eda.host"),
+#      "' port='",
+#      getOption("eda.port"),
+#      "' user='",
+#      getOption("eda.user"),
+#      "' password='",
+#      getOption("eda.password"),
+#      "'"
+#    )
     # name of the layer according to zonegeo
-    schema <- "sudoang"
-    table  <- "dbeel_obstruction_place"
     basin <- object@basin
     emu <- object@emu
     layer <- paste0(schema, ".", table)
@@ -612,8 +610,7 @@ setMethod(
 							.con = con)
     query <- glue::glue(select)
     object@shpdam <-
-      st_read(dsn = dsn,
-              layer = layer,
+      st_read(dsn = con,
               query = query)
     return(object)
     
