@@ -215,6 +215,7 @@ setMethod(
     } else {
       stop(paste(object@zonegeo, "not supported yet"))
     }
+
     if (!length(object@emu) == 0 & any(object@zonegeo != 'all')) {
       # there is a where query
       emu <- object@emu
@@ -230,27 +231,26 @@ setMethod(
       requete@and = ""
     }
     
-    if (!length(object@basin) == 0 & any(object@zonegeo != 'all')) {
-      # there is a where query
+    if (!length(object@basin) == 0 & (any(object@zonegeo != 'all' | !length(object@emu) ==0))) {
+      # there is already a where query coming from zonegeo or emu 
       basin <- object@basin
+      # in the following we have either a "" or a "AND emu in (...)" in requete@and
       requete@and <-
-        glue::glue_sql("AND basin in ({basin*})", .con = con)
+        glue::glue_sql(requete@and, " AND basin in ({basin*})", .con = con)
     } else if (!length(object@basin) == 0 &
-               object@zonegeo == 'all') {
-      # there is no where query so I'm using it first
+               object@zonegeo == 'all' &
+               length(object@emu) ==0) {
       basin <- object@basin
       requete@where <-
         glue::glue_sql("WHERE basin in ({basin*})", .con = con)
       
     } else {
-      requete@and = ""
+      # nothing if there is no need for a basin the object@and is either "" or "AND EMU in (...)"
     }
     
     t1 <- Sys.time()
     requete <- query(requete, base)
-    cat(paste("time for query (mins)", round(
-      difftime(Sys.time(), t1, units = "mins"), 1
-    )))
+    cat(paste("time for query (mins)", round(difftime(Sys.time(), t1, units = "mins"), 1)), "\n")
     object@data <- requete@query
     cat(paste(
       "riversegment data loaded (@data):",
