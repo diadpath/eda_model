@@ -1323,7 +1323,38 @@ save(rrp,file=str_c(ddatawd,"rrp.Rdata"))
 
 # Calcul des cumuls d'ouvrages
 
+## fishway pass
+ 
+Fishway Data: 
 
+Pass efficiency (those referenced in BDOE, not ICE because too few) will differ
+by species. We keep the passes that are more or less coherent according to the
+species: 	
+* For elvers: We consider the eel pass and bypass river types to be
+coherent within 50 km (since elvers are not found beyond 50 km). 	
+* For eels: we keep basin passes, eel passes, bypass river, ramp, fish lock and
+  pre-dams.
+* For shad, lamprey, and salmon: pond passes, bypass rivers, fish elevators,
+  baffle passes, ramps, locks, and pre-dams are retained. 
+If several fishways are present (some considered passable and others not),the
+one that is passable for the species is retained for further calculations. For
+each structure, the type of pass present is inserted in a period (starting
+date and ending date), in order to be able to carry out the calculations of
+cumulative height for a given date and by targeting a species (with the
+function **cumulated_dam_impact2**). Afterwards, we consider that the
+structures that are equipped with a functional pass for the species do not
+constitute a total barrier and we reduce their impact in the model (and thus
+the associated height).
+
+
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
 Note pour l'instant le programme pointe en localhost vers eda2.3 version anguille
 TODO A changer pour pointer vers le programme montepomi.
 
