@@ -1478,18 +1478,26 @@ dam_rios_p <- loadshp(
 
 save(dam_rios_p,file=str_c(ddatawd,"dam_rios_p_shp.Rdata"))
 map(dam_rios_p)
+map(dam_rios_p, "cs_height_10_p")
+
+shpdam <- inner_join(dam_rios_p@shpdam,dam_rios_p@datadam) %>%
+    filter(po_obstruction_height<100)
 
 
 
-g <- ggmap(fond, darken = c(0.6, "black"))	+
+g <- ggplot() +
     geom_sf(
         col = "white",
-        data = bv_layer,
+        data = dam_rios_p@shp,
         lwd = 0.1,
         alpha = 1,
         inherit.aes = FALSE
-    )
-
+    ) +
+    geom_sf(
+        aes(col=po_obstruction_height),       
+        data=shpdam) +
+    viridis::scale_colour_viridis()
+print(g)
 
 ```
 
