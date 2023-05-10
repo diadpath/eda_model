@@ -1540,6 +1540,8 @@ setMethod(
                     bins = 9)
     nam <- as.name(column)
     m <-
+		object@datadam<-object@datadam%>%
+		dplyr::filter(object@datadam$po_obstruction_height<=150)
       leaflet::leaflet(shpdam) %>% 
       leaflet::addScaleBar(options = leaflet::scaleBarOptions(imperial = FALSE))  %>%
       leaflet::addProviderTiles(leaflet::providers$Esri.OceanBasemap)  %>%
@@ -1550,21 +1552,78 @@ setMethod(
         fillOpacity = 0.9,
         color =  ~  pal(cumnbdamp)
       )  %>%
-      leaflet::addCircles(
-        lng = ~ coords[, 1],
-        lat = ~ coords[, 2],
-        color = "black",
-        fillColor = "orange",
-        fillOpacity = 0.9,
-        opacity = 0.9,
-        weight = 5,
-        stroke = TRUE,
-        radius = 3
-      )
+	  addCircleMarkers(lng = ~ coords[, 1],
+			  lat = ~ coords[, 2],
+			  fillOpacity = 0.8,
+			  opacity = 0.9,            
+			  weight = 1,
+			  stroke = TRUE,
+			  radius = sqrt(object@datadam$po_obstruction_height), 
+			  popup = ~object@datadam$obstruction_type_name,
+			  layerId = ~op_id)   # this will then be op_id_pere in tablemortalityturbine and tablemortalitydam
     print(m)
     # radius =
-    
-    
+# TODO régler le problème du score de franchissabilité (différence ice/bdoe)
+    n <- object@datadam<-object@datadam%>%
+			dplyr::filter(object@datadam$po_obstruction_height<=150)
+	leaflet::leaflet(shpdam) %>% 
+			leaflet::addScaleBar(options = leaflet::scaleBarOptions(imperial = FALSE))  %>%
+			leaflet::addProviderTiles(leaflet::providers$Esri.OceanBasemap)  %>%
+			leaflet::addPolylines(
+					data = shp,
+					weight = 3,
+					opacity = 0.8,
+					fillOpacity = 0.9,
+					color =  ~  pal(cumnbdamp)
+			)  %>%
+			addCircleMarkers(data=object@dbeel_view_pass%>%
+							filter(po_presence_pass==TRUE)%>%
+							select(op_id,ob_id),
+					lng = ~ coords[, 1],
+					lat = ~ coords[, 2],
+					radius = sqrt(object@datadam$po_obstruction_height),
+					popup = ~label,
+					color = ~factpal(object@dbeel_view_score$score),
+					fillColor = ~ factpal(object@dbeel_view_score$score),
+					fillOpacity = 0.8,
+					opacity = 0.9,            
+					weight = 1,
+					stroke = TRUE,
+					layerId = ~op_id,
+					group="Passes")%>%
+			addCircleMarkers(data=object@dbeel_view_pass%>%
+							filter(po_presence_pass==FALSE)%>%
+							select(op_id,ob_id),
+					lng = ~ coords[, 1],
+					lat = ~ coords[, 2],
+					radius = sqrt(object@datadam$po_obstruction_height),
+					popup = ~label,
+					color = ~factpal(object@dbeel_view_score$score),
+					fillColor = ~ factpal(object@dbeel_view_score$score),
+					fillOpacity = 0.8,
+					opacity = 0.9,            
+					weight = 1,
+					stroke = TRUE,
+					layerId = ~op_id,
+					group="Pas Passes")%>%
+			addLegend("bottomleft", pal = factpal, values = ~object@dbeel_view_score$score,
+					title = "Score de franchissabilité",
+					opacity = 1)%>%
+			addLayersControl(
+					overlayGroups = c("Passes", "Pas Passes"),
+					options = layersControlOptions(collapsed = FALSE))
+			
+label<-paste("<b>",object@datadam$id_original,"</b>",
+		object@datadam$obstruction_type_name,
+		object@datadam$po_obstruction_height,
+		object@dbeel_view_score$libelle_score,
+		sep="\n")
+
+factpal <- colorFactor(c("red","pink","green"), object@dbeel_view_score$score)
+
+
+
+
   }
 )
 
