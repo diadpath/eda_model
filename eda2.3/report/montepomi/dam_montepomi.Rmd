@@ -1136,7 +1136,7 @@ pretty_table(rios, sql)%>%
 dam_rios <- new("BaseEdaRiosRiversegmentsDam", 
     baseODBC = "baseODBCrios", #DEPRECATED !!!!
     schema = "france",
-    table = "rn",
+    table = "rn_rna",
     zonegeo = "France",
     basin = as.character(NULL),
     prkey = "idsegment")
@@ -1321,7 +1321,7 @@ save(rrp,file=str_c(ddatawd,"rrp.Rdata"))
 ```
 
 
-# Calcul des cumuls d'ouvrages
+# Calculation of cumulated values for dam height
 
 ## fishway pass
  
@@ -1418,14 +1418,17 @@ dam_rios_p@data %>%
     geom_point(aes(x=distanceseam/1000,y=cs_height,color=type))
 
 
-# loading shape values, this will be restricted to object@emu and object@basin
-
-loadshp(
+# loading shape values, this will should restricted to object@emu and object@basin
+# TODO bug see why no restriction
+# temporary fix :
+dam_rios_p@table <- "rn_rna"
+dam_rios_p <- loadshp(
     object = dam_rios_p,
     geom = "the_geom",
     schema = "montepomi",
     table = "dbeel_obstruction_place")
 
+save(dam_rios_p,file=str_c(ddatawd,"dam_rios_p_shp.Rdata"))
 map(dam_rios_p)
 
 

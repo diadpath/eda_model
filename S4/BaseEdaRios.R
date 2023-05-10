@@ -535,19 +535,42 @@ setMethod(
     layer <- paste0(schema, ".", table)
     key <- object@prkey
     geom <- geom
+    basin <- object@basin
+    emu <- object@emu
+    zone <-
+        switch(
+            object@zonegeo,
+            France = 'FR',
+            Spain = 'SP',
+            Portugal = 'PT'
+        )
     
     # query the where clause serves nothing but this way I have two and clauses
     
+    if (zone != 'all'){
+      where <- glue::glue_sql(.con=con, "WHERE country= {zone}")
+    }  else {
+      where <- TRUE
+    }
+      
+    if (length(emu)>0){
+      and1 <- glue::glue_sql(.con=con, "  AND emu in ({emu*}) ")
+    }  else {
+      and1 <- ""
+    }
+    
+    if (length(basin)>0){
+      and2 <- glue::glue_sql(.con=con, "  AND basin in ({basin*}) ")
+    }  else {
+      and2 <- ""
+    }
+    
     select <-
-      paste0("SELECT r.",
-             key,
-             ", ",
-             geom,
-             " AS geom FROM ",
-             schema,
-             ".",
-             table,
-             " r ")
+        glue::glue_sql("select r.{`key`}, {`geom`} AS geom FROM {`schema`}.{`table`} r
+               ", where, and1, and2,
+            .con = con)  
+    
+
     object@shp <-  st_read(dsn= con,
                           query = select)
     

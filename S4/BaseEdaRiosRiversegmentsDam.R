@@ -601,14 +601,29 @@ setMethod(
         Portugal = 'PT'
       )
     key = "op_id"
+    if (zone != 'all'){
+      where <- glue::glue_sql(.con=con, "WHERE country= {zone}")
+    }  else {
+      where <- TRUE
+    }
     
+    if (length(emu)>0){
+      and1 <- glue::glue_sql(.con=con, "  AND emu in ({emu*}) ")
+    }  else {
+      and1 <- ""
+    }
+    
+    if (length(basin)>0){
+      and2 <- glue::glue_sql(.con=con, "  AND basin in ({basin*}) ")
+    }  else {
+      and2 <- ""
+    }
     # query the where clause serves nothing but this way I have two and clauses
     
-    select <-
+    query <-
       glue::glue_sql("select r.{`key`}, {`geom`} from {`schema`}.{`table`} r
-							WHERE country= {zone}",
-							.con = con)
-    query <- glue::glue(select)
+							", where, and1, and2,
+            .con = con)  
     object@shpdam <-
       st_read(dsn = con,
               query = query)
