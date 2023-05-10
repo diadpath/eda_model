@@ -590,6 +590,8 @@ setMethod(
 #      "'"
 #    )
     # name of the layer according to zonegeo
+    schema <- object@joinschema
+    table  <- object@jointable
     basin <- object@basin
     emu <- object@emu
     layer <- paste0(schema, ".", table)
@@ -607,26 +609,16 @@ setMethod(
       where <- TRUE
     }
     
-    if (length(emu)>0){
-      and1 <- glue::glue_sql(.con=con, "  AND emu in ({emu*}) ")
-    }  else {
-      and1 <- ""
-    }
-    
-    if (length(basin)>0){
-      and2 <- glue::glue_sql(.con=con, "  AND basin in ({basin*}) ")
-    }  else {
-      and2 <- ""
-    }
-    # query the where clause serves nothing but this way I have two and clauses
+     # query the where clause serves nothing but this way I have two and clauses
     
     query <-
-      glue::glue_sql("select r.{`key`}, {`geom`} from {`schema`}.{`table`} r
-							", where, and1, and2,
+      glue::glue_sql("select r.{`key`}, the_geom as geom from {`schema`}.{`table`} r ",
+          where,
             .con = con)  
-    object@shpdam <-
-      st_read(dsn = con,
-              query = query)
+    object@shpdam <-  st_read(dsn = con,query = query)
+    object@shpdam <- object@shpdam %>% inner_join(
+         object@dam_rn_dwn %>% filter(vecteurchemin==idsegmentsource)%>% select(idsegmentsource, op_id) %>% rename(idsegment=idsegmentsource)
+    ) %>% inner_join(object@data)
     return(object)
     
   }

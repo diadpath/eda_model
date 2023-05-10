@@ -532,7 +532,6 @@ setMethod(
     # name of the layer according to zonegeo
     schema <- object@schema
     table  <- object@table
-    layer <- paste0(schema, ".", table)
     key <- object@prkey
     geom <- geom
     basin <- object@basin
