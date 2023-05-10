@@ -1519,38 +1519,38 @@ setMethod(
 setMethod(
   "map",
   signature = signature("BaseEdaRiosRiversegmentsDam"),
-  definition = function(object, column = "cs_nbdams") {
+  definition = function(object, column = "cumnbdamp") {
     #plot(st_geometry(object@shp),col="blue")
     #plot(st_geometry(object@shpdam),col="black",add=TRUE)
     if (!is.character(column))
       stop ("column should be a character")
     
     shp <- sf::st_transform(object@shp, 4326)
-    data <- object@datadam
-    shp <- merge(shp, data, by = "idsegment")
-    bbox <- st_bbox(shp)
-    shpdam <- sf::st_transform(object@shpdam, 4326)
+    shp <- inner_join(shp, object@data)
+    
+    shpdam <- inner_join( object@shpdam, data, by = "idsegment")
     coords <- st_coordinates(shpdam)
-    shpdam <- shpdam[coords[, 1] > bbox["xmin"] &
-                       coords[, 1] < bbox$xmax &
-                       coords[, 2] > bbox$ymin &
-                       coords[, 2] < bbox$ymax ,]
+#    shpdam <- shpdam[coords[, 1] > bbox["xmin"] &
+#                       coords[, 1] < bbox$xmax &
+#                       coords[, 2] > bbox$ymin &
+#                       coords[, 2] < bbox$ymax ,]
     coords <- st_coordinates(shpdam) # once again
-    pal <- colorBin(palette = "Oranges",
+    pal <- leaflet::colorBin(palette = "Oranges",
                     domain = shp[[column]],
                     bins = 9)
     nam <- as.name(column)
     m <-
-      leaflet(shp) %>% addScaleBar(options = scaleBarOptions(imperial = FALSE))  %>%
-      addProviderTiles(providers$Esri.OceanBasemap)  %>%
-      addPolylines(
+      leaflet::leaflet(shpdam) %>% 
+      leaflet::addScaleBar(options = leaflet::scaleBarOptions(imperial = FALSE))  %>%
+      leaflet::addProviderTiles(leaflet::providers$Esri.OceanBasemap)  %>%
+      leaflet::addPolylines(
         data = shp,
         weight = 3,
         opacity = 0.8,
         fillOpacity = 0.9,
-        color =  ~ pal(cs_nbdams)
+        color =  ~  pal(cumnbdamp)
       )  %>%
-      addCircles(
+      leaflet::addCircles(
         lng = ~ coords[, 1],
         lat = ~ coords[, 2],
         color = "black",
