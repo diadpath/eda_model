@@ -1346,6 +1346,54 @@ structures that are equipped with a functional pass for the species do not
 constitute a total barrier and we reduce their impact in the model (and thus
 the associated height).
 
+## Scores 
+
+Scores:
+
+We start by creating a view including the partitions of franchisability then we
+recover the partitions by species with the dates, the labels and the sources.
+Indeed the scores will not be the same according to the species. 
+
+The crossing score of a structure is a code based on an
+expertise score of the structure. 
+This score allows to have a scale of the impact of the structures on the
+migratory fish.  
+
+ICE score :
+
+|cli_id|cli_code|cli_libelle                             |
+|------|--------|----------------------------------------| 
+|1     |0		|Barrière totale                         | 
+|2     |0.33    |Barrière partielle à impact majeur      | 
+|3     |0.66	|Barrière partielle à impact significatif| 
+|4     |1       |Barrière franchissable à impact limité  | 
+|5 |NC |Barrière à impact indéterminé |
+
+
+BDOE score : 
+
+|not_id|not_libelle                            |
+|------|---------------------------------------| 
+|0     |Absence d'obstacle                     | 
+|1     |Franchissable sans difficulté apparente| 
+|2     |Franchissable mais avec risque d'impact| 
+|3     |Difficilement franchissable            | 
+|4     |Très difficilement franchissable       | 
+|5     |Infranchissable                        |
+
+
+
+The two databases ICE and BDOE do not use the
+same code, so a reorganization of the data will be done afterwards to process
+our data.
+
+The score codes between ICE and BDOE do not match, so you have to create 2
+vectors 
+@paramvectorscore_ice a list of impact scores from ice database 
+@paramvectorscore_bdoe a list of impact scores from bdoe database 
+
+We keep only the passable scores for the species. The other scores will be
+transformed into NA 
 
  
  ## cumulated impact
