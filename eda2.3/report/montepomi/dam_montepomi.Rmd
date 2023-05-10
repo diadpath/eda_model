@@ -1483,7 +1483,9 @@ map(dam_rios_p, "cs_height_10_p")
 shpdam <- inner_join(dam_rios_p@shpdam,dam_rios_p@datadam) %>%
     filter(po_obstruction_height<100)
 
-
+#enlever obstacle à 200 000 mètres
+dam_rios_p@datadam <- dam_rios_p@datadam %>%
+	dplyr::filter(dam_rios_p@datadam$po_obstruction_height<=150)
 
 g <- ggplot() +
     geom_sf(
@@ -1499,6 +1501,23 @@ g <- ggplot() +
     viridis::scale_colour_viridis()
 print(g)
 
+#test pour plusieurs type de hauteurs :
+dam_rios_p@shpdam <- dam_rios_p@shpdam %>%
+		dplyr::filter(dam_rios_p@shpdam$cs_height_10_n<=2000)#jsp
+
+g <- ggplot() +
+		geom_sf(
+				col = "white",
+				data = dam_rios_p@shp,
+				lwd = 0.1,
+				alpha = 1,
+				inherit.aes = FALSE
+		) +
+		geom_sf(
+				aes(col=cs_height_10_n),       
+				data=shpdam) +
+		viridis::scale_colour_viridis()
+print(g)
 ```
 
 
