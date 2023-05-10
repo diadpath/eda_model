@@ -618,7 +618,7 @@ setMethod(
     object@shpdam <-  st_read(dsn = con,query = query)
     object@shpdam <- object@shpdam %>% inner_join(
          object@dam_rn_dwn %>% filter(vecteurchemin==idsegmentsource)%>% select(idsegmentsource, op_id) %>% rename(idsegment=idsegmentsource)
-    ) %>% inner_join(object@data)
+    ) %>% inner_join(object@data)%>% select(idsegment, op_id, the_geom)
     return(object)
     
   }
@@ -1528,17 +1528,17 @@ setMethod(
     shp <- sf::st_transform(object@shp, 4326)
     shp <- inner_join(shp, object@data)
     
-    shpdam <- inner_join( object@shpdam, data, by = "idsegment")
+    shpdam <- sf::st_transform(object@shpdam, 4326)
     coords <- st_coordinates(shpdam)
 #    shpdam <- shpdam[coords[, 1] > bbox["xmin"] &
 #                       coords[, 1] < bbox$xmax &
 #                       coords[, 2] > bbox$ymin &
 #                       coords[, 2] < bbox$ymax ,]
     coords <- st_coordinates(shpdam) # once again
+    shp[[column]][is.na( shp[[column]])]<-0
     pal <- leaflet::colorBin(palette = "Oranges",
                     domain = shp[[column]],
                     bins = 9)
-    nam <- as.name(column)
     m <-
 		object@datadam<-object@datadam%>%
 		dplyr::filter(object@datadam$po_obstruction_height<=150)
@@ -1550,7 +1550,7 @@ setMethod(
         weight = 3,
         opacity = 0.8,
         fillOpacity = 0.9,
-        color =  ~  pal(cumnbdamp)
+        color =  ~  pal(shp[[column]])
       )  %>%
 	  addCircleMarkers(lng = ~ coords[, 1],
 			  lat = ~ coords[, 2],
