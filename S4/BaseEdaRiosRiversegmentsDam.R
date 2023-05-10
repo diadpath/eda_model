@@ -1528,7 +1528,7 @@ setMethod(
     shp <- sf::st_transform(object@shp, 4326)
     shp <- inner_join(shp, object@data)
     
-    shpdam <- inner_join( object@shpdam, data, by = "idsegment")
+    shpdam <- sf::st_transform(object@shpdam, 4326)
     coords <- st_coordinates(shpdam)
 #    shpdam <- shpdam[coords[, 1] > bbox["xmin"] &
 #                       coords[, 1] < bbox$xmax &
@@ -1538,7 +1538,6 @@ setMethod(
     pal <- leaflet::colorBin(palette = "Oranges",
                     domain = shp[[column]],
                     bins = 9)
-    nam <- as.name(column)
     m <-
       leaflet::leaflet(shpdam) %>% 
       leaflet::addScaleBar(options = leaflet::scaleBarOptions(imperial = FALSE))  %>%
@@ -1548,7 +1547,7 @@ setMethod(
         weight = 3,
         opacity = 0.8,
         fillOpacity = 0.9,
-        color =  ~  pal(cumnbdamp)
+        color =  ~  pal(column)
       )  %>%
       leaflet::addCircles(
         lng = ~ coords[, 1],
