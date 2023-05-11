@@ -1709,6 +1709,25 @@ save(dam_rios_p,file=str_c(ddatawd,"dam_rios_p.Rdata"))
 save(dam_rios,file=str_c(ddatawd,"dam_rios.Rdata"))
 save(rr,file=str_c(ddatawd,"rr.Rdata"))
 save(rrp,file=str_c(ddatawd,"rrp.Rdata"))
+
+###test pour rajouter un fond de map
+load_library("raster")
+carte <- getData('GADM', country='FRA', level=1, path=tempdir()) # get map
+carte_sf <- st_as_sf(carte, "sf") # conversion sf format
+
+
+g <- ggplot()  + geom_sf(col = "ivory", fill = "ivory3", data = carte_sf)  +
+		geom_sf(
+				col = "white",
+				data = dam_rios_p@shp,
+				lwd = 0.1,
+				alpha = 1,
+				inherit.aes = FALSE
+		) +	geom_sf(aes(col=po_obstruction_height),       
+										data=shpdam) +
+		viridis::scale_colour_viridis() +   coord_sf(crs = 2154, datum = NA) +
+		theme(panel.background = element_rect(fill = "azure",color=NA))
+print(g)
 ```
 
 
