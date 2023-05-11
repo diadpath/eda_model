@@ -1469,7 +1469,7 @@ dam_rios_p@data %>%
 # loading shape values, this will should restricted to object@emu and object@basin
 # TODO bug see why no restriction
 # temporary fix :
-dam_rios_p@table <- "rn_rna"
+#dam_rios_p@table <- "rn_rna"
 dam_rios_p <- loadshp(
     object = dam_rios_p,
     geom = "the_geom",
@@ -1477,15 +1477,17 @@ dam_rios_p <- loadshp(
     table = "dbeel_obstruction_place")
 
 save(dam_rios_p,file=str_c(ddatawd,"dam_rios_p_shp.Rdata"))
+#load(file=str_c(ddatawd,"dam_rios_p_shp.Rdata"))
 map(dam_rios_p)
 map(dam_rios_p, "cs_height_10_p")
 
-shpdam <- inner_join(dam_rios_p@shpdam,dam_rios_p@datadam) %>%
-    filter(po_obstruction_height<100)
 
 #enlever obstacle à 200 000 mètres
 dam_rios_p@datadam <- dam_rios_p@datadam %>%
 	dplyr::filter(dam_rios_p@datadam$po_obstruction_height<=150)
+
+shpdam <- inner_join(dam_rios_p@shpdam,dam_rios_p@datadam)
+		
 
 g <- ggplot() +
     geom_sf(
@@ -1502,8 +1504,7 @@ g <- ggplot() +
 print(g)
 
 #test pour plusieurs type de hauteurs :
-dam_rios_p@shpdam <- dam_rios_p@shpdam %>%
-		dplyr::filter(dam_rios_p@shpdam$cs_height_10_n<=2000)#jsp
+
 
 g <- ggplot() +
 		geom_sf(
@@ -1515,10 +1516,10 @@ g <- ggplot() +
 		) +
 		geom_sf(
 				aes(col=cs_height_10_n),       
-				data=shpdam) +
+				data=dam_rios_p@shpdam) +
 		viridis::scale_colour_viridis()
 print(g)
-```
+
 
 
 
