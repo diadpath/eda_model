@@ -555,6 +555,8 @@ setMethod(
   }
 )
 
+schema="montepomi"
+object="dam_rios_p"
 
 setMethod(
   "loadshp",
@@ -618,7 +620,7 @@ setMethod(
     object@shpdam <-  st_read(dsn = con,query = query)
     object@shpdam <- object@shpdam %>% inner_join(
          object@dam_rn_dwn %>% filter(vecteurchemin==idsegmentsource)%>% select(idsegmentsource, op_id) %>% rename(idsegment=idsegmentsource)
-    ) %>% inner_join(object@data)%>% select(idsegment, op_id, the_geom)
+    ) %>% inner_join(object@data)%>% select(idsegment, op_id, geom)
     return(object)
     
   }
@@ -1576,7 +1578,7 @@ setMethod(
 					fillOpacity = 0.9,
 					color =  ~  pal(cumnbdamp)
 			)  %>%
-			addCircleMarkers(data=object@dbeel_view_pass%>%
+			leaflet::addCircleMarkers(data=object@dbeel_view_pass%>%
 							filter(po_presence_pass==TRUE)%>%
 							select(op_id,ob_id),
 					lng = ~ coords[, 1],
@@ -1591,7 +1593,7 @@ setMethod(
 					stroke = TRUE,
 					layerId = ~op_id,
 					group="Passes")%>%
-			addCircleMarkers(data=object@dbeel_view_pass%>%
+			leaflet::addCircleMarkers(data=object@dbeel_view_pass%>%
 							filter(po_presence_pass==FALSE)%>%
 							select(op_id,ob_id),
 					lng = ~ coords[, 1],
@@ -1606,12 +1608,12 @@ setMethod(
 					stroke = TRUE,
 					layerId = ~op_id,
 					group="Pas Passes")%>%
-			addLegend("bottomleft", pal = factpal, values = ~object@dbeel_view_score$score,
+			leaflet::addLegend("bottomleft", pal = factpal, values = ~object@dbeel_view_score$score,
 					title = "Score de franchissabilité",
 					opacity = 1)%>%
-			addLayersControl(
+			leaflet::addLayersControl(
 					overlayGroups = c("Passes", "Pas Passes"),
-					options = layersControlOptions(collapsed = FALSE))
+					options = leaflet::layersControlOptions(collapsed = FALSE))
 			
 label<-paste("<b>",object@datadam$id_original,"</b>",
 		object@datadam$obstruction_type_name,
