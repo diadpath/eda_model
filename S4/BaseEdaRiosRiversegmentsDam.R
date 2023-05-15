@@ -920,6 +920,8 @@ setMethod(
 #' @author Cedric Briand \email{cedric.briand@@lavilaine.com}
 #'  pour la debug 
 #' object <- dam_rios; predicted_height <- rrp; year <- 2018; sps <- "saumon"
+#' vectorscore_bdoe <- as.integer(c(0,1)); vectorscore_ice <- as.integer(4)
+#' h <- dams$po_obstruction_height; hp <- dams$hpred
 #' this method is used in analyseRiosDams
 #' Vilaine 234706
 setMethod(
@@ -1007,7 +1009,9 @@ setMethod(
     # scoreonly=0 takes only the dams without score to calculate the cumulated sum
     # scorelonly=NULL ignore this argument calculate for all values
     # passonly= NULL ignore this argument calculate for all values
+
     fntrans <- function(h,
+						atg,
                         pass_,
                         score_,
 						score_source_,
@@ -1046,7 +1050,6 @@ setMethod(
           cat(str_c("Transforming ", sum(is.na(h)), " NA values to zero \n"))
           h[is.na(h)] <- 0
         }
-        
         if (power < 0) {
           stop("Error  power <0")
         } else {
@@ -1055,13 +1058,20 @@ setMethod(
         }
       }
       if (rm_h_pass) {
-        h[pass_] <- 0
-        cat("removing height from dams with pass \n")
+	    # on considère avis technique global avant les scores
+		h[atg == 1] <- 0 
+        h[atg != 3 & pass_] <- 0
+        cat("removing height from dams with pass (if global technical opinion is positive) \n")
       }
       if (rm_h_score) {
-        h[score_ %in% vectorscore_bdoe & !is.na(score_ %in% vectorscore_bdoe) & score_source_ == "bdoe"] <- 0
-		h[score_ %in% vectorscore_ice & !is.na(score_ %in% vectorscore_ice) & score_source_ == "ice"] <- 0
+		  
+		# on considère avis technique global avant les scores
+		h[atg == 1] <- 0 
+        h[atg != 3 & score_ %in% vectorscore_bdoe & !is.na(score_ %in% vectorscore_bdoe) & score_source_ == "bdoe"] <- 0
+		h[atg != 3 & score_ %in% vectorscore_ice & !is.na(score_ %in% vectorscore_ice) & score_source_ == "ice"] <- 0
       }
+	  
+	  
       # calculate only for dams (1) or without (0) pass
       if (!is.null(passonly)) {
         cat(str_c("passonly=", passonly, switch(
@@ -1184,6 +1194,7 @@ setMethod(
     datarn <- fnnb(namecol = "cumnbdam",
 			rn = datarn,
 			h = h,
+			atg = dams$ouv_avis_tech_global_id,
 			pass_ = dams$po_presence_pass,
 			score_ = dams$score,
 			score_source_ = dams$source_note)
@@ -1193,6 +1204,7 @@ setMethod(
         namecol = "cs_height_10_n",
         rn = datarn,
         h = h,
+		atg = dams$ouv_avis_tech_global_id,
         power = 1,
         rm_h_pass = FALSE,
         rm_h_score = FALSE,
@@ -1205,6 +1217,7 @@ setMethod(
         namecol = "cs_height_08_n",
         rn = datarn,
         h = h,
+		atg = dams$ouv_avis_tech_global_id,
         power = 0.8,
         rm_h_pass = FALSE,
         rm_h_score = FALSE,
@@ -1217,6 +1230,7 @@ setMethod(
         namecol = "cs_height_12_n",
         rn = datarn,
         h = h,
+		atg = dams$ouv_avis_tech_global_id,
         power = 1.2,
         rm_h_pass = FALSE,
         rm_h_score = FALSE,
@@ -1229,6 +1243,7 @@ setMethod(
         namecol = "cs_height_15_n",
         rn = datarn,
         h = h,
+		atg = dams$ouv_avis_tech_global_id,
         power = 1.5,
         rm_h_pass = FALSE,
         rm_h_score = FALSE,
@@ -1241,6 +1256,7 @@ setMethod(
     datarn <- fnnb(namecol = "cumnbdamp",
 			rn = datarn,
 			h = hp,
+			atg = dams$ouv_avis_tech_global_id,
 			pass_ = dams$po_presence_pass,
 			score_ = dams$score,
 			score_source_ = dams$source_note)
@@ -1249,6 +1265,7 @@ setMethod(
         namecol = "cs_height_10_p",
         rn = datarn,
         h = hp,
+		atg = dams$ouv_avis_tech_global_id,
         power = 1,
         rm_h_pass = FALSE,
         rm_h_score = FALSE,
@@ -1261,6 +1278,7 @@ setMethod(
         namecol = "cs_height_08_p",
         rn = datarn,
         h = hp,
+		atg = dams$ouv_avis_tech_global_id,
         power = 0.8,
         rm_h_pass = FALSE,
         rm_h_score = FALSE,
@@ -1273,6 +1291,7 @@ setMethod(
         namecol = "cs_height_12_p",
         rn = datarn,
         h = hp,
+		atg = dams$ouv_avis_tech_global_id,
         power = 1.2,
         rm_h_pass = FALSE,
         rm_h_score = FALSE,
@@ -1285,6 +1304,7 @@ setMethod(
         namecol = "cs_height_15_p",
         rn = datarn,
         h = hp,
+		atg = dams$ouv_avis_tech_global_id,
         power = 1.5,
         rm_h_pass = FALSE,
         rm_h_score = FALSE,
@@ -1298,6 +1318,7 @@ setMethod(
         namecol = "cs_height_10_pp",
         rn = datarn,
         h = hp,
+		atg = dams$ouv_avis_tech_global_id,
         power = 1,
         rm_h_pass = TRUE,
         rm_h_score = FALSE,
@@ -1310,6 +1331,7 @@ setMethod(
         namecol = "cs_height_08_pp",
         rn = datarn,
         h = hp,
+		atg = dams$ouv_avis_tech_global_id,
         power = 0.8,
         rm_h_pass = TRUE,
         rm_h_score = FALSE,
@@ -1322,6 +1344,7 @@ setMethod(
         namecol = "cs_height_12_pp",
         rn = datarn,
         h = hp,
+		atg = dams$ouv_avis_tech_global_id,
         power = 1.2,
         rm_h_pass = TRUE,
         rm_h_score = FALSE,
@@ -1334,6 +1357,7 @@ setMethod(
         namecol = "cs_height_15_pp",
         rn = datarn,
         h = hp,
+		atg = dams$ouv_avis_tech_global_id,
         power = 1.5,
         rm_h_pass = TRUE,
         rm_h_score = FALSE,
@@ -1347,6 +1371,7 @@ setMethod(
         namecol = "cs_height_10_pps",
         rn = datarn,
         h = hp,
+		atg = dams$ouv_avis_tech_global_id,
         power = 1,
         rm_h_pass = TRUE,
         rm_h_score = TRUE,
@@ -1359,6 +1384,7 @@ setMethod(
         namecol = "cs_height_08_pps",
         rn = datarn,
         h = hp,
+		atg = dams$ouv_avis_tech_global_id,
         power = 0.8,
         rm_h_pass = TRUE,
         rm_h_score = TRUE,
@@ -1371,6 +1397,7 @@ setMethod(
         namecol = "cs_height_12_pps",
         rn = datarn,
         h = hp,
+		atg = dams$ouv_avis_tech_global_id,
         power = 1.2,
         rm_h_pass = TRUE,
         rm_h_score = TRUE,
@@ -1383,6 +1410,7 @@ setMethod(
         namecol = "cs_height_15_pps",
         rn = datarn,
         h = hp,
+		atg = dams$ouv_avis_tech_global_id,
         power = 1.5,
         rm_h_pass = TRUE,
         rm_h_score = TRUE,
@@ -1396,6 +1424,7 @@ setMethod(
         namecol = "cs_height_10_ppass1",
         rn = datarn,
         h = hp,
+		atg = dams$ouv_avis_tech_global_id,
         power = 1,
         passonly = 1,
 		pass_ = dams$po_presence_pass,
@@ -1407,6 +1436,7 @@ setMethod(
         namecol = "cs_height_10_ppass0",
         rn = datarn,
         h = hp,
+		atg = dams$ouv_avis_tech_global_id,
         power = 1,
         passonly = 0,
 		pass_ = dams$po_presence_pass,
@@ -1418,6 +1448,7 @@ setMethod(
         namecol = "cs_height_10_pscore1",
         rn = datarn,
         h = hp,
+		atg = dams$ouv_avis_tech_global_id,
         power = 1,
         scoreonly = 1,
 		pass_ = dams$po_presence_pass,
@@ -1429,6 +1460,7 @@ setMethod(
         namecol = "cs_height_10_pscore0",
         rn = datarn,
         h = hp,
+		atg = dams$ouv_avis_tech_global_id,
         power = 1,
         scoreonly = 0,
 		pass_ = dams$po_presence_pass,
@@ -1441,6 +1473,7 @@ setMethod(
         namecol = "cs_height_10_pass1",
         rn = datarn,
         h = h,
+		atg = dams$ouv_avis_tech_global_id,
         power = 1,
         passonly = 1,
 		pass_ = dams$po_presence_pass,
@@ -1452,6 +1485,7 @@ setMethod(
         namecol = "cs_height_10_pass0",
         rn = datarn,
         h = h,
+		atg = dams$ouv_avis_tech_global_id,
         power = 1,
         passonly = 0,
 		pass_ = dams$po_presence_pass,
@@ -1463,6 +1497,7 @@ setMethod(
         namecol = "cs_height_10_score1",
         rn = datarn,
         h = h,
+		atg = dams$ouv_avis_tech_global_id,
         power = 1,
         scoreonly = 1,
 		pass_ = dams$po_presence_pass,
@@ -1474,6 +1509,7 @@ setMethod(
         namecol = "cs_height_10_score0",
         rn = datarn,
         h = h,
+		atg = dams$ouv_avis_tech_global_id,
         power = 1,
         scoreonly = 0,
 		pass_ = dams$po_presence_pass,
