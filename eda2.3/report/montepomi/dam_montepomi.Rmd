@@ -1702,7 +1702,7 @@ g <- ggplot() +
 		viridis::scale_colour_viridis()
 print(g)
 
-#TODO enlever les ouvrages avec une hauteur de chute abérante
+#TODO enlever les ouvrages avec une hauteur de chute abérante dès le début (import_dam_france), car sinon on a pas le même nombre de lignes 
 
 #save R.data
 save(dam_rios_p,file=str_c(ddatawd,"dam_rios_p.Rdata"))
