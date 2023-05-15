@@ -1201,6 +1201,9 @@ rr <- dplyr::inner_join(dd,rn, by="idsegment") # 27265
 # table joining 
 
 rr<- rename(rr,"h"="po_obstruction_height")
+# removing height errors
+rr<-rr%>%filter(rr$h < 65 & op_placename != "Abbaye St Maurice" & 
+				op_placename != "Moulin d'en Haut de Soye")
 save(rr,file=file.path(getwd(),datawd,"rr.Rdata"))
 ```
 
@@ -1482,9 +1485,10 @@ map(dam_rios_p)
 map(dam_rios_p, "cs_height_10_p")
 
 
-#enlever obstacle à 200 000 mètres
+#enlever les obstacles avec des hauteurs aberante
 dam_rios_p@datadam <- dam_rios_p@datadam %>%
-	dplyr::filter(dam_rios_p@datadam$po_obstruction_height<=150)
+	dplyr::filter(dam_rios_p@datadam$po_obstruction_height < 65 &
+	 op_placename != "Abbaye St Maurice" & op_placename != "Moulin d'en Haut de Soye")
 
 shpdam <- inner_join(dam_rios_p@shpdam,dam_rios_p@datadam)
 		
@@ -1498,7 +1502,7 @@ g <- ggplot() +
         inherit.aes = FALSE
     ) +
     geom_sf(
-        aes(col=po_obstruction_height),       
+        aes(col=po_obstruction_height, size=po_obstruction_height),     
         data=shpdam) +
     viridis::scale_colour_viridis()
 print(g)
@@ -1716,9 +1720,9 @@ carte <- getData('GADM', country='FRA', level=1, path=tempdir()) # get map
 carte_sf <- st_as_sf(carte, "sf") # conversion sf format
 
 
-g <- ggplot()  + geom_sf(col = "ivory", fill = "ivory3", data = carte_sf)  +
+g <- ggplot()  + geom_sf(col = "ivory3", fill = "ivory", data = carte_sf)  +
 		geom_sf(
-				col = "white",
+				col = "blue",
 				data = dam_rios_p@shp,
 				lwd = 0.1,
 				alpha = 1,
