@@ -382,13 +382,8 @@ Classe supérieur à 10 => 20
 
 # Bilan:
 
-On prend en premier BDOe
-
-En deuxième ICE
-
-En troisième les anciennes valeurs de ROE
-
-En dernier les classes de ROE
+On prend en premier ICE, en deuxième BDOE, en troisième les anciennes valeurs de
+ROE et en dernier les classes de ROE.
 
 S’il n’y a qu’une seule valeur disponible on la prend
 
