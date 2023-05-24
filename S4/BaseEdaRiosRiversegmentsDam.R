@@ -362,7 +362,7 @@ setMethod(
 #' @author Cedric Briand \email{cedric.briand@@lavilaine.com}
 #' @example
 #' object=new("BaseEdaRiosRiversegmentsDam", baseODBC="baseODBCrios",schema="dbeel",table="rn",joinschema="montepomi",jointable="dbeel_obstruction_place")
-#' object <- dam_rios
+#' object <- dam_rios_p
 #' for test write 	assign("showmerequest",1,envir=.GlobalEnv)
 setMethod(
   "loaddb2",
@@ -919,7 +919,7 @@ setMethod(
 #' @return BaseEdaRios
 #' @author Cedric Briand \email{cedric.briand@@lavilaine.com}
 #'  pour la debug 
-#' object <- dam_rios; predicted_height <- rrp; year <- 2018; sps <- "saumon"
+#' object <- dam_rios_p; predicted_height <- rrp; year <- 2018; sps <- "lamproie";
 #' vectorscore_bdoe <- as.integer(c(0,1)); vectorscore_ice <- as.integer(4)
 #' h <- dams$po_obstruction_height; hp <- dams$hpred
 #' this method is used in analyseRiosDams
@@ -1557,7 +1557,7 @@ setMethod(
 setMethod(
   "map",
   signature = signature("BaseEdaRiosRiversegmentsDam"),
-  definition = function(object, column = "cs_height_10_pps") {
+  definition = function(object, column = "cumnbdamp") {
     #plot(st_geometry(object@shp),col="blue")
     #plot(st_geometry(object@shpdam),col="black",add=TRUE)
     if (!is.character(column))
@@ -1574,7 +1574,7 @@ setMethod(
 #                       coords[, 2] < bbox$ymax ,]
     coords <- st_coordinates(shpdam) # once again
     shp[[column]][is.na( shp[[column]])]<-0
-    pal <- leaflet::colorBin(palette = "YlOrRd",
+    pal <- leaflet::colorBin(palette = viridis::viridis_pal(option="C")(2),
                     domain = shp[[column]],
                     bins = 9)
     m <-
@@ -1657,7 +1657,7 @@ label<-paste("<b>",object@datadam$id_original,"</b>",
 		object@dbeel_view_score$libelle_score,
 		sep="\n")
 
-factpal <- colorFactor(c("yellow","orange","red"), object@dbeel_view_score$score)
+factpal <- leaflet::colorFactor(viridis::plasma(n=6,), object@dbeel_view_score$score)
 
 
 
