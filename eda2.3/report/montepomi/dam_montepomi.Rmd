@@ -1191,6 +1191,105 @@ FROM bdoe.expertise_montaison
 LEFT JOIN bdoe.note ON not_id = exm_not_id
 WHERE exm_esp_id in ('3','5','45','34')),
 ```
+
+**bdoe_ice_mesure** : On entre les données de scores bdoe et ice dans un même
+tableau (en rajoutant une colonne source_note pour indiquer leur origine)
+
+```sql
+bdoe_ice_mesure AS (
+SELECT * FROM bdoe_expertise
+UNION ALL
+SELECT * FROM ice_mesure), 
+```
+
+**join_with_physical_obstruction_date** : On récupère les dates de relevés
+(associées aux scores) pour les insérer dans une période. 
+
+```sql
+join_with_physical_obstruction_date AS(
+SELECT 
+ob_id,
+bdoe_ice_mesure.*
+FROM bdoe_ice_mesure 
+JOIN montepomi.dbeel_obstruction_place ON dbeel_obstruction_place.id_original = bdoe_ice_mesure.id_original 
+JOIN montepomi.dbeel_physical_obstruction ON 
+  dbeel_physical_obstruction.ob_op_id= op_id AND
+  date_releve between ob_starting_date AND ob_ending_date -1 
+) ,
+```
+
+**join_with_physical_obstruction_null** : On récupère également les dates qui
+sont nulles
+
+```sql
+join_with_physical_obstruction_null AS(
+SELECT 
+ob_id,
+bdoe_ice_mesure.*
+FROM bdoe_ice_mesure 
+JOIN montepomi.dbeel_obstruction_place ON dbeel_obstruction_place.id_original = bdoe_ice_mesure.id_original 
+JOIN montepomi.dbeel_physical_obstruction ON 
+  dbeel_physical_obstruction.ob_op_id= op_id 
+WHERE date_releve IS NULL),
+```
+
+**expertise_ouv_esp** : On unis les deux tableaux afin d'avoir une date liée à
+un score qui va s'appliquer dans une période et aussi les scores sans dates.
+
+```sql
+expertise_ouv_esp AS (
+SELECT * FROM
+join_with_physical_obstruction_date 
+UNION 
+SELECT * FROM
+join_with_physical_obstruction_null
+)
+SELECT * FROM expertise_ouv_esp 
+)	;
+```
+
+Etant donné que les scores ICE et BDOE sont codés différement on décide de
+transformer les 6 scores BDOE en codage ICE (qui comporte 4 scores). Ainsi, les
+cas 0 "Absence d'obstacle" et 1 "Franchissable sans difficulté apparente" dans
+BDOE ont été regroupés en 4 "Barrière franchissable à impact limité", et les cas
+3 "Difficilement franchissable" et 4 "Très difficilement franchissable" ont été
+regroupés en 2 "Barrière partielle à impact majeur".
+
+```sql
+ALTER TABLE montepomi.dbeel_physical_obstruction_score_species ADD COLUMN score_homogene integer
+--DROP score_homogene FROM montepomi.dbeel_physical_obstruction_score_species
+update montepomi.dbeel_physical_obstruction_score_species
+set score_homogene =
+	CASE when source_note = 'bdoe' THEN 
+	case 
+	when score = 0 then 4
+	when score = 1 THEN 4
+	WHEN score = 2 then 3
+	WHEN score = 3 THEN 2
+	WHEN score = 4 THEN 2
+	WHEN score = 5 THEN 1
+	end
+	else score 
+end;
+
+ALTER TABLE montepomi.dbeel_physical_obstruction_score_species ADD COLUMN libelle_homogene varchar
+update montepomi.dbeel_physical_obstruction_score_species
+set libelle_homogene =
+	CASE 
+	when score_homogene = 1 THEN 'Barrière totale'
+	WHEN score_homogene = 2 then 'Barrière partielle à impact majeur'
+	WHEN score_homogene = 3 THEN 'Barrière partielle à impact significatif'
+	WHEN score_homogene = 4 THEN 'Barrière franchissable à impact limité'
+end;
+```
+
+
+
+
+
+
+
+
 Les types de sudoang sont définis ici :
 
 ```{r obstruction_type, echo=TRUE}
