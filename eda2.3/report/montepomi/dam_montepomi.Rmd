@@ -908,7 +908,9 @@ add_column_roe as (
 	
 ```
 
-On insère ce dont on a besoin dans la table dbeel_physical_obstruction
+On insère ce dont on a besoin dans la table dbeel_physical_obstruction. On en
+profite pour changer les NULL en 2( qui correspond à incertain) dans l'avis
+technique global.
 
 ```sql
 INSERT INTO montepomi.dbeel_physical_obstruction(
@@ -960,7 +962,8 @@ SELECT
   'Léa, Jules, Benjamin and Marion' AS author_last_update, 
   'initial insertion Height for all species:' AS comment_update, 
   mitigationmeasureid AS mitigation_measure_no_id,
-  ouv_avis_tech_global_id,
+CASE WHEN ouv_avis_tech_global_id IS NULL THEN 2
+ELSE ouv_avis_tech_global_id END AS ouv_avis_tech_global_id,
   ouv_date_avis,
   ouv_commentaire_chute_bdoe,
   ouv_commentaire_avis_bdoe,
