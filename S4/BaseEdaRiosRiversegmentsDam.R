@@ -927,7 +927,7 @@ setMethod(
 setMethod(
   "cumulated_dam_impact2",
   signature = signature("BaseEdaRiosRiversegmentsDam"),
-  definition = function(object, predicted_height, year, sps, vectorscore_ice, vectorscore_bdoe) {
+  definition = function(object, predicted_height, year, sps,vectorscore_ice, vectorscore_bdoe, vectorscore_homo) { #vectorscore_ice, vectorscore_bdoe
     # the predictions have been calculated with a glm model see Dams.Rmd
     if (!all(c("id_original", "is_height_predicted", "hpred") %in% colnames(predicted_height)))
       stop (
@@ -976,7 +976,7 @@ setMethod(
 	
     #TODO récupérer les scores dans object@dbeel_view_score
 	score  <- object@dbeel_view_score %>%
-			select(ob_id, species, score, date_releve, libelle_score, source_note) #55905 (sans filtre species)/ 24682 saumon
+			select(ob_id, species, score_homogene, date_releve, libelle_score, source_note) #55905 (sans filtre species)/ 24682 saumon
 			
 	
 	dams <-
@@ -1015,11 +1015,13 @@ setMethod(
                         pass_,
                         score_,
 						score_source_,
+						method = "non",
                         power = 1,
                         rm_h_pass = FALSE,
                         rm_h_score = FALSE,
                         vectorscore_ice_ = vectorscore_ice,
 						vectorscore_bdoe_ = vectorscore_bdoe,
+						vectorscore_homo_ = vectorscore_homo,
                         passonly = NULL,
                         scoreonly = NULL){
 						## the_country = NULL) 
@@ -1064,12 +1066,33 @@ setMethod(
         cat("removing height from dams with pass (if global technical opinion is positive) \n")
       }
       if (rm_h_score) {
+		  if (method == "non") {
 		  
 		# on considère avis technique global avant les scores
 		h[atg == 1] <- 0 
-        h[atg != 3 & score_ %in% vectorscore_bdoe & !is.na(score_ %in% vectorscore_bdoe) & score_source_ == "bdoe"] <- 0
-		h[atg != 3 & score_ %in% vectorscore_ice & !is.na(score_ %in% vectorscore_ice) & score_source_ == "ice"] <- 0
+        #h[atg != 3 & score_ %in% vectorscore_bdoe & !is.na(score_ %in% vectorscore_bdoe) & score_source_ == "bdoe"] <- 0
+		#h[atg != 3 & score_ %in% vectorscore_ice & !is.na(score_ %in% vectorscore_ice) & score_source_ == "ice"] <- 0
+		h[atg != 3 & score_ %in% vectorscore_homo & !is.na(score_ %in% vectorscore_homo)] <- 0
+	}
+	if (method == "marion"){
+		
+		# on va modifier les hauteurs de chute en fonction du score. On va augmenter artificiellement la hauteur pour des "mauvais" scores
+		h[atg == 1] <- 0 
+		h[atg != 3 & score_ == 4] <- 0
+		#h[atg != 3 & score_ == 3 & !is.na(score_)] <- h
+		h[atg != 1 & score_ == 2] <- h*1.5
+		h[atg != 1 & score_ == 1] <- h*2
+	}
+	if (method == "laetitia"){
+		
+		# on va modifier les hauteurs de chute en fonction du score. On va diminuer artificiellement la hauteur pour des "bons" scores
+		h[atg == 1] <- 0 
+		h[atg != 3 & score_ == 4] <- 0
+		h[atg != 3 & score_ == 3] <- h*0.33
+		h[atg != 3 & score_ == 2] <- h*0.66
+		#h[atg != 3 & score_ == 1 & !is.na(score_)] <- h
       }
+  }
 	  
 	  
       # calculate only for dams (1) or without (0) pass
@@ -1196,7 +1219,7 @@ setMethod(
 			h = h,
 			atg = dams$ouv_avis_tech_global_id,
 			pass_ = dams$po_presence_pass,
-			score_ = dams$score,
+			score_ = dams$score_homogene,
 			score_source_ = dams$source_note)
 	
     datarn <-
@@ -1209,7 +1232,7 @@ setMethod(
         rm_h_pass = FALSE,
         rm_h_score = FALSE,
 		pass_ = dams$po_presence_pass,
-		score_ = dams$score,
+		score_ = dams$score_homogene,
 		score_source_ = dams$source_note
       )
     datarn <-
@@ -1222,7 +1245,7 @@ setMethod(
         rm_h_pass = FALSE,
         rm_h_score = FALSE,
 		pass_ = dams$po_presence_pass,
-		score_ = dams$score,
+		score_ = dams$score_homogene,
 		score_source_ = dams$source_note
       )
     datarn <-
@@ -1235,7 +1258,7 @@ setMethod(
         rm_h_pass = FALSE,
         rm_h_score = FALSE,
 		pass_ = dams$po_presence_pass,
-		score_ = dams$score,
+		score_ = dams$score_homogene,
 		score_source_ = dams$source_note
       )
     datarn <-
@@ -1248,7 +1271,7 @@ setMethod(
         rm_h_pass = FALSE,
         rm_h_score = FALSE,
 		pass_ = dams$po_presence_pass,
-		score_ = dams$score,
+		score_ = dams$score_homogene,
 		score_source_ = dams$source_note
       )
     # predicted height when missing (some values lost in the left join during, corresponds to segments not
@@ -1258,7 +1281,7 @@ setMethod(
 			h = hp,
 			atg = dams$ouv_avis_tech_global_id,
 			pass_ = dams$po_presence_pass,
-			score_ = dams$score,
+			score_ = dams$score_homogene,
 			score_source_ = dams$source_note)
     datarn <-
       fncum(
@@ -1270,7 +1293,7 @@ setMethod(
         rm_h_pass = FALSE,
         rm_h_score = FALSE,
 		pass_ = dams$po_presence_pass,
-		score_ = dams$score,
+		score_ = dams$score_homogene,
 		score_source_ = dams$source_note
       )
     datarn <-
@@ -1283,7 +1306,7 @@ setMethod(
         rm_h_pass = FALSE,
         rm_h_score = FALSE,
 		pass_ = dams$po_presence_pass,
-		score_ = dams$score,
+		score_ = dams$score_homogene,
 		score_source_ = dams$source_note
       )
     datarn <-
@@ -1296,7 +1319,7 @@ setMethod(
         rm_h_pass = FALSE,
         rm_h_score = FALSE,
 		pass_ = dams$po_presence_pass,
-		score_ = dams$score,
+		score_ = dams$score_homogene,
 		score_source_ = dams$source_note
       )
     datarn <-
@@ -1309,7 +1332,7 @@ setMethod(
         rm_h_pass = FALSE,
         rm_h_score = FALSE,
 		pass_ = dams$po_presence_pass,
-		score_ = dams$score,
+		score_ = dams$score_homogene,
 		score_source_ = dams$source_note
       )
     # predicted height and pass
@@ -1323,7 +1346,7 @@ setMethod(
         rm_h_pass = TRUE,
         rm_h_score = FALSE,
 		pass_ = dams$po_presence_pass,
-		score_ = dams$score,
+		score_ = dams$score_homogene,
 		score_source_ = dams$source_note
       )
     datarn <-
@@ -1336,7 +1359,7 @@ setMethod(
         rm_h_pass = TRUE,
         rm_h_score = FALSE,
 		pass_ = dams$po_presence_pass,
-		score_ = dams$score,
+		score_ = dams$score_homogene,
 		score_source_ = dams$source_note
       )
     datarn <-
@@ -1349,7 +1372,7 @@ setMethod(
         rm_h_pass = TRUE,
         rm_h_score = FALSE,
 		pass_ = dams$po_presence_pass,
-		score_ = dams$score,
+		score_ = dams$score_homogene,
 		score_source_ = dams$source_note
       )
     datarn <-
@@ -1362,7 +1385,7 @@ setMethod(
         rm_h_pass = TRUE,
         rm_h_score = FALSE,
 		pass_ = dams$po_presence_pass,
-		score_ = dams$score,
+		score_ = dams$score_homogene,
 		score_source_ = dams$source_note
       )
     # predicted height and pass and score
@@ -1376,7 +1399,7 @@ setMethod(
         rm_h_pass = TRUE,
         rm_h_score = TRUE,
 		pass_ = dams$po_presence_pass,
-		score_ = dams$score,
+		score_ = dams$score_homogene,
 		score_source_ = dams$source_note
       )
     datarn <-
@@ -1389,7 +1412,7 @@ setMethod(
         rm_h_pass = TRUE,
         rm_h_score = TRUE,
 		pass_ = dams$po_presence_pass,
-		score_ = dams$score,
+		score_ = dams$score_homogene,
 		score_source_ = dams$source_note
       )
     datarn <-
@@ -1402,7 +1425,7 @@ setMethod(
         rm_h_pass = TRUE,
         rm_h_score = TRUE,
 		pass_ = dams$po_presence_pass,
-		score_ = dams$score,
+		score_ = dams$score_homogene,
 		score_source_ = dams$source_note
       )
     datarn <-
@@ -1415,7 +1438,7 @@ setMethod(
         rm_h_pass = TRUE,
         rm_h_score = TRUE,
 		pass_ = dams$po_presence_pass,
-		score_ = dams$score,
+		score_ = dams$score_homogene,
 		score_source_ = dams$source_note
       )
     # calculate only the sum for dams with pass or without pass
@@ -1428,7 +1451,7 @@ setMethod(
         power = 1,
         passonly = 1,
 		pass_ = dams$po_presence_pass,
-		score_ = dams$score,
+		score_ = dams$score_homogene,
 		score_source_ = dams$source_note
       )
     datarn <-
@@ -1440,7 +1463,7 @@ setMethod(
         power = 1,
         passonly = 0,
 		pass_ = dams$po_presence_pass,
-		score_ = dams$score,
+		score_ = dams$score_homogene,
 		score_source_ = dams$source_note
       )
     datarn <-
@@ -1452,7 +1475,7 @@ setMethod(
         power = 1,
         scoreonly = 1,
 		pass_ = dams$po_presence_pass,
-		score_ = dams$score,
+		score_ = dams$score_homogene,
 		score_source_ = dams$source_note
       )
     datarn <-
@@ -1464,7 +1487,7 @@ setMethod(
         power = 1,
         scoreonly = 0,
 		pass_ = dams$po_presence_pass,
-		score_ = dams$score,
+		score_ = dams$score_homogene,
 		score_source_ = dams$source_note
       )
     
@@ -1477,7 +1500,7 @@ setMethod(
         power = 1,
         passonly = 1,
 		pass_ = dams$po_presence_pass,
-		score_ = dams$score,
+		score_ = dams$score_homogene,
 		score_source_ = dams$source_note
       )
     datarn <-
@@ -1489,7 +1512,7 @@ setMethod(
         power = 1,
         passonly = 0,
 		pass_ = dams$po_presence_pass,
-		score_ = dams$score,
+		score_ = dams$score_homogene,
 		score_source_ = dams$source_note
       )
     datarn <-
@@ -1501,7 +1524,7 @@ setMethod(
         power = 1,
         scoreonly = 1,
 		pass_ = dams$po_presence_pass,
-		score_ = dams$score,
+		score_ = dams$score_homogene,
 		score_source_ = dams$source_note
       )
     datarn <-
@@ -1513,9 +1536,37 @@ setMethod(
         power = 1,
         scoreonly = 0,
 		pass_ = dams$po_presence_pass,
-		score_ = dams$score,
+		score_ = dams$score_homogene,
 		score_source_ = dams$source_note
       )
+
+	datarn <-
+	  fncum(
+		namecol = "cs_height_10_m",
+		rn = datarn,
+		h = h,
+		atg = dams$ouv_avis_tech_global_id,
+		power = 1,
+		rm_h_pass = TRUE,
+		rm_h_score = TRUE,
+		pass_ = dams$po_presence_pass,
+		score_ = dams$score_homogene,
+		method = "marion",
+		score_source_ = dams$source_note)
+
+	datarn <-
+	  fncum(
+		namecol = "cs_height_10_l",
+		rn = datarn,
+		h = h,
+		atg = dams$ouv_avis_tech_global_id,
+		power = 1,
+		rm_h_pass = TRUE,
+		rm_h_score = TRUE,
+		pass_ = dams$po_presence_pass,
+		score_ = dams$score_homogene,
+		method = "laetitia",
+		score_source_ = dams$source_note)
     
 	## datarn <-
 	##   fncum(
@@ -1574,7 +1625,7 @@ setMethod(
 #                       coords[, 2] < bbox$ymax ,]
     coords <- st_coordinates(shpdam) # once again
     shp[[column]][is.na( shp[[column]])]<-0
-    pal <- leaflet::colorBin(palette = viridis::viridis_pal(option="C")(2),
+    pal <- leaflet::colorBin(palette = "YlOrRd",
                     domain = shp[[column]],
                     bins = 9)
     m <-

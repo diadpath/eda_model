@@ -1442,7 +1442,8 @@ dam_rios<-cumulated_dam_impact2(dam_rios,
     year=2018,
     sps="alose",
     vectorscore_bdoe=as.integer(c(0,1)),
-    vectorscore_ice=as.integer(4))
+    vectorscore_ice=as.integer(4),
+	vectorscore_homo=as.integer(4))
 
 
 dam_rios_p <-dam_rios # predicted
