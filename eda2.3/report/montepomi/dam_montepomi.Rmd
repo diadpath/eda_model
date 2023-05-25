@@ -908,7 +908,9 @@ add_column_roe as (
 	
 ```
 
-On insère ce dont on a besoin dans la table dbeel_physical_obstruction
+On insère ce dont on a besoin dans la table dbeel_physical_obstruction. On en
+profite pour changer les NULL en 2( qui correspond à incertain) dans l'avis
+technique global.
 
 ```sql
 INSERT INTO montepomi.dbeel_physical_obstruction(
@@ -960,7 +962,8 @@ SELECT
   'Léa, Jules, Benjamin and Marion' AS author_last_update, 
   'initial insertion Height for all species:' AS comment_update, 
   mitigationmeasureid AS mitigation_measure_no_id,
-  ouv_avis_tech_global_id,
+CASE WHEN ouv_avis_tech_global_id IS NULL THEN 2
+ELSE ouv_avis_tech_global_id END AS ouv_avis_tech_global_id,
   ouv_date_avis,
   ouv_commentaire_chute_bdoe,
   ouv_commentaire_avis_bdoe,
@@ -1089,7 +1092,8 @@ LEFT JOIN bdoe.franchissement_piscicole_bdoe ON dfp_fpi_id=fpi_id
 ),
 ```
 
-**dbeel_type_pap** : 
+**dbeel_type_pap** : On recupère les données de dbeel_especes seulement pour
+les passes existantes
 
 ```sql
 dbeel_type_pap AS (
@@ -1100,6 +1104,192 @@ AND dbeel_especes.species = roe_type_pap.species
 WHERE fpi_id IS NOT NULL 
 ),
 ```
+**join_with_physical_obstruction_date** : on récupère la date de la passe quand
+celle-ci est inférieur à la date de fin de la periode
+
+
+
+ et **join_with_physical_obstruction_null** : on récupère la date de la passe
+quand celle-ci est null
+
+```sql
+join_with_physical_obstruction_date AS( SELECT ob_id,dbeel_type_pap.* FROM
+dbeel_type_pap JOIN montepomi.dbeel_physical_obstruction ON
+dbeel_physical_obstruction.ob_op_id = dbeel_type_pap.op_id AND date_passe <
+ob_ending_date ), -- 2703
+
+join_with_physical_obstruction_null AS( SELECT ob_id,dbeel_type_pap.* FROM
+dbeel_type_pap JOIN montepomi.dbeel_physical_obstruction ON
+dbeel_physical_obstruction.ob_op_id = dbeel_type_pap.op_id WHERE date_passe IS
+NULL)
+
+SELECT * FROM join_with_physical_obstruction_date    UNION SELECT * FROM
+join_with_physical_obstruction_null );
+```
+
+## 2.4 Ajout des scores 
+
+Création de la table *dbeel_physical_obstruction_score_species* qui contiendra
+toutes informations d'expertise sur les scores, par espèces et par ouvrage.ci
+dessous on créee deux tableaux, l'un provenant de ICE un de BDOE avec les mêmes
+colonnes id_original, species, score, date_releve, libelle_score, et
+source_score (soit ice soit bdoe). Pour les expertises dont la date est nulle
+dans BDOE, on va joindre avec toutes les observations de
+dbeel_obstruction_places quelle que soit la date. On va prendre ICE puis bdoe et
+on prend pour toute la période l'expertise la plus récente.
+
+
+```sql
+DROP TABLE IF EXISTS montepomi.dbeel_physical_obstruction_score_species CASCADE;
+CREATE TABLE montepomi.dbeel_physical_obstruction_score_species AS (
+WITH 		
+-- pour le ICE on ne garde qu'un seul enregistrement PAD our toutes les parties d'obstacle
+ice_mesure AS (
+SELECT DISTINCT ON(ooi_ref_id,opi_date_releve,cipo_gre_id)
+'ROE'||ooi_ref_id AS id_original,
+CASE WHEN cipo_gre_id = 1 THEN 'saumon'
+WHEN cipo_gre_id = 3 THEN 'alose'
+WHEN cipo_gre_id = 5 THEN 'lamproie'
+WHEN cipo_gre_id = 19 THEN 'anguille'
+WHEN cipo_gre_id = 20 THEN 'civelle'
+END AS species,
+cipo_cli_id AS score, 
+opi_date_releve AS date_releve, 
+--cipo_pao_id,
+cli_libelle AS libelle_score,
+'ice' AS source_note
+FROM ice.classe_ice_partie_obstacle
+JOIN ice.classe_ice ON cipo_cli_id = cli_id
+LEFT JOIN ice.partie_obstacle ON pao_id = cipo_pao_id 
+LEFT JOIN ice.operation_ice ON pao_opi_id = opi_id
+LEFT JOIN ice.obstacle_operation_ice ON opi_ooi_id = ooi_id
+LEFT JOIN ice.structure_obstacle ON sto_pao_id=pao_id
+WHERE cipo_cli_id IS NOT NULL AND cipo_gre_id IN (1,3,5,19,20)
+ORDER BY ooi_ref_id,opi_date_releve,cipo_gre_id,
+				    CASE WHEN sto_tso_id=5 THEN 2 -- ouvrage à marée
+	               WHEN sto_tso_id=1 THEN 3 -- seuil
+	               WHEN sto_tso_id=3 THEN 4 -- vannage
+	               WHEN sto_tso_id=2 THEN 5	-- seuil en enrochement	
+	               WHEN sto_tso_id=7 THEN 6 -- prise d'eau 
+	               WHEN sto_tso_id=4 THEN 7 -- ouvrage routier
+	               WHEN sto_tso_id=6 THEN 1	-- dispositif de franchissement piscicole             
+	               WHEN sto_tso_id=8 THEN 8 -- voie sur berge
+	               END 
+),
+```
+**bdoe_expertise** : on recupère plusieurs données depuis BDOE en changeant le
+code taxon qui est spécifque à BDOE en caractère.
+```sql
+bdoe_expertise AS (
+SELECT 'ROE'||exm_ouv_id AS id_original, 
+CASE WHEN exm_esp_id = '3' THEN 'alose'
+WHEN exm_esp_id = '5' THEN 'anguille'
+WHEN exm_esp_id = '34' THEN 'lamproie'
+WHEN exm_esp_id = '45' THEN 'saumon' END AS species,
+exm_not_id AS score, 
+exm_date AS date_releve,
+not_libelle AS libelle_score,
+'bdoe' AS source_note
+FROM bdoe.expertise_montaison
+LEFT JOIN bdoe.note ON not_id = exm_not_id
+WHERE exm_esp_id in ('3','5','45','34')),
+```
+
+**bdoe_ice_mesure** : On entre les données de scores bdoe et ice dans un même
+tableau (en rajoutant une colonne source_note pour indiquer leur origine)
+
+```sql
+bdoe_ice_mesure AS (
+SELECT * FROM bdoe_expertise
+UNION ALL
+SELECT * FROM ice_mesure), 
+```
+
+**join_with_physical_obstruction_date** : On récupère les dates de relevés
+(associées aux scores) pour les insérer dans une période. 
+
+```sql
+join_with_physical_obstruction_date AS(
+SELECT 
+ob_id,
+bdoe_ice_mesure.*
+FROM bdoe_ice_mesure 
+JOIN montepomi.dbeel_obstruction_place ON dbeel_obstruction_place.id_original = bdoe_ice_mesure.id_original 
+JOIN montepomi.dbeel_physical_obstruction ON 
+  dbeel_physical_obstruction.ob_op_id= op_id AND
+  date_releve between ob_starting_date AND ob_ending_date -1 
+) ,
+```
+
+**join_with_physical_obstruction_null** : On récupère également les dates qui
+sont nulles
+
+```sql
+join_with_physical_obstruction_null AS(
+SELECT 
+ob_id,
+bdoe_ice_mesure.*
+FROM bdoe_ice_mesure 
+JOIN montepomi.dbeel_obstruction_place ON dbeel_obstruction_place.id_original = bdoe_ice_mesure.id_original 
+JOIN montepomi.dbeel_physical_obstruction ON 
+  dbeel_physical_obstruction.ob_op_id= op_id 
+WHERE date_releve IS NULL),
+```
+
+**expertise_ouv_esp** : On unis les deux tableaux afin d'avoir une date liée à
+un score qui va s'appliquer dans une période et aussi les scores sans dates.
+
+```sql
+expertise_ouv_esp AS (
+SELECT * FROM
+join_with_physical_obstruction_date 
+UNION 
+SELECT * FROM
+join_with_physical_obstruction_null
+)
+SELECT * FROM expertise_ouv_esp 
+)	;
+```
+
+Etant donné que les scores ICE et BDOE sont codés différement on décide de
+transformer les 6 scores BDOE en codage ICE (qui comporte 4 scores). Ainsi, les
+cas 0 "Absence d'obstacle" et 1 "Franchissable sans difficulté apparente" dans
+BDOE ont été regroupés en 4 "Barrière franchissable à impact limité", et les cas
+3 "Difficilement franchissable" et 4 "Très difficilement franchissable" ont été
+regroupés en 2 "Barrière partielle à impact majeur".
+
+```sql
+ALTER TABLE montepomi.dbeel_physical_obstruction_score_species ADD COLUMN score_homogene integer
+--DROP score_homogene FROM montepomi.dbeel_physical_obstruction_score_species
+update montepomi.dbeel_physical_obstruction_score_species
+set score_homogene =
+	CASE when source_note = 'bdoe' THEN 
+	case 
+	when score = 0 then 4
+	when score = 1 THEN 4
+	WHEN score = 2 then 3
+	WHEN score = 3 THEN 2
+	WHEN score = 4 THEN 2
+	WHEN score = 5 THEN 1
+	end
+	else score 
+end;
+
+ALTER TABLE montepomi.dbeel_physical_obstruction_score_species ADD COLUMN libelle_homogene varchar
+update montepomi.dbeel_physical_obstruction_score_species
+set libelle_homogene =
+	CASE 
+	when score_homogene = 1 THEN 'Barrière totale'
+	WHEN score_homogene = 2 then 'Barrière partielle à impact majeur'
+	WHEN score_homogene = 3 THEN 'Barrière partielle à impact significatif'
+	WHEN score_homogene = 4 THEN 'Barrière franchissable à impact limité'
+end;
+```
+
+
+
+
+
 
 
 
