@@ -1080,16 +1080,16 @@ setMethod(
 		h[atg == 1] <- 0 
 		h[atg != 3 & score_ == 4] <- 0
 		#h[atg != 3 & score_ == 3 & !is.na(score_)] <- h
-		h[atg != 1 & score_ == 2] <- h*1.5
-		h[atg != 1 & score_ == 1] <- h*2
+		h[atg != 1 & score_ == 2] <- h[atg != 1 & score_ == 2]*1.5
+		h[atg != 1 & score_ == 1] <- h[atg != 1 & score_ == 1]*2
 	}
 	if (method == "laetitia"){
 		
 		# on va modifier les hauteurs de chute en fonction du score. On va diminuer artificiellement la hauteur pour des "bons" scores
 		h[atg == 1] <- 0 
 		h[atg != 3 & score_ == 4] <- 0
-		h[atg != 3 & score_ == 3] <- h*0.33
-		h[atg != 3 & score_ == 2] <- h*0.66
+		h[atg != 3 & score_ == 3] <- h[atg != 3 & score_ == 3]*0.33
+		h[atg != 3 & score_ == 2] <- h[atg != 3 & score_ == 2]*0.66
 		#h[atg != 3 & score_ == 1 & !is.na(score_)] <- h
       }
   }
