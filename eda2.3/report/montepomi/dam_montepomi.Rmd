@@ -1336,18 +1336,35 @@ dam_rios@emu <- c("FR_Bret","FR_Loir")
 dam_rios <- loaddb2(dam_rios) 
 #Calling loadb2 method for zonegeo :France, emu:FR_Bret,FR_Loir, basin:
 #    Attention use loaddb() with cumulated_dam_impact (the version using routing from downstream) and loaddb2() with cumulated_dam_impact2  (the version using the join_obstruction_rn_downstream big big table)
-#join_obstruction_rn_downstream  loaded 1784404 lines
+#join_obstruction_rn_downstream  loaded 1784362 lines
 #time for query on downstream path (mins) = 1.77  
-#dam data loaded (@datadam): 27265 lines 
+#dam data loaded (@datadam): 27232 lines 
 #time for query on dams (mins) = 0.11  
-#time for query (mins) 1.9riversegment data loaded (@data): 114556 lines 
-#data from the riversegments loaded: 114556 lines 
+#time for query (mins) 1.9riversegment data loaded (@data): 34196 lines 
+#data from the riversegments loaded: 34196 lines 
 #time for query on rivers (mins) = 1.93  
-#Final join_downstream_obstruction_rn size 1784404 
+#Final join_downstream_obstruction_rn size 1784362 
+#time for query on pass (mins) = 0.35  
+#number of rows for dbeel_view_pass :167747 
+#time for query on score (mins) = 0.05  
+#number of rows for dbeel_view_score :8350 
 
+summary(dam_rios@datadam$po_obstruction_height)
+#View(dam_rios@datadam %>%
+#    dplyr::filter(!((po_obstruction_height < 65 | is.na(po_obstruction_height)) &
+#            op_placename != "Abbaye St Maurice" & 
+#            op_placename != "Moulin d'en Haut de Soye"))) # 33
+dam_rios@datadam <- 
+    dam_rios@datadam %>%
+    dplyr::filter(
+        (po_obstruction_height < 65 | is.na(po_obstruction_height)) &
+            !(
+              (op_placename == "Abbaye St Maurice" | 
+                op_placename == "Moulin d'en Haut de Soye") &
+              !is.na(op_placename)
+              ))
 
-
-
+nrow(dam_rios@datadam) # 27199
 # object <- dam_rios # pour débug
 # dam_rios <- loaddb2(dam_rios) 
 # time for query on dams (mins) = 0.05  
@@ -1362,7 +1379,7 @@ save(dam_rios, file=file.path(getwd(),datawd,"dam_rios.Rdata"))
 # Predicting missing values RUNONCE (this will work for France only, adapt another model to spain and portugal
 
 
-dams <- dam_rios@datadam # 27265 Loire and Britany
+dams <- dam_rios@datadam # 27199 Loire and Britany
 # rm(dam_rios)
 # slope was used in eda2.3 why not ? let's get it back from rht
 #load(file=paste(datawd,"/dataEDArht/rht_","France","2018",".RData",sep=""))
@@ -1380,16 +1397,14 @@ rn <- dam_rios@data
 join_dam_rn <- dam_rios@dam_rn_dwn %>% filter(vecteurchemin==idsegmentsource) %>% select(op_id,idsegmentsource,position_ouvrage_segment) %>%
     distinct() %>% rename(idsegment = idsegmentsource) # 26310
 
-dam_rios@datadam[duplicated(dam_rios@datadam$op_id),]
 
-dd <- dplyr::inner_join(join_dam_rn,dams, by="op_id") # 27265 TODO pb doublons à règler
-rr <- dplyr::inner_join(dd,rn, by="idsegment") # 27265
+dd <- dplyr::inner_join(join_dam_rn,dams, by="op_id") # 27199 TODO pb doublons à règler
+rr <- dplyr::inner_join(dd,rn, by="idsegment") # 27199
 # table joining 
 
 rr<- rename(rr,"h"="po_obstruction_height")
 # removing height errors
-rr<-rr%>%filter(rr$h < 65 & op_placename != "Abbaye St Maurice" & 
-				op_placename != "Moulin d'en Haut de Soye")
+
 save(rr,file=file.path(getwd(),datawd,"rr.Rdata"))
 ```
 
@@ -1627,13 +1642,13 @@ of dam heights for all dams with or without fishways.
 load(file=str_c(ddatawd,"rrp.Rdata")) # gg glm model
 load(file=str_c(ddatawd,"dam_rios.Rdata"))
 
-dam_rios<-cumulated_dam_impact2(dam_rios,
+
+dam_rios@data <- rename(dam_rios@data, "cumnbdamold"="cumnbdam")
+dam_rios <- cumulated_dam_impact2(
+    dam_rios,
     predicted_height=rrp,
     year=2018,
-    sps="alose",
-    vectorscore_bdoe=as.integer(c(0,1)),
-    vectorscore_ice=as.integer(4),
-	vectorscore_homo=as.integer(4))
+    sps="alose")
 
 
 dam_rios_p <-dam_rios # predicted
@@ -1653,7 +1668,14 @@ dam_rios_p@data %>%
     pivot_longer(cols=starts_with("cs_height"),names_to= "type", values_to="cs_height", names_prefix = "cs_height_") %>%
     filter(cs_height<200) %>%
     ggplot()+
-    geom_point(aes(x=distanceseam/1000,y=cs_height,color=type))
+    geom_point(aes(x=distanceseam/1000,y=cs_height,color=type, size=0.8))
+
+
+dam_rios_p@data %>% 
+    select(distanceseam, cs_height_10_n, cs_height_10_p) %>%
+    pivot_longer(cols=starts_with("cs_height"),names_to= "type", values_to="cs_height", names_prefix = "cs_height_") %>%
+    ggplot()+
+    geom_point(aes(x=distanceseam/1000,y=cs_height,color=type), size=0.8)
 
 
 # loading shape values, this will should restricted to object@emu and object@basin
@@ -1674,11 +1696,11 @@ map(dam_rios_p, "cs_height_10_p")
 
 #enlever les obstacles avec des hauteurs aberante
 dam_rios_p@datadam <- dam_rios_p@datadam %>%
-	dplyr::filter(dam_rios_p@datadam$po_obstruction_height < 65 &
-	 op_placename != "Abbaye St Maurice" & op_placename != "Moulin d'en Haut de Soye")
+    dplyr::filter(dam_rios_p@datadam$po_obstruction_height < 65 &
+            op_placename != "Abbaye St Maurice" & op_placename != "Moulin d'en Haut de Soye")
 
 shpdam <- inner_join(dam_rios_p@shpdam,dam_rios_p@datadam)
-		
+
 
 g <- ggplot() +
     geom_sf(
@@ -1697,200 +1719,200 @@ print(g)
 # test pour plusieurs type de hauteurs (sans puissances : 10)
 # la hauteur cumulée sans les valeurs prédites : 
 g <- ggplot() +
-		geom_sf(
-				col = "white",
-				data = dam_rios_p@shp,
-				lwd = 0.1,
-				alpha = 1,
-				inherit.aes = FALSE
-		) +
-		geom_sf(
-				aes(col=cs_height_10_n, 
-					geometry = dam_rios_p@shp$geom),       
-				data=dam_rios_p@data) +
-		viridis::scale_colour_viridis()
+    geom_sf(
+        col = "white",
+        data = dam_rios_p@shp,
+        lwd = 0.1,
+        alpha = 1,
+        inherit.aes = FALSE
+    ) +
+    geom_sf(
+        aes(col=cs_height_10_n, 
+            geometry = dam_rios_p@shp$geom),       
+        data=dam_rios_p@data) +
+    viridis::scale_colour_viridis()
 print(g)
 
 
 # hauteur cumulée avec les valeurs prédites :
 g <- ggplot() +
-		geom_sf(
-				col = "white",
-				data = dam_rios_p@shp,
-				lwd = 0.1,
-				alpha = 1,
-				inherit.aes = FALSE
-		) +
-		geom_sf(
-				aes(col=cs_height_10_p, 
-						geometry = dam_rios_p@shp$geom),       
-				data=dam_rios_p@data) +
-		viridis::scale_colour_viridis()
+    geom_sf(
+        col = "white",
+        data = dam_rios_p@shp,
+        lwd = 0.1,
+        alpha = 1,
+        inherit.aes = FALSE
+    ) +
+    geom_sf(
+        aes(col=cs_height_10_p, 
+            geometry = dam_rios_p@shp$geom),       
+        data=dam_rios_p@data) +
+    viridis::scale_colour_viridis()
 print(g)
 
 #hauteur cumulée avec les valeurs prédites et les passes : 
 g <- ggplot() +
-		geom_sf(
-				col = "white",
-				data = dam_rios_p@shp,
-				lwd = 0.1,
-				alpha = 1,
-				inherit.aes = FALSE
-		) +
-		geom_sf(
-				aes(col=cs_height_10_pp, 
-						geometry = dam_rios_p@shp$geom),       
-				data=dam_rios_p@data) +
-		viridis::scale_colour_viridis()
+    geom_sf(
+        col = "white",
+        data = dam_rios_p@shp,
+        lwd = 0.1,
+        alpha = 1,
+        inherit.aes = FALSE
+    ) +
+    geom_sf(
+        aes(col=cs_height_10_pp, 
+            geometry = dam_rios_p@shp$geom),       
+        data=dam_rios_p@data) +
+    viridis::scale_colour_viridis()
 print(g)
 
 
 #hauteur cumulée avec les valeurs prédites, les passes et les scores de franchissabilité 
 g <- ggplot() +
-		geom_sf(
-				col = "white",
-				data = dam_rios_p@shp,
-				lwd = 0.1,
-				alpha = 1,
-				inherit.aes = FALSE
-		) +
-		geom_sf(
-				aes(col=cs_height_10_pps, 
-						geometry = dam_rios_p@shp$geom),       
-				data=dam_rios_p@data) +
-		viridis::scale_colour_viridis()
+    geom_sf(
+        col = "white",
+        data = dam_rios_p@shp,
+        lwd = 0.1,
+        alpha = 1,
+        inherit.aes = FALSE
+    ) +
+    geom_sf(
+        aes(col=cs_height_10_pps, 
+            geometry = dam_rios_p@shp$geom),       
+        data=dam_rios_p@data) +
+    viridis::scale_colour_viridis()
 print(g)
 
 #hauteur cumulée (sans les valeurs prédites) pour les ouvrages équipés de passes
 g <- ggplot() +
-		geom_sf(
-				col = "white",
-				data = dam_rios_p@shp,
-				lwd = 0.1,
-				alpha = 1,
-				inherit.aes = FALSE
-		) +
-		geom_sf(
-				aes(col=cs_height_10_pass1, 
-						geometry = dam_rios_p@shp$geom),       
-				data=dam_rios_p@data) +
-		viridis::scale_colour_viridis()
+    geom_sf(
+        col = "white",
+        data = dam_rios_p@shp,
+        lwd = 0.1,
+        alpha = 1,
+        inherit.aes = FALSE
+    ) +
+    geom_sf(
+        aes(col=cs_height_10_pass1, 
+            geometry = dam_rios_p@shp$geom),       
+        data=dam_rios_p@data) +
+    viridis::scale_colour_viridis()
 print(g)
 
 #hauteur cumulée (sans les valeurs prédites) pour les ouvrages non équipés de passes
 g <- ggplot() +
-		geom_sf(
-				col = "white",
-				data = dam_rios_p@shp,
-				lwd = 0.1,
-				alpha = 1,
-				inherit.aes = FALSE
-		) +
-		geom_sf(
-				aes(col=cs_height_10_pass0, 
-						geometry = dam_rios_p@shp$geom),       
-				data=dam_rios_p@data) +
-		viridis::scale_colour_viridis()
+    geom_sf(
+        col = "white",
+        data = dam_rios_p@shp,
+        lwd = 0.1,
+        alpha = 1,
+        inherit.aes = FALSE
+    ) +
+    geom_sf(
+        aes(col=cs_height_10_pass0, 
+            geometry = dam_rios_p@shp$geom),       
+        data=dam_rios_p@data) +
+    viridis::scale_colour_viridis()
 print(g)
 
 
 #hauteur cumulée (avec valeur prédite) pour les ouvrages équipés de passes
 g <- ggplot() +
-		geom_sf(
-				col = "white",
-				data = dam_rios_p@shp,
-				lwd = 0.1,
-				alpha = 1,
-				inherit.aes = FALSE
-		) +
-		geom_sf(
-				aes(col=cs_height_10_ppass1, 
-						geometry = dam_rios_p@shp$geom),       
-				data=dam_rios_p@data) +
-		viridis::scale_colour_viridis()
+    geom_sf(
+        col = "white",
+        data = dam_rios_p@shp,
+        lwd = 0.1,
+        alpha = 1,
+        inherit.aes = FALSE
+    ) +
+    geom_sf(
+        aes(col=cs_height_10_ppass1, 
+            geometry = dam_rios_p@shp$geom),       
+        data=dam_rios_p@data) +
+    viridis::scale_colour_viridis()
 print(g)
 
 
 #hauteur cumulée (avec valeurs prédite) pour les ouvrages non-équipés de passes
 g <- ggplot() +
-		geom_sf(
-				col = "white",
-				data = dam_rios_p@shp,
-				lwd = 0.1,
-				alpha = 1,
-				inherit.aes = FALSE
-		) +
-		geom_sf(
-				aes(col=cs_height_10_ppass0, 
-						geometry = dam_rios_p@shp$geom),       
-				data=dam_rios_p@data) +
-		viridis::scale_colour_viridis()
+    geom_sf(
+        col = "white",
+        data = dam_rios_p@shp,
+        lwd = 0.1,
+        alpha = 1,
+        inherit.aes = FALSE
+    ) +
+    geom_sf(
+        aes(col=cs_height_10_ppass0, 
+            geometry = dam_rios_p@shp$geom),       
+        data=dam_rios_p@data) +
+    viridis::scale_colour_viridis()
 print(g)
 
 
 
 #hauteur cumulée (sans les valeurs prédites) pour les ouvrages qui ont un score 
 g <- ggplot() +
-		geom_sf(
-				col = "white",
-				data = dam_rios_p@shp,
-				lwd = 0.1,
-				alpha = 1,
-				inherit.aes = FALSE
-		) +
-		geom_sf(
-				aes(col=cs_height_10_score1, 
-						geometry = dam_rios_p@shp$geom),       
-				data=dam_rios_p@data) +
-		viridis::scale_colour_viridis()
+    geom_sf(
+        col = "white",
+        data = dam_rios_p@shp,
+        lwd = 0.1,
+        alpha = 1,
+        inherit.aes = FALSE
+    ) +
+    geom_sf(
+        aes(col=cs_height_10_score1, 
+            geometry = dam_rios_p@shp$geom),       
+        data=dam_rios_p@data) +
+    viridis::scale_colour_viridis()
 print(g)
 
 #hauteur cumulée (sans les valeurs prédites) pour les ouvrages qui n'ont pas de score
 g <- ggplot() +
-		geom_sf(
-				col = "white",
-				data = dam_rios_p@shp,
-				lwd = 0.1,
-				alpha = 1,
-				inherit.aes = FALSE
-		) +
-		geom_sf(
-				aes(col=cs_height_10_score0, 
-						geometry = dam_rios_p@shp$geom),       
-				data=dam_rios_p@data) +
-		viridis::scale_colour_viridis()
+    geom_sf(
+        col = "white",
+        data = dam_rios_p@shp,
+        lwd = 0.1,
+        alpha = 1,
+        inherit.aes = FALSE
+    ) +
+    geom_sf(
+        aes(col=cs_height_10_score0, 
+            geometry = dam_rios_p@shp$geom),       
+        data=dam_rios_p@data) +
+    viridis::scale_colour_viridis()
 print(g)
 
 #hauteur cumulée (avec les valeurs prédites) pour les ouvrages qui ont un score
 g <- ggplot() +
-		geom_sf(
-				col = "white",
-				data = dam_rios_p@shp,
-				lwd = 0.1,
-				alpha = 1,
-				inherit.aes = FALSE
-		) +
-		geom_sf(
-				aes(col=cs_height_10_pscore1, 
-						geometry = dam_rios_p@shp$geom),       
-				data=dam_rios_p@data) +
-		viridis::scale_colour_viridis()
+    geom_sf(
+        col = "white",
+        data = dam_rios_p@shp,
+        lwd = 0.1,
+        alpha = 1,
+        inherit.aes = FALSE
+    ) +
+    geom_sf(
+        aes(col=cs_height_10_pscore1, 
+            geometry = dam_rios_p@shp$geom),       
+        data=dam_rios_p@data) +
+    viridis::scale_colour_viridis()
 print(g)
 
 #hauteur cumulée (avec les valeurs prédites) pour les ouvrages qui n'ont pas de score
 g <- ggplot() +
-		geom_sf(
-				col = "white",
-				data = dam_rios_p@shp,
-				lwd = 0.1,
-				alpha = 1,
-				inherit.aes = FALSE
-		) +
-		geom_sf(
-				aes(col=cs_height_10_pscore0, 
-						geometry = dam_rios_p@shp$geom),       
-				data=dam_rios_p@data) +
-		viridis::scale_colour_viridis()
+    geom_sf(
+        col = "white",
+        data = dam_rios_p@shp,
+        lwd = 0.1,
+        alpha = 1,
+        inherit.aes = FALSE
+    ) +
+    geom_sf(
+        aes(col=cs_height_10_pscore0, 
+            geometry = dam_rios_p@shp$geom),       
+        data=dam_rios_p@data) +
+    viridis::scale_colour_viridis()
 print(g)
 
 #TODO enlever les ouvrages avec une hauteur de chute abérante dès le début (import_dam_france), car sinon on a pas le même nombre de lignes 
@@ -1908,16 +1930,16 @@ carte_sf <- st_as_sf(carte, "sf") # conversion sf format
 
 
 g <- ggplot()  + geom_sf(col = "ivory3", fill = "ivory", data = carte_sf)  +
-		geom_sf(
-				col = "blue",
-				data = dam_rios_p@shp,
-				lwd = 0.1,
-				alpha = 1,
-				inherit.aes = FALSE
-		) +	geom_sf(aes(col=po_obstruction_height),       
-										data=shpdam) +
-		viridis::scale_colour_viridis() +   coord_sf(crs = 2154, datum = NA) +
-		theme(panel.background = element_rect(fill = "azure",color=NA))
+    geom_sf(
+        col = "blue",
+        data = dam_rios_p@shp,
+        lwd = 0.1,
+        alpha = 1,
+        inherit.aes = FALSE
+    ) +	geom_sf(aes(col=po_obstruction_height),       
+        data=shpdam) +
+    viridis::scale_colour_viridis() +   coord_sf(crs = 2154, datum = NA) +
+    theme(panel.background = element_rect(fill = "azure",color=NA))
 print(g)
 ```
 
