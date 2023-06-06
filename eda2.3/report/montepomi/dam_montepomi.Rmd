@@ -124,6 +124,11 @@ sector <- "france"
 
 
 ```
+```{r loadtable }
+load(file=str_c(ddatawd,"dam_rios_p.Rdata"))
+
+```
+
 # Compilation des données d'ouvrage
 
 ## 1.1 Importation générale
@@ -1688,8 +1693,6 @@ dam_rios_p <- loadshp(
     schema = "montepomi",
     table = "dbeel_obstruction_place")
 
-save(dam_rios_p,file=str_c(ddatawd,"dam_rios_p_shp.Rdata"))
-#load(file=str_c(ddatawd,"dam_rios_p.Rdata"))
 map(dam_rios_p)
 map(dam_rios_p, "cs_height_10_p")
 
@@ -1698,6 +1701,9 @@ map(dam_rios_p, "cs_height_10_p")
 dam_rios_p@datadam <- dam_rios_p@datadam %>%
     dplyr::filter(dam_rios_p@datadam$po_obstruction_height < 65 &
             op_placename != "Abbaye St Maurice" & op_placename != "Moulin d'en Haut de Soye")
+
+save(dam_rios_p,file=str_c(ddatawd,"dam_rios_p.Rdata"))
+#load(file=str_c(ddatawd,"dam_rios_p.Rdata"))
 
 shpdam <- inner_join(dam_rios_p@shpdam,dam_rios_p@datadam)
 

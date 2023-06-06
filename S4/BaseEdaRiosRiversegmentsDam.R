@@ -1558,7 +1558,7 @@ setMethod(
 setMethod(
     "map",
     signature = signature("BaseEdaRiosRiversegmentsDam"),
-    definition = function(object, column = "cumnbdamp") {
+    definition = function(object, column = "cs_height_10_n") {
       #plot(st_geometry(object@shp),col="blue")
       #plot(st_geometry(object@shpdam),col="black",add=TRUE)
       if (!is.character(column))
@@ -1607,14 +1607,19 @@ setMethod(
           dplyr::filter(object@datadam$po_obstruction_height<=150)
       leaflet::leaflet(shpdam) %>% 
           leaflet::addScaleBar(options = leaflet::scaleBarOptions(imperial = FALSE))  %>%
-          leaflet::addProviderTiles(leaflet::providers$Esri.OceanBasemap)  %>%
+          leaflet::addTiles()  %>%
           leaflet::addPolylines(
               data = shp,
               weight = 3,
               opacity = 0.8,
               fillOpacity = 0.9,
-              color =  ~  pal(cs_height_10_pps)
+              color =  ~  pal(shp[[column]])
           )  %>%
+		  leaflet::addLegend("bottomleft",
+				  pal=pal,
+				  values=~pal(shp[[column]]),
+				  title="Hauteurs cumulées (en m)",
+				  opacity=1)%>%
           leaflet::addCircleMarkers(data=object@dbeel_view_pass%>%
                   filter(po_presence_pass==TRUE)%>%
                   select(op_id,ob_id),
@@ -1622,8 +1627,8 @@ setMethod(
               lat = ~ coords[, 2],
               radius = sqrt(object@datadam$po_obstruction_height),
               popup = ~label,
-              color = ~factpal(object@dbeel_view_score$score),
-              fillColor = ~ factpal(object@dbeel_view_score$score),
+              color = ~factpal(dams$score_homogene),
+              fillColor = ~ factpal(dams$score_homogene),
               fillOpacity = 0.8,
               opacity = 0.9,            
               weight = 1,
@@ -1637,15 +1642,17 @@ setMethod(
               lat = ~ coords[, 2],
               radius = sqrt(object@datadam$po_obstruction_height),
               popup = ~label,
-              color = ~factpal(object@dbeel_view_score$score),
-              fillColor = ~ factpal(object@dbeel_view_score$score),
+              color = ~factpal(dams$score_homogene),
+              fillColor = ~ factpal(dams$score_homogene),
               fillOpacity = 0.8,
               opacity = 0.9,            
               weight = 1,
               stroke = TRUE,
               layerId = ~op_id,
               group="Pas Passes")%>%
-          leaflet::addLegend("bottomleft", pal = factpal, values = ~object@dbeel_view_score$score,
+          leaflet::addLegend("bottomleft",
+				  pal = factpal,
+				  values = ~dams$score_homogene,
               title = "Score de franchissabilité",
               opacity = 1)%>%
           leaflet::addLayersControl(
@@ -1658,7 +1665,7 @@ setMethod(
           object@dbeel_view_score$libelle_score,
           sep="\n")
       
-      factpal <- leaflet::colorFactor(viridis::plasma(n=6,), object@dbeel_view_score$score)
+      factpal <- leaflet::colorFactor(viridis::plasma(n=4,), dams$score_homogene)
       
       
       
