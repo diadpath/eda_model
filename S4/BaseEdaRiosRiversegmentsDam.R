@@ -1060,13 +1060,14 @@ setMethod(
             # no transform for >1
           }
         }
+        # passes ----------------------
         if (rm_h_pass) {
           # on considère avis technique global avant les scores
           h[atg == 1] <- 0 
           h[atg != 3 & pass_] <- 0
           cat("removing height from dams with pass (if global technical opinion is positive) \n")
         }
-        
+        # scores ----------------------
         cat(sprintf("Using the coefficients from : %s \n", coeffname))
         # Utilisation du score pour changer (ou non) la hauteur de chute, dépend du tableau coeff 
         nblines0 <- length(h)
@@ -1360,10 +1361,22 @@ setMethod(
               h = hp,
               atg = dams$ouv_avis_tech_global_id,
               power = 1,
-              rm_h_pass = TRUE,             
+              rm_h_pass = TRUE,
+              coeff = coeff_remove_score0,
               pass_ = dams$po_presence_pass,
               score_ = dams$score_homogene
           )
+
+#          filtre <- dams$score_homogene==4 & !is.na(dams$score_homogene) & !dams$po_presence_pass
+#          fntrans(        
+#              
+#              h = hp[filtre],
+#              atg = dams$ouv_avis_tech_global_id[filtre],
+#              power = 1,
+#              rm_h_pass = TRUE,
+#              pass_ = dams$po_presence_pass[filtre],
+#              score_ = dams$score_homogene[filtre]
+#          )
       object@data <-
           fncum(
               namecol = "cs_height_08_pps",
@@ -1371,7 +1384,8 @@ setMethod(
               h = hp,
               atg = dams$ouv_avis_tech_global_id,
               power = 0.8,
-              rm_h_pass = TRUE,              
+              rm_h_pass = TRUE,   
+              coeff = coeff_remove_score0,
               pass_ = dams$po_presence_pass,
               score_ = dams$score_homogene
           )
@@ -1384,6 +1398,7 @@ setMethod(
               atg = dams$ouv_avis_tech_global_id,
               power = 1.2,
               rm_h_pass = TRUE,
+              coeff = coeff_remove_score0,
               pass_ = dams$po_presence_pass,
               score_ = dams$score_homogene              
           )
@@ -1395,6 +1410,7 @@ setMethod(
               atg = dams$ouv_avis_tech_global_id,
               power = 1.5,
               rm_h_pass = TRUE,
+              coeff = coeff_remove_score0,
               pass_ = dams$po_presence_pass,
               score_ = dams$score_homogene              
           )
