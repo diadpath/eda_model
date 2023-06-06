@@ -919,7 +919,7 @@ setMethod(
 #' @return BaseEdaRios
 #' @author Cedric Briand \email{cedric.briand@@lavilaine.com}
 #'  pour la debug 
-#' object <-dam_rios; predicted_height <- rrp; year <- 2018; sps <- "alose";
+#' object <-dam_rios_p; predicted_height <- rrp; year <- 2018; sps <- "alose";
 
 #' this method is used in analyseRiosDams
 #' Vilaine 234706
@@ -1542,7 +1542,7 @@ setMethod(
 setMethod(
     "map",
     signature = signature("BaseEdaRiosRiversegmentsDam"),
-    definition = function(object, column = "cs_height_10_n") {
+    definition = function(object, column = "cs_height_10_pps") {
       #plot(st_geometry(object@shp),col="blue")
       #plot(st_geometry(object@shpdam),col="black",add=TRUE)
       if (!is.character(column))
@@ -1559,9 +1559,10 @@ setMethod(
 #                       coords[, 2] < bbox$ymax ,]
       coords <- st_coordinates(shpdam) # once again
       shp[[column]][is.na( shp[[column]])]<-0
+	  bins=c(0,5,10,15,20,25,50,100,200,300,Inf)
       pal <- leaflet::colorBin(palette = "YlOrRd",
           domain = shp[[column]],
-          bins = 9)
+          bins = bins)
       m <-
           object@datadam<-object@datadam%>%
           dplyr::filter(object@datadam$po_obstruction_height<=150)
