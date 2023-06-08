@@ -907,8 +907,7 @@ setMethod(
 #' @param predicted_height a dataset with height (whether predicted or actual) and a column is_height_predicted
 #' @param year a selected year to compute the cumulated impact
 #' @param sps a given species that will be evaluated
-#' @param vectorscore_ice a list of impact scores from ice database
-#' @param vectorscore_bdoe a list of impact scores from bdoe database
+#' @param co_atg reduction factor applied to the structure's height
 #' nbdams : the number of dam of the riversegment
 #' cs_nbdams : the number of dams cumulated from the sea included those within the riversegment
 #' c_height  : the cumulated heigth of dams within the riversegment
@@ -929,7 +928,8 @@ setMethod(
     definition = function(object, 
         predicted_height,
         year, 
-        sps) { 
+        sps
+		) { 
       # the predictions have been calculated with a glm model see Dams.Rmd
       if (!all(c("id_original", "is_height_predicted", "hpred") %in% colnames(predicted_height)))
         stop (
@@ -1035,7 +1035,8 @@ setMethod(
           atg,
           pass_,
           score_,         
-          power = 1,    
+          power = 1,
+		  co_atg = 0,
           rm_h_pass = FALSE,
           coeff = coeff_none,
           passonly = NULL,
@@ -1063,8 +1064,8 @@ setMethod(
         # passes ----------------------
         if (rm_h_pass) {
           # on considère avis technique global avant les scores
-          h[atg == 1] <- 0 
-          h[atg != 3 & pass_] <- 0
+          h[atg == 1] <- h[atg == 1] * co_atg 
+          h[atg != 3 & pass_] <- h[atg != 3 & pass_] * co_atg 
           cat("removing height from dams with pass (if global technical opinion is positive) \n")
         }
         # scores ----------------------
@@ -1545,7 +1546,60 @@ setMethod(
               score_ = dams$score_homogene             
           )
       
-      
+  # calculate height with a reducing factor when atg is positive or when a pass is present
+  
+  	  object@data <-
+		 ccontest<- fncum(
+				  namecol = "cs_height_10_co60",
+				  rn = object@data,
+				  h = h,
+				  atg = dams$ouv_avis_tech_global_id,
+				  power = 1,
+				  co_atg = 0.6,
+				  rm_h_pass = TRUE,
+				  pass_ = dams$po_presence_pass,
+				  score_ = dams$score_homogene             
+		  )
+  	  object@data <-
+		  fncum(
+				  namecol = "cs_height_10_co30",
+				  rn = object@data,
+				  h = h,
+				  atg = dams$ouv_avis_tech_global_id,
+				  power = 1,
+				  co_atg = 0.3,
+				  rm_h_pass = TRUE,
+				  pass_ = dams$po_presence_pass,
+				  score_ = dams$score_homogene             
+		  )
+  
+  	  object@data <-
+		  fncum(
+				  namecol = "cs_height_10_co80",
+				  rn = object@data,
+				  h = h,
+				  atg = dams$ouv_avis_tech_global_id,
+				  power = 1,
+				  co_atg = 0.8,
+				  rm_h_pass = TRUE,
+				  pass_ = dams$po_presence_pass,
+				  score_ = dams$score_homogene             
+		  )
+  
+	  object@data <-
+		  fncum(
+				  namecol = "cs_height_10_co10",
+				  rn = object@data,
+				  h = h,
+				  atg = dams$ouv_avis_tech_global_id,
+				  power = 1,
+				  co_atg = 0.1,
+				  rm_h_pass = TRUE,
+				  pass_ = dams$po_presence_pass,
+				  score_ = dams$score_homogene             
+		  )
+  
+  
       # calculate only the sum for dams without pass
 
       return(object)
