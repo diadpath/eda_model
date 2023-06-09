@@ -928,14 +928,29 @@ setMethod(
     definition = function(object, 
         predicted_height,
         year, 
-        sps
+        sps,
+        var= c("cumnbdam","cs_height_10_n",               
+"cs_height_08_n","cs_height_12_n","cs_height_15_n"  ,     
+"cumnbdamp", "cs_height_10_p","cs_height_08_p" ,      
+"cs_height_12_p","cs_height_15_p","cs_height_10_pp",      
+"cs_height_08_pp","cs_height_12_pp","cs_height_15_pp" ,     
+"cs_height_10_pps","cs_height_08_pps","cs_height_12_pps",     
+"cs_height_15_pps","cs_height_10_ppass1","cs_height_10_ppass0" , 
+"cs_height_10_pscore1","cs_height_10_pscore0","cs_height_10_pass1",   
+"cs_height_10_pass0","cs_height_10_score1","cs_height_10_score0",
+"cs_height_10_inc","cs_height_10_red","cs_height_10_0",
+"cs_height_10_co60","cs_height_10_co30","cs_height_10_co80" ,   
+"cs_height_10_co10","cs_height_10_co0","cs_height_10_pco60",   
+"cs_height_10_pco30","cs_height_10_pco80","cs_height_10_pco10" ,  
+"cs_height_10_pco0")  
+ 
 		) { 
       # the predictions have been calculated with a glm model see Dams.Rmd
       if (!all(c("id_original", "is_height_predicted", "hpred") %in% colnames(predicted_height)))
         stop (
             "Invalid colnames for predicted height, should be c('id_original','is_height_predicted','hpred')"
         )
-      if (nrow(object@dam_rn_dwn) == 0)
+      if (nrow(object@dam == 0))
         warnings(
             "nrow(object@dam_rn_dwn)=0 this is unexpected and shouldn't happen, you should use loaddb2"
         )
@@ -1174,6 +1189,7 @@ setMethod(
             dat %>% group_by(id) %>%  summarize(sh = sum(h, na.rm = TRUE))
         colnames(sumdat) <- c("idsegment", namecol)
         rn <- left_join(rn, sumdat, by = object@prkey)
+        rn$year <- year
         return(rn)
       }
       
@@ -1202,7 +1218,7 @@ setMethod(
       # here we define the transformation we want to see
       # cs_height, no pass, no score, no prediction, no power
       
-      
+      if ("cumnbdam" %in% var)
       object@data <- fnnb(namecol = "cumnbdam",
           rn = object@data,
           h = h,

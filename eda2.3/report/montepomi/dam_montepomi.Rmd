@@ -1649,13 +1649,19 @@ load(file=str_c(ddatawd,"dam_rios.Rdata"))
 
 
 dam_rios@data <- rename(dam_rios@data, "cumnbdamold"="cumnbdam")
-dam_rios <- cumulated_dam_impact2(
-    dam_rios,
-    predicted_height=rrp,
-    year=2018,
-    sps="alose")
-
-
+#dam_rios <- cumulated_dam_impact2(
+#    dam_rios,
+#    predicted_height=rrp,
+#    year=2018,
+#    sps="alose")
+years <- c(1950,1960,1970,1980,1990,1995,2000,2005,2010,2015,2017,2019,2021)
+years <- c(1950, 2021)
+ll <- mapply(cumulated_dam_impact2,
+    year=years,
+    MoreArgs = list(object=dam_rios,
+        predicted_height=rrp,
+        sps="alose"))
+dam_rios_pdo.call(rbind, ll)
 dam_rios_p <-dam_rios # predicted
 save(dam_rios_p,file=str_c(ddatawd,"dam_rios_p.Rdata"))
 ```
