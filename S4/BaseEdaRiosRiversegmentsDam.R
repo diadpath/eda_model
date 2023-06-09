@@ -1226,6 +1226,7 @@ setMethod(
           pass_ = dams$po_presence_pass,
           score_ = dams$score_homogene)
       
+	  if ("cs_height_10_n" %in% var)
       object@data <-
           fncum(
               namecol = "cs_height_10_n",
@@ -1237,6 +1238,8 @@ setMethod(
               pass_ = dams$po_presence_pass,
               score_ = dams$score_homogene     
           )
+
+	  if ("cs_height_08_n" %in% var)
       object@data <-
           fncum(
               namecol = "cs_height_08_n",
@@ -1249,6 +1252,8 @@ setMethod(
               score_ = dams$score_homogene
           
           )
+
+	  if ("cs_height_12_n" %in% var)
       object@data <-
           fncum(
               namecol = "cs_height_12_n",
@@ -1260,6 +1265,9 @@ setMethod(
               pass_ = dams$po_presence_pass,
               score_ = dams$score_homogene
           )
+
+
+	  if ("cs_height_15_n" %in% var)
       object@data <-
           fncum(
               namecol = "cs_height_15_n",
@@ -1274,12 +1282,19 @@ setMethod(
           )
       # predicted height when missing (some values lost in the left join during, corresponds to segments not
       # in parcours downstream
+
+
+	  if ("cumnbdamp" %in% var)
       object@data <- fnnb(namecol = "cumnbdamp",
           rn = object@data,
           h = hp,
           atg = dams$ouv_avis_tech_global_id,
           pass_ = dams$po_presence_pass,
-          score_ = dams$score_homogene)
+          score_ = dams$score_homogene
+		)
+	
+	
+	  if ("cs_height_10_p" %in% var)
       object@data <-
           fncum(
               namecol = "cs_height_10_p",
@@ -1291,6 +1306,9 @@ setMethod(
               pass_ = dams$po_presence_pass,
               score_ = dams$score_homogene
           )
+
+
+	  if ("cs_height_08_p" %in% var)
       object@data <-
           fncum(
               namecol = "cs_height_08_p",
@@ -1303,6 +1321,9 @@ setMethod(
               pass_ = dams$po_presence_pass,
               score_ = dams$score_homogene
           )
+
+
+	  if ("cs_height_12_p" %in% var)
       object@data <-
           fncum(
               namecol = "cs_height_12_p",
@@ -1314,6 +1335,9 @@ setMethod(
               pass_ = dams$po_presence_pass,
               score_ = dams$score_homogene
           )
+
+
+	  if ("cs_height_15_p" %in% var)
       object@data <-
           fncum(
               namecol = "cs_height_15_p",
@@ -1326,6 +1350,8 @@ setMethod(
               score_ = dams$score_homogene
           )
       # predicted height and pass
+
+	  if ("cs_height_10_pp" %in% var)
       object@data <-
           fncum(
               namecol = "cs_height_10_pp",
@@ -1337,6 +1363,9 @@ setMethod(
               pass_ = dams$po_presence_pass,
               score_ = dams$score_homogene
           )
+
+
+	  if ("cs_height_08_pp" %in% var)
       object@data <-
           fncum(
               namecol = "cs_height_08_pp",
@@ -1348,6 +1377,8 @@ setMethod(
               pass_ = dams$po_presence_pass,
               score_ = dams$score_homogene
           )
+
+	  if ("cs_height_12_pp" %in% var)
       object@data <-
           fncum(
               namecol = "cs_height_12_pp",
@@ -1359,6 +1390,8 @@ setMethod(
               pass_ = dams$po_presence_pass,
               score_ = dams$score_homogene
           )
+
+	  if ("cs_height_15_pp" %in% var)
       object@data <-
           fncum(
               namecol = "cs_height_15_pp",
@@ -1371,6 +1404,7 @@ setMethod(
               score_ = dams$score_homogene
           )
       # predicted height and pass and score
+	  if ("cs_height_10_pps" %in% var)
       object@data <-
           fncum(
               namecol = "cs_height_10_pps",
