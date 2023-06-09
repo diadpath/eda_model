@@ -1187,10 +1187,12 @@ setMethod(
         
         # h <- fntrans(h=h,pass_=pass,score_=score,power=1)
         h <- fntrans(...)
+        #browser()
         dat <- tibble(h, id)
         sumdat <-
             dat %>% group_by(id) %>%  summarize(sh = sum(h, na.rm = TRUE))
         colnames(sumdat) <- c("idsegment", namecol)
+        sumdat[,namecol][is.na(sumdat[,namecol])] <- 0
         rn <- left_join(rn, sumdat, by = object@prkey)
         rn$year <- year
         return(rn)
