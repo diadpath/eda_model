@@ -1705,8 +1705,26 @@ dam_rios_p@datadam <- dam_rios_p@datadam %>%
 save(dam_rios_p,file=str_c(ddatawd,"dam_rios_p.Rdata"))
 #load(file=str_c(ddatawd,"dam_rios_p.Rdata"))
 
+
+#barrages (shpdam)
 shpdam <- inner_join(dam_rios_p@shpdam,dam_rios_p@datadam)
 
+
+#réseau hydrographique (shp)
+shp <- sf::st_transform(dam_rios_p@shp, 4326)
+shp <- inner_join(shp, dam_rios_p@data)
+
+shpdam <- sf::st_transform(object@shpdam, 4326)
+coords <- st_coordinates(shpdam)
+#    shpdam <- shpdam[coords[, 1] > bbox["xmin"] &
+#                       coords[, 1] < bbox$xmax &
+#                       coords[, 2] > bbox$ymin &
+#                       coords[, 2] < bbox$ymax ,]
+coords <- st_coordinates(shpdam) # once again
+shp[[column]][is.na( shp[[column]])]<-0
+
+#pour modifier l'échelle
+c(0,5,10,15,20,25,50,100,200,300,Inf))
 
 g <- ggplot() +
     geom_sf(
