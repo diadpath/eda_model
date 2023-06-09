@@ -1549,7 +1549,7 @@ setMethod(
   # calculate height with a reducing factor when atg is positive or when a pass is present
   
   	  object@data <-
-		 ccontest<- fncum(
+			  fncum(
 				  namecol = "cs_height_10_co60",
 				  rn = object@data,
 				  h = h,
@@ -1598,8 +1598,82 @@ setMethod(
 				  pass_ = dams$po_presence_pass,
 				  score_ = dams$score_homogene             
 		  )
+  	  object@data <-
+			  fncum(
+				  namecol = "cs_height_10_co0",
+				  rn = object@data,
+				  h = h,
+				  atg = dams$ouv_avis_tech_global_id,
+				  power = 1,
+				  co_atg = 0,
+				  rm_h_pass = TRUE,
+				  pass_ = dams$po_presence_pass,
+				  score_ = dams$score_homogene             
+		  )
   
   
+  object@data <-
+		  fncum(
+				  namecol = "cs_height_10_pco60",
+				  rn = object@data,
+				  h = hp,
+				  atg = dams$ouv_avis_tech_global_id,
+				  power = 1,
+				  co_atg = 0.6,
+				  rm_h_pass = TRUE,
+				  pass_ = dams$po_presence_pass,
+				  score_ = dams$score_homogene             
+		  )
+  object@data <-
+		  fncum(
+				  namecol = "cs_height_10_pco30",
+				  rn = object@data,
+				  h = hp,
+				  atg = dams$ouv_avis_tech_global_id,
+				  power = 1,
+				  co_atg = 0.3,
+				  rm_h_pass = TRUE,
+				  pass_ = dams$po_presence_pass,
+				  score_ = dams$score_homogene             
+		  )
+  
+  object@data <-
+		  fncum(
+				  namecol = "cs_height_10_pco80",
+				  rn = object@data,
+				  h = hp,
+				  atg = dams$ouv_avis_tech_global_id,
+				  power = 1,
+				  co_atg = 0.8,
+				  rm_h_pass = TRUE,
+				  pass_ = dams$po_presence_pass,
+				  score_ = dams$score_homogene             
+		  )
+  
+  object@data <-
+		  fncum(
+				  namecol = "cs_height_10_pco10",
+				  rn = object@data,
+				  h = hp,
+				  atg = dams$ouv_avis_tech_global_id,
+				  power = 1,
+				  co_atg = 0.1,
+				  rm_h_pass = TRUE,
+				  pass_ = dams$po_presence_pass,
+				  score_ = dams$score_homogene             
+		  )
+  object@data <-
+		  fncum(
+				  namecol = "cs_height_10_pco0",
+				  rn = object@data,
+				  h = hp,
+				  atg = dams$ouv_avis_tech_global_id,
+				  power = 1,
+				  co_atg = 0,
+				  rm_h_pass = TRUE,
+				  pass_ = dams$po_presence_pass,
+				  score_ = dams$score_homogene             
+		  )
       # calculate only the sum for dams without pass
 
       return(object)
@@ -1607,12 +1681,12 @@ setMethod(
 )
 
 
-
+#object<-dam_rios_p
 
 setMethod(
     "map",
     signature = signature("BaseEdaRiosRiversegmentsDam"),
-    definition = function(object, column = "cs_height_10_pps") {
+    definition = function(object, column = "cs_height_10_co0") {
       #plot(st_geometry(object@shp),col="blue")
       #plot(st_geometry(object@shpdam),col="black",add=TRUE)
       if (!is.character(column))
