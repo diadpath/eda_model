@@ -1654,15 +1654,17 @@ dam_rios@data <- rename(dam_rios@data, "cumnbdamold"="cumnbdam")
 #    predicted_height=rrp,
 #    year=2018,
 #    sps="alose")
-years <- c(1950,1960,1970,1980,1990,1995,2000,2005,2010,2015,2017,2019,2021)
+years <- c(1980,1990,1995,2000,2005,2010,2015,2017,2019,2021)
 years <- c(1950, 2021)
 ll <- mapply(cumulated_dam_impact2,
     year=years,
     MoreArgs = list(object=dam_rios,
         predicted_height=rrp,
         sps="alose"))
-dam_rios_pdo.call(rbind, ll)
-dam_rios_p <-dam_rios # predicted
+dam_rios_p <- dam_rios
+df_interval <- data.frame(year = 1970:2021, interval = cut(1970:2021, years))
+dam_rios_p@data <-  bind_rows(lapply(ll, function(X)X@data))
+dam_rios_p@data <- left_join(dam_rios_p@data, df_interval, by = year)
 save(dam_rios_p,file=str_c(ddatawd,"dam_rios_p.Rdata"))
 ```
 

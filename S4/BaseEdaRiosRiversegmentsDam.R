@@ -981,7 +981,10 @@ setMethod(
       
       
       # selecting dams for a given year
-      # TODO vérifier que within ne créé pas deux lignes à l'intersection entre deux périodes
+      # within prend les valeurs comprises dans l'intervalle.
+      # on ajoute une clause different ob_ending_data pour avoir un
+      # intervalle du type [ )  [début, fin[
+  
       dams <- dams %>% 
           filter(strptime(str_c(year, "-01-01"), format = "%Y-%m-%d")
                   %within%interval(start = as.POSIXlt(ob_starting_date), end = as.POSIXlt(ob_ending_date))
