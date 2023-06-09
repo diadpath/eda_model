@@ -1,6 +1,6 @@
 ---
 title: "EDA_loire"
-author: "Marion and Cédric"
+author: "Marion and C?dric"
 date: "2023-01-04"
 output: html_document
 ---
@@ -83,7 +83,7 @@ options(sqldf.RPostgreSQL.user = "postgres",
 #baseODBCdbeel[1] <- "dbeel"
 #baseODBCrht[1] <- "eda2rht"
 
-# Attention il faut crÃ¯Â¿Â½er les rÃ¯Â¿Â½pertoires
+# Attention il faut créer les répertoires
 options(warn =  0)
 
 sanitizeLatexS <- function(str) {
@@ -106,7 +106,7 @@ num <- function(x,round_precision =  NULL)
 }
 wd <- getwd()
 # choix de la version a charger
-rapport <- "2020" #"2012" "2015" "2009" donnÃ¯Â¿Â½es cÃ¯Â¿Â½line 
+rapport <- "2020" #"2012" "2015" "2009"
 sector <- "loire"
 open_in_excel <- function(some_df){
 	tFile <- paste("C:/temp/",gsub("\\\\","",tempfile(fileext =  paste0(substitute(some_df), ".csv"),tmpdir =  "")),sep =  "")
@@ -151,13 +151,13 @@ save(rios,file = paste(ddatawd,"rios_loire.RData",sep = ""))
 
 ```
 
-## Chargement des donn�es
+## Chargement des données
 
 
 
 ```{r main_rios_loire_dbeel, echo=FALSE, eval=FALSE}
 
-load(file = paste(ddatawd,"rios_loire.RData",sep = "")) #rios_loire
+load(file = paste(ddatawd,"rios_loire.RData",sep = "")) #attention il faut appeler rios (et non rios_loire) si on veut voir le jeu de données
 # see eda_dbeel/eda2.3/sql/join_loire_rn.sql
 
 # loading electrofishing results ------------------------------------
@@ -180,12 +180,12 @@ dbeel <- new("BaseEdaRiosRiversegmentsDbeel",
 #vvv$survey <- list()
 vvv$survey$loire <- list()
 system.time(dbeel <- loaddb(dbeel))#32s
-#data from the view electrofishing loaded: 28465  lines --> 7615 chez Marion (avant d'avoir relancer les script import_aspe.R)
+#data from the view electrofishing loaded: 28465  lines --> 8441 chez Marion
 #data from the view electrofishing size loaded: 36972 lines (TODO A MODIFIER)
-#data from the station river projection  loaded: 7191 lines --> 7085 chez Marion
+#data from the station river projection  loaded: 7191 lines --> 7191 chez Marion
 table(dbeel@datadbeel$ob_dp_name)
 table(dbeel@datadbeel$op_gis_layername)
-dbeel@datadbeel$ob_dp_name[dbeel@datadbeel$ob_dp_name=="F�d�ration de p�che 80"] <- "F�d�ration de p�che 37"
+dbeel@datadbeel$ob_dp_name[dbeel@datadbeel$ob_dp_name=="Fédération de pêche 80"] <- "Fédération de pêche 37"
 
 # there should be one line per operations
 stopifnot(!any(duplicated(dbeel@datadbeel$ob_id)))
@@ -204,17 +204,17 @@ table(dbeel@datadbeel$ob_dp_name)
 
 datadbeel <- dbeel@datadbeel
 datadbeel <- datadbeel[!is.na(datadbeel$ob_starting_date),]
-nrow(datadbeel) # 8559
+nrow(datadbeel) # 8559 -->Marion 8441
 #View(datadbeel)
-(vvv$survey$loire$nb_station <- length(unique(datadbeel$op_id))) # 2225
-(vvv$survey$loire$nb_ope <- length(unique(datadbeel$ob_id)))  # # 8559 (different operations)
+(vvv$survey$loire$nb_station <- length(unique(datadbeel$op_id))) # 2225 -->Marion 2191
+(vvv$survey$loire$nb_ope <- length(unique(datadbeel$ob_id)))  # # 8559 (different operations) -->Marion 8441 
 
-# cas o�  total_number  = NULL and fish p1>0
+# cas où total_number  = NULL and fish p1>0
  # datadbeel %>% filter(is.na(totalnumber) & nbp1>=0 & op_gis_layername!='fdloire' ) 0
 datadbeel %>% filter(is.na(totalnumber) & nbp1>=0 ) 
 # fede 44 effectifs nuls alors qu'il y a des poissons au premier passage
 datadbeel[is.na(datadbeel$totalnumber) & datadbeel$nbp1>=0 & !is.na(datadbeel$nbp1),"totalnumber"] <- 0
-# fede 44 on a des effectifs mais ils ne sont pas rapport�s au premier passage
+# fede 44 on a des effectifs mais ils ne sont pas rapportï¿½s au premier passage
 datadbeel[!is.na(datadbeel$totalnumber) & is.na(datadbeel$nbp1) & datadbeel$ef_nbpas==1 ,"nbp1"] <- 
   datadbeel[!is.na(datadbeel$totalnumber) & is.na(datadbeel$nbp1) & datadbeel$ef_nbpas==1 ,"totalnumber"]
 datadbeel[
@@ -246,7 +246,7 @@ datadbeel <- datadbeel[
 
  sum( is.na(datadbeel$totalnumber) )#18
   View( datadbeel[is.na(datadbeel$totalnumber),])
-# p�che de barbara sans soit longueur soit largeur sans effectifs
+# pï¿½che de barbara sans soit longueur soit largeur sans effectifs
 datadbeel <- datadbeel[
   !(
   is.na(datadbeel$totalnumber) 
@@ -254,7 +254,7 @@ datadbeel <- datadbeel[
   ,] 
 #View(datadbeel[
 #  datadbeel$totalnumber !=rowSums(datadbeel[,c("nbp1","nbp2","nbp3")], na.rm=TRUE) ,] )
-# On d�gage les RSA a probl�mes du PNRMP
+# On dégage les RSA a problèmes du PNRMP
 sum(datadbeel$totalnumber !=rowSums(datadbeel[,c("nbp1","nbp2","nbp3")], na.rm=TRUE)&
             datadbeel$ob_dp_name=='PNRMP') #20
 datadbeel<- datadbeel[!(datadbeel$totalnumber !=rowSums(datadbeel[,c("nbp1","nbp2","nbp3")], na.rm=TRUE)&
@@ -262,10 +262,10 @@ datadbeel<- datadbeel[!(datadbeel$totalnumber !=rowSums(datadbeel[,c("nbp1","nbp
 # on corrige sur fdloire
  datadbeel[datadbeel$totalnumber !=rowSums(datadbeel[,c("nbp1","nbp2","nbp3")], na.rm=TRUE),"totalnumber"] <-
 rowSums(datadbeel[datadbeel$totalnumber !=rowSums(datadbeel[,c("nbp1","nbp2","nbp3")], na.rm=TRUE),c("nbp1","nbp2","nbp3")],na.rm=TRUE)
-# TODO attention PNRPMP les nombres mesur�s ne correspondent pas, il y a un pb de correspondance operation lots.
+# TODO attention PNRPMP les nombres mesurï¿½s ne correspondent pas, il y a un pb de correspondance operation lots.
 dbeel@datadbeel <-  datadbeel 
-(vvv$survey$loire$nb_station <- length(unique(datadbeel$op_id))) # 2205
-(vvv$survey$loire$nb_ope <- length(unique(datadbeel$ob_id)))  # # 8497 (different operations)
+(vvv$survey$loire$nb_station <- length(unique(datadbeel$op_id))) # 2205 --> Marion 1881
+(vvv$survey$loire$nb_ope <- length(unique(datadbeel$ob_id)))  # # 8497 (different operations) --> Marion 7587
 dbeel <- calculatedensities(dbeel,vvv = vvv) # fill slot datadbeel
 # vvv will have been updated, with the model for efficiency
 
@@ -275,7 +275,7 @@ dbeel@datajoindbeel <- merge(dbeel@datajoindbeel, dbeel@data, by = "idsegment") 
 # Merging the operations with the station projected on rivers
 #colnames(dbeel@datajoindbeel)[colnames(dbeel@datajoindbeel) =="st_id"] <- "op_id" # observation places
 
-nrow(dbeel@datadbeel)
+nrow(dbeel@datadbeel) #Marion 7587
 dbeel@datadbeel <- merge(dbeel@datajoindbeel, dbeel@datadbeel, by = "op_id")
 join_ob_op <- dbeel@datadbeel[,c("op_id",
 				tidyselect::vars_select(names(dbeel@datadbeel), tidyselect::contains("ob")),
@@ -316,7 +316,7 @@ ers_full_loire_size <- dbeel@datadbeelsize
 # UPDATE loire.ers_full_loire set geom=dbeel_station.the_geom FROM
 # 				loire.dbeel_station   WHERE dbeel_station.op_id=uuid(ers_full_loire.op_id);")
 # dbExecute(con, 'ALTER TABLE loire.ers_full_loire ALTER COLUMN "densCS" type numeric USING "densCS"::numeric;')
-(vvv$survey$loire$nb_op_projected <- nrow(ers_full_loire)) # 8497
+(vvv$survey$loire$nb_op_projected <- nrow(ers_full_loire)) # 8497 --> Marion 7587
 #ers_full <- chnames(ers_full,"op_id","st_id")
 vvv$densities$loire$glm <-NULL #(otherwise too big)
 save(vvv, file = str_c(ddatawd, "vvv.Rdata"))
@@ -327,7 +327,7 @@ save(ers_full_loire_size, file = paste(ddatawd, "/ers_full_loire_size.RData", se
 
 ```
 
- Le nombre de stations est `r vvv$survey$loire$nb_station`. Le nombre d'op�rations `r vvv$survey$loire$nb_ope` et le nombre d'op�rations projet�es sur le reseau `r vvv$survey$loire$nb_op_projected` 
+ Le nombre de stations est `r vvv$survey$loire$nb_station`. Le nombre d'opérations `r vvv$survey$loire$nb_ope` et le nombre d'opérations projetées sur le réseau `r vvv$survey$loire$nb_op_projected` 
  
  
 ```{r data_integration, eval=FALSE, echo=FALSE}
@@ -427,7 +427,7 @@ loire0 <- data.frame(altitudem = ers_full$altitudem,
 # EDA 2018 (2.2.1) as they were transformed later to that level. Now we keep everything in eel.m-2
 
 
-nrow(loire0) #8441
+nrow(loire0) #8441 --> Marion 8497
 
 loire <- inner_join(loire0,datadam,by='idsegment')
 nrow(loire) #8441
@@ -741,7 +741,7 @@ ddd <- ddd[!pb_transport,] #  8470
 
 
 
-ddg <- ddd[ddd$densCS>0,]; nrow(ddg) # model gamma  # 19993
+ddg <- ddd[ddd$densCS>0,]; nrow(ddg) # model gamma  # 19993 -->Marion 3635
 
 #ddg[ddg$area_sudo=="RhinMeu", "densCS"]
 #tdg <- tdd[tdd$densCS>0,]
@@ -859,16 +859,17 @@ table(ddd$seaidsegment)
 View(table(ddd$basin,ddd$seaidsegment))
 ddd$basin2 <- as.factor(basin2)
 # basin2 c'est bof...
+# lddws = The percentage of wetted area in the basin downstream
 system.time(dddd <- fnmodel(var =  paste0("+ s(",c(
 								"distanceseakm.",
 								"altitudem."
 						),
-						",  k = 6)"),
+						",  k = 1)"),
 				originform = "
 				    densCS>0 ~ s(year, k = 6)  + 
 				    s(cs_height_10_p.,k=6) +
 						s(ef_wetted_area, k=5) +				   
-						s(lddws,  k=6) +
+						s(lddws,  k=6) + 
 						ef_fishingmethod +
 				    s(lriverwidthm., k=6)",
 				modeltype = "bamdelta",
@@ -884,96 +885,137 @@ dd <- dddd%>%
 mm <- (dd%>%dplyr::select(gammodel)%>%slice(2)%>%pull())[[1]] 
 mm1 <- (dd%>%dplyr::select(gammodel)%>%slice(1)%>%pull())[[1]] 
 
-summary(mm) #  44.3
-summary(mm1) # 46.8
+summary(mm) #  deviance expliqué = 44.6%
+summary(mm1) # 46.9
 .data <- as.data.frame(ddd)
 mm$data <- as.data.frame(ddd)
-model_delta <- mm
-save(model_delta, file=str_c(modelwd,"model_delta.Rdata"))
+model_delta <- mm #on garde le modèle avec distancemer même si AIC moins bon car l'altitude est corrélée cs_height_10_p
+#save(model_delta, file=str_c(modelwd,"model_delta.Rdata"))
 gam.check(mm)
 #concurvity(mm)
 visreg(fit=mm,  "year", type="contrast")
 visreg(fit=mm,  "distanceseakm.",type="contrast")
 
+ddd$pdelta <- as.numeric(predict.gam(model_delta, type = "response"))
+ddd$rdelta <- residuals(model_delta,type="response")
+vvv$ddd$nb_station <- tapply(ddd$op_id, ddd$country, function(X)length(unique(X)))
+vvv$ddd$nb_operation <- tapply(ddd$ob_id, ddd$country, function(X)length(unique(X)))
+anova(model_delta)
 
-# TODO pr�dictions le long du r�seau. Probabilit� de pr�sence sur les diff�rents affluents en fonction de l'ann�e
+# TODO prédictions le long du réseau. Probabilité de présence sur les différents affluents en fonction de l'année
+newdata<- expand.grid(
+  year = unique(model_delta$data$year), 
+  cs_height_10_p = mean(model_delta$data$cs_height_10_p), #on prend la moyenne de la hauteur cumulée des ouvrage depuis la mer
+  ef_wetted_area = mean(model_delta$data$ef_wetted_area), 
+  lddws=mean(model_delta$data$lddws),
+  ef_fishingmethod =unique(model_delta$data$ef_fishingmethod),
+  lriverwidthm=mean(model_delta$data$lriverwidthm),
+  distanceseakm=seq(min(model_delta$data$distanceseakm),max(model_delta$data$distanceseakm),10),
+  stringsAsFactors = TRUE)
 
-#visreg(fit=mm,  "cs_height_15_p.", by="area_sudo",type="contrast")
-#
-#visreg2d(fit=mm, "cumwettedsurfacebothkm2.", "cs_height_15_p.", cond=list(country2="FR") , main="FR")
-#visreg2d(fit=mm, "cumwettedsurfacebothkm2.", "cs_height_15_p.", cond=list(country2="SPPT") , main="SPPT")
-#visreg(fit=mm,  "altitudem.",type="contrast", by="area_sudo")
-#
-#vardist <- "cumwettedsurfacebothkm2."
-#vardam <- "cs_height_15_p."
-#visreg2d(fit=mm,  vardist, 
-#				vardam,  
-#				cond=list(country2="FR"),				
-#				plot.type="gg") +
-#		geom_contour(aes(z=z), color="white") + 
-#		xlim(0, max(ddd[ddd$country2=="FR", vardist])) +
-#		ylim(0, max(ddd[ddd$country2=="FR", vardam])) +		
-#		scale_fill_viridis_c(limits=c(-70,30))+
-#		ggtitle("France")
-
-
-# work on one variable --------------------------
-
-#
-#ddd$altituderemain=ddd$altitude-ddd$cs_height_10_n
-#ddd$altituderemain[ddd$altituderemain<0]<-0
-#
-#dddd <- fnmodel(var =  paste0(" +te(",c(
-#						
-#						"cs_height_10_n., distanceseakm."					
-#				),
-#				",  k = 6)"),
-#		originform = "densCS>0 ~ s(year, by=area_sudo, k = 6)  + 
-#				s(ef_wetted_area, k=3) +	
-#				s(altituderemain,k=3) +			 
-#				ef_fishingmethod+
-#				area_sudo",		
-#		modeltype = "delta",
-#		.data=ddd,
-#		ctrl=list(nthreads=4),
-#		method="REML")
-#save(dddd, file=str_c(modelwd,"dddd.Rdata"))
-##load(file=str_c(modelwd,"dam_test1last2.Rdata"))
-##load(str_c(modelwd,"dddd.Rdata"))
-## dddd <- dam_test1last2
-#dd <- dddd%>%
-#		arrange(AIC)%>%
-#		dplyr::select(1,2,3,5,6)%>%
-#		unnest('cols'=c(gla))
-#mm <- (dd%>%dplyr::select(gammodel)%>%slice(2)%>%pull())[[1]] 
-## #75.7
-#
-#summary(mm)
-#AIC(mm)
-#.data <-ddd
-#concurvity(mm)
-#visreg(fit=mm,  "year", by="area_sudo",type="contrast", ylim=c(-5,5))
-#x11()
-#visreg2d(fit=mm, "cs_height_15_p.","cumwettedsurfacebothkm2.", by= "area_sudo")
-#
-#x11()
-#visreg(fit=mm,  "altitudem.",type="contrast")
-#x11()
-#visreg(fit=mm, "lriverwidthm." ,type="contrast", ylim=c(-10,10))
-#
-#x11()
-#visreg(fit=mm, "dist_from_gibraltar_km" ,type="contrast",  by= "codesea",  ylim=c(-10,10))
-#x11()
-#visreg(fit=mm,"ef_wetted_area")
-#
-#
-#ggplot(ddd, aes(x=distanceseakm, cs_height_10_n))+
-#		stat_density2d(aes(fill = after_stat(nlevel)), geom = "polygon")+
-#		facet_grid(. ~ area_sudo) + 
-#		scale_fill_viridis_c()
 
 ```
 
+```{r carto_model_delta, fig.height=8, fig.width=8}
+library("ggmap")
+library("ggimage")
+
+con=dbConnect(RPostgreSQL::PostgreSQL(),
+		dbname="eda2.3",
+		host="localhost",
+		port=5432,
+		user= userlocal,
+		password= passwordlocal)
+
+#On créée un schéma loire et on copie/colle la table france.rne dedans
+dbGetQuery(con,'CREATE SCHEMA IF NOT EXISTS loire')
+titi<-dbGetQuery(con,"SELECT rne.*,rna.emu FROM france.rne LEFT JOIN france.rna ON rna.idsegment=rne.idsegment WHERE rna.emu='FR_Loir'")
+#dbExecute(con, "DROP TABLE loire.rne;")
+dbWriteTable(con, "rne",titi)
+dbGetQuery(con,'ALTER TABLE public.rne SET SCHEMA loire')
+
+#on vide la table loire.rne en mettant toutes les données à null
+dbGetQuery(con,'update loire.rne set (delta, gamma, density, 
+				neel,
+				p150, p150300, p300450, p450600, p600750, p750,
+				pfemale300450, pfemale450600, pfemale600750, pfemale750,
+				pmale150300, pmale300450, pmale450600,
+				psilver150300, psilver300450, psilver450600, psilver600750, psilver750,
+				pmale,  psilver, nsilver, sex_ratio
+				)=(NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,
+				NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL, NULL, NULL)')
+
+#on remplit la table avec les données de notre modèle
+dbGetQuery(con,"update loire.rne set (delta, gamma, density, neel,
+						p150, p150300, p300450, p450600, p600750, p750,
+						pfemale300450, pfemale450600, pfemale600750, pfemale750,
+						pmale150300, pmale300450, pmale450600,
+						psilver150300, psilver300450, psilver450600, psilver600750, psilver750, 
+						pmale,  psilver, nsilver, sex_ratio
+						)=(m.delta, m.gamma, m.density, m.nyellow,
+						m.pyellow150, m.pyellow150300, m.pyellow300450, m.pyellow450600, m.pyellow600750, m.pyellow750,
+						m.pfemale300450, m.pfemale450600, m.pfemale600750, m.pfemale750,
+						m.pmale150300, m.pmale300450, m.pmale450600,
+						m.psilver150300, m.psilver300450, m.psilver450600, m.psilver600750, m.psilver750, 
+						m.pmale, m.psilver, m.nsilver, m.sex_ratio
+						) FROM dbeel_rivers.rn_rna_model m
+						WHERE rne.idsegment = m.idsegment") # 18.04
+
+##on réalise la carte sous QGIS
+
+
+
+
+# read area_sudoe
+sudoang_basins <- read_sf(con,query=paste("select gerem_zone_4 as area_sudo, emu_name_short, country, name_basin, geom FROM eda_gerem.assoc_dbeel_rivers"))
+sudoang_basins$area_sudo <- as.factor(sudoang_basins$area_sudo)
+sudoang_basins <- sudoang_basins[!is.na(sudoang_basins$area_sudo),]
+#levels(sudoang_basins$area_sudo)[1:6] <- levels(ddd$area_sudo)
+
+
+# read electrofishing data as after data collection and merge with final data
+
+ss <- ers_full_loire
+sddd <- inner_join(ss,ddd,by="op_id") # 10/02/2022 87976
+
+#après fusion the_geom se nomme the_geom.x ou the_geom.y On renomme the_geom.x en geom
+colnames(sddd)[3]<-"geom"
+dfimage <- tibble(x=3000000, y=3000000, image=file.path(imgwd, "logoSUDOANG.png"))
+
+
+
+png(str_c(imgwd,"electrofishing_after_2005_delta.png"),9,7,units="in",res=300)
+g<- ggplot(sudoang_basins) +
+		geom_sf(aes(fill=area_sudo), alpha=0.6, colour=NA) +
+		colorspace::scale_fill_discrete_qualitative(name="Sudoe area", palette="Harmonic") +
+		geom_sf(data = filter(sddd,year> 2015) , aes(geometry =geom,colour=year), size=1.2) +
+		viridis::scale_color_viridis(name="Data provider") +
+		theme(axis.line = element_blank(),
+				axis.text = element_blank(),
+				axis.ticks = element_blank(),
+				plot.margin = unit(c(0, 0, -1, -1), 'lines')) +
+		theme(panel.background = element_blank()) +
+	#	geom_image(aes(x = x, y = y, image=image), data = dfimage, size = 0.2) +
+		theme(legend.key=element_blank()) +		
+		xlab('') +
+		ylab('') 
+#guides(fill=FALSE, alpha=FALSE, size=FALSE)
+print(g)
+dev.off()
+
+
+load( file= str_c(modelwd,"calibration_dataset_delta_gamma.Rdata"))
+load(file = paste0(ddatawd, "frsppt_2019.RData"))
+
+# TODO summarize electrofishing data ?
+fn_electro <- function(dataset=ddd){
+	ddd %>% group_by (year)
+	
+}
+fn_electro_dp <- function(dataset=ddd){}
+
+
+```
 
 ```{r deltamodeldiagnosticplot, fig.height=8, fig.width=8}
 library(visreg)
