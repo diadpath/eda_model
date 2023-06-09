@@ -950,7 +950,7 @@ setMethod(
         stop (
             "Invalid colnames for predicted height, should be c('id_original','is_height_predicted','hpred')"
         )
-      if (nrow(object@dam == 0))
+      if (nrow(object@dam_rn_dwn == 0))
         warnings(
             "nrow(object@dam_rn_dwn)=0 this is unexpected and shouldn't happen, you should use loaddb2"
         )
