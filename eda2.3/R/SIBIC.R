@@ -1,6 +1,6 @@
 # Name : SIBIC.R
 # Date : 19/06/2018
-# Author: Cedric Briand & María Mateo
+# Author: Cedric Briand & Marï¿½a Mateo
 ###############################################################################
 # create folder EDAdata/sudoang
 # create folder EDA/sudoang (update to head)
@@ -63,7 +63,7 @@ open_in_excel <- function(some_df){
 #)
 # install.packages("data.table")
 
-con <- DBI::dbConnect(drv = dbDriver("PostgreSQL"),
+con <- DBI::dbConnect(drv = Postgres(),
 		host = "localhost",
 		dbname= "eda2.3",
 		user= "postgres",
@@ -72,7 +72,7 @@ con <- DBI::dbConnect(drv = dbDriver("PostgreSQL"),
 ######################
 # 
 
-# this works for Cedric but not for Maria (after downloading ‘2007 Office System Driver' it works also for Maria) :-)
+# this works for Cedric but not for Maria (after downloading ï¿½2007 Office System Driver' it works also for Maria) :-)
 file.exists("C://workspace//EDAdata//sudoang//CPI_20171205.mdb")
 channel=odbcConnectAccess2007("C://workspace//EDAdata//sudoang//CPI_20171205.mdb")
 sqlTables(channel)
@@ -84,7 +84,7 @@ sites=sqlQuery(channel, query, errors = TRUE)
 # this will tell to show all queries
 envir_stacomi <- new.env()
 #assign("showmerequest",1,envir_stacomi)
-
+#library(stacomirtools)
 req=new("RequeteODBC")
 req@baseODBC=c("SIBIC","","")
 #req@sql="select TOP 5 locationid from Location"
@@ -110,6 +110,21 @@ save(loc,file=str_c(datawd,"/sudoang/","loc.Rdata"))
 
 load(file=str_c(datawd,"/sudoang/","loc.Rdata")) # loc
 
+
+
+req=new("RequeteODBC")
+req@baseODBC=c("SIBIC","","")
+#req@sql="select TOP 5 locationid from Location"
+req@sql="select * FROM References"
+req<-connect(req)
+ref<-req@query 
+table_ref <- DBI::Id(
+    schema = "sudoang",
+    table = "references"
+)
+DBI::dbWriteTable(conn= con, name = table_ref, ref)
+
+
 #loc$coordenadasXX
 #loc$coordenadasXX[nchar(loc$coordenadasXX)!=14&!is.na(loc$coordenadasXX)]
 loc$coordenadasXX[loc$coordenadasXX=="N/A"]<-NA
@@ -129,19 +144,19 @@ loc$coordenadasYY<-gsub("  3","3",loc$coordenadasYY)
 loc$coordenadasYY<-gsub(" 2","2",loc$coordenadasYY)
 loc$coordenadasYY<-gsub("\t","",loc$coordenadasYY)
 # i still have
-# "25°28'21.54''W" "25°46'45.43''W" "25°19'59.47''W" 
-# these three coordinates correspond to the Açores
+# "25ï¿½28'21.54''W" "25ï¿½46'45.43''W" "25ï¿½19'59.47''W" 
+# these three coordinates correspond to the Aï¿½ores
 stopifnot(length(loc$coordenadasYY[!nchar(loc$coordenadasYY)%in%c(13,14)&!is.na(loc$coordenadasYY)])==0)
 
 ##########################################
 # Trying to get points coordinates in R
 ##########################################
 #install.packages("measurements")
-loc$coordenadasXX = gsub('°', ' ', loc$coordenadasXX)
+loc$coordenadasXX = gsub('ï¿½', ' ', loc$coordenadasXX)
 loc$coordenadasXX = gsub("''N", '', loc$coordenadasXX)
 loc$coordenadasXX = gsub("'", ' ', loc$coordenadasXX)
 
-loc$coordenadasYY = gsub('°', ' ', loc$coordenadasYY)
+loc$coordenadasYY = gsub('ï¿½', ' ', loc$coordenadasYY)
 loc$coordenadasYY = gsub("''W", '', loc$coordenadasYY)
 is_east<-grepl("E",loc$coordenadasYY)
 loc$coordenadasYY = gsub("''E", '', loc$coordenadasYY)
@@ -247,7 +262,7 @@ summary(Species_Location$Time1) # time of first passage
 hist(Species_Location$Run1[index_ang],500,xlim=c(0,100))
 sum(!is.na(Species_Location$Run1[index_ang])) # 1811
 sum(!is.na(Species_Location$Run2[index_ang])) #0
-# vérifier les calculs
+# vï¿½rifier les calculs
 sum(!is.na(Species_Location$Run3[index_ang])) #0
 describe(Species_Location$length[index_ang]) # 3619 missing # 340
 describe(Species_Location$width[index_ang]) # 3619 missing # 340
@@ -330,7 +345,7 @@ sum(!is.na(temp_pesca_electrica$run1[index_ang])) # 1127
 sum(temp_pesca_electrica$run2[index_ang]) # NA
 sum(!is.na(temp_pesca_electrica$run3[index_ang])) #0
 
-# vérifier les calculs
+# vï¿½rifier les calculs
 describe(temp_pesca_electrica$length[index_ang])	# 933 missing # 340
 describe(temp_pesca_electrica$width[index_ang]) 	# 933 missing # 340
 describe(temp_pesca_electrica$area[index_ang]) 		# 1238 missing # 35
@@ -403,13 +418,13 @@ table(is.na(ebro_datos_short$"Anchura media (m)")) ## 37 NAs because of text
 # trial with stringi
 #stringi::stri_enc_detect(ebro_datos_short$COMUNIDAD.AUTONOMA)
 #stringi::stri_enc_get() 
-#stringi::stri_enc_isutf8(ebro_datos_short$COMUNIDAD.AUTONOMA)JESÚS LECUMBERRI RADA
+#stringi::stri_enc_isutf8(ebro_datos_short$COMUNIDAD.AUTONOMA)JESï¿½S LECUMBERRI RADA
 #stringi::stri_enc_toutf8(ebro_datos_short$COMUNIDAD.AUTONOMA)
 stringi::stri_trans_list()
 ebro_datos_short <- ebro_datos_short%>%
     mutate_at(colnames(ebro_datos_short[sapply(ebro_datos_short, class)=="character"]),function(X)stringi::stri_enc_toutf8(X))
 
-## María: trail to get coordinates 
+## Marï¿½a: trail to get coordinates 
 # ebro_datos_short$UTM.X<-gsub('^(.{2}).',".",ebro_datos_short$UTM.X) # it replaces the first two characters by a point, I wanted to add a point
 # ebro_datos_short$UTM.X  = as.numeric(measurements::conv_unit(ebro_datos_short$UTM.X, from = 'deg_min_sec', to = 'dec_deg'))
 ## COORDINATES IN UTM 
@@ -480,7 +495,7 @@ sqlTables(channel)
 envir_stacomi <- new.env()
 #assign("showmerequest",1,envir_stacomi)
 
-## It does not work for María :-(
+## It does not work for Marï¿½a :-(
 #req=new("RequeteODBC")
 #req@baseODBC=c("Doadrio","","")
 #req@sql="select TOP 5 locationid from Location"
@@ -528,8 +543,8 @@ sqldf("create table sudoang.doadrio_location as select * from tblpeces")
 #####################################################################
 file.exists("C://workspace//EDAdata//sudoang//BD_IBICAT CPE.xlsx") # TRUE
 
-ibicat_datos <- gdata::read.xls("C://workspace//EDAdata//sudoang//BD_IBICAT CPE.xlsx", sheet="Estació_mostreig")
-## Notes: "Estació_mostreig" sheet includes parameters of stations
+ibicat_datos <- gdata::read.xls("C://workspace//EDAdata//sudoang//BD_IBICAT CPE.xlsx", sheet="Estaciï¿½_mostreig")
+## Notes: "Estaciï¿½_mostreig" sheet includes parameters of stations
 ##		  "Captures" sheet includes the abundances of species by station (and a fishing area?)
 
 ## "COD_EST" corresponds to "place_classification" from location (sibic database)
@@ -808,7 +823,7 @@ sqldf("create table sudoang.navarra_location as select * from navarra_datos")
 
 ###############################################################
 # UPDATED DATA TO INSERT IN POSTGRESQL
-# 		Have a first look to present int La Coruña meeting
+# 		Have a first look to present int La Coruï¿½a meeting
 #		For the moment, only the stations are taken
 ###############################################################
 
@@ -829,14 +844,14 @@ guipuz_station <- gdata::read.xls(path, sheet="Stations")
 str(guipuz_station)
 #data.frame':	427 obs. of  11 variables:
 # 		$ Station     : Factor w/ 427 levels "555555","AGA08500",..: 1 2 3 4 5 6 7 8 9 10 ...
-# 		$ Ecorregión  : Factor w/ 5 levels "","EJP","PRC",..: 1 5 5 5 5 5 5 5 5 5 ...
+# 		$ Ecorregiï¿½n  : Factor w/ 5 levels "","EJP","PRC",..: 1 5 5 5 5 5 5 5 5 5 ...
 # 		$ River       : Factor w/ 105 levels "AGA","AIT","AIX",..: 4 1 1 1 1 1 1 1 1 1 ...
-# 		$ Estación    : Factor w/ 420 levels "A. AB. AIXOLA",..: 277 140 109 138 253 60 117 113 128 201 ...
+# 		$ Estaciï¿½n    : Factor w/ 420 levels "A. AB. AIXOLA",..: 277 140 109 138 253 60 117 113 128 201 ...
 # 		$ UTMX_ETRS89 : num  NA 569172 568764 568761 567821 ...
 # 		$ UTMY_ETRS89 : num  NA 4756608 4756587 4756504 4756969 ...
 # 		$ UTMZ_ETRS89 : int  NA 300 0 285 0 270 0 0 0 215 ...
 # 		$ PKdes..m.   : Factor w/ 294 levels "","1,096.10",..: 1 57 1 54 48 239 1 1 1 236 ...
-# 		$ Localización: Factor w/ 368 levels ""," En frente segundo caserío",..: 1 24 66 142 247 159 67 332 68 316 ...
+# 		$ Localizaciï¿½n: Factor w/ 368 levels ""," En frente segundo caserï¿½o",..: 1 24 66 142 247 159 67 332 68 316 ...
 # 		$ ECORREG_2   : int  NA 0 0 0 0 0 0 0 0 0 ...
 # 		$ Station.1   : int  998 174 932 149 490 115 933 854 934 167 ...
 
@@ -1034,7 +1049,7 @@ sqldf("drop table if exists sudoang.portugal_fish_bis")
 sqldf("create table sudoang.portugal_fish_bis as select * from portugal_fish_bis")
 
 
-#### ASTURIAS_pesca_electrica: the government agency of Asturias (sent by Lucía García Florez)------
+#### ASTURIAS_pesca_electrica: the government agency of Asturias (sent by Lucï¿½a Garcï¿½a Florez)------
 ####################################################################################################
 file.exists("C://workspace//EDAdata//sudoang//ASTURIAS_pesca_electrica.xlsx")
 
@@ -1264,8 +1279,8 @@ sqldf("create table sudoang.galicia_fish as select * from galicia_fish")
 
 #### BASQUE COUNTRY (sent by Alberto Aguirre, ANBIOTEK, data from URA)) ------------------------------
 #### ANBIOTEK_pesca_electrica_SUDOANG_E.1.1 table ----------------------------------------------------
-#### 2013_anguila_datos table (SILVERING information): URA basque gouvernment (sent by Esti Díaz) ----
-#### 2014_anguila_datos table (SILVERING information): URA basque gouvernment (sent by Esti Díaz) ----
+#### 2013_anguila_datos table (SILVERING information): URA basque gouvernment (sent by Esti Dï¿½az) ----
+#### 2014_anguila_datos table (SILVERING information): URA basque gouvernment (sent by Esti Dï¿½az) ----
 ######################################################################################################
 
 # STATION
@@ -1345,9 +1360,9 @@ colnames(bc_2013)[4] <- "ang_pds_estimated_g"
 colnames(bc_2013)[5] <- "pectoral_fin_mm"
 colnames(bc_2013)[6] <- "horiz_diam_mm"
 colnames(bc_2013)[7] <- "vert_diam_mm"
-colnames(bc_2013)[8] <- "back_color"		# ‘NG’, black; ‘OS’, dark; ‘PR’, brown or bronze
-colnames(bc_2013)[9] <- "belly_color"		# ‘AM’, yellow; ‘BA’, white-yellow; ‘BL’, white; ‘PL’, silver
-colnames(bc_2013)[10] <- "lateral_line" 	# ‘0’, without; ‘1’, moderately marked; ‘2’, very marked
+colnames(bc_2013)[8] <- "back_color"		# ï¿½NGï¿½, black; ï¿½OSï¿½, dark; ï¿½PRï¿½, brown or bronze
+colnames(bc_2013)[9] <- "belly_color"		# ï¿½AMï¿½, yellow; ï¿½BAï¿½, white-yellow; ï¿½BLï¿½, white; ï¿½PLï¿½, silver
+colnames(bc_2013)[10] <- "lateral_line" 	# ï¿½0ï¿½, without; ï¿½1ï¿½, moderately marked; ï¿½2ï¿½, very marked
 
 bc_2013[,"ang_sta2"] <- NA
 bc_2013[,"ang_pass"] <- NA
@@ -1369,9 +1384,9 @@ colnames(bc_2014)[4] <- "ang_pds_estimated_g"
 colnames(bc_2014)[5] <- "pectoral_fin_mm"
 colnames(bc_2014)[6] <- "horiz_diam_mm"
 colnames(bc_2014)[7] <- "vert_diam_mm"
-colnames(bc_2014)[8] <- "back_color"		# ‘NG’, black; ‘OS’, dark; ‘PR’, brown or bronze
-colnames(bc_2014)[9] <- "belly_color"		# ‘AM’, yellow; ‘BA’, white-yellow; ‘BL’, white; ‘PL’, silver
-colnames(bc_2014)[10] <- "lateral_line" 	# ‘0’, without; ‘1’, moderately marked; ‘2’, very marked
+colnames(bc_2014)[8] <- "back_color"		# ï¿½NGï¿½, black; ï¿½OSï¿½, dark; ï¿½PRï¿½, brown or bronze
+colnames(bc_2014)[9] <- "belly_color"		# ï¿½AMï¿½, yellow; ï¿½BAï¿½, white-yellow; ï¿½BLï¿½, white; ï¿½PLï¿½, silver
+colnames(bc_2014)[10] <- "lateral_line" 	# ï¿½0ï¿½, without; ï¿½1ï¿½, moderately marked; ï¿½2ï¿½, very marked
 
 bc_2014[,"ang_sta2"] <- NA
 bc_2014[,"ang_pass"] <- NA
@@ -1462,7 +1477,7 @@ sqldf("drop table if exists sudoang.bc_fish")
 sqldf("create table sudoang.bc_fish_bis as select * from bc_fish_bis")
 
 
-#### NAVARRA (sent by Josu Iñaki Elso Huarte, Gestion Ambiental de Navarra) ------
+#### NAVARRA (sent by Josu Iï¿½aki Elso Huarte, Gestion Ambiental de Navarra) ------
 #### tabla_pesca_electrica_SUDOANG_E.1.1_Navarra table ---------------------------
 ##################################################################################
 
@@ -1638,8 +1653,8 @@ sqldf("drop table if exists sudoang.minho_fish")
 sqldf("create table sudoang.minho_fish as select * from minho_fish")
 
 
-#### Belen_pesca_electrica_SUDOANG_E.1.1 table: MITECO spanish gouvernment (sent by Belen Muñoz) ----------------
-#### Belen_Puntos_pesca_identificados_los_de_anguila table: MITECO spanish gouvernment (sent by Belen Muñoz) ----
+#### Belen_pesca_electrica_SUDOANG_E.1.1 table: MITECO spanish gouvernment (sent by Belen Muï¿½oz) ----------------
+#### Belen_Puntos_pesca_identificados_los_de_anguila table: MITECO spanish gouvernment (sent by Belen Muï¿½oz) ----
 ######################################################################################################################
 
 # STATION
@@ -2049,11 +2064,11 @@ bages_station$sta_cod <- "BAG1"
 bages_station$sta_lib <- "bages_sigean"
 # change the degree symbol to a :
 bages_station$sta_y <- gsub('[""]', '',bages_station$sta_y)
-bages_station$sta_y <- gsub('[°]', ':', bages_station$sta_y)
+bages_station$sta_y <- gsub('[ï¿½]', ':', bages_station$sta_y)
 bages_station$sta_y <- gsub("[']", ':', bages_station$sta_y)
 bages_station$sta_y <- gsub('E', '', bages_station$sta_y) 
 bages_station$sta_x <- gsub('[""]', '',bages_station$sta_x)
-bages_station$sta_x <- gsub('[°]', ':', bages_station$sta_x)
+bages_station$sta_x <- gsub('[ï¿½]', ':', bages_station$sta_x)
 bages_station$sta_x <- gsub("[']", ':', bages_station$sta_x)
 bages_station$sta_x <- gsub('N', '', bages_station$sta_x) 
 # convert from decimal minutes to decimal degrees
@@ -2219,7 +2234,7 @@ cols_t1 <- cols[as.factor(wrong_size$ob_dp_name)] 	#create a color vector corres
 x11()
 plot(wrong_size$length, wrong_size$weight, cex = 0.5, pch = 20, xlab = "Length (mm)", ylab = "weight (g)", col = cols_t1)
 legend("topleft",legend=c("Iker Azpiroz","Francisco Hervella","Rafael Miranda Ferreiro","Isabel Domingos","ALberto Aguirre","Lluis Zamora",
-				"Lucía García Florez","Nacho Ferrando Belloch","Carlos Fernandez"), pch = 20,
+				"Lucï¿½a Garcï¿½a Florez","Nacho Ferrando Belloch","Carlos Fernandez"), pch = 20,
 		col=c("#FF7F00","#984EA3","#999999", "#FF7F00", "#E41A1C", "#FFFF33", "#A65628", "#F781BF", "#377EB8"), cex=1, pt.cex=1)
 
 #	Data from Alberto Aguirre were wrong, but not all the data
