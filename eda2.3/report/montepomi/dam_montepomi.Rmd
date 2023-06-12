@@ -1731,7 +1731,7 @@ coords <- st_coordinates(shpdam) # once again
 shp[[column]][is.na( shp[[column]])]<-0
 
 #pour modifier l'échelle
-c(0,5,10,15,20,25,50,100,200,300,Inf))
+#c(0,5,10,15,20,25,50,100,200,300,Inf))
 
 g <- ggplot() +
     geom_sf(
