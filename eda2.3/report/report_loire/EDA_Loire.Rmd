@@ -139,7 +139,7 @@ rios <- new("BaseEdaRios",
 		table = "rn", 
 		prkey = "idsegment", 
 		zonegeo = "France",
-		emu="FR_Loir")
+		emu=c("FR_Loir"))
 
 # the following query will take at least 3 minutes for france... Be patient...
 # the geometries of the riversegments are not imported in R.
@@ -341,8 +341,8 @@ load(file = paste0(ddatawd, "ers_full_loire.RData"))
 # before running this think on updating dbeel_view_obstruction.sql and 
 # re-running both script Dams.Rmd and DamsSPPT.Rmd
 
-load(file=str_c(ddatawd,"dam_rios_loire_data.Rdata")) 
-
+load(file=str_c(ddatawd,"dam_rios_frsppt_data.Rdata")) 
+dam_rios_loire_data <- dam_rios_frsppt_data
 # there is still the old column from the database named cumnbdam.x  ... remove it....
 dam_rios_loire_data <- dam_rios_loire_data %>% rename(cumnbdamso=cumnbdam.y) # 512714 # nb dams without bridge
 dam_rios_loire_data <- dam_rios_loire_data[,-grep(".x",colnames(dam_rios_loire_data))]
@@ -635,15 +635,14 @@ loire$dist_from_gibraltar_km[loire$codesea=="M"]<- -loire$dist_from_gibraltar_km
 
 #str(loire) # 48699 obs. of  113 variables 18/12
 save(loire, file=str_c(ddatawd, "loire_01_23.Rdata"))
-
+load( file=str_c(ddatawd, "loire_01_23.Rdata"))
 dbExecute(con, "DROP TABLE IF EXISTS loire.ers_full")
-dbWriteTable(con,"temp_loire_ers_full",loire,)
-dbExecute(con, "CREATE TABLE loire.ers_full as select * from temp_loire_ers_full;")
 dbExecute(con, "DROP TABLE IF EXISTS temp_loire_ers_full")
+dbWriteTable(con,"temp_loire_ers_full",loire)
+dbExecute(con, "CREATE TABLE loire.ers_full as select * from temp_loire_ers_full;") # 8497
 dbExecute(con, "SELECT AddGeometryColumn('loire','ers_full','geom',3035,'POINT',2)")
-
 dbExecute(con,"UPDATE loire.ers_full set geom=join_loire_rn.the_geom FROM
-				france.join_loire_rn  WHERE join_loire_rn.op_id::text = lower(ers_full.op_id::text);")
+				france.join_loire_rn  WHERE join_loire_rn.op_id::text = lower(ers_full.op_id::text);") # 8497
 
 ```
  
