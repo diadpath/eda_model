@@ -6,9 +6,110 @@ output: html_document
 ---
 
 ```{r init, include=FALSE}
+
+if (!grepl("report_loire", getwd())) {
+  if(getUsername() == 'marion.legrand'){
+    setwd("D:\\Documents\\Workspace_eclipse\\eda_model/eda2.3/report/report_loire/")
+    
+  } else {
+    setwd("C:/workspace/eda_model/eda2.3/report/report_loire/")
+  } 
+
+}
+datawd <- "/data/"
+ddatawd <- str_c(getwd(),datawd)
+# choix du serveur 
+server <- "distant"# sinon  "localhost" 
+
+
+load_library=function(necessary) {
+  if(!all(necessary %in% installed.packages()[, 'Package']))
+    install.packages(necessary[!necessary %in% installed.packages()[, 'Package']], dep = T)
+  for(i in 1:length(necessary))
+    library(necessary[i], character.only = TRUE)
+}
+load_library("knitr")
+load_library("tidyverse")
+#library(readxl)
+load_library("sf")
+load_library("ggmap")  
+load_library("DBI")
+load_library("RPostgres")
+load_library("sqldf")
+load_library("kableExtra")
+load_library("stacomirtools")
+load_library("dplyr")
+load_library("lubridate")
+#library(scam)
+opts_knit$set(eval.after = 'fig.cap')
+#options(error = browser())
+# this will set figure caption to cap inside R chunk
+
+# this will remove everything from you workspace
+obj <- ls(all=TRUE)
+obj <- obj[!obj%in%c("hostdistant","userdistant", "passworddistant","passwordlocal","userlocal","mainpass" )]
+rm(obj)
+getUsername <- function(){
+  name <- Sys.info()[["user"]]
+  return(name)
+}
+graphics.off() 
+#memory.limit(size =4000)
+
+#if(getUsername() == 'marion.legrand') setwd("D:/Documents/workspace-eclipse/eda_model/") else setwd("C:/workspace/eda_model/")
+
+rel_path <- "../../../"
+setGeneric("loaddb",def=function(object,...) standardGeneric("loaddb"))
+setGeneric("loaddb2",def=function(object,...) standardGeneric("loaddb2"))
+setGeneric("loadrdata",def=function(object,...) standardGeneric("loadrdata"))
+setGeneric("import_column",def=function(object,...) standardGeneric("import_column"))
+setGeneric("import_columns",def=function(object,...) standardGeneric("import_columns"))
+setGeneric("pretty_table",def=function(object,...) standardGeneric("pretty_table"))
+setGeneric("insert_into",def=function(object,...) standardGeneric("insert_into"))
+setGeneric("display",def=function(object,...) standardGeneric("display"))
+setGeneric("cumulated_dam_impact",def=function(object,...) standardGeneric("cumulated_dam_impact"))
+setGeneric("cumulated_dam_impact2",def=function(object,...) standardGeneric("cumulated_dam_impact2"))
+setGeneric("distance_sea",def=function(object,...) standardGeneric("distance_sea"))
+setGeneric("distance_sea_fromnodes",def=function(object,...) standardGeneric("distance_sea_fromnodes"))
+setGeneric("distance_source",def=function(object,...) standardGeneric("distance_source"))
+setGeneric("pass_joined_column",def=function(object,...) standardGeneric("pass_joined_column"))
+setGeneric("loaddb_all",def=function(object,...) standardGeneric("loaddb_all"))
+setGeneric("loaddb_width",def=function(object,...) standardGeneric("loaddb_width"))
+setGeneric("upstream_area",def=function(object,...) standardGeneric("upstream_area"))
+setGeneric("upstream_segments",def=function(object,...) standardGeneric("upstream_segments"))
+setGeneric("stream_order",def=function(object,...) standardGeneric("stream_order"))
+setGeneric("bassin_area",def=function(object,...) standardGeneric("bassin_area"))
+setGeneric("viewvector",def=function(object,...) standardGeneric("viewvector"))
+setGeneric("calculatedensities",def=function(object,...) standardGeneric("calculatedensities"))
+setGeneric("distance_upstream_between_stations",def=function(object,...) standardGeneric("distance_upstream_between_stations"))
+setGeneric("map",def=function(object,...) standardGeneric("map"))
+setGeneric("loadshp",def=function(object,...) standardGeneric("loadshp"))
+setGeneric("decale",def=function(object,...) standardGeneric("decale"))
+setGeneric("exportshape",def=function(object,...) standardGeneric("exportshape"))
+setGeneric("segment_mortality",def=function(object,...) standardGeneric("segment_mortality"))
+setGeneric("result_for_a_drain",def=function(object,...) standardGeneric("result_for_a_drain"))
+setGeneric("turbine_mortality",def=function(object,...) standardGeneric("turbine_mortality"))
+setGeneric("save_to_maria",def=function(object,...) standardGeneric("save_to_maria"))
+setGeneric("silvering_stages",def=function(object,...) standardGeneric("silvering_stages"))
+setGeneric("plot_categorical",def=function(object,...) standardGeneric("plot_categorical"))
+setGeneric("loaddbflow",def=function(object,...) standardGeneric("loaddbflow"))
+
+source(file.path(rel_path,"S4/BaseEda.R"))
+
+#connection functions for sql (but look at glue_sql for replacement now)
+source(file.path(rel_path,"eda2.4/R/fn_sql_0.r"))
+# function to read sql code
+source(file.path(rel_path,"eda2.4/R/fn_sql_readsql.R"))
+source(file.path(rel_path,"S4/BaseEdaRios.R"))
+source(file.path(rel_path,"S4/BaseEdaRiosRiversegments.R"))
+source(file.path(rel_path,"S4/BaseEdaDams.R"))
+source(file.path(rel_path,"S4/BaseEdaRiosRiversegmentsDam.R"))
+source(file.path(rel_path,"S4/BaseEdaRiosRiversegmentsDbeel.R"))
+source(file.path(rel_path,"S4/BaseEdaRiosRiversegmentsDbeelSilver.R"))
+source(file.path(rel_path,"S4/BaseEdaRiosRiversegmentsDamTurb.R"))
 knitr::opts_chunk$set(echo = FALSE)
 require(knitr)
-opts_knit$set(base.dir="C:/workspace/eda_model/eda2.3/report2.3/report_loire/images/",
+opts_knit$set(base.dir="C:/workspace/eda_model/eda2.3/report/report_loire/images/",
               root.dir="C:/workspace/eda_model/eda2.3/report/report_loire/")
 opts_knit$set(eval=FALSE, message=FALSE, warnings=FALSE, error=FALSE)
 # this will cause R to stop on errors
@@ -22,39 +123,7 @@ getUsername <- function(){
 	name <- Sys.info()[["user"]]
 	return(name)
 }
-source("../../../S4/init.r")
-#memory.limit(size =4000)
-if(getUsername() == 'cedric.briand'|getUsername() == 'mmateo'){
-	
-	ddatawd <- paste0("C:/workspace/eda_model/eda2.3/report/report_loire/data/")
-	imgwd <- "C:/workspace/eda_model/eda2.3/report/report_loire/images/"
-	modelwd <- "C:/workspace/eda_model/eda2.3/report/report_loire/model/"
-	setwd("C:/workspace/eda_model/eda2.3/report/report_loire/")
-}
-
-if(getUsername() == 'denis') {
-	
-	setwd("/home/denis/Documents/workspace/EDA/")
-	ddatawd <- paste0("/home/denis/Documents/workspace/eda_model/eda2.3/report/report_loire//data/")
-	imgwd <- "/home/denis/Documents/workspace/eda_model/eda2.3/report/report_loire/images/"
-	tablewd <- "/home/denis/Documents/workspace/eda_model/eda2.3/report/report_loire/table/"
-	modelwd <- "/home/denis/Documents/workspace/eda_model/eda2.3/report/report_loire//model/"
-	setwd("/home/denis/Documents/workspace/EDA/")
-	
-}
-#TODO set path
-if(getUsername() == 'marion.legrand') {
-	
-	setwd("")
-	ddatawd <- paste0("")
-	imgwd <- ""
-	tablewd <- ""
-	modelwd <- ""
-	setwd("")
-	
-}
-rivernetwork <- "RIOS"
-
+rivernetwork <- "montepomi"
 
 #citation("sqldf")
 #citation("RPostgreSQL")
@@ -67,11 +136,43 @@ rivernetwork <- "RIOS"
 #citation("PresenceAbsence")
 graphics.off() 
 #options(warn =  -1)
-options(sqldf.RPostgreSQL.user = "postgres", 
-		sqldf.RPostgreSQL.password = passwordlocal,
-		sqldf.RPostgreSQL.dbname = "eda2.3",
-		sqldf.RPostgreSQL.host = "localhost",#  1.100.1.6
-		sqldf.RPostgreSQL.port = 5432)
+library(RPostgres)
+library(DBI)
+
+server <- "distant"# sinon "localhost" 
+
+if (server == "localhost"){
+  options(list(eda.dbname= "eda2.3",
+          eda.host= "localhost",
+          eda.password= passwordlocal,
+          eda.user= userlocal,
+          eda.port= 5432))
+  options(sqldf.RPostgreSQL.user = "postgres", 
+      sqldf.RPostgreSQL.password = passwordlocal,
+      sqldf.RPostgreSQL.dbname = "eda2.3",
+      sqldf.RPostgreSQL.host = "localhost",#  1.100.1.6
+      sqldf.RPostgreSQL.port = 5432)
+  
+} else {
+  if (!exists("mainpass")) stop("mainpass must be provided, configure R at startup")
+  options(eda.dbname= "eda2.3",
+      eda.host= decrypt_string(hostdistant, mainpass),
+      eda.password= decrypt_string(passworddistant, mainpass),
+      eda.user= decrypt_string(userdistant, mainpass),
+      eda.port= 5432 )
+  options(sqldf.RPostgreSQL.user = decrypt_string(userdistant, mainpass), 
+      sqldf.RPostgreSQL.password =  decrypt_string(passworddistant, mainpass),
+      sqldf.RPostgreSQL.dbname = "eda2.3",
+      sqldf.RPostgreSQL.host = decrypt_string(hostdistant, mainpass),#  1.100.1.6
+      sqldf.RPostgreSQL.port = 5432)
+}
+
+con <- dbConnect(Postgres(), 
+    dbname="eda2.3", 
+    host=getOption("eda.host"),
+    port=getOption("eda.port"), 
+    user= getOption("eda.user"), 
+    password= getOption("eda.password"))
 #t <- tryCatch(dbExecute(con, "select gid from rht.rhtvs2 limit 1"),error =  function(e) e)
 #is_simple_error <- function(x) inherits(x, "simpleError")
 #if (is_simple_error(t)) stop("distant call using w3.eptb-vilaine.fr failed, check connection to the database")
@@ -138,19 +239,19 @@ rios <- new("BaseEdaRios",
 		table = "rn", 
 		prkey = "idsegment", 
 		zonegeo = "France",
-		emu="FR_Loir")
+		emu=c("FR_Loir","FR_Bret"))
 
 # the following query will take at least 3 minutes for france... Be patient...
 # the geometries of the riversegments are not imported in R.
 rios <- loaddb_all(rios) #2.4 minutes
-nrow(rios@data) # 27728 
+nrow(rios@data) # 27728 => 34196
 sum(duplicated(rios@data$idsegment)) # 0
 #saving rios to have all the segments from the rios
-save(rios,file = paste(ddatawd,"rios_loire.RData",sep = ""))
+save(rios,file = paste(ddatawd,"rios_loire_bre.RData",sep = ""))
 
 ```
 
-## Chargement des données
+## Chargement des donnÃ©es
 
 
 
@@ -169,11 +270,11 @@ dbeel <- new("BaseEdaRiosRiversegmentsDbeel",
 		prkey = "idsegments",
 		zonegeo = c("France"), 
 		joinschema = "france",
-		jointable = "join_loire_rn",
+		jointable = "join_loirebretagne_rn",
 		traveled_segments = vector(),
 		dataprovider = as.character(NULL), 
 		prkeystation = "op_id", # name of the primary key in the original station table (i.e. the daughter table namesourcedatadbeel)
-		viewoperation = "dbeel.view_electrofishing_loire",
+		viewoperation = "dbeel.view_electrofishing_loirebretagne",
 		viewsize = "loire.view_electrofishing_size")
 #vvv$survey <- list()
 vvv$survey$loire <- list()
@@ -183,7 +284,7 @@ system.time(dbeel <- loaddb(dbeel))
 #data from the station river projection  loaded: 7191 lines
 table(dbeel@datadbeel$ob_dp_name)
 table(dbeel@datadbeel$op_gis_layername)
-dbeel@datadbeel$ob_dp_name[dbeel@datadbeel$ob_dp_name=="Fédération de pêche 80"] <- "Fédération de pêche 37"
+dbeel@datadbeel$ob_dp_name[dbeel@datadbeel$ob_dp_name=="FÃ©dÃ©ration de pÃªche 80"] <- "FÃ©dÃ©ration de pÃªche 37"
 (vvv$survey$loire$nb_station <- length(unique(dbeel@datajoindbeel$op_id))) # 7191
 (vvv$survey$loire$nb_ope <- length(unique(dbeel@datadbeel$ob_id)))  # 7615 (different operations)
 # there should be one line per operations
@@ -260,7 +361,7 @@ save(ers_full_loire_size, file = paste(ddatawd, "/ers_full_loire_size.RData", se
 
 ```
 
- Le nombre de stations est `r vvv$survey$loire$nb_station`. Le nombre d'opérations `r vvv$survey$loire$nb_ope` et le nombre d'opérations projetées sur le reseau `r vvv$survey$loire$nb_op_projected` 
+ Le nombre de stations est `r vvv$survey$loire$nb_station`. Le nombre d'opï¿½rations `r vvv$survey$loire$nb_ope` et le nombre d'opï¿½rations projetï¿½es sur le reseau `r vvv$survey$loire$nb_op_projected` 
  
  
 ```{r data_integration, eval=FALSE, echo=FALSE}
