@@ -1,8 +1,8 @@
 load_library=function(necessary) {
-  if(!all(necessary %in% installed.packages()[, 'Package']))
-    install.packages(necessary[!necessary %in% installed.packages()[, 'Package']], dep = T)
-  for(i in 1:length(necessary))
-    library(necessary[i], character.only = TRUE)
+	if(!all(necessary %in% installed.packages()[, 'Package']))
+		install.packages(necessary[!necessary %in% installed.packages()[, 'Package']], dep = T)
+	for(i in 1:length(necessary))
+		library(necessary[i], character.only = TRUE)
 }
 
 load_library("XML")
@@ -10,11 +10,15 @@ load_library("stringr")
 
 if (rivernetwork== "RIOS")
 {
-  filexml <- "../../EDAload23.xml"
-} else if (rivernetwork== "montepomi"){
-  filexml <- "../../../EDAload23.xml"	
+filexml <- "../../EDAload23.xml"
 } else {
-  filexml <- "../../EDAload.xml"	
+filexml <- "../../EDAload.xml"	
+}
+if (rivernetwork== "montepomi")
+{
+  filexml <- "../../../EDAload23.xml"
+} else {
+  filexml <- "../../../EDAload.xml"	
 }
 stopifnot(file.exists(filexml))
 doc = xmlInternalTreeParse(filexml)
@@ -103,24 +107,24 @@ source("eda2.4/R/fn_sql_0.r")
 # function to read sql code
 source("eda2.4/R/fn_sql_readsql.R")
 if (!exists("rivernetwork")){
-  rivernetwork<-select.list(c("CCM","RHT","RIOS"),title="Select your river network",multiple=FALSE)
+rivernetwork<-select.list(c("CCM","RHT","RIOS"),title="Select your river network",multiple=FALSE)
 }
 if(rivernetwork=="RHT"){
-  source("EDARHT/BaseEdaRHT.r")
-  source("EDARHT/BaseEdaRHTRiversegments.r")
-  source("EDARHT/BaseEdaRHTRiversegmentsROE.r")
-  source("EDARHT/BaseEdaRHTRiversegmentsbdmap.r")
-  source("EDARHT/BaseEdaRHTmodel.r")
-  source("EDARHT/RHTAnalyse.r")
-  source("EDARHT/RHTAnalyseERS.r")
-  source("EDARHT/prediction_functions.R")
-  source("EDARHT/analyse_22_data_functions.R")
-  source("EDARHT/analyse_21_functions_ers.R")
-  source("EDARHT/BaseEdaRHTpate.R")
-  source("EDARHT/BaseEdaRHTpatedebit.R")
-  source("EDARHT/BaseEdaRHTpatefrance.R")
-  source("EDARHT/BaseEdaRHTpatedeval.R")
-  source("EDARHT/function_PATE.R")
+	source("EDARHT/BaseEdaRHT.r")
+	source("EDARHT/BaseEdaRHTRiversegments.r")
+	source("EDARHT/BaseEdaRHTRiversegmentsROE.r")
+	source("EDARHT/BaseEdaRHTRiversegmentsbdmap.r")
+	source("EDARHT/BaseEdaRHTmodel.r")
+	source("EDARHT/RHTAnalyse.r")
+	source("EDARHT/RHTAnalyseERS.r")
+	source("EDARHT/prediction_functions.R")
+	source("EDARHT/analyse_22_data_functions.R")
+	source("EDARHT/analyse_21_functions_ers.R")
+	source("EDARHT/BaseEdaRHTpate.R")
+	source("EDARHT/BaseEdaRHTpatedebit.R")
+	source("EDARHT/BaseEdaRHTpatefrance.R")
+	source("EDARHT/BaseEdaRHTpatedeval.R")
+	source("EDARHT/function_PATE.R")
 }
 if(rivernetwork=="RIOS"){
   source("S4/BaseEdaRios.R")
@@ -130,28 +134,28 @@ if(rivernetwork=="RIOS"){
   source("S4/BaseEdaRiosRiversegmentsDbeel.R")
   source("S4/BaseEdaRiosRiversegmentsDbeelSilver.R")
 #  source("S4/BaseEdaRiosRiversegmentsgeobs.R")
-  source("S4/BaseEdaRiosRiversegmentsDamTurb.R")
+	source("S4/BaseEdaRiosRiversegmentsDamTurb.R")
 }
 
 options(stringsAsFactors=FALSE)
 #options(width=150)
 getUsername <- function(){
-  name <- Sys.info()[["user"]]
-  return(name)
+	name <- Sys.info()[["user"]]
+	return(name)
 }
 if(getUsername() == 'cedric.briand')
 {
-  options(sqldf.RPostgreSQL.user = userlocal, 
-      sqldf.RPostgreSQL.password = passwordlocal,
-      sqldf.RPostgreSQL.dbname = "eda2.3",
-      sqldf.RPostgreSQL.host = "localhost",# 1.100.1.6 w3.eptb-vilaine.fr
-      sqldf.RPostgreSQL.port = 5432)
+	options(sqldf.RPostgreSQL.user = userlocal, 
+			sqldf.RPostgreSQL.password = passwordlocal,
+			sqldf.RPostgreSQL.dbname = "eda2.3",
+			sqldf.RPostgreSQL.host = "localhost",# 1.100.1.6 w3.eptb-vilaine.fr
+			sqldf.RPostgreSQL.port = 5432)
   con <- dbConnect(Postgres(), 		
-      dbname="eda2.3", 		
-      host="localhost",
-      port=5432, 		
-      user= userlocal, 		
-      password= passwordlocal)
+                   dbname="eda2.3", 		
+                   host="localhost",
+                   port=5432, 		
+                   user= userlocal, 		
+                   password= passwordlocal)
 }
 #if(getUsername() == 'mpa
 #{
@@ -163,55 +167,55 @@ if(getUsername() == 'cedric.briand')
 #}
 if(getUsername() == 'mmateo')
 {
-  options(sqldf.RPostgreSQL.user = "postgres", 
-      sqldf.RPostgreSQL.password = passwordlocal,
-      sqldf.RPostgreSQL.dbname = "eda2.3",
-      sqldf.RPostgreSQL.host = "localhost", 
-      sqldf.RPostgreSQL.port = 5432)
+	options(sqldf.RPostgreSQL.user = "postgres", 
+			sqldf.RPostgreSQL.password = passwordlocal,
+			sqldf.RPostgreSQL.dbname = "eda2.3",
+			sqldf.RPostgreSQL.host = "localhost", 
+			sqldf.RPostgreSQL.port = 5432)
 }
 
 if(getUsername() == 'soizic.fabre')
 {
-  options(sqldf.RPostgreSQL.user = "postgres", 
-      sqldf.RPostgreSQL.password = passwordlocal,
-      sqldf.RPostgreSQL.dbname = "eda2.3",
-      sqldf.RPostgreSQL.host = "localhost", 
-      sqldf.RPostgreSQL.port = 5432)
+	options(sqldf.RPostgreSQL.user = "postgres", 
+			sqldf.RPostgreSQL.password = passwordlocal,
+			sqldf.RPostgreSQL.dbname = "eda2.3",
+			sqldf.RPostgreSQL.host = "localhost", 
+			sqldf.RPostgreSQL.port = 5432)
 }
 
 if(getUsername() == 'cboulenger')
 {
-  options(sqldf.RPostgreSQL.user = "postgres", 
-      sqldf.RPostgreSQL.password = passwordlocal,
-      sqldf.RPostgreSQL.dbname = "eda2.3",
-      sqldf.RPostgreSQL.host = "localhost", 
-      sqldf.RPostgreSQL.port = 5432)
+	options(sqldf.RPostgreSQL.user = "postgres", 
+			sqldf.RPostgreSQL.password = passwordlocal,
+			sqldf.RPostgreSQL.dbname = "eda2.3",
+			sqldf.RPostgreSQL.host = "localhost", 
+			sqldf.RPostgreSQL.port = 5432)
 }
 if(getUsername() == 'lbeaulaton')
 {
-  load_library("getPass")
-  options(sqldf.RPostgreSQL.user = "lolo", 
-      sqldf.RPostgreSQL.password = getPass("postgresql pwd"),
-      sqldf.RPostgreSQL.dbname = "eda2.3",
-      sqldf.RPostgreSQL.host = "localhost", 
-      sqldf.RPostgreSQL.port = 5432)
+	load_library("getPass")
+	options(sqldf.RPostgreSQL.user = "lolo", 
+			sqldf.RPostgreSQL.password = getPass("postgresql pwd"),
+			sqldf.RPostgreSQL.dbname = "eda2.3",
+			sqldf.RPostgreSQL.host = "localhost", 
+			sqldf.RPostgreSQL.port = 5432)
 }
 if(getUsername() == 'user')
 {
-  options(sqldf.RPostgreSQL.user = "postgres", 
-      sqldf.RPostgreSQL.password = passworddistant,
-      sqldf.RPostgreSQL.dbname = "eda2",
-      sqldf.RPostgreSQL.host = "w3.eptb-vilaine.fr", #1.100.1.6 #109.2.236.82
-      sqldf.RPostgreSQL.port = 5432)
+	options(sqldf.RPostgreSQL.user = "postgres", 
+			sqldf.RPostgreSQL.password = passworddistant,
+			sqldf.RPostgreSQL.dbname = "eda2",
+			sqldf.RPostgreSQL.host = "w3.eptb-vilaine.fr", #1.100.1.6 #109.2.236.82
+			sqldf.RPostgreSQL.port = 5432)
 }
 
 if(getUsername() == 'tnsa0001')
 {
   options(sqldf.RPostgreSQL.user = "postgres", 
-      sqldf.RPostgreSQL.password = "postgres",
-      sqldf.RPostgreSQL.dbname = "eda2.4",
-      sqldf.RPostgreSQL.host = "localhost", 
-      sqldf.RPostgreSQL.port = 5432)
+          sqldf.RPostgreSQL.password = "postgres",
+          sqldf.RPostgreSQL.dbname = "eda2.4",
+          sqldf.RPostgreSQL.host = "localhost", 
+          sqldf.RPostgreSQL.port = 5432)
 }
 
 setwd(wd)

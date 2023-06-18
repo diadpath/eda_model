@@ -6,7 +6,19 @@ date: "2023-04-12"
 
 ```{r setup, include=FALSE}
 # si lancement sur Eclipse et données dans C:\workspace
-if (!grepl("montepomi", getwd())) setwd("C:\\workspace\\eda_model\\eda2.3\\report\\montepomi")
+getUsername <- function(){
+	name <- Sys.info()[["user"]]
+	return(name)
+}
+
+if (!grepl("montepomi", getwd())) {
+	if(getUsername() == 'marion.legrand'){
+		setwd("D:\\Documents\\Workspace_eclipse\\eda_model\\eda2.3\\report\\montepomi")
+	} else {
+		setwd("C:\\workspace\\eda_model\\eda2.3\\report\\montepomi")
+	} 
+}
+
 # choix du serveur 
 server <- "distant"# sinon  "localhost" 
 
@@ -45,9 +57,9 @@ getUsername <- function(){
 graphics.off() 
 #memory.limit(size =4000)
 
-#if(getUsername() == 'marion.legrand') setwd("D:/Documents/workspace-eclipse/eda_model/") else setwd("C:/workspace/eda_model/")
 
-rel_path <- "../../../"
+if(getUsername() == 'marion.legrand') rel_path<-"D:/Documents/Workspace_eclipse/eda_model/" else rel_path <- "../../../"
+
 setGeneric("loaddb",def=function(object,...) standardGeneric("loaddb"))
 setGeneric("loaddb2",def=function(object,...) standardGeneric("loaddb2"))
 setGeneric("loadrdata",def=function(object,...) standardGeneric("loadrdata"))
@@ -82,6 +94,7 @@ setGeneric("save_to_maria",def=function(object,...) standardGeneric("save_to_mar
 setGeneric("silvering_stages",def=function(object,...) standardGeneric("silvering_stages"))
 setGeneric("plot_categorical",def=function(object,...) standardGeneric("plot_categorical"))
 setGeneric("loaddbflow",def=function(object,...) standardGeneric("loaddbflow"))
+
 
 source(file.path(rel_path,"S4/BaseEda.R"))
 
@@ -415,6 +428,7 @@ CREATE TABLE montepomi.dbeel_physical_obstruction (
   comment_update text,
   ouv_avis_tech_global_id integer,
   ouv_date_avis date,
+  ouv_conformite_montaison integer,
   ouv_commentaire_chute_bdoe text,
   ouv_commentaire_avis_bdoe text,
   ouv_commentaires_bdoe text,
@@ -893,6 +907,7 @@ commentaires et de dates
 ```sql
 add_column_bdoe as (
 	select ouv_atg_id AS ouv_avis_tech_global_id,
+	   ouv_conformite_montaison,
 		ouv_commentaire_chute AS ouv_commentaire_chute_bdoe,
 		ouv_commentaire_avis AS ouv_commentaire_avis_bdoe,
 		ouv_commentaires AS ouv_commentaires_bdoe,
@@ -938,6 +953,7 @@ mitigation_measure_no_id,
 --Champs insérés 2023
 ouv_avis_tech_global_id,
 ouv_date_avis,
+ouv_conformite_montaison,
 ouv_commentaire_chute_bdoe,
 ouv_commentaire_avis_bdoe,
 ouv_commentaires_bdoe,
@@ -970,6 +986,7 @@ SELECT
 CASE WHEN ouv_avis_tech_global_id IS NULL THEN 2
 ELSE ouv_avis_tech_global_id END AS ouv_avis_tech_global_id,
   ouv_date_avis,
+  ouv_conformite_montaison,
   ouv_commentaire_chute_bdoe,
   ouv_commentaire_avis_bdoe,
   ouv_commentaires_bdoe,

@@ -1055,6 +1055,7 @@ setMethod(
           score_,         
           power = 1,
           co_atg = 0, # coefficient de réduction de la hauteur si une passe est fonctionnelle
+		  atg_positif = TRUE, #les ouvrages avec un atg positif sont considérés commme transparents (h à 0)
           rm_h_pass = FALSE,
           coeff = coeff_none, # pour les scores (quel score réduit la hauteur de quel niveau) voir ligne 966 (coef_none, coef_reduc,coef_increase...)
           passonly = NULL,
@@ -1082,10 +1083,11 @@ setMethod(
         # passes ----------------------
         if (rm_h_pass) {
           # Discussion avec Pierre Steinbach lors du COPIL, il peut y avoir un ATG négatif à cause de la dévalaison.
-          # on peut pas prendre en compte l'avis technique à la montée parce qu'il y a pas de date associée
+          # on peut pas prendre en compte la conformité à la montée parce qu'il y a pas de date associée
           # on considère avis technique global avant les scores
-          # Il y a une passe et l'avis technique global est positif => On applique la réduction de hauteur avec le coeff
-          h[atg == 1 & pass_] <- h[atg == 1 & pass_] * co_atg 
+          # Il y a une passe et l'avis technique global est positif => On applique la réduction de hauteur à 0 (atg_positif = TRUE) ou avec le coeff (atg_positif = FALSE)
+        if (atg_positif) { h[atg == 1 & pass_] <- 0 }
+		  else { h[atg == 1 & pass_] <- h[atg == 1 & pass_] * co_atg }
           # Il y a une passe mais l'avis technique global est négatif => On applique pas la réduction de hauteur, on considère que la passe
           # est pas fonctionnelle
           h[atg == 3 & pass_] <- h[atg == 3 & pass_] 
@@ -1093,6 +1095,11 @@ setMethod(
           h[atg == 2 & pass_] <- h[atg == 2 & pass_] * co_atg 
           # il y a pas de passe : pas de réduction de hauteur
           
+		  #on garde le dernier intervalle (fin 2035), si avis technique global est negatif on regarde conformité à la montaison
+		  # et si il est positif on réduit la hauteur de chute
+		  h[substr(interval, 7, 10) == '2035' & atg != 1 & ouv_conformite_montaison==1] <- h[substr(interval, 7, 10) == '2035' & atg != 1 & ouv_conformite_montaison==1]* co_atg
+		 
+		
           # si l'avis tech global n'est pas négatif, et il y a une passe, alors
           # on applique le coeff
           cat("removing height from dams with pass (if global technical opinion is positive) \n")
