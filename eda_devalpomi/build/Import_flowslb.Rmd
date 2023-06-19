@@ -61,13 +61,13 @@ getusername <- function(){
 	name <- Sys.info()[["user"]]
 	return(name)
 }
-if(getusername() == c('cedric.briand'))
+if(getusername() != c('marion.legrand'))
 {
-	options(sqldf.RPostgreSQL.user = userlocal, 
-			sqldf.RPostgreSQL.password = passwordlocal,
-			sqldf.RPostgreSQL.dbname = "eda2.3",
-			sqldf.RPostgreSQL.host = "localhost",# w3.eptb-vilaine.fr 1.100.1.6
-			sqldf.RPostgreSQL.port = 5432)
+	options(eda.dbname= "eda2.3",
+			eda.host= decrypt_string(hostdistant, mainpass),
+			eda.password= decrypt_string(passworddistant, mainpass),
+			eda.user= decrypt_string(userdistant, mainpass),
+			eda.port= 5432 )
 	prod_saumon<-"ouvragelb"
 	bd_saumon<-"ouvragelb"
 	setwd("C:/workspace/eda_model/eda_devalpomi/build/")
@@ -80,11 +80,11 @@ if(getusername() == c('cedric.briand'))
 }
 if(getusername() == c('marion.legrand'))
 {
-	options(sqldf.RPostgreSQL.user = userlocal, 
-			sqldf.RPostgreSQL.password = passwordlocal,
-			sqldf.RPostgreSQL.dbname = "eda2.3",
-			sqldf.RPostgreSQL.host = "localhost",# w3.eptb-vilaine.fr 1.100.1.6
-			sqldf.RPostgreSQL.port = 5432)
+	options(eda.dbname= "eda2.3",
+			eda.host= decrypt_string(hostdistant, mainpass),
+			eda.password= decrypt_string(passworddistant, mainpass),
+			eda.user= decrypt_string(userdistant, mainpass),
+			eda.port= 5432 )
 	prod_saumon<-"ouvragelb"
 	bd_saumon<-"ouvragelb"
 	setwd("D:/Documents/Workspace_eclipse/eda_model/eda_devalpomi/build/")
@@ -98,12 +98,14 @@ if(getusername() == c('marion.legrand'))
 
 wd<-getwd()
 
-con=dbConnect(Postgres(),
-		dbname="eda2.3",
-		host="localhost",
-		port=5432,
-		user= userlocal, 
-		password= passwordlocal)
+con <- dbConnect(Postgres(), 
+		dbname="eda2.3", 
+		host=getOption("eda.host"),
+		port=getOption("eda.port"), 
+		user= getOption("eda.user"), 
+		password= getOption("eda.password"))
+
+
 ```
 
 The repartition of flows in the rivers during migration will play a large part in the mortality estimated at dam level. 
@@ -161,11 +163,16 @@ debits_classes_sf <- debits_classes %>%
 
 # plot(debits_classes_sf)
 
-DBI::dbExecute(con, "DROP TABLE if exists debits_classes")
 DBI::dbExecute(con, "DROP TABLE if exists devalpomi.debits_classes")
-st_write(debits_classes_sf, dsn=con, layer="debits_classes")
-DBI::dbExecute(con, "ALTER TABLE debits_classes set schema devalpomi")
 
+DBI::dbWriteTable(
+		conn= con, 
+		name = DBI::Id(
+				schema="devalpomi",
+				table="debits_classes"),
+		value = debits_classes_sf,
+		overwrite =TRUE
+)
 
 
 
@@ -226,7 +233,7 @@ debits_classes <- debits_classes %>% select("id_drain","code_hydro", "nom_statio
 When first running the program we get this : basins in purple are not integrated
 ![first integration](C:\workspace\EDAdata\devalpomi\images\missing_data_lb.png)
 
-## Sèvre Niortaise : a bug
+## Sèvre Nantaise : a bug
 
 However it is not possible to get data from the Sèvre Nantaise, except for the
 very recent period on the API. 
@@ -234,7 +241,7 @@ The reason for this is unclear. Raw data cannot be collected far back in time
 so there is no way to collect raw data either. Here the api bugs, but so does
 the portal....
 
-```{r pb_sevre_niortaise, eval=TRUE, echo=TRUE, error=TRUE}
+```{r pb_sevre_nantaise, eval=TRUE, echo=TRUE, error=TRUE}
 #remotes::install_github("inrae/hubeau")
 library(hubeau)
 # cfg <- config::get(file = system.file("config.yml", package = "hubeau"))

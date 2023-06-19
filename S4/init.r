@@ -10,7 +10,7 @@ load_library("stringr")
 
 if (rivernetwork== "RIOS")
 {
-filexml <- "../../../EDAload23.xml"
+filexml <- "../../EDAload23.xml"
 } else {
 filexml <- "../../EDAload.xml"	
 }
