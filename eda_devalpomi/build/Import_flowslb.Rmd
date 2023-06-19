@@ -151,7 +151,8 @@ Britany), the hydro station is not in the basin.
 bv_hydro <- read_sf(con,query=paste("select * FROM devalpomi.bv_hydro")) %>%
 		st_transform(3035)
 load("C:/workspace/pdata/devalpomi/data/debits_classes.Rdata")
-
+load("D:/Documents/Workspace_eclipse/pdata/devalpomi/data/debits_classes.Rdata")
+load("C:/Users/marion.legrand/Desktop/devalpomi/data/tableau_debit_loire_bretagne.Rdata")
 debits_classes_sf <- debits_classes %>% 		
 		sf::st_as_sf(coords = c("xl2","yl2")) %>%
 		st_set_crs(27572) %>% # data on banque hydro are in Lambert2
@@ -297,14 +298,16 @@ fngethydro <- function(code_hydro){
 						date_debut_obs_elab = datedebut[i],
 						date_fin_obs_elab = datefin[i],
 						grandeur_hydro_elab = "QmJ"))
-		if (nrow(res)>0) res1 <- rbind(res1,res)
+		if (nrow(res)>0) res1 <- rbind(res1,res) #18262 : 18,262*14
 	}
 	return(res1)
 }
 # list of code site
 code_site <- debits_classes$code_site
+code_site<-code_site[1:3]
 # apply the function to each code
-listres <- mapply(fngethydro, code_site)
+##Ancien code Cédric qu'on n'arrive pas à faire marcher
+listres <- mapply(fngethydro, code_site, SIMPLIFY=FALSE) #Attention à passer simplify=FALSE sinon essaie de réduire à un array
 # concatenation from list to table format :
 tableau_debit_loire_bretagne <- do.call(rbind, listres)
 # save the data
@@ -314,8 +317,8 @@ save(tableau_debit_loire_bretagne, file =str_c(datawd, "devalpomi/data/tableau_d
 **If some station are not integrated it will pop up in red here**
 ```{r printtable, echo=FALSE, as.is=TRUE}
 load( file =str_c(datawd, "devalpomi/data/tableau_debit_loire_bretagne.Rdata"))
-#filter rows wich to not appear in tableau_debit_loire_bretagne (when the query is wrong it returns zero lines so the station is missing)
-wrong_row <-which(!debits_classes$code_site %in% tableau_debit_loire_bretagne$code_site)
+#filter rows wich do not appear in tableau_debit_loire_bretagne (when the query is wrong it returns zero lines so the station is missing)
+wrong_row <-which(!debits_classes$code_site %in% tableau_debit_loire_bretagne$code_site) # Tout va bien on n'a plus de station manquante
 kbl(debits_classes %>%select(-xl2,-yl2))  %>%		
 		kable_paper(full_width = F) %>%
 		column_spec(2, bold = T) %>%
