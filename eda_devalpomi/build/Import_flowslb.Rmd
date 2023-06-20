@@ -61,7 +61,7 @@ getusername <- function(){
 	name <- Sys.info()[["user"]]
 	return(name)
 }
-if(getusername() != c('marion.legrand'))
+if(getusername() != c('marion.legrand') & getusername() != c('cedric.briand'))
 {
 	options(eda.dbname= "eda2.3",
 			eda.host= decrypt_string(hostdistant, mainpass),
@@ -71,10 +71,10 @@ if(getusername() != c('marion.legrand'))
 	prod_saumon<-"ouvragelb"
 	bd_saumon<-"ouvragelb"
 	setwd("C:/workspace/eda_model/eda_devalpomi/build/")
-	datawd<-"C:/workspace/EDAdata/" #EDA
-	ddatawd <- "C:/workspace/EDAdata/report2.3/data/"
-	imgwd<-"C:/workspace/EDAdata/report2.3/images/"
-	shpwd="C:/workspace/EDAdata/dataEDAlb2/shp/"
+	datawd<-"C:/workspace/pdata/" #EDA
+	ddatawd <- "C:/workspace/pdata/devalpomi/data/"
+	imgwd<-"C:/workspace/pdata/devalpomi/image/"
+	shpwd="C:/workspace/pdata/devalpomi/shp/"
 	edawd="C:/workspace/EDA/"
 	wd="C:/workspace/eda_model/eda_devalpomi/build/" # ncessaire pour le init de EDA
 }
@@ -95,6 +95,23 @@ if(getusername() == c('marion.legrand'))
 	edawd="D:/Documents/Workspace_eclipse/EDA/"
 	wd="D:/Documents/Workspace_eclipse//eda_model/eda_devalpomi/build/" # ncessaire pour le init de EDA
 }
+if(getusername() == c('cedric.briand'))
+{
+options(eda.dbname= "eda2.3",
+			eda.host= decrypt_string(hostdistant, mainpass),
+			eda.password= decrypt_string(passworddistant, mainpass),
+			eda.user= decrypt_string(userdistant, mainpass),
+			eda.port= 5432 )
+	prod_saumon<-"ouvragelb"
+	bd_saumon<-"ouvragelb"
+	setwd("C:/workspace/eda_model/eda_devalpomi/build/")
+	datawd<-"C:/workspace/EDAdata/" #EDA
+	ddatawd <- "C:/workspace/EDAdata/report2.3/data/"
+	imgwd<-"C:/workspace/EDAdata/report2.3/images/"
+	shpwd="C:/workspace/EDAdata/dataEDAlb2/shp/"
+	edawd="C:/workspace/EDA/"
+	wd="C:/workspace/eda_model/eda_devalpomi/build/"
+}	
 
 wd<-getwd()
 
@@ -217,7 +234,7 @@ g <- ggplot() +
 		ylab('') 
 print(g)	
 
-save(bv_hydro, file=str_c(datawd,"bv_hydro.Rdata"))
+save(bv_hydro, file=str_c(datawd,"devalpomi/data/bv_hydro.Rdata"))
 
 ```
 
@@ -318,7 +335,7 @@ fngethydro <- function(code_hydro){
 }
 # list of code site
 code_site <- debits_classes$code_site
-code_site<-code_site[1:3]
+
 # apply the function to each code
 ##Ancien code Cédric qu'on n'arrive pas à faire marcher
 listres <- mapply(fngethydro, code_site, SIMPLIFY=FALSE) #Attention à passer simplify=FALSE sinon essaie de réduire à un array
@@ -449,7 +466,7 @@ quantile_saumon_lb <- tableau_debit_loire_bretagne_1 %>% fn_class_flow(imonth=c(
 
 
 save(quantile_anguille_lb, file = str_c(datawd, "devalpomi/data/quantile_anguille_lb.Rdata"))
-save(quantile_saumon_lb, file = str_c(datawd, "devalpomi/quantile_saumon_lb.Rdata"))
+save(quantile_saumon_lb, file = str_c(datawd, "devalpomi/data/quantile_saumon_lb.Rdata"))
 # quantile_flow %>% print(n=50,  width=Inf)
 
 quantile_anguille_lb %>% head() %>% kbl()%>%
@@ -497,7 +514,7 @@ plot, attention different scales for Y, classified flow 10-90% plus 95 and 99%
 
 ```{r joinsegments, echo=TRUE, eval =TRUE}
 #| fig.cap = "Figure showing how the sous sectors and sectors are joined"
-load(file=str_c(datawd,"bv_hydro.Rdata"))
+load(file=str_c(datawd,"devalpomi/data/bv_hydro.Rdata"))
 sous_secteur_hydro <- st_read(str_c(datawd,"devalpomi/shp/sous_secteurs_hydro.shp"))  %>% 
 		filter(cdregionhy%in%c('J','K','L','M','N')) %>%
 		st_transform(3035)
@@ -513,7 +530,7 @@ bv_hydro_2 <- bv_hydro %>%
 # each sub sector has now the same data as the surrounding basin
 
 res <- st_join(sous_secteur_hydro %>% select(geometry, cdsoussect) %>%
-				st_buffer(-1000),
+				st_buffer(-1000), 
 		bv_hydro_2, join= st_intersects)
 # to see what the joining does
 ggplot() +
@@ -537,7 +554,7 @@ rn_devalpomi <- read_sf(con,query=paste("select idsegment,
 						split_part(split_part(name,'[',2),']',1) as cdsoussect,
 						geom		
 						FROM france.rn_rna")) 
-rn_devalpomi <- rn %>% inner_join(res %>% as.data.frame() %>% rename(idsegmentstationhydro = idsegment)	, by= "cdsoussect") 
+rn_devalpomi <- rn_devalpomi %>% inner_join(res %>% as.data.frame() %>% rename(idsegmentstationhydro = idsegment)	, by= "cdsoussect") 
 DBI::dbExecute(con, "DROP TABLE if exists rn_devalpomi")
 DBI::dbExecute(con, "DROP TABLE if exists devalpomi.rn_devalpomi")
 st_write(rn_devalpomi, dsn=con, layer="rn_devalpomi")
@@ -660,7 +677,7 @@ prepare_flow <- DBI::dbGetQuery(con, "
 				FROM
 				devalpomi.hydro_station_devalpomi_quantile qq JOIN 	dbeel_rivers.rna ON
 				rna.idsegment = qq.idsegment)
-				
+
 				SELECT 
 				flowatstation.*, 
 				gg.idsegment, 
