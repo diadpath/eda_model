@@ -317,7 +317,6 @@ which we want to collect data `fngethydro`.
 
 library(hubeau)
 
->>>>>>> branch 'devalpomi' of https://forgemia.inra.fr/pole-migrateurs/eda/eda_model
 # Function which divide the queries per decade to avoid overloading the API
 fngethydro <- function(code_hydro){
 	decade <- 195:201*10
