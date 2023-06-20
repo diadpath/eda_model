@@ -152,9 +152,14 @@ Britany), the hydro station is not in the basin.
 
 bv_hydro <- read_sf(con,query=paste("select * FROM devalpomi.bv_hydro")) %>%
 		st_transform(3035)
-load("C:/workspace/pdata/devalpomi/data/debits_classes.Rdata")
-load("D:/Documents/Workspace_eclipse/pdata/devalpomi/data/debits_classes.Rdata")
-load("C:/Users/marion.legrand/Desktop/devalpomi/data/tableau_debit_loire_bretagne.Rdata")
+
+if(getusername() != c('marion.legrand'))
+{
+load("C:/workspace/pdata/devalpomi/data/debits_classes.Rdata") 
+} else {
+load("D:/Documents/Workspace_eclipse/pdata/devalpomi/data/debits_classes.Rdata") 
+}
+
 debits_classes_sf <- debits_classes %>% 		
 		sf::st_as_sf(coords = c("xl2","yl2")) %>%
 		st_set_crs(27572) %>% # data on banque hydro are in Lambert2
@@ -292,6 +297,8 @@ which we want to collect data `fngethydro`.
 
 ```{r get_data_fromhubeau, echo=TRUE, eval=FALSE}
 # note set eval to TRUE to reload data
+
+library(hubeau)
 
 # Function which divide the queries per decade to avoid overloading the API
 fngethydro <- function(code_hydro){
