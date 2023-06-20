@@ -223,7 +223,7 @@ hubeau API. Compared to the previous version of devalpomi some codes have
 changed for the Vilaine and Blavet. 
 
 ```{r get_old_data, eval=TRUE, echo=TRUE,as.is=TRUE}
-
+load(bv_hydro, file=str_c(datawd,"bv_hydro.Rdata"))
 
 debits_classes[debits_classes$code_hydro=='J9300610',c("code_hydro")]<- 'J9300611'
 debits_classes[debits_classes$code_hydro=='J5712130',c("code_hydro")]<- 'J5712110'
@@ -292,7 +292,7 @@ which we want to collect data `fngethydro`.
 
 ```{r get_data_fromhubeau, echo=TRUE, eval=FALSE}
 # note set eval to TRUE to reload data
-
+library(hubeau)
 # Function which divide the queries per decade to avoid overloading the API
 fngethydro <- function(code_hydro){
 	decade <- 195:201*10
@@ -311,7 +311,7 @@ fngethydro <- function(code_hydro){
 }
 # list of code site
 code_site <- debits_classes$code_site
-code_site<-code_site[1:3]
+
 # apply the function to each code
 ##Ancien code Cédric qu'on n'arrive pas à faire marcher
 listres <- mapply(fngethydro, code_site, SIMPLIFY=FALSE) #Attention à passer simplify=FALSE sinon essaie de réduire à un array
