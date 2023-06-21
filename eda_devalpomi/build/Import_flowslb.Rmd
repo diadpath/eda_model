@@ -88,7 +88,7 @@ if(getusername() == c('marion.legrand'))
 	prod_saumon<-"ouvragelb"
 	bd_saumon<-"ouvragelb"
 	setwd("D:/Documents/Workspace_eclipse/eda_model/eda_devalpomi/build/")
-	datawd<-"D:/Documents/Workspace_eclipse/EDAdata/" #EDA
+	datawd<-"D:/Documents/Workspace_eclipse/pdata/" #EDA
 	ddatawd <- "D:/Documents/Workspace_eclipse/EDAdata/report2.3/data/"
 	imgwd<-"D:/Documents/Workspace_eclipse/EDAdata/report2.3/images/"
 	shpwd="D:/Documents/Workspace_eclipse/EDAdata/dataEDAlb2/shp/"
