@@ -1758,30 +1758,38 @@ print(g)
 
 # test pour plusieurs type de hauteurs (sans puissances : 10)
 # la hauteur cumulée sans les valeurs prédites : 
-g <- ggplot() +
-    geom_sf(
-        aes(col = cs_height_10_n),
-        data = shp,
-        lwd = 0.1,
-        alpha = 1,
-        inherit.aes = FALSE
-    ) +
-    viridis::scale_colour_viridis()
-print(g)
-
-x11()
+# Création des paliers de couleur
+breaks <- c(0, 5, 10, 20, 50,100, Inf)
+labels <- c("0-5m", "5-10m", "10-20m", "20-50m", "50-100m", ">100m")
+palette <- "YlOrRd"
+# Discrétisation des valeurs de la variable cumulée_impact en catégories
+shp$impact_category <- cut(shp$cs_height_10_n, breaks = breaks, labels = labels, include.lowest = TRUE)
+# Création du graphique
+load_library("raster")
+carte <- getData('GADM', country='FRA', level=1, path=tempdir()) # get map
+carte_sf <- st_as_sf(carte, "sf") # conversion sf format
+map <-ggplot() +
+		geom_sf(
+				aes(col=factor(impact_category)),
+				data = shp,
+				lwd = 0.1,
+				alpha = 1,
+				inherit.aes = FALSE
+		) +
+		scale_color_brewer(palette=palette)+ labs(title="cumul")+ guides(col=guide_legend(title="classes"))
+print(map)
 # hauteur cumulée avec les valeurs prédites :
 g <- ggplot() +
     geom_sf(
         col = "white",
-        data = dam_rios_p@shp,
+        data = shp,
         lwd = 0.1,
         alpha = 1,
         inherit.aes = FALSE
     ) +
     geom_sf(
         aes(col=cs_height_10_p),       
-        data=dam_rios_p@data) +
+        data=shp) +
     viridis::scale_colour_viridis()
 print(g)
 
@@ -1977,46 +1985,6 @@ g <- ggplot()  + geom_sf(col = "ivory3", fill = "ivory", data = carte_sf)  +
     viridis::scale_colour_viridis() +   coord_sf(crs = 2154, datum = NA) +
     theme(panel.background = element_rect(fill = "azure",color=NA))
 print(g)
-#test Benjamin OSKOUR
-g <- ggplot() +
-		geom_sf(
-				col = "white",
-				data = dam_rios_p@shp,
-				lwd = 0.1,
-				alpha = 1,
-				inherit.aes = FALSE
-		) +
-		geom_sf(
-				aes(col=cs_height_10_p, 
-						geometry = dam_rios_p@shp$geom),       
-				data=dam_rios_p@data) +
-		scale_color_gradientn(values = c("blue", "green", "yellow", "red", "black"),
-print(g)
-
-
-my_map <- my_map +
-		labs(title = "Carte des cumuls d'impact",
-				fill = "Cumul d'impact") +
-		theme_minimal() +
-		theme(legend.position = "bottom")
-print(my_map)
-
-
-
-
-
-library("knitr")
-library("tidyverse")
-#library(readxl)
-library("sf")
-library("ggmap")  
-library("DBI")
-library("RPostgres")
-library("sqldf")
-library("kableExtra")
-library("stacomirtools")
-library("dplyr")
-library("lubridate")
 ```
 
 
