@@ -169,8 +169,8 @@ CREATE INDEX
 ```
 Dans un premier temps, la table du ROE déjà présente dans la base de données
 SUDOANG est supprimée pour pouvoir ensuite la mettre à jour. La table sera alors
-recréée et remplie à partir des données de Geobs. Pour les colonnes de
-géométrie on utilise le SRID 3035.
+recréée et remplie à partir des données de Geobs. Pour les colonnes de géométrie
+on utilise le SRID 3035.
 
 Les données sont ensuite projetées sur le réseau RHT, les points situés à moins
 de 300 m d’un cours d’eau sont projetés sur ce dernier.
@@ -247,8 +247,8 @@ INSERT INTO montepomi.dbeel_obstruction_place
 
 En ce qui concerne le traitement des ouvrages liés, lorsque la colonne faisant
 référence aux ouvrages liés est remplie dans le ROE on récupère cette
-information pour l’introduire dans devalpomi. Le code de l’ouvrage père
-est référencé dans la ligne de l’ouvrage fils. 
+information pour l’introduire dans devalpomi. Le code de l’ouvrage père est
+référencé dans la ligne de l’ouvrage fils. 
 
 ```sql
 WITH recupere_moi_le_code_op_id_pere AS ( SELECT op_id AS op_id_pere,
@@ -273,8 +273,8 @@ WHERE dbeel_obstruction_place.id_original=roesudo.ref_id_national;
 ```
 
 
-Les digues, les épis en rivière, les grilles de pisciculture ont été
-supprimés des données ainsi que les ouvrages en construction ou en projet.
+Les digues, les épis en rivière, les grilles de pisciculture ont été supprimés
+des données ainsi que les ouvrages en construction ou en projet.
 
 
 ```sql
@@ -328,14 +328,13 @@ ICE et BDOe sont importées.
 
 # 
 # 1.2.1 BDOE 
-La récupération de ces données est simple. Plusieurs relevés peuvent
-avoir été réalisés sur un même ouvrage à différentes dates, le relevé le plus
-récent sera conservé.
+La récupération de ces données est simple. Plusieurs relevés peuvent avoir été
+réalisés sur un même ouvrage à différentes dates, le relevé le plus récent sera
+conservé.
 
 # 1.2.2 ICE
- 1.2.2.1 Valeur de hauteur de chute des structures 
- Pour ICE c’est un
-peu plus compliqué, il y a une hauteur de chute différente pour chaque structure
+ 1.2.2.1 Valeur de hauteur de chute des structures  Pour ICE c’est un peu plus
+compliqué, il y a une hauteur de chute différente pour chaque structure
 d’ouvrage. Dans un premier temps, seuls les structures qui ont un écoulement
 (continu ou discontinu) vont être conservées. Les différentes structures ont
 ensuite été ordonnées (voir ci-dessous) en tenant compte de leur
@@ -361,8 +360,7 @@ Dispositif de franchissement piscicole
 Il est possible que plusieurs ICE aient été réalisés sur une même structure à
 différentes dates, la hauteur la plus faible sera alors conservée.
 
-1.2.2.2 Valeur des hauteurs de chute globale de la fiche ICE 
-Une hauteur de
+1.2.2.2 Valeur des hauteurs de chute globale de la fiche ICE Une hauteur de
 chute globale à tout l’ouvrage est relevée lors de la réalisation des protocoles
 ICE. Plusieurs protocoles ICE peuvent avoir été réalisés sur un même ouvrage, la
 hauteur la plus grande (la plus limitante) sera alors conservée.
@@ -372,12 +370,12 @@ prioritairement conservée. Si cette valeur n’est pas disponible mais qu’on 
 hauteur de chute globale, cette dernière valeur sera utilisée.
 
 # 1.2.3 ROE 
-Pour la hauteur de chute ROE on a des classes (Inférieur à 0.5, 0.5-1,
-1-1.5, 1.5-2, 2-3, 3-5, 5-10, supérieur à 10) (Il y a une classe de plus par
-rapport à ce qu’on avait initialement écrit… Je crois qu’il manque la classe 3
-dans le code. Problème aussi pour la classe de 5 à 10: 7 dans le script alors
-que normalement c’est 7,5). Mais aussi des valeurs anciennement mesurées
-présentes en lecture seule sur Geobs.
+Pour la hauteur de chute ROE on a des classes (Inférieur à 0.5, 0.5-1, 1-1.5,
+1.5-2, 2-3, 3-5, 5-10, supérieur à 10) (Il y a une classe de plus par rapport à
+ce qu’on avait initialement écrit… Je crois qu’il manque la classe 3 dans le
+code. Problème aussi pour la classe de 5 à 10: 7 dans le script alors que
+normalement c’est 7,5). Mais aussi des valeurs anciennement mesurées présentes
+en lecture seule sur Geobs.
 
 En ce qui concerne les hauteurs de chute en classes du ROE, le centre de chaque
 classe sera utilisé comme valeur de hauteur de chute:
@@ -501,7 +499,8 @@ hauteur_chute_reordonne AS (
 **hauteur_chute_ice_sto**, **hauteur_chute_ice_par_ouvrage**,
 **hauteur_chute_ice** : Au sein d'une opération on prend la première chute
 parmis l'ordre établi dans **hauteur_chute_reordonne** puis si on a deux chutes
-lors d'opérations successives, on prend la plus petite (***???????????????????????***)
+lors d'opérations successives, on prend la plus petite
+(***???????????????????????***)
 
 ```sql
 hauteur_chute_ice_sto AS (
@@ -760,10 +759,9 @@ SELECT distinct ON (ouv_id, datedebut, datefin) * FROM periode_atg),
 *hauteur_chute_tous* avec la table des dates *ordre_periode* pour relier les
 dates aux différentes hauteurs de chute. UNION permet d'ajouter les hauteurs de
 chute non associées à des dates et d'ajouter par défaut les hauteurs du ROE car
-elles ne sont jamais reliées à des dates.
-Ces ligne s'appliquent alors à toutes les périodes avant et après l'arasement
-d'un ouvrage. Certains ouvrages ont des petites hauteurs de chute dans le roe
-donc ils ont été mis à jour.
+elles ne sont jamais reliées à des dates. Ces ligne s'appliquent alors à toutes
+les périodes avant et après l'arasement d'un ouvrage. Certains ouvrages ont des
+petites hauteurs de chute dans le roe donc ils ont été mis à jour.
 
 ```sql
 hauteur_chute_par_periode AS (
@@ -798,10 +796,10 @@ hauteur_chute_par_periode AS (
 ),
 ```
 
-**ordered_hauteur_chute_par_periode** : Lorsqu'il n'y a pas de
-valeur de hauteur de chute ROE disponible on prend le ROE classe. Ensuite on va
-classer les différentes hauteurs de chute par période et choisir en priorité
-les hauteurs de chute venant de ICE, puis BDOE, puis ROE.
+**ordered_hauteur_chute_par_periode** : Lorsqu'il n'y a pas de valeur de hauteur
+de chute ROE disponible on prend le ROE classe. Ensuite on va classer les
+différentes hauteurs de chute par période et choisir en priorité les hauteurs de
+chute venant de ICE, puis BDOE, puis ROE.
 
 ```sql
 ordered_hauteur_chute_par_periode AS (
@@ -860,8 +858,7 @@ pour un même ouvrage on ait plusieurs de ces modalités. Afin d’avoir une seu
 modalité par ouvrage on va ordonner ces modalité:
 * Turbine ichtyocompatible
 * Equipement de prise d’eau
-* Gestion
-Seule la première de ces modalités rencontrée sera conservée
+* Gestion Seule la première de ces modalités rencontrée sera conservée
 
 ```sql
 expertise_devalaison_tous AS (
@@ -892,7 +889,8 @@ SELECT replace(id_original,'ROE','')::integer AS ouv_id,
 FROM montepomi.dbeel_obstruction_place WHERE id_original like 'ROE%' ),--91188
 ```
 
-**bdoe_ouvrage** : on récupère les avis techniques globaux (id, date et commentaire)
+**bdoe_ouvrage** : on récupère les avis techniques globaux (id, date et
+commentaire)
 
 ```sql
 bdoe_ouvrage AS (
@@ -1114,8 +1112,8 @@ LEFT JOIN bdoe.franchissement_piscicole_bdoe ON dfp_fpi_id=fpi_id
 ),
 ```
 
-**dbeel_type_pap** : On recupère les données de dbeel_especes seulement pour
-les passes existantes
+**dbeel_type_pap** : On recupère les données de dbeel_especes seulement pour les
+passes existantes
 
 ```sql
 dbeel_type_pap AS (
@@ -1556,21 +1554,21 @@ Fishway Data:
 Pass efficiency (those referenced in BDOE, not ICE because too few) will differ
 by species. We keep the passes that are more or less coherent according to the
 species: 	
-* For elvers: We consider the eel pass and bypass river types to be
-coherent within 50 km (since elvers are not found beyond 50 km). 	
+* For elvers: We consider the eel pass and bypass river types to be coherent
+  within 50 km (since elvers are not found beyond 50 km). 	
 * For eels: we keep basin passes, eel passes, bypass river, ramp, fish lock and
   pre-dams.
 * For shad, lamprey, and salmon: pond passes, bypass rivers, fish elevators,
-  baffle passes, ramps, locks, and pre-dams are retained. 
-If several fishways are present (some considered passable and others not),the
-one that is passable for the species is retained for further calculations. For
-each structure, the type of pass present is inserted in a period (starting
-date and ending date), in order to be able to carry out the calculations of
-cumulative height for a given date and by targeting a species (with the
-function **cumulated_dam_impact2**). Afterwards, we consider that the
-structures that are equipped with a functional pass for the species do not
-constitute a total barrier and we reduce their impact in the model (and thus
-the associated height).
+  baffle passes, ramps, locks, and pre-dams are retained. If several fishways
+  are present (some considered passable and others not),the one that is passable
+  for the species is retained for further calculations. For each structure, the
+  type of pass present is inserted in a period (starting date and ending date),
+  in order to be able to carry out the calculations of cumulative height for a
+  given date and by targeting a species (with the function
+  **cumulated_dam_impact2**). Afterwards, we consider that the structures that
+  are equipped with a functional pass for the species do not constitute a total
+  barrier and we reduce their impact in the model (and thus the associated
+  height).
 
 ## Scores 
 
@@ -1580,42 +1578,36 @@ We start by creating a view including the partitions of franchisability then we
 recover the partitions by species with the dates, the labels and the sources.
 Indeed the scores will not be the same according to the species. 
 
-The crossing score of a structure is a code based on an
-expertise score of the structure. 
-This score allows to have a scale of the impact of the structures on the
-migratory fish.  
+The crossing score of a structure is a code based on an expertise score of the
+structure. This score allows to have a scale of the impact of the structures on
+the migratory fish.  
 
 ICE score :
 
 |cli_id|cli_code|cli_libelle                             |
-|------|--------|----------------------------------------| 
-|1     |0		|Barrière totale                         | 
-|2     |0.33    |Barrière partielle à impact majeur      | 
-|3     |0.66	|Barrière partielle à impact significatif| 
-|4     |1       |Barrière franchissable à impact limité  | 
-|5 |NC |Barrière à impact indéterminé |
+|------|--------|----------------------------------------| |1     |0
+|Barrière totale                         | |2     |0.33    |Barrière partielle à
+impact majeur      | |3     |0.66	|Barrière partielle à impact significatif| 
+|4     |1       |Barrière franchissable à impact limité  | |5 |NC |Barrière à
+impact indéterminé |
 
 
 BDOE score : 
 
 |not_id|not_libelle                            |
-|------|---------------------------------------| 
-|0     |Absence d'obstacle                     | 
-|1     |Franchissable sans difficulté apparente| 
-|2     |Franchissable mais avec risque d'impact| 
-|3     |Difficilement franchissable            | 
-|4     |Très difficilement franchissable       | 
-|5     |Infranchissable                        |
+|------|---------------------------------------| |0     |Absence d'obstacle
+               | |1     |Franchissable sans difficulté apparente| |2
+|Franchissable mais avec risque d'impact| |3     |Difficilement franchissable
+        | |4     |Très difficilement franchissable       | |5
+|Infranchissable                        |
 
 
 
-The two databases ICE and BDOE do not use the
-same code, so a reorganization of the data will be done afterwards to process
-our data.
+The two databases ICE and BDOE do not use the same code, so a reorganization of
+the data will be done afterwards to process our data.
 
 The score codes between ICE and BDOE do not match, so you have to create 2
-vectors 
-@paramvectorscore_ice a list of impact scores from ice database 
+vectors @paramvectorscore_ice a list of impact scores from ice database 
 @paramvectorscore_bdoe a list of impact scores from bdoe database 
 
 We keep only the passable scores for the species. The other scores will be
@@ -1725,20 +1717,20 @@ map(dam_rios_p, "cs_height_10_p")
 dam_rios_p@datadam <- dam_rios_p@datadam %>%
     dplyr::filter(dam_rios_p@datadam$po_obstruction_height < 65 &
             op_placename != "Abbaye St Maurice" & op_placename != "Moulin d'en Haut de Soye")
-
-save(dam_rios_p,file=str_c(ddatawd,"dam_rios_p.Rdata"))
+dam_rios_p_shp <- dam_rios_p
+save(dam_rios_p_shp,file=str_c(ddatawd,"dam_rios_p_shp.Rdata"))
 #load(file=str_c(ddatawd,"dam_rios_p.Rdata"))
 
-
+dam_rios_p <- dam_rios_p_shp
 #barrages (shpdam)
 shpdam <- inner_join(dam_rios_p@shpdam,dam_rios_p@datadam)
-
+shpdam <- sf::st_transform(dam_rios_p@shpdam, 4326)
 
 #réseau hydrographique (shp)
 shp <- sf::st_transform(dam_rios_p@shp, 4326)
 shp <- inner_join(shp, dam_rios_p@data)
 
-shpdam <- sf::st_transform(object@shpdam, 4326)
+
 coords <- st_coordinates(shpdam)
 #    shpdam <- shpdam[coords[, 1] > bbox["xmin"] &
 #                       coords[, 1] < bbox$xmax &
@@ -1753,7 +1745,7 @@ shp[[column]][is.na( shp[[column]])]<-0
 g <- ggplot() +
     geom_sf(
         col = "white",
-        data = dam_rios_p@shp,
+        data = shp,
         lwd = 0.1,
         alpha = 1,
         inherit.aes = FALSE
@@ -1766,35 +1758,38 @@ print(g)
 
 # test pour plusieurs type de hauteurs (sans puissances : 10)
 # la hauteur cumulée sans les valeurs prédites : 
-g <- ggplot() +
-    geom_sf(
-        col = "white",
-        data = dam_rios_p@shp,
-        lwd = 0.1,
-        alpha = 1,
-        inherit.aes = FALSE
-    ) +
-    geom_sf(
-        aes(col=cs_height_10_n, 
-            geometry = dam_rios_p@shp$geom),       
-        data=dam_rios_p@data) +
-    viridis::scale_colour_viridis()
-print(g)
-
-
+# Création des paliers de couleur
+breaks <- c(0, 5, 10, 20, 50,100, Inf)
+labels <- c("0-5m", "5-10m", "10-20m", "20-50m", "50-100m", ">100m")
+palette <- "YlOrRd"
+# Discrétisation des valeurs de la variable cumulée_impact en catégories
+shp$impact_category <- cut(shp$cs_height_10_n, breaks = breaks, labels = labels, include.lowest = TRUE)
+# Création du graphique
+load_library("raster")
+carte <- getData('GADM', country='FRA', level=1, path=tempdir()) # get map
+carte_sf <- st_as_sf(carte, "sf") # conversion sf format
+map <-ggplot() +
+		geom_sf(
+				aes(col=factor(impact_category)),
+				data = shp,
+				lwd = 0.1,
+				alpha = 1,
+				inherit.aes = FALSE
+		) +
+		scale_color_brewer(palette=palette)+ labs(title="cumul")+ guides(col=guide_legend(title="classes"))
+print(map)
 # hauteur cumulée avec les valeurs prédites :
 g <- ggplot() +
     geom_sf(
         col = "white",
-        data = dam_rios_p@shp,
+        data = shp,
         lwd = 0.1,
         alpha = 1,
         inherit.aes = FALSE
     ) +
     geom_sf(
-        aes(col=cs_height_10_p, 
-            geometry = dam_rios_p@shp$geom),       
-        data=dam_rios_p@data) +
+        aes(col=cs_height_10_p),       
+        data=shp) +
     viridis::scale_colour_viridis()
 print(g)
 
@@ -1972,6 +1967,7 @@ save(rr,file=str_c(ddatawd,"rr.Rdata"))
 save(rrp,file=str_c(ddatawd,"rrp.Rdata"))
 
 ###test pour rajouter un fond de map
+load(file=str_c(ddatawd,"dam_rios_p_shp.Rdata"))
 load_library("raster")
 carte <- getData('GADM', country='FRA', level=1, path=tempdir()) # get map
 carte_sf <- st_as_sf(carte, "sf") # conversion sf format
