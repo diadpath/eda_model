@@ -16,10 +16,7 @@ if (!grepl("report_loire", getwd())) {
   } 
 
 }
-datawd <- "/data/"
-ddatawd <- str_c(getwd(),datawd)
-# choix du serveur 
-server <- "distant"# sinon  "localhost" 
+
 
 
 load_library=function(necessary) {
@@ -57,7 +54,11 @@ graphics.off()
 #memory.limit(size =4000)
 
 #if(getUsername() == 'marion.legrand') setwd("D:/Documents/workspace-eclipse/eda_model/") else setwd("C:/workspace/eda_model/")
-
+datawd <- "/data/"
+ddatawd <- str_c(getwd(),datawd)
+imgwd <- str_c(getwd(),"/images/")
+# choix du serveur 
+server <- "distant"# sinon  "localhost" 
 rel_path <- "../../../"
 setGeneric("loaddb",def=function(object,...) standardGeneric("loaddb"))
 setGeneric("loaddb2",def=function(object,...) standardGeneric("loaddb2"))
@@ -257,7 +258,7 @@ save(rios,file = paste(ddatawd,"rios_loire_bre.RData",sep = ""))
 
 ```{r main_rios_loire_dbeel, echo=FALSE, eval=FALSE}
 
-load(file = paste(ddatawd,"rios_loire.RData",sep = "")) #rios_loire
+load(file = paste(ddatawd,"rios_loire_bre.RData",sep = "")) #rios_loire
 # see eda_dbeel/eda2.3/sql/join_loire_rn.sql
 #-----------------------------------------
 # loading electrofishing results
@@ -279,16 +280,41 @@ dbeel <- new("BaseEdaRiosRiversegmentsDbeel",
 #vvv$survey <- list()
 vvv$survey$loire <- list()
 system.time(dbeel <- loaddb(dbeel))
+#---------------------------------------------------------
+#data from the view electrofishing loaded: 41692 lines
+#data from the view electrofishing size loaded: 41692 lines
+#data from the station river projection  loaded: 11812 lines
+#no loading of the riversegment for this class, insert them manually: 0 lines
+#utilisateur     système      écoulé 
+#0.86        0.17       81.45 
+#--------------------------------------------------------
+# from Loire Only
 #data from the view electrofishing loaded: 8441 lines
 #data from the view electrofishing size loaded: 36972 lines (TODO A MODIFIER)
 #data from the station river projection  loaded: 7191 lines
+#------------------------------------------
 table(dbeel@datadbeel$ob_dp_name)
+#Barbara Gérard         Cyril Lombardot            David Maffre 
+#183                     468                      83 
+#EPTB Vilaine  Fédération de pêche 22  Fédération de pêche 29 
+#331                     209                     161 
+#Fédération de pêche 35  Fédération de pêche 37  Fédération de pêche 44 
+#213                     144                      12 
+#Fédération de pêche 56 François-Xavier Ripoche        Laurent Delliaux 
+#237                      26                       2 
+#Logrami         Mélanie Hilaire                  OFB_22 
+#826                     554                      30 
+#Pascal Irz                   PNRMP 
+#38050                     163 
 table(dbeel@datadbeel$op_gis_layername)
+#ASPE fdloire     RSA 
+#38050    1460    2182 
 dbeel@datadbeel$ob_dp_name[dbeel@datadbeel$ob_dp_name=="Fédération de pêche 80"] <- "Fédération de pêche 37"
-(vvv$survey$loire$nb_station <- length(unique(dbeel@datajoindbeel$op_id))) # 7191
-(vvv$survey$loire$nb_ope <- length(unique(dbeel@datadbeel$ob_id)))  # 7615 (different operations)
-# there should be one line per operations
-stopifnot(!any(duplicated(dbeel@datadbeel$ob_id)))
+(vvv$survey$loire$nb_station <- length(unique(dbeel@datajoindbeel$op_id))) # 7191 => 11812
+(vvv$survey$loire$nb_ope <- length(unique(dbeel@datadbeel$ob_id)))  # 7615 (different operations)# 41674
+# there should be one line per operations but see ticket #13 eda_dbeel
+stopifnot(!any(duplicated(dbeel@datadbeel$ob_id))) # unique(dbeel@datadbeel$ob_id[duplicated(dbeel@datadbeel$ob_id)])
+
 # Inserting data for riversegments manually
 dbeel@data <- rios@data
 #colnames(dbeel@datadbeel)
@@ -298,18 +324,18 @@ dbeel@data <- rios@data
 # could have used Hmisc::imput(loire$ef_wetted_area,random)
 dbeel@datadbeel$ef_wetted_area[dbeel@datadbeel$ef_wetted_area > 3000 & !is.na(dbeel@datadbeel$ef_wetted_area)] <- NA
 dbeel@datadbeel$ef_wetted_area[dbeel@datadbeel$ef_wetted_area < 20 & !is.na(dbeel@datadbeel$ef_wetted_area)] <- NA
-dbeel@datadbeel$ef_wetted_area <- Hmisc::impute(dbeel@datadbeel$ef_wetted_area, mean) # 1433 values imputed to  735.4569 
+dbeel@datadbeel$ef_wetted_area <- Hmisc::impute(dbeel@datadbeel$ef_wetted_area, mean) # 30890 values imputed to  634.9228 
 summary(dbeel@datadbeel$ef_wetted_area) # 18% values imputed 18/12 imputed to 735 
 table(dbeel@datadbeel$ob_dp_name)
 dbeel <- calculatedensities(dbeel,vvv = vvv) # fill slot datadbeel
 # vvv will have been updated, with the model for efficiency
 
 # Merging the data from the station river projection with the river segment
-dbeel@datajoindbeel <- merge(dbeel@datajoindbeel, dbeel@data, by = "idsegment") # 7191
+dbeel@datajoindbeel <- merge(dbeel@datajoindbeel, dbeel@data, by = "idsegment") 
 
 # Merging the operations with the station projected on rivers
 #colnames(dbeel@datajoindbeel)[colnames(dbeel@datajoindbeel) =="st_id"] <- "op_id" # observation places
-nrow(dbeel@datadbeel)
+nrow(dbeel@datadbeel)# 41692
 dbeel@datadbeel <- merge(dbeel@datajoindbeel, dbeel@datadbeel, by = "op_id")
 join_ob_op <- dbeel@datadbeel[,c("op_id",
 				tidyselect::vars_select(names(dbeel@datadbeel), tidyselect::contains("ob")),
@@ -320,9 +346,9 @@ join_ob_op <- dbeel@datadbeel[,c("op_id",
 # Merging the SIZE view with the stations and operations
 dbeel@datadbeelsize <- merge(join_ob_op,  dbeel@datadbeelsize, by = "ob_id")				
 dbeel@datadbeelsize <- merge(dbeel@datajoindbeel,dbeel@datadbeelsize, by = "op_id") 
-(vvv$survey$loire$nb_station_projected <- length(unique(dbeel@datadbeel$op_id))) 			# 2191 (view including electrofishing) 
+(vvv$survey$loire$nb_station_projected <- length(unique(dbeel@datadbeel$op_id))) 			# 10809
 (vvv$survey$loire$nb_station_size_projected <- length(unique(dbeel@datadbeelsize$op_id))) 	# 0  
-(vvv$survey$loire$nb_op_size_projected <- length(unique(dbeel@datadbeelsize$ob_id))) 		# 0  
+(vvv$survey$loire$nb_op_size_projected <- length(unique(dbeel@datadbeelsize$ob_id))) 		# 41674  
 
 # Merging the silvering view with the stations and operations
 # dbeel@datadbeelsilver <- merge(subset(join_ob_op, select = c(-op_id, -ob_starting_date)), 
@@ -350,7 +376,7 @@ ers_full_loire_size$country <- 'FR'
 # UPDATE loire.ers_full_loire set geom=dbeel_station.the_geom FROM
 # 				loire.dbeel_station   WHERE dbeel_station.op_id=uuid(ers_full_loire.op_id);")
 # dbExecute(con, 'ALTER TABLE loire.ers_full_loire ALTER COLUMN "densCS" type numeric USING "densCS"::numeric;')
-(vvv$survey$loire$nb_op_projected <- nrow(ers_full_loire)) # 8441
+(vvv$survey$loire$nb_op_projected <- nrow(ers_full_loire)) # 41692
 #ers_full <- chnames(ers_full,"op_id","st_id")
 vvv$densities$loire$glm <-NULL #(otherwise too big)
 save(vvv, file = str_c(ddatawd, "vvv.Rdata"))
@@ -375,16 +401,16 @@ load(file = paste0(ddatawd, "ers_full_loire.RData"))
 # before running this think on updating dbeel_view_obstruction.sql and 
 # re-running both script Dams.Rmd and DamsSPPT.Rmd
 
-load(file=str_c(ddatawd,"dam_rios_loire_data.Rdata")) 
+load(file=str_c(ddatawd,"dam_rios_frsppt_data.Rdata")) 
 
 # there is still the old column from the database named cumnbdam.x  ... remove it....
-dam_rios_loire_data <- dam_rios_loire_data %>% rename(cumnbdamso=cumnbdam.y) # 512714 # nb dams without bridge
-dam_rios_loire_data <- dam_rios_loire_data[,-grep(".x",colnames(dam_rios_loire_data))]
-columns <- c(tidyselect::vars_select(colnames(dam_rios_loire_data),starts_with("cs_height")),
-		tidyselect::vars_select(colnames(dam_rios_loire_data),starts_with("cum")),
+dam_rios_frsppt_data <- dam_rios_frsppt_data %>% rename(cumnbdamso=cumnbdam.y) # 512714 # nb dams without bridge
+dam_rios_frsppt_data <- dam_rios_frsppt_data[,-grep(".x",colnames(dam_rios_frsppt_data))]
+columns <- c(tidyselect::vars_select(colnames(dam_rios_frsppt_data),starts_with("cs_height")),
+		tidyselect::vars_select(colnames(dam_rios_frsppt_data),starts_with("cum")),
 		"idsegment")
 
-datadam <- dam_rios_loire_data[,columns]
+datadam <- dam_rios_frsppt_data[,columns]
 
 
 
@@ -469,18 +495,47 @@ rm(loire0)
 
 
 
+s_fr <- read_sf(con, query=paste("select idsegment,geom FROM france.rn_rna WHERE emu in ('FR_Bret','FR_Loir')")) # 97804
+s_fr2 <- left_join(s_fr,loire, by ="idsegment")
+s_fr2$delta <- s_fr2$altitudem - s_fr2$cs_height_10_n
+
+which(loire$cs_height_10_n>=2*loire$altitudem) #  M   0 C
+#[1]  2289  2290  2692  2693  2694  2695  2696  2697  2698  2699  9162  9163
+#[13]  9164  9165  9166  9167  9168  9169 10304 12804 12805 12806 12807 12808
+#[25] 12809 12810 12811 12812 12813 12814 12815 12816 12817 12818 12819 12820
+#[37] 12821 12822 12823 12824 12825 12826 12827 12828 12829 12830 12831 12832
+#[49] 12833 12834 12835 14193 14194 14195 14196 14197 14198 14374 15042 15043
+#[61] 15044 15045 15046 15047 15048 15397 15398 15969 15970 15971 15972 20324
+#[73] 20325 20326 20327 20328 20329 20330 20331 20332 20333 20334 20335 20336
+#[85] 20337 20338 20339 20351 21682 21683 21684 21685 21686 21687 21688 21689
+#[97] 22538 22539 25780 26147 27798 29265 35035 35036 35037 35038 35039 36652
+#[109] 36653 36654 36655 36656 36657 37007 37348 37349 41444 41445 41446 41492
+#[121] 41493
+g <- ggplot(s_fr2) +   
+    geom_sf( aes(colour=delta), size=0.8) +
+    scale_colour_gradient2(name="delta altitude - cs_height", midpoint=0) +
+    geom_sf(colour="red", data=s_fr2[s_fr2$delta<0,])+
+    theme(axis.line = element_blank(),
+        axis.text = element_blank(),
+        axis.ticks = element_blank(),
+        plot.margin = unit(c(0, 0, -1, -1), 'lines')) +
+    theme(panel.background = element_blank()) +
+    #geom_image(aes(x = x, y = y, image=image), data = dfimage, size = 0.2) +
+    theme(legend.key=element_blank()) +		
+    xlab('') +
+    ylab('') 
+print(g)	
+
 ## Delete lines with cumheightdam>2*altitudem
 
-which(loire$cumheightdam>=2*loire$altitudem) #  M   0 C
-# 106 rows
-# TODO check this
+
 
 nrinit <- nrow(loire)
 vvv$data_selection <- list()
 vvv$data_selection$nrinit <- nrow(loire)
 # Correction of electrofishing width and densities ----------------------------------------------
-(row_select <- which(loire$densCS>3)) # 0
-
+(row_select <- which(loire$densCS>3)) 
+#20903 25451 39434
 
 
 nrow(loire[loire$ef_wetted_area<20& !is.na(loire$ef_wetted_area),]) 					# 0 
@@ -506,12 +561,13 @@ vvv$data_selection$remove_length_and_surface_too_small <- table(loire[row_delete
 (row_delete3 <- which(loire$distanceseam>900000 & loire$altitudem>900 & loire$densCS>0)) #0
 #loire <- loire[-row_delete3,] 
 #-- after analysis
-(nrend <- nrow(loire)) # 48835 C; 48811M 48703 MC 18/12
+(nrend <- nrow(loire)) # 48835 C; 48811M 48703 MC 18/12 41692 
 cat (paste("nb row removed",nrinit-nrend,"\n")) # nb row removed 69; 
 
 
 table(loire$emu)
-
+#FR_Bret FR_Loir 
+#13227   28465 
 
 # Transform some data to be used in the model
 loire$year = as.numeric(strftime(loire$ob_starting_date, format = "%Y"))
@@ -524,7 +580,7 @@ loire <- loire[!is.na(loire$distanceseakm),]
 loire[is.na(loire$codesea),"codesea"] <- "A" # checked this is in the bidassoa
 
 loire$dist_from_gibraltar_km <- round(as.numeric(loire$dist_from_gibraltar_km))
-sum(loire$year>2020, na.rm=TRUE) # 0; 0M
+sum(loire$year>2022, na.rm=TRUE) 
 
 #################################################
 # MISSING DATA DOWNSTREAM FROM BASINS
@@ -578,7 +634,7 @@ loire$cs_height_08_p.<-loire$cs_height_08_p
 loire$cs_height_08_n.[loire$cs_height_08_n.>300] <- 300
 loire$cs_height_08_p.[loire$cs_height_08_p.>300] <- 300
 # two duplicates at the frontier
-sum(duplicated(loire$ob_id)) # four lines in FRANCE meuse 'FR503631'
+sum(duplicated(loire$ob_id)) # 18 lines
 loire<-loire[!duplicated(loire$ob_id),] # 4 duplicates # C 48764
 
 ##############################################
@@ -671,15 +727,16 @@ loire$dist_from_gibraltar_km[loire$codesea=="M"]<- -loire$dist_from_gibraltar_km
 #str(loire) # 48699 obs. of  113 variables 18/12
 save(loire, file=str_c(ddatawd, "loire_01_23.Rdata"))
 
-dbExecute(con, "DROP TABLE IF EXISTS loire.ers_full")
-dbWriteTable(con,"temp_loire_ers_full",loire,)
-dbExecute(con, "CREATE TABLE loire.ers_full as select * from temp_loire_ers_full;")
-dbExecute(con, "DROP TABLE IF EXISTS temp_loire_ers_full")
-dbExecute(con, "SELECT AddGeometryColumn('loire','ers_full','geom',3035,'POINT',2)")
+dbExecute(con, "DROP TABLE IF EXISTS loire.ers_full_loire_bretagne")
+dbExecute(con, "DROP TABLE IF EXISTS temp_loire_ers_full_loirebretagne")
+dbWriteTable(con,"temp_loire_ers_full_loirebretagne",loire)
+dbExecute(con, "CREATE TABLE loire.ers_full_loire_bretagne as select * from temp_loire_ers_full_loirebretagne;")
 
-dbExecute(con,"UPDATE loire.ers_full set geom=join_loire_rn.the_geom FROM
-				france.join_loire_rn  WHERE join_loire_rn.op_id::text = ers_full.op_id::text
-				and country='FR';")
+dbExecute(con, "SELECT AddGeometryColumn('loire','ers_full_loire_bretagne','geom',3035,'POINT',2)")
+
+dbExecute(con,"UPDATE loire.ers_full_loire_bretagne set geom=join_loirebretagne_rn.the_geom FROM
+				france.join_loirebretagne_rn  WHERE join_loirebretagne_rn.op_id::text = ers_full_loire_bretagne.op_id::text
+				and country='FR';") # 41674
 
 ```
  
