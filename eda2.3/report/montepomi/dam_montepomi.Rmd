@@ -1681,7 +1681,7 @@ corrections dans le script.
 
 ```{r  plot_and_maps_cumulated, echo=TRUE, eval=FALSE}
 #ddatawd <- paste0(datawd,"/report2.3/data/")
-load(file=str_c(ddatawd,"dam_rios_p.Rdata"))
+load(file=str_c(ddatawd,"dam_rios_p_shp.Rdata"))
 
 
 dam_rios_p@data %>% 
@@ -1711,14 +1711,6 @@ dam_rios_p <- loadshp(
 
 map(dam_rios_p)
 map(dam_rios_p, "cs_height_10_p")
-
-
-#enlever les obstacles avec des hauteurs aberante
-dam_rios_p@datadam <- dam_rios_p@datadam %>%
-    dplyr::filter(dam_rios_p@datadam$po_obstruction_height < 65 &
-            op_placename != "Abbaye St Maurice" & op_placename != "Moulin d'en Haut de Soye")
-dam_rios_p_shp <- dam_rios_p
-save(dam_rios_p_shp,file=str_c(ddatawd,"dam_rios_p_shp.Rdata"))
 #load(file=str_c(ddatawd,"dam_rios_p.Rdata"))
 
 dam_rios_p <- dam_rios_p_shp
@@ -1759,8 +1751,8 @@ print(g)
 # test pour plusieurs type de hauteurs (sans puissances : 10)
 # la hauteur cumulée sans les valeurs prédites : 
 # Création des paliers de couleur
-breaks <- c(0, 5, 10, 20, 50,100, Inf)
-labels <- c("0-5m", "5-10m", "10-20m", "20-50m", "50-100m", ">100m")
+breaks <- c(0,5,10,15,20,25,50,100,200,300,Inf)
+labels <- c("0-5m", "5-10m", "10-15m", "15-50m", "20-25m", "25-50m","50-100","100-200","200-300",">300")
 palette <- "YlOrRd"
 # Discrétisation des valeurs de la variable cumulée_impact en catégories
 shp$impact_category <- cut(shp$cs_height_10_n, breaks = breaks, labels = labels, include.lowest = TRUE)
@@ -1985,6 +1977,92 @@ g <- ggplot()  + geom_sf(col = "ivory3", fill = "ivory", data = carte_sf)  +
     viridis::scale_colour_viridis() +   coord_sf(crs = 2154, datum = NA) +
     theme(panel.background = element_rect(fill = "azure",color=NA))
 print(g)
+# test fonction
+choice_map<- function(choice){
+	if (choice%in% c("ggplot")){
+	breaks <- c(0,5,10,15,20,25,50,100,200,300,Inf)
+	labels <- c("0-5m", "5-10m", "10-15m", "15-50m", "20-25m", "25-50m","50-100","100-200","200-300",">300")
+	palette <- "YlOrRd"
+# Discrétisation des valeurs de la variable cumulée_impact en catégories
+	shp$impact_category <- cut(shp$cs_height_10_n, breaks = breaks, labels = labels, include.lowest = TRUE)
+# Création du graphique
+	map <-ggplot() +
+			geom_sf(
+					aes(col=factor(impact_category)),
+					data = shp,
+					lwd = 0.1,
+					alpha = 1,
+					inherit.aes = FALSE
+			) +
+			scale_color_brewer(palette=palette)+ labs(title="cumul")+ guides(col=guide_legend(title="classes"))
+	print(map)
+}else{
+label<-paste("<b>",object@datadam$id_original,"</b>",
+		object@datadam$obstruction_type_name,
+		object@datadam$po_obstruction_height,
+		object@dbeel_view_score$libelle_score,
+		sep="\n")
+
+factpal <- leaflet::colorFactor(viridis::plasma(n=4,), dams$score_homogene)
+n <- object@datadam<-object@datadam%>%
+		dplyr::filter(object@datadam$po_obstruction_height<=150)
+leaflet::leaflet(shpdam) %>% 
+		leaflet::addScaleBar(options = leaflet::scaleBarOptions(imperial = FALSE))  %>%
+		leaflet::addTiles()  %>%
+		leaflet::addPolylines(
+				data = shp,
+				weight = 3,
+				opacity = 0.8,
+				fillOpacity = 0.9,
+				color =  ~  pal(shp[[column]])
+		)  %>%
+		leaflet::addLegend("bottomleft",
+				pal=pal,
+				values=~pal(shp[[column]]),
+				title="Hauteurs cumulées (en m)",
+				opacity=1)%>%
+		leaflet::addCircleMarkers(data=object@dbeel_view_pass%>%
+						filter(po_presence_pass==TRUE)%>%
+						select(op_id,ob_id),
+				lng = ~ coords[, 1],
+				lat = ~ coords[, 2],
+				radius = sqrt(object@datadam$po_obstruction_height),
+				popup = ~label,
+				color = ~factpal(dams$score_homogene),
+				fillColor = ~ factpal(dams$score_homogene),
+				fillOpacity = 0.8,
+				opacity = 0.9,            
+				weight = 1,
+				stroke = TRUE,
+				layerId = ~op_id,
+				group="Passes")%>%
+		leaflet::addCircleMarkers(data=object@dbeel_view_pass%>%
+						filter(po_presence_pass==FALSE)%>%
+						select(op_id,ob_id),
+				lng = ~ coords[, 1],
+				lat = ~ coords[, 2],
+				radius = sqrt(object@datadam$po_obstruction_height),
+				popup = ~label,
+				color = ~factpal(dams$score_homogene),
+				fillColor = ~ factpal(dams$score_homogene),
+				fillOpacity = 0.8,
+				opacity = 0.9,            
+				weight = 1,
+				stroke = TRUE,
+				layerId = ~op_id,
+				group="Pas Passes")%>%
+		leaflet::addLegend("bottomleft",
+				pal = factpal,
+				values = ~dams$score_homogene,
+				title = "Score de franchissabilité",
+				opacity = 1)%>%
+		leaflet::addLayersControl(
+				overlayGroups = c("Passes", "Pas Passes"),
+				options = leaflet::layersControlOptions(collapsed = FALSE))
+print(n)
+}}
+
+choice_map("ggplot")
 ```
 
 
