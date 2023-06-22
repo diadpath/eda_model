@@ -245,7 +245,7 @@ hubeau API. Compared to the previous version of devalpomi some codes have
 changed for the Vilaine and Blavet. 
 
 ```{r get_old_data, eval=TRUE, echo=TRUE,as.is=TRUE}
-load(bv_hydro, file=str_c(datawd,"bv_hydro.Rdata"))
+load(file=str_c(datawd,"devalpomi/data/bv_hydro.Rdata"))
 
 debits_classes[debits_classes$code_hydro=='J9300610',c("code_hydro")]<- 'J9300611'
 debits_classes[debits_classes$code_hydro=='J5712130',c("code_hydro")]<- 'J5712110'
@@ -555,10 +555,19 @@ rn_devalpomi <- read_sf(con,query=paste("select idsegment,
 						geom		
 						FROM france.rn_rna")) 
 rn_devalpomi <- rn_devalpomi %>% inner_join(res %>% as.data.frame() %>% rename(idsegmentstationhydro = idsegment)	, by= "cdsoussect") 
-DBI::dbExecute(con, "DROP TABLE if exists rn_devalpomi")
-DBI::dbExecute(con, "DROP TABLE if exists devalpomi.rn_devalpomi")
-st_write(rn_devalpomi, dsn=con, layer="rn_devalpomi")
-DBI::dbExecute(con, "ALTER TABLE rn_devalpomi set schema devalpomi")
+#DBI::dbExecute(con, "DROP TABLE if exists rn_devalpomi")
+#Attention pour réécrire la table ça prend plusieurs heures !!
+#DBI::dbExecute(con, "DROP TABLE if exists devalpomi.rn_devalpomi")
+DBI::dbWriteTable(
+		conn= con, 
+		name = DBI::Id(
+				schema="devalpomi",
+				table="rn_devalpomi"),
+		value = rn_devalpomi,
+		overwrite =TRUE
+)
+#st_write(rn_devalpomi, dsn=con, layer="rn_devalpomi")
+#DBI::dbExecute(con, "ALTER TABLE rn_devalpomi set schema devalpomi")
 ```
 
 
