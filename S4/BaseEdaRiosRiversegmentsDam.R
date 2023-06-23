@@ -422,7 +422,8 @@ setMethod(
       object@dam_rn_dwn <- dbGetQuery(con, requete)
       
       cat(paste(
-              "join_obstruction_rn_downstream  loaded",
+              object@join_obstruction_rn_downstream,
+              "  loaded",
               nrow(object@dam_rn_dwn),
               "lines\n"
           ))
@@ -946,6 +947,7 @@ setMethod(
     
     ) { 
       # the predictions have been calculated with a glm model see Dams.Rmd
+      cat(sprintf("calculations for year %s \n---------------------------\n", year ))
       if (!all(c("id_original", "is_height_predicted", "hpred") %in% colnames(predicted_height)))
         stop (
             "Invalid colnames for predicted height, should be c('id_original','is_height_predicted','hpred')"
@@ -954,7 +956,8 @@ setMethod(
         warnings(
             "nrow(object@dam_rn_dwn)=0 this is unexpected and shouldn't happen, you should use loaddb2"
         )
-      # 
+
+   
       #Etant donné que les scores ICE et BDOE sont codés différement on décide de
       #transformer les 6 scores BDOE en codage ICE (qui comporte 4 scores). Ainsi, les
       #cas 0 "Absence d'obstacle" et 1 "Franchissable sans difficulté apparente" dans
@@ -1033,6 +1036,8 @@ setMethod(
       ## country <- dams$country
       type <- dams$obstruction_type_code
       
+
+      
       
       # the function takes as crossable by default, the levels 0 no impact and 1 minor impact for
       # the 5 scale score, and LO (low 3 scales) and LI (limited from ICE) impacts
@@ -1050,16 +1055,17 @@ setMethod(
       # passonly= NULL ignore this argument calculate for all values
       # vectorscore_homo = scores homogènes
       fntrans <- function(h,
-          atg,
+          conformite_montaison,
           pass_,
           score_,         
           power = 1,
           co_atg = 0, # coefficient de réduction de la hauteur si une passe est fonctionnelle
-		  atg_positif = TRUE, #les ouvrages avec un atg positif sont considérés commme transparents (h à 0)
+		      atg_positif = TRUE, #les ouvrages avec un atg positif sont considérés commme transparents (h à 0)          
           rm_h_pass = FALSE,
           coeff = coeff_none, # pour les scores (quel score réduit la hauteur de quel niveau) voir ligne 966 (coef_none, coef_reduc,coef_increase...)
           passonly = NULL,
-          scoreonly = NULL){
+          scoreonly = NULL
+      ){
         ## the_country = NULL) 
         argList <-  as.list(match.call(expand.dots = FALSE)[-1])
         coeffname <-  deparse(lazyeval::expr_find(coeff))         
@@ -1082,27 +1088,8 @@ setMethod(
         }
         # passes ----------------------
         if (rm_h_pass) {
-          # Discussion avec Pierre Steinbach lors du COPIL, il peut y avoir un ATG négatif à cause de la dévalaison.
-          # on peut pas prendre en compte la conformité à la montée parce qu'il y a pas de date associée
-          # on considère avis technique global avant les scores
-          # Il y a une passe et l'avis technique global est positif => On applique la réduction de hauteur à 0 (atg_positif = TRUE) ou avec le coeff (atg_positif = FALSE)
-        if (atg_positif) { h[atg == 1 & pass_] <- 0 }
-		  else { h[atg == 1 & pass_] <- h[atg == 1 & pass_] * co_atg }
-          # Il y a une passe mais l'avis technique global est négatif => On applique pas la réduction de hauteur, on considère que la passe
-          # est pas fonctionnelle
-          h[atg == 3 & pass_] <- h[atg == 3 & pass_] 
-          # Il y a une passe et l'avis technique global incertain => On applique la réduciton de coeff
-          h[atg == 2 & pass_] <- h[atg == 2 & pass_] * co_atg 
-          # il y a pas de passe : pas de réduction de hauteur
-          
-		  #on garde le dernier intervalle (fin 2035), si avis technique global est negatif on regarde conformité à la montaison
-		  # et si il est positif on réduit la hauteur de chute
-		  h[substr(interval, 7, 10) == '2035' & atg != 1 & ouv_conformite_montaison==1] <- h[substr(interval, 7, 10) == '2035' & atg != 1 & ouv_conformite_montaison==1]* co_atg
-		 
-		
-          # si l'avis tech global n'est pas négatif, et il y a une passe, alors
-          # on applique le coeff
-          cat("removing height from dams with pass (if global technical opinion is positive) \n")
+         h[pass_] = h[pass_]*co_atg  
+          cat(sprintf("Applying coefficient co_atg = %s to the height of dam to diminish the  height\n", co_atg))
         }
         # scores ----------------------
         cat(sprintf("Using the coefficients from : %s \n", coeffname))
@@ -1245,7 +1232,6 @@ setMethod(
         object@data <- fnnb(namecol = "cumnbdam",
             rn = object@data,
             h = h,
-            atg = dams$ouv_avis_tech_global_id,
             pass_ = dams$po_presence_pass,
             score_ = dams$score_homogene)
       
@@ -1254,12 +1240,11 @@ setMethod(
             fncum(
                 namecol = "cs_height_10_n",
                 rn = object@data,
-                h = h,
-                atg = dams$ouv_avis_tech_global_id,
+                h = h,    
                 power = 1,
                 rm_h_pass = FALSE,              
                 pass_ = dams$po_presence_pass,
-                score_ = dams$score_homogene     
+                score_ = dams$score_homogene
             )
       
       if ("cs_height_08_n" %in% var)
@@ -1267,26 +1252,23 @@ setMethod(
             fncum(
                 namecol = "cs_height_08_n",
                 rn = object@data,
-                h = h,
-                atg = dams$ouv_avis_tech_global_id,
+                h = h,    
                 power = 0.8,
                 rm_h_pass = FALSE,
                 pass_ = dams$po_presence_pass,
-                score_ = dams$score_homogene
-            
-            )
+                score_ = dams$score_homogene          
+                )
       
       if ("cs_height_12_n" %in% var)
         object@data <-
             fncum(
                 namecol = "cs_height_12_n",
                 rn = object@data,
-                h = h,
-                atg = dams$ouv_avis_tech_global_id,
+                h = h,    
                 power = 1.2,
                 rm_h_pass = FALSE,
                 pass_ = dams$po_presence_pass,
-                score_ = dams$score_homogene
+                score_ = dams$score_homogene,                
             )
       
       
@@ -1295,13 +1277,11 @@ setMethod(
             fncum(
                 namecol = "cs_height_15_n",
                 rn = object@data,
-                h = h,
-                atg = dams$ouv_avis_tech_global_id,
+                h = h,    
                 power = 1.5,
                 rm_h_pass = FALSE,
                 pass_ = dams$po_presence_pass,
-                score_ = dams$score_homogene
-            
+                score_ = dams$score_homogene            
             )
       # predicted height when missing (some values lost in the left join during, corresponds to segments not
       # in parcours downstream
@@ -1311,7 +1291,6 @@ setMethod(
         object@data <- fnnb(namecol = "cumnbdamp",
             rn = object@data,
             h = hp,
-            atg = dams$ouv_avis_tech_global_id,
             pass_ = dams$po_presence_pass,
             score_ = dams$score_homogene
         )
@@ -1322,13 +1301,11 @@ setMethod(
             fncum(
                 namecol = "cs_height_10_p",
                 rn = object@data,
-                h = hp,
-                atg = dams$ouv_avis_tech_global_id,
+                h = hp,    
                 power = 1,
                 rm_h_pass = FALSE,
                 pass_ = dams$po_presence_pass,
-                score_ = dams$score_homogene
-            )
+                score_ = dams$score_homogene)
       
       
       if ("cs_height_08_p" %in% var)
@@ -1336,11 +1313,9 @@ setMethod(
             fncum(
                 namecol = "cs_height_08_p",
                 rn = object@data,
-                h = hp,
-                atg = dams$ouv_avis_tech_global_id,
+                h = hp,    
                 power = 0.8,
-                rm_h_pass = FALSE,
-                
+                rm_h_pass = FALSE,                
                 pass_ = dams$po_presence_pass,
                 score_ = dams$score_homogene
             )
@@ -1351,8 +1326,7 @@ setMethod(
             fncum(
                 namecol = "cs_height_12_p",
                 rn = object@data,
-                h = hp,
-                atg = dams$ouv_avis_tech_global_id,
+                h = hp,    
                 power = 1.2,
                 rm_h_pass = FALSE,
                 pass_ = dams$po_presence_pass,
@@ -1365,8 +1339,7 @@ setMethod(
             fncum(
                 namecol = "cs_height_15_p",
                 rn = object@data,
-                h = hp,
-                atg = dams$ouv_avis_tech_global_id,
+                h = hp,    
                 power = 1.5,
                 rm_h_pass = FALSE,             
                 pass_ = dams$po_presence_pass,
@@ -1375,26 +1348,25 @@ setMethod(
       # predicted height and pass
       
       if ("cs_height_10_pp" %in% var)
+      { 
         object@data <-
             fncum(
                 namecol = "cs_height_10_pp",
                 rn = object@data,
-                h = hp,
-                atg = dams$ouv_avis_tech_global_id,
+                h = hp,    
                 power = 1,
                 rm_h_pass = TRUE,              
                 pass_ = dams$po_presence_pass,
                 score_ = dams$score_homogene
             )
-      
+      }
       
       if ("cs_height_08_pp" %in% var)
         object@data <-
             fncum(
                 namecol = "cs_height_08_pp",
                 rn = object@data,
-                h = hp,
-                atg = dams$ouv_avis_tech_global_id,
+                h = hp,    
                 power = 0.8,
                 rm_h_pass = TRUE,
                 pass_ = dams$po_presence_pass,
@@ -1406,8 +1378,7 @@ setMethod(
             fncum(
                 namecol = "cs_height_12_pp",
                 rn = object@data,
-                h = hp,
-                atg = dams$ouv_avis_tech_global_id,
+                h = hp,    
                 power = 1.2,
                 rm_h_pass = TRUE,              
                 pass_ = dams$po_presence_pass,
@@ -1419,8 +1390,7 @@ setMethod(
             fncum(
                 namecol = "cs_height_15_pp",
                 rn = object@data,
-                h = hp,
-                atg = dams$ouv_avis_tech_global_id,
+                h = hp,    
                 power = 1.5,
                 rm_h_pass = TRUE,
                 pass_ = dams$po_presence_pass,
@@ -1432,8 +1402,7 @@ setMethod(
             fncum(
                 namecol = "cs_height_10_pps",
                 rn = object@data,
-                h = hp,
-                atg = dams$ouv_avis_tech_global_id,
+                h = hp,    
                 power = 1,
                 rm_h_pass = TRUE,
                 coeff = coeff_remove_score0,
@@ -1456,8 +1425,7 @@ setMethod(
             fncum(
                 namecol = "cs_height_08_pps",
                 rn = object@data,
-                h = hp,
-                atg = dams$ouv_avis_tech_global_id,
+                h = hp,    
                 power = 0.8,
                 rm_h_pass = TRUE,   
                 coeff = coeff_remove_score0,
@@ -1469,26 +1437,24 @@ setMethod(
             fncum(
                 namecol = "cs_height_12_pps",
                 rn = object@data,
-                h = hp,
-                atg = dams$ouv_avis_tech_global_id,
+                h = hp,    
                 power = 1.2,
                 rm_h_pass = TRUE,
                 coeff = coeff_remove_score0,
                 pass_ = dams$po_presence_pass,
-                score_ = dams$score_homogene              
+                score_ = dams$score_homogene
             )
       if ("cs_height_15_pps" %in% var)
         object@data <-
             fncum(
                 namecol = "cs_height_15_pps",
                 rn = object@data,
-                h = hp,
-                atg = dams$ouv_avis_tech_global_id,
+                h = hp,    
                 power = 1.5,
                 rm_h_pass = TRUE,
                 coeff = coeff_remove_score0,
                 pass_ = dams$po_presence_pass,
-                score_ = dams$score_homogene              
+                score_ = dams$score_homogene
             )
       # calculate only the sum for dams with pass or without pass
       if ("cs_height_10_ppass1" %in% var)
@@ -1496,136 +1462,124 @@ setMethod(
             fncum(
                 namecol = "cs_height_10_ppass1",
                 rn = object@data,
-                h = hp,
-                atg = dams$ouv_avis_tech_global_id,
+                h = hp,    
                 power = 1,
                 passonly = 1,
                 pass_ = dams$po_presence_pass,
-                score_ = dams$score_homogene              
+                score_ = dams$score_homogene
             )
       if ("cs_height_10_ppass0" %in% var)
         object@data <-
             fncum(
                 namecol = "cs_height_10_ppass0",
                 rn = object@data,
-                h = hp,
-                atg = dams$ouv_avis_tech_global_id,
+                h = hp,    
                 power = 1,
                 passonly = 0,
                 pass_ = dams$po_presence_pass,
-                score_ = dams$score_homogene              
+                score_ = dams$score_homogene
             )
       if ("cs_height_10_pscore1" %in% var)
         object@data <-
             fncum(
                 namecol = "cs_height_10_pscore1",
                 rn = object@data,
-                h = hp,
-                atg = dams$ouv_avis_tech_global_id,
+                h = hp,    
                 power = 1,
                 scoreonly = 1,
                 pass_ = dams$po_presence_pass,
-                score_ = dams$score_homogene              
+                score_ = dams$score_homogene
             )
       if ("cs_height_10_pscore0" %in% var)
         object@data <-
             fncum(
                 namecol = "cs_height_10_pscore0",
                 rn = object@data,
-                h = hp,
-                atg = dams$ouv_avis_tech_global_id,
+                h = hp,    
                 power = 1,
                 scoreonly = 0,
                 pass_ = dams$po_presence_pass,
-                score_ = dams$score_homogene              
+                score_ = dams$score_homogene
             )
       if ("cs_height_10_pass1" %in% var)
         object@data <-
             fncum(
                 namecol = "cs_height_10_pass1",
                 rn = object@data,
-                h = h,
-                atg = dams$ouv_avis_tech_global_id,
+                h = h,    
                 power = 1,
                 passonly = 1,
                 pass_ = dams$po_presence_pass,
-                score_ = dams$score_homogene              
+                score_ = dams$score_homogene
             )
       if ("cs_height_10_pass0" %in% var)
         object@data <-
             fncum(
                 namecol = "cs_height_10_pass0",
                 rn = object@data,
-                h = h,
-                atg = dams$ouv_avis_tech_global_id,
+                h = h,    
                 power = 1,
                 passonly = 0,
                 pass_ = dams$po_presence_pass,
-                score_ = dams$score_homogene              
+                score_ = dams$score_homogene
             )
       if ("cs_height_10_score1" %in% var)
         object@data <-
             fncum(
                 namecol = "cs_height_10_score1",
                 rn = object@data,
-                h = h,
-                atg = dams$ouv_avis_tech_global_id,
+                h = h,    
                 power = 1,
                 scoreonly = 1,
                 pass_ = dams$po_presence_pass,
-                score_ = dams$score_homogene              
+                score_ = dams$score_homogene
             )
       if ("cs_height_10_score0" %in% var)
         object@data <-
             fncum(
                 namecol = "cs_height_10_score0",
                 rn = object@data,
-                h = h,
-                atg = dams$ouv_avis_tech_global_id,
+                h = h,    
                 power = 1,
                 scoreonly = 0,
                 pass_ = dams$po_presence_pass,
-                score_ = dams$score_homogene              
+                score_ = dams$score_homogene
             )
       if ("cs_height_10_inc" %in% var)
         object@data <-
             fncum(
                 namecol = "cs_height_10_inc",
                 rn = object@data,
-                h = h,
-                atg = dams$ouv_avis_tech_global_id,
+                h = h,    
                 power = 1,
                 rm_h_pass = TRUE, 
                 coeff = coeff_increase, # methode marion qui déteste les ouvrages
                 pass_ = dams$po_presence_pass,
-                score_ = dams$score_homogene        
+                score_ = dams$score_homogene
             )
       if ("cs_height_10_red" %in% var)
         object@data <-
             fncum(
                 namecol = "cs_height_10_red",
                 rn = object@data,
-                h = h,
-                atg = dams$ouv_avis_tech_global_id,
+                h = h,    
                 power = 1,
                 rm_h_pass = TRUE,
-                coeff = coeff_reduct, # coeff Laetitia qui aime les ouvrages
-                
+                coeff = coeff_reduct, # coeff Laetitia qui aime les ouvrages                
                 pass_ = dams$po_presence_pass,
-                score_ = dams$score_homogene             
+                score_ = dams$score_homogene 
             )
       if ("cs_height_10_0" %in% var)
         object@data <-
             fncum(
                 namecol = "cs_height_10_0",
                 rn = object@data,
-                h = h,
-                atg = dams$ouv_avis_tech_global_id,
+                h = h,    
                 power = 1,
                 rm_h_pass = TRUE,
                 coeff = coeff_remove_score0,
                 pass_ = dams$po_presence_pass,
-                score_ = dams$score_homogene             
+                score_ = dams$score_homogene
             )
       
       # calculate height with a reducing factor when atg is positive or when a pass is present
@@ -1634,65 +1588,60 @@ setMethod(
             fncum(
                 namecol = "cs_height_10_co60",
                 rn = object@data,
-                h = h,
-                atg = dams$ouv_avis_tech_global_id,
+                h = h,    
                 power = 1,
                 co_atg = 0.6,
                 rm_h_pass = TRUE,
                 pass_ = dams$po_presence_pass,
-                score_ = dams$score_homogene             
+                score_ = dams$score_homogene
             )
       if ("cs_height_10_co30" %in% var)
         object@data <-
             fncum(
                 namecol = "cs_height_10_co30",
                 rn = object@data,
-                h = h,
-                atg = dams$ouv_avis_tech_global_id,
+                h = h,    
                 power = 1,
                 co_atg = 0.3,
                 rm_h_pass = TRUE,
                 pass_ = dams$po_presence_pass,
-                score_ = dams$score_homogene             
+                score_ = dams$score_homogene
             )
       if ("cs_height_10_co80" %in% var)
         object@data <-
             fncum(
                 namecol = "cs_height_10_co80",
                 rn = object@data,
-                h = h,
-                atg = dams$ouv_avis_tech_global_id,
+                h = h,    
                 power = 1,
                 co_atg = 0.8,
                 rm_h_pass = TRUE,
                 pass_ = dams$po_presence_pass,
-                score_ = dams$score_homogene             
+                score_ = dams$score_homogene
             )
       if ("cs_height_10_co10" %in% var)
         object@data <-
             fncum(
                 namecol = "cs_height_10_co10",
                 rn = object@data,
-                h = h,
-                atg = dams$ouv_avis_tech_global_id,
+                h = h,    
                 power = 1,
                 co_atg = 0.1,
                 rm_h_pass = TRUE,
                 pass_ = dams$po_presence_pass,
-                score_ = dams$score_homogene             
+                score_ = dams$score_homogene
             )
       if ("cs_height_10_co0" %in% var)
         object@data <-
             fncum(
                 namecol = "cs_height_10_co0",
                 rn = object@data,
-                h = h,
-                atg = dams$ouv_avis_tech_global_id,
+                h = h,    
                 power = 1,
                 co_atg = 0,
                 rm_h_pass = TRUE,
                 pass_ = dams$po_presence_pass,
-                score_ = dams$score_homogene             
+                score_ = dams$score_homogene
             )
       
       if ("cs_height_10_pco60" %in% var)
@@ -1700,65 +1649,60 @@ setMethod(
             fncum(
                 namecol = "cs_height_10_pco60",
                 rn = object@data,
-                h = hp,
-                atg = dams$ouv_avis_tech_global_id,
+                h = hp,    
                 power = 1,
                 co_atg = 0.6,
                 rm_h_pass = TRUE,
                 pass_ = dams$po_presence_pass,
-                score_ = dams$score_homogene             
+                score_ = dams$score_homogene
             )
       if ("cs_height_10_pco30" %in% var)
         object@data <-
             fncum(
                 namecol = "cs_height_10_pco30",
                 rn = object@data,
-                h = hp,
-                atg = dams$ouv_avis_tech_global_id,
+                h = hp,    
                 power = 1,
                 co_atg = 0.3,
                 rm_h_pass = TRUE,
                 pass_ = dams$po_presence_pass,
-                score_ = dams$score_homogene             
+                score_ = dams$score_homogene
             )
       if ("cs_height_10_pco80" %in% var)
         object@data <-
             fncum(
                 namecol = "cs_height_10_pco80",
                 rn = object@data,
-                h = hp,
-                atg = dams$ouv_avis_tech_global_id,
+                h = hp,    
                 power = 1,
                 co_atg = 0.8,
                 rm_h_pass = TRUE,
                 pass_ = dams$po_presence_pass,
-                score_ = dams$score_homogene             
+                score_ = dams$score_homogene
             )
       if ("cs_height_10_pco10" %in% var)
         object@data <-
             fncum(
                 namecol = "cs_height_10_pco10",
                 rn = object@data,
-                h = hp,
-                atg = dams$ouv_avis_tech_global_id,
+                h = hp,    
                 power = 1,
                 co_atg = 0.1,
                 rm_h_pass = TRUE,
                 pass_ = dams$po_presence_pass,
-                score_ = dams$score_homogene             
+                score_ = dams$score_homogene
             )
       if ("cs_height_10_pco0" %in% var)
         object@data <-
             fncum(
                 namecol = "cs_height_10_pco0",
                 rn = object@data,
-                h = hp,
-                atg = dams$ouv_avis_tech_global_id,
+                h = hp,    
                 power = 1,
                 co_atg = 0,
                 rm_h_pass = TRUE,
                 pass_ = dams$po_presence_pass,
-                score_ = dams$score_homogene             
+                score_ = dams$score_homogene
             )
       # calculate only the sum for dams without pass
       

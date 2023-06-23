@@ -261,7 +261,7 @@ setMethod(
       vvv$densities[[object@zonegeo]]$average_efficiency <-
         average_eff
       vvv$densities[[object@zonegeo]]$glm <- g0
-      
+      cat (sprintf("creating the graph, efficiency_per_data_provider.png in %s", imgwd))
       png(
         str_c(imgwd, "efficiency_per_dataprovider.png"),
         7,
