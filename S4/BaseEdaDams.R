@@ -1,12 +1,12 @@
 # .r  class for dams in SUDOANG
 #
 # EDA2.3 
-# Cédric Briand Maria Matteo
+# Cï¿½dric Briand Maria Matteo
 ###############################################################################
 
 #' @title BaseEdaDams class 
 #' @note daughter class for working with dams in dbeel
-#' @author Celine Jouanin, Cédric Briand
+#' @author Celine Jouanin, Cï¿½dric Briand
 #' @slot data="data.frame" inherited from BaseEda
 #' @slot baseODBC="character" inherited from BaseEda
 #' @slot table the name of the table to load inherited from BaseEda
@@ -52,11 +52,13 @@ setMethod("initialize", "BaseEdaDams",
 setMethod("loaddb",signature=signature("BaseEdaDams"),definition=function(object) {
       # loading names disctionary
       # the connection below is needed to work with glue_sql
-      con <- DBI::dbConnect(drv = dbDriver("PostgreSQL"),
-          host = options("sqldf.RPostgreSQL.host")[[1]],
-          dbname= options("sqldf.RPostgreSQL.dbname")[[1]],
-          user= options("sqldf.RPostgreSQL.user")[[1]],
-          password= passwordlocal)
+      con <- DBI::dbConnect(
+          drv = RPostgres::Postgres(),
+          host = getOption("eda.host"),
+          dbname = getOption("eda.dbname"),
+          user = getOption("eda.user"),
+          password = getOption("eda.password")
+      )
       
       
       ############################
