@@ -121,11 +121,11 @@ setMethod(
       # initialize for glue_sql
       ###########################
       con <- DBI::dbConnect(
-          drv = dbDriver("PostgreSQL"),
-          host = options("sqldf.RPostgreSQL.host")[[1]],
-          dbname = options("sqldf.RPostgreSQL.dbname")[[1]],
-          user = options("sqldf.RPostgreSQL.user")[[1]],
-          password = passwordlocal
+          drv = RPostgres::Postgres(),
+          host = getOption("eda.host"),
+          dbname = getOption("eda.dbname"),
+          user = getOption("eda.user"),
+          password = getOption("eda.password")
       )
       on.exit(dbDisconnect(con))
       ################################
