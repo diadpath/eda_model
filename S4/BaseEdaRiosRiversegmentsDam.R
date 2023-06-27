@@ -104,7 +104,14 @@ setAs("BaseEdaRiosRiversegmentsDam", "BaseEdaRios", function(from) {
 setMethod(
     "loaddb",
     signature = signature("BaseEdaRiosRiversegmentsDam"),
-    definition = function(object) {
+    definition = function(object,
+        base = c(
+            getOption("eda.dbname"),
+            getOption("eda.host"),
+            getOption("eda.port"),
+            getOption("eda.user"),
+            getOption("eda.password")
+        )) {
       cat(
           paste(
               "Calling loadb method for",
@@ -309,7 +316,7 @@ setMethod(
       # glue sql keeps the query nicely, copy it from the console using requete@select to test it
       #requete@order_by=paste(" ORDER BY ",object@prkey,sep="")
       t1 <- Sys.time()
-      requete <- connect(requete)
+      requete <- connect(requete, base)
       object@datadam <- requete@query
       cat(paste("dam data loaded:", nrow(object@datadam), "lines \n"))
       cat(paste("time for query on dams (mins) =", round(
@@ -367,7 +374,13 @@ setMethod(
 setMethod(
     "loaddb2",
     signature = signature("BaseEdaRiosRiversegmentsDam"),
-    definition = function(object) {
+    definition = function(object, base = c(
+            getOption("eda.dbname"),
+            getOption("eda.host"),
+            getOption("eda.port"),
+            getOption("eda.user"),
+            getOption("eda.password")
+        )) {
       cat(paste0(
               "Calling loadb2 method for",
               " zonegeo :", paste(object@zonegeo, collapse = ","),

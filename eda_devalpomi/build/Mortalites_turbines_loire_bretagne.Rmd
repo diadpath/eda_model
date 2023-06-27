@@ -13,27 +13,102 @@ knitr::opts_chunk$set(fig.width=12, fig.height=8, echo=FALSE)
 options(knitr.table.format = 'html') # options pour kable
 options(knitr.kable.NA = '.')
 # this will set figure caption to cap inside R chunk
-obj <- ls(all=TRUE)
-obj <- obj[!obj%in%c("passworddistant","passwordlocal")]
 getUsername <- function(){
-	name <- Sys.info()[["user"]]
-	return(name)
+  name <- Sys.info()[["user"]]
+  return(name)
 }
+
+if (!grepl("montepomi", getwd())) {
+  if(getUsername() == 'marion.legrand'){
+    setwd("D:\\Documents\\Workspace_eclipse\\eda_model\\eda_devalpomi\\build\\")
+  } else {
+    setwd("C:\\workspace\\eda_model\\eda_devalpomi\\build\\")
+  } 
+}
+
+# choix du serveur 
+server <- "distant"# sinon  "localhost" 
+
+
+load_library=function(necessary) {
+  if(!all(necessary %in% installed.packages()[, 'Package']))
+    install.packages(necessary[!necessary %in% installed.packages()[, 'Package']], dep = T)
+  for(i in 1:length(necessary))
+    library(necessary[i], character.only = TRUE)
+}
+load_library("knitr")
+load_library("tidyverse")
+#library(readxl)
+load_library("sf")
+load_library("ggmap")  
+load_library("DBI")
+load_library("RPostgres")
+load_library("sqldf")
+load_library("kableExtra")
+load_library("stacomirtools")
+load_library("dplyr")
+load_library("lubridate")
 #memory.limit(size =4000)
-if(getUsername() == 'cedric.briand'|getUsername() == 'mmateo') setwd("C:/workspace/EDA/")
-rivernetwork <- "RIOS"
-source("EDACCM/init.r")
-#citation("sqldf")
-#citation("RPostgreSQL")
-#citation("RColorBrewer")
-#citation("plyr")
-#citation("ggplot2")
-#citation("stargazer")
-#citation("visreg")
-#citation("mgcv")
-#citation("PresenceAbsence")
+getUsername <- function(){
+  name <- Sys.info()[["user"]]
+  return(name)
+}
 graphics.off() 
-server <- "distant"# sinon "localhost" 
+#memory.limit(size =4000)
+
+
+if(getUsername() == 'marion.legrand') rel_path<-"D:/Documents/Workspace_eclipse/eda_model/" else
+  rel_path <- "C:\\workspace\\eda_model\\"
+
+setGeneric("loaddb",def=function(object,...) standardGeneric("loaddb"))
+setGeneric("loaddb2",def=function(object,...) standardGeneric("loaddb2"))
+setGeneric("loadrdata",def=function(object,...) standardGeneric("loadrdata"))
+setGeneric("import_column",def=function(object,...) standardGeneric("import_column"))
+setGeneric("import_columns",def=function(object,...) standardGeneric("import_columns"))
+setGeneric("pretty_table",def=function(object,...) standardGeneric("pretty_table"))
+setGeneric("insert_into",def=function(object,...) standardGeneric("insert_into"))
+setGeneric("display",def=function(object,...) standardGeneric("display"))
+setGeneric("cumulated_dam_impact",def=function(object,...) standardGeneric("cumulated_dam_impact"))
+setGeneric("cumulated_dam_impact2",def=function(object,...) standardGeneric("cumulated_dam_impact2"))
+setGeneric("distance_sea",def=function(object,...) standardGeneric("distance_sea"))
+setGeneric("distance_sea_fromnodes",def=function(object,...) standardGeneric("distance_sea_fromnodes"))
+setGeneric("distance_source",def=function(object,...) standardGeneric("distance_source"))
+setGeneric("pass_joined_column",def=function(object,...) standardGeneric("pass_joined_column"))
+setGeneric("loaddb_all",def=function(object,...) standardGeneric("loaddb_all"))
+setGeneric("loaddb_width",def=function(object,...) standardGeneric("loaddb_width"))
+setGeneric("upstream_area",def=function(object,...) standardGeneric("upstream_area"))
+setGeneric("upstream_segments",def=function(object,...) standardGeneric("upstream_segments"))
+setGeneric("stream_order",def=function(object,...) standardGeneric("stream_order"))
+setGeneric("bassin_area",def=function(object,...) standardGeneric("bassin_area"))
+setGeneric("viewvector",def=function(object,...) standardGeneric("viewvector"))
+setGeneric("calculatedensities",def=function(object,...) standardGeneric("calculatedensities"))
+setGeneric("distance_upstream_between_stations",def=function(object,...) standardGeneric("distance_upstream_between_stations"))
+setGeneric("map",def=function(object,...) standardGeneric("map"))
+setGeneric("loadshp",def=function(object,...) standardGeneric("loadshp"))
+setGeneric("decale",def=function(object,...) standardGeneric("decale"))
+setGeneric("exportshape",def=function(object,...) standardGeneric("exportshape"))
+setGeneric("segment_mortality",def=function(object,...) standardGeneric("segment_mortality"))
+setGeneric("result_for_a_drain",def=function(object,...) standardGeneric("result_for_a_drain"))
+setGeneric("turbine_mortality",def=function(object,...) standardGeneric("turbine_mortality"))
+setGeneric("save_to_maria",def=function(object,...) standardGeneric("save_to_maria"))
+setGeneric("silvering_stages",def=function(object,...) standardGeneric("silvering_stages"))
+setGeneric("plot_categorical",def=function(object,...) standardGeneric("plot_categorical"))
+setGeneric("loaddbflow",def=function(object,...) standardGeneric("loaddbflow"))
+
+
+source(file.path(rel_path,"S4/BaseEda.R"))
+
+#connection functions for sql (but look at glue_sql for replacement now)
+source(file.path(rel_path,"eda2.4/R/fn_sql_0.r"))
+# function to read sql code
+source(file.path(rel_path,"eda2.4/R/fn_sql_readsql.R"))
+source(file.path(rel_path,"S4/BaseEdaRios.R"))
+source(file.path(rel_path,"S4/BaseEdaRiosRiversegments.R"))
+source(file.path(rel_path,"S4/BaseEdaDams.R"))
+source(file.path(rel_path,"S4/BaseEdaRiosRiversegmentsDam.R"))
+source(file.path(rel_path,"S4/BaseEdaRiosRiversegmentsDbeel.R"))
+source(file.path(rel_path,"S4/BaseEdaRiosRiversegmentsDbeelSilver.R"))
+source(file.path(rel_path,"S4/BaseEdaRiosRiversegmentsDamTurb.R"))
 
 if (server == "localhost"){
   options(list(eda.dbname= "eda2.3",
@@ -41,7 +116,6 @@ if (server == "localhost"){
           eda.password= passwordlocal,
           eda.user= userlocal,
           eda.port= 5432))
-  
 } else {
   if (!exists("mainpass")) stop("mainpass must be provided, configure R at startup")
   options(eda.dbname= "eda2.3",
@@ -51,71 +125,11 @@ if (server == "localhost"){
       eda.port= 5432 )
 }
 
-con <- dbConnect(Postgres(), 
-    dbname="eda2.3", 
-    host=getOption("eda.host"),
-    port=getOption("eda.port"), 
-    user= getOption("eda.user"), 
-    password= getOption("eda.password"))
-
-datawd<-"C:/workspace/EDAdata/" 	
-ddatawd <- "C:/workspace/EDAdata/report2.3/data/"
-imgwd<-"C:/workspace/EDAdata/report2.3/images/"
-shpwd="C:/workspace/EDAdata/dataEDAlb2/shp/"
-edawd="C:/workspace/EDA/"
 
 
-
-# Attention il faut creer les repertoires
-options(warn =  0)
-#setwd("C:/workspace/EDA/report2.3")
-#datawd <- "C:/workspace/EDAdata/"
-ddatawd <- paste0(datawd,"/report2.3/data/")
-#imgwd <- "C:/workspace/EDAdata/reportt2.3/images/"
-#edawd =  "C:/workspace/EDA/"
-
-sanitizeLatexS <- function(str) {
-	gsub('([#$%&~_\\^\\\\{}])', '\\\\\\\\\\1', str, perl = TRUE);
-}
-# la fonction sn utilise maintenant le package siunitx
-# ajouter \usepackage{siunitx}
-#\sisetup{
-#round-mode = places, % nombre de decimales apres la virgule
-#round-precision = 3
-#}%
-# Dans le preambule
-num <- function(x,round_precision =  NULL)
-{
-	if (is.null(round_precision)) {
-		return(sprintf("\\num{%s}", x))
-	} else {
-		return(sprintf("\\num[round-precision=%s]{%s}",round_precision+1, x))
-	}
-}
-wd <- getwd()
-# choix de la version a charger
-rapport <- "2020" #"2012" "2015" "2009" donnees celine 
-sector <- "spain"
-open_in_excel <- function(some_df){
-	tFile <- paste("C:/temp/",gsub("\\\\","",tempfile(fileext =  paste0(substitute(some_df), ".csv"),tmpdir =  "")),sep =  "")
-	write.table(some_df, tFile, row.names = F, sep = ";", quote = F)
-	system(paste('open -a \"/ProgramData/Microsoft/Windows/Start Menu/Programs/Microsoft Office/Microsoft Excel 2010\"', tFile))
-}
-
-library(sf)
-require(RPostgreSQL)
-require(sqldf)
-require(kableExtra)
-require(tidyr)
-load_library("glue")
-load_library("ggmap")
-load_library("ggimage")
-load_library("ggrepel")
-
-blue_s <- "#00B8CD"
-orange_s <- "#DB6118"
-navy_s <- "#164193"
-green_s <- "#95C300"
+datawd <- "/data/"
+ddatawd <- str_c(getwd(),datawd)
+imgwd <-  "/figure/"
 
 ```
 

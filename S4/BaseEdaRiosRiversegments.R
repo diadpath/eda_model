@@ -164,7 +164,6 @@ setMethod(
       requete@and2 <-
         glue::glue_sql("WHERE basin in ({basin*})", .con = con)
     }
-    cat()
     t1 <- Sys.time()
     requete <- query(requete, base)
     cat(paste(requete@sql, "\n"))
