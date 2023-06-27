@@ -19,8 +19,9 @@
 #' @slot tablehppdbeel = source data from the dbeel before calculation
 #' @slot tableturbinedbeel = source data from the dbeel before calculation
 #' @slot tablemortalityturbine = after the calculation, the table containing mortalities estimated per turbine
+#' @slot schema_devalpomi = schema to load the hydro segment quantile table 
+#' @slot table_hydro_segment_quantile = table to load the hydro segment quantile table
 
-# #' @slot Riosmortalities=matrix a matrix with segments in line and dam mortalities in column
 
 
 setClass(
@@ -30,7 +31,9 @@ setClass(
         tablemortalityturbine = "data.frame",
         tablehppdbeel = "data.frame",
         tableturbinedbeel = "data.frame",
-        tableflow = "data.frame"
+        tableflow = "data.frame",
+        schema_devalpomi="character",
+        table_hydro_segment_quantile="character"
     ) ,
     prototype = prototype(),
     contains = "BaseEdaRiosRiversegmentsDam"
@@ -263,6 +266,7 @@ setMethod(
               upstream_productions,
               by.x = "idsegmentsource",
               by.y = "idsegment")
+    
       # get rid of the idsegmentsource
       upstream_productions_dam <-
           rename(upstream_productions_dam, idsegment = idsegmentsource)
@@ -276,7 +280,7 @@ setMethod(
       
       t4 <- Sys.time()
       query <- glue::glue_sql(
-          'SELECT
+          "SELECT
               code_hydro_station,
               station_idsegment,
               station_q50,
@@ -299,28 +303,33 @@ setMethod(
               segment_q_1004_95,
               segment_q_1004_975,
               segment_q_1004_99
-              FROM sudoang.hydro_segment_gt2_quantile',
+              FROM ",object@schema_devalpomi,".",object@table_hydro_segment_quantile,
           .con = con
       )
       object@tableflow <- dbGetQuery(con, query)
       if (any(duplicated(object@tableflow$idsegment)))
         stop(
-            "there are duplicated segments in the join of sudoang.hydro_station_gt2_quantile and dbeel_rivers.rn_gt2"
+            sprintf("there are duplicated segments in %s.%s",object@schema_devalpomi,object@table_hydro_segment_quantile)
         )
       cat(paste(
-              "rn_gt2 hydro stations segment table stored in @tableflow :",
+              object@schema_devalpomi,object@table_hydro_segment_quantile,
+              " hydro stations segment table stored in @tableflow :",
               nrow(object@tableflow),
               "lines\n"
           ))
       cat(paste(
-              "time for query on upstream productions (mins) =",
-              round(difftime(Sys.time(), t1, units = "mins"), 2),
+              "time for query on flow data (mins) =",
+              round(difftime(Sys.time(), t4, units = "mins"), 2),
               " \n"
           ))
       
       
       object@tablehppdbeel <-
           left_join(object@tablehppdbeel, upstream_productions_dam, by = "op_id")
+      if(length(intersect(object@tablehppdbeel$op_id, upstream_productions_dam$op_id))==0)  stop(
+            "not the same op_id between tablehppdbeel and upstream_production_dam,
+check that you are pointing to the right ressource in join_obstruction_rn_downstream and
+check that you have re-run view_dbeel_hpp and the ressource in join_obstruction_rn_downstream")
       object@tablehppdbeel <-
           left_join(object@tablehppdbeel, object@tableflow, by = "idsegment")
       object@datadam <-

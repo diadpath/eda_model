@@ -249,7 +249,9 @@ turb_rios <- new("BaseEdaRiosRiversegmentsDamTurb",
 		table = "rn",
 		zonegeo ="France",
         emu = c("FR_Bret","FR_Loir"),
-		prkey="idsegment")
+		prkey="idsegment",
+        schema_devalpomi= "devalpomi",
+        table_hydro_segment_quantile="hydro_segment_gt2_quantile")
 
 
 turb_rios <- loaddb(turb_rios)
