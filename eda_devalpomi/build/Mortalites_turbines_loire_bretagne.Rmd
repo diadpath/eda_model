@@ -353,8 +353,8 @@ turb_rios <- turbine_mortality (	turb_rios,
 #ROE28948:Barrage du Moulin de la Ville rive droite (principal),
 #ROE20880:La Roche
 
-ddatawd <- paste0(datawd,"/report2.3/data/")
-save(hpp_turb,turb_rios, file=str_c(ddatawd,"turb_rios.Rdata"))
+ddatawd <- paste0(getwd(),"/..",datawd)
+save(hpp_turb,turb_rios, file=str_c(ddatawd,"turb_rios_lb.Rdata")) # data is in eda_devalmomi
 #load( file=str_c(ddatawd,"turb_rios.Rdata"))
 
 ```
