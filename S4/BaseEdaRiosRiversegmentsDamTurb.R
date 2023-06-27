@@ -83,7 +83,7 @@ setMethod(
     query <- "
 					SELECT
 					idsegment,
-					nyellow,
+					neel,
 					nsilver,
 					psilver150300,
 					psilver300450,
@@ -97,10 +97,9 @@ setMethod(
 					pfemale450600,
 					pfemale600750,
 					pfemale750,
-					pmale,
-					pfemale
+					pmale
 					FROM
-					dbeel_rivers.rna
+					dbeel_rivers.rne
 					"
     queryselect <- gsub("\\n", " ",	query)
     queryselect <- gsub("\\t", "",	queryselect)

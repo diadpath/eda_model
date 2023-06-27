@@ -143,6 +143,7 @@ setMethod(
                           getOption("eda.password")
                         )) {
     # the connection below is needed to work with glue_sql
+ 
     con <- DBI::dbConnect(
       drv = RPostgres::Postgres(),
       host = getOption("eda.host"),
