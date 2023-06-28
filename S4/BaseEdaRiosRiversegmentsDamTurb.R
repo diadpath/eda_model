@@ -158,20 +158,20 @@ setMethod(
       mainquery <-
           glue::glue_sql("SELECT 
                   id,
-                  op_id,
+                  view_dbeel_hpp.op_id,
                   op_gis_systemname,
                   op_gis_layername,
                   op_gislocation,
                   op_placename,  
                   op_op_id,    
                   id_original,
-                  country,
+                  rn_rna.country,
                   ob_id,
                   ob_no_origin,
                   ob_no_type,
                   ob_no_period,
                   ob_starting_date,
-									ob_ending_date,
+				  ob_ending_date,
                   data_provider.dp_name,
                   ot_no_obstruction_type,
                   ot_obstruction_number,
@@ -216,7 +216,7 @@ setMethod(
             "Spain" = "SP",
             "Portugal" = "PT")
         zone <- dplyr::recode(object@zonegeo,!!!level_key)
-        where <-             glue::glue_sql(" WHERE country in ({zone*})", .con = con)
+        where <-             glue::glue_sql(" WHERE rn_rna.country in ({zone*})", .con = con)
         
       } else if (object@zonegeo == 'all') {
         where <- " WHERE TRUE"
@@ -322,7 +322,7 @@ setMethod(
             "Spain" = "SP",
             "Portugal" = "PT")
         zone <- dplyr::recode(object@zonegeo,!!!level_key)
-        where <-             glue::glue_sql(" WHERE country in ({zone*})", .con = con)
+        where <-             glue::glue_sql(" WHERE rn_rna.country in ({zone*})", .con = con)
         
       } else if (object@zonegeo == 'all') {
         where <- " WHERE TRUE"
