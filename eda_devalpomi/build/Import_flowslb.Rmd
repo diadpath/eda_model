@@ -105,22 +105,22 @@ options(eda.dbname= "eda2.3",
 	prod_saumon<-"ouvragelb"
 	bd_saumon<-"ouvragelb"
 	setwd("C:/workspace/eda_model/eda_devalpomi/build/")
-	datawd<-"C:/workspace/EDAdata/" #EDA
+	datawd<-"C:/workspace/eda_model/eda_devalpomi/data" #EDA
 	ddatawd <- "C:/workspace/EDAdata/report2.3/data/"
 	imgwd<-"C:/workspace/EDAdata/report2.3/images/"
-	shpwd="C:/workspace/EDAdata/dataEDAlb2/shp/"
+	shpwd="C:/workspace/EDAdata/devalpomi/shp/"
 	edawd="C:/workspace/EDA/"
 	wd="C:/workspace/eda_model/eda_devalpomi/build/"
 }	
 
 wd<-getwd()
 
-con <- dbConnect(Postgres(), 
-		dbname="eda2.3", 
-		host=getOption("eda.host"),
-		port=getOption("eda.port"), 
-		user= getOption("eda.user"), 
-		password= getOption("eda.password"))
+con <- DBI::dbConnect(
+    drv = RPostgres::Postgres(),
+    host = getOption("eda.host"),
+    dbname = getOption("eda.dbname"),
+    user = getOption("eda.user"),
+    password = getOption("eda.password"))
 
 
 ```
@@ -515,10 +515,13 @@ plot, attention different scales for Y, classified flow 10-90% plus 95 and 99%
 ```{r joinsegments, echo=TRUE, eval =TRUE}
 #| fig.cap = "Figure showing how the sous sectors and sectors are joined"
 load(file=str_c(datawd,"devalpomi/data/bv_hydro.Rdata"))
+#load(file=str_c(datawd,"/bv_hydro.Rdata"))
 sous_secteur_hydro <- st_read(str_c(datawd,"devalpomi/shp/sous_secteurs_hydro.shp"))  %>% 
 		filter(cdregionhy%in%c('J','K','L','M','N')) %>%
 		st_transform(3035)
-
+#sous_secteur_hydro <- st_read(str_c(shpwd,"sous_secteurs_hydro.shp"))  %>% 
+#    filter(cdregionhy%in%c('J','K','L','M','N')) %>%
+#    st_transform(3035)
 
 bv_hydro_2 <- bv_hydro %>% 
 		select(-gid) %>%	
@@ -550,14 +553,13 @@ DBI::dbExecute(con, "DROP TABLE if exists devalpomi.bv_hydro_2")
 st_write(bv_hydro_2, dsn=con, layer="bv_hydro_2")
 DBI::dbExecute(con, "ALTER TABLE bv_hydro_2 set schema devalpomi")
 
-rn_devalpomi <- read_sf(con,query=paste("select idsegment, 	
-						split_part(split_part(name,'[',2),']',1) as cdsoussect,
-						geom		
+rn_devalpomi <- dbGetQuery(con, statement=paste("select idsegment, 	
+						split_part(split_part(name,'[',2),']',1) as cdsoussect						
 						FROM france.rn_rna")) 
 rn_devalpomi <- rn_devalpomi %>% inner_join(res %>% as.data.frame() %>% rename(idsegmentstationhydro = idsegment)	, by= "cdsoussect") 
 #DBI::dbExecute(con, "DROP TABLE if exists rn_devalpomi")
 #Attention pour réécrire la table ça prend plusieurs heures !!
-#DBI::dbExecute(con, "DROP TABLE if exists devalpomi.rn_devalpomi")
+DBI::dbExecute(con, "DROP TABLE if exists devalpomi.rn_devalpomi")
 DBI::dbWriteTable(
 		conn= con, 
 		name = DBI::Id(
@@ -566,6 +568,9 @@ DBI::dbWriteTable(
 		value = rn_devalpomi,
 		overwrite =TRUE
 )
+DBI::dbExecute("SELECT  addgeometrycolumn('devalpomi', 'rn_devalpomi','geom','3035','LINESTRING',2); ")
+DBI::dbExecute("UPDATE devalpomi.rn_devalpomi set geom=rn.geom FROM france.rn where rn.idsegment=rn_devalpomi.idsegment")
+
 #st_write(rn_devalpomi, dsn=con, layer="rn_devalpomi")
 #DBI::dbExecute(con, "ALTER TABLE rn_devalpomi set schema devalpomi")
 ```
