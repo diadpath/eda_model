@@ -90,7 +90,7 @@ setMethod(
       # loading predictions silver -----------------------------------
       
       # adding predictions there so as not to mess up with dataload method in EDA_build
-      query <- "
+      mainquery <- "
           SELECT
           idsegment,
           neel,
@@ -109,11 +109,37 @@ setMethod(
           pfemale750,
           pmale
           FROM
-          dbeel_rivers.rne
+          dbeel_rivers.rn_rna_rne
           "
-      queryselect <- gsub("\\n", " ",	query)
-      queryselect <- gsub("\\t", "",	queryselect)
-      query <- glue::glue_sql(queryselect, .con = con)
+      mainquery <- gsub("\\n", " ",	mainquery)
+      mainquery <- gsub("\\t", "",	mainquery)
+      if (any(object@zonegeo != 'all')) {
+        level_key <- c("France" = "FR",
+            "Spain" = "SP",
+            "Portugal" = "PT")
+        zone <- dplyr::recode(object@zonegeo,!!!level_key)
+        where <-             glue::glue_sql(" WHERE country in ({zone*})", .con = con)
+        
+      } else if (object@zonegeo == 'all') {
+        where <- " WHERE TRUE"
+      }
+      
+      
+      if (!length(object@emu)==0){
+        emu <- object@emu
+        andemu <- glue::glue_sql(" AND emu in ({emu*})", .con = con)
+      } else {
+        andemu <- ""
+      }
+      if (!length(object@basin)==0){
+        basin <- object@basin
+        andbasin <- glue::glue_sql(" AND basin in ({basin*})", .con = con)
+      } else {
+        andbasin <- ""
+      }
+      
+      query <- paste0(mainquery, where, andemu, andbasin, ";") 
+      
       t0 <- Sys.time()
       predictions <- dbGetQuery(con, query)
       object@data <-
@@ -129,71 +155,89 @@ setMethod(
       # loading the data for hpp ------------------------------------
       
       
-      queryselect <-
-          paste0("SELECT 
-          id,
-          op_id,
-          op_gis_systemname,
-          op_gis_layername,
-          op_gislocation,
-          op_placename,
-          --op_no_observationplacetype,
-          op_op_id,
-          --the_geom,
-          id_original,
-          country,
-          ob_id,
-          ob_no_origin,
-          ob_no_type,
-          ob_no_period,
-          ob_starting_date,
-          --ob_ending_date,
-          --ob_op_id,
-          data_provider.dp_name,
-          ot_no_obstruction_type,
-          ot_obstruction_number,
-          ot_no_mortality_type,
-          ot_no_mortality,
-          po_no_obstruction_passability,
-          po_obstruction_height,
-          po_downs_pb,
-          po_downs_water_depth,
-          /*
-          po_presence_eel_pass,
-          po_method_perm_ev,
-          po_date_presence_eel_pass,
-          fishway_type,
-          */
-          date_last_update,
-          author_last_update,
-          comment_update,
-          mitigation_measure_no_id,
-          hpp_id,
-          --hpp_ob_id,
-          hpp_name,
-          hpp_main_grid_or_production,
-          hpp_presence_bypass,
-          hpp_total_flow_bypass,
-          hpp_orient_flow_no_id,
-          hpp_presence_of_bar_rack,
-          hpp_bar_rack_space,
-          hpp_surface_bar_rack,
-          hpp_inclination_bar_rack,
-          hpp_presence_bypass_trashrack,
-          hpp_nb_trashrack_bypass,
-          hpp_turb_max_flow,
-          hpp_reserved_flow,
-          hpp_flow_trashrack_bypass,
-          hpp_max_power,
-          hpp_orientation_bar_rack,
-          hpp_id_original,
-          hpp_source,
-          (('http://maps.google.fr/maps?q='::text || st_y(st_transform(the_geom, 4326))) || ','::text) || st_x(st_transform(the_geom, 4326)) AS googlemapscoods
-          FROM ",object@joinschema,".view_dbeel_hpp 
-          JOIN dbeel.data_provider ON view_dbeel_hpp.ob_dp_id = data_provider.dp_id")
-
-      #requete@select<-gsub("\\r","", queryselect)
-      query <- glue::glue_sql(queryselect, .con = con)
+      mainquery <-
+          glue::glue_sql("SELECT 
+                  id,
+                  op_id,
+                  op_gis_systemname,
+                  op_gis_layername,
+                  op_gislocation,
+                  op_placename,  
+                  op_op_id,    
+                  id_original,
+                  country,
+                  ob_id,
+                  ob_no_origin,
+                  ob_no_type,
+                  ob_no_period,
+                  ob_starting_date,
+									ob_ending_date,
+                  data_provider.dp_name,
+                  ot_no_obstruction_type,
+                  ot_obstruction_number,
+                  ot_no_mortality_type,
+                  ot_no_mortality,
+                  po_no_obstruction_passability,
+                  po_obstruction_height,
+                  po_downs_pb,
+                  po_downs_water_depth,                 
+                  date_last_update,
+                  author_last_update,
+                  comment_update,
+                  mitigation_measure_no_id,
+                  hpp_id,
+                  hpp_name,
+                  hpp_main_grid_or_production,
+                  hpp_presence_bypass,
+                  hpp_total_flow_bypass,
+                  hpp_orient_flow_no_id,
+                  hpp_presence_of_bar_rack,
+                  hpp_bar_rack_space,
+                  hpp_surface_bar_rack,
+                  hpp_inclination_bar_rack,
+                  hpp_presence_bypass_trashrack,
+                  hpp_nb_trashrack_bypass,
+                  hpp_turb_max_flow,
+                  hpp_reserved_flow,
+                  hpp_flow_trashrack_bypass,
+                  hpp_max_power,
+                  hpp_orientation_bar_rack,
+                  hpp_id_original,
+                  hpp_source,
+                  (('http://maps.google.fr/maps?q='::text || st_y(st_transform(the_geom, 4326))) || ','::text) || st_x(st_transform(the_geom, 4326)) AS googlemapscoods
+                  FROM ",object@joinschema,".view_dbeel_hpp 
+                  JOIN dbeel.data_provider ON view_dbeel_hpp.ob_dp_id = data_provider.dp_id",
+              " JOIN ", object@joinschema, ".", "join_obstruction_rn jo ON jo.op_id = view_dbeel_hpp.op_id",
+              " JOIN ", object@schema, ".", "rn_rna ON jo.idsegment = rn_rna.idsegment")
+              mainquery <- gsub("\\n", " ",	mainquery)
+              mainquery <- gsub("\\t", "",	mainquery)
+      if (any(object@zonegeo != 'all')) {
+        level_key <- c("France" = "FR",
+            "Spain" = "SP",
+            "Portugal" = "PT")
+        zone <- dplyr::recode(object@zonegeo,!!!level_key)
+        where <-             glue::glue_sql(" WHERE country in ({zone*})", .con = con)
+        
+      } else if (object@zonegeo == 'all') {
+        where <- " WHERE TRUE"
+      }
+      
+      
+      if (!length(object@emu)==0){
+        emu <- object@emu
+        andemu <- glue::glue_sql(" AND emu in ({emu*})", .con = con)
+      } else {
+        andemu <- ""
+      }
+      if (!length(object@basin)==0){
+        basin <- object@basin
+        andbasin <- glue::glue_sql(" AND basin in ({basin*})", .con = con)
+      } else {
+        andbasin <- ""
+      }
+      
+      query <- paste0(mainquery, where, andemu, andbasin, ";") 
+      
       t1 <- Sys.time()
       object@tablehppdbeel <- dbGetQuery(con, query)
       
@@ -204,9 +248,41 @@ setMethod(
       
       # loading the data for turbines ------------------------------------
       
-      queryselect <-          
-              paste0("SELECT * FROM ",object@joinschema,".dbeel_turbine")
-      query <- glue::glue_sql(queryselect, .con = con)
+      mainquery <-          
+          glue::glue_sql(
+              "SELECT dbeel_turbine.* FROM ",object@joinschema,".dbeel_turbine",
+              " JOIN ", object@joinschema,".view_dbeel_hpp ON dbeel_turbine.turb_hpp_id = hpp_id",
+              " JOIN ", object@joinschema, ".", "join_obstruction_rn jo ON jo.op_id = view_dbeel_hpp.op_id",
+              " JOIN ", object@schema, ".", "rn_rna ON jo.idsegment = rn_rna.idsegment")
+      
+      if (any(object@zonegeo != 'all')) {
+        level_key <- c("France" = "FR",
+            "Spain" = "SP",
+            "Portugal" = "PT")
+        zone <- dplyr::recode(object@zonegeo,!!!level_key)
+        where <-             glue::glue_sql(" WHERE rn_rna.country in ({zone*})", .con = con)
+        
+      } else if (object@zonegeo == 'all') {
+        where <- " WHERE TRUE"
+      }
+      
+      
+      if (!length(object@emu)==0){
+        emu <- object@emu
+        andemu <- glue::glue_sql(" AND emu in ({emu*})", .con = con)
+      } else {
+        andemu <- ""
+      }
+      if (!length(object@basin)==0){
+        basin <- object@basin
+        andbasin <- glue::glue_sql(" AND basin in ({basin*})", .con = con)
+      } else {
+        andbasin <- ""
+      }
+      
+      query <- paste0(mainquery, where, andemu, andbasin, ";") 
+      
+      
       t2 <- Sys.time()
       object@tableturbinedbeel <-  dbGetQuery(con, query)
       cat(paste(
@@ -219,9 +295,10 @@ setMethod(
               ), " \n"))
       
       # loading silver eel data ---------------------------------------------------------------------------
-      
-      query <- glue::glue_sql(
-          'SELECT idsegment, cnfemale300450,
+
+      mainquery <- glue::glue_sql(
+          "SELECT rn_rna_cumul_silver.idsegment, 
+              cnfemale300450,
               cnfemale450600,
               cnfemale600750,
               cnfemale750,
@@ -234,15 +311,42 @@ setMethod(
               cnsilver600750,
               cnsilver750,
               cnsilver
-              FROM dbeel_rivers.rn_rna_cumul_silver',
+              FROM dbeel_rivers.rn_rna_cumul_silver",
+          " JOIN ", object@schema, ".", "rn_rna ON rn_rna_cumul_silver.idsegment = rn_rna.idsegment",
           .con = con
       )
+      mainquery <- gsub("\\n", " ",	mainquery)
+      mainquery <- gsub("\\t", "",	mainquery)
+      if (any(object@zonegeo != 'all')) {
+        level_key <- c("France" = "FR",
+            "Spain" = "SP",
+            "Portugal" = "PT")
+        zone <- dplyr::recode(object@zonegeo,!!!level_key)
+        where <-             glue::glue_sql(" WHERE country in ({zone*})", .con = con)
+        
+      } else if (object@zonegeo == 'all') {
+        where <- " WHERE TRUE"
+      }
       
+      
+      if (!length(object@emu)==0){
+        emu <- object@emu
+        andemu <- glue::glue_sql(" AND emu in ({emu*})", .con = con)
+      } else {
+        andemu <- ""
+      }
+      if (!length(object@basin)==0){
+        basin <- object@basin
+        andbasin <- glue::glue_sql(" AND basin in ({basin*})", .con = con)
+      } else {
+        andbasin <- ""
+      }
       
       # loading all and running a merge after is way way faster than using a where idsegment in clause
       #  as the idsegment was not indexed.
       t3 <- Sys.time()
-      upstream_productions <- dbGetQuery(con, query)
+      requete <- paste0(mainquery, where, andemu, andbasin, ";") 
+      upstream_productions <- dbGetQuery(con, requete)
       cat(paste(
               "upstream_productions_loaded:",
               nrow(upstream_productions),
@@ -266,7 +370,7 @@ setMethod(
               upstream_productions,
               by.x = "idsegmentsource",
               by.y = "idsegment")
-    
+      
       # get rid of the idsegmentsource
       upstream_productions_dam <-
           rename(upstream_productions_dam, idsegment = idsegmentsource)
@@ -328,8 +432,8 @@ setMethod(
           left_join(object@tablehppdbeel, upstream_productions_dam, by = "op_id")
       if(length(intersect(object@tablehppdbeel$op_id, upstream_productions_dam$op_id))==0)  stop(
             "not the same op_id between tablehppdbeel and upstream_production_dam,
-check that you are pointing to the right ressource in join_obstruction_rn_downstream and
-check that you have re-run view_dbeel_hpp and the ressource in join_obstruction_rn_downstream")
+                check that you are pointing to the right ressource in join_obstruction_rn_downstream and
+                check that you have re-run view_dbeel_hpp and the ressource in join_obstruction_rn_downstream")
       object@tablehppdbeel <-
           left_join(object@tablehppdbeel, object@tableflow, by = "idsegment")
       object@datadam <-
