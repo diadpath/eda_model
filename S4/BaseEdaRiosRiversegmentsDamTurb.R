@@ -88,7 +88,7 @@ setMethod(
           password = getOption("eda.password")
       )
       # loading predictions silver -----------------------------------
-      
+      #TODO add nsmolt 
       # adding predictions there so as not to mess up with dataload method in EDA_build
       mainquery <- "
           SELECT
@@ -171,7 +171,7 @@ setMethod(
                   ob_no_type,
                   ob_no_period,
                   ob_starting_date,
-				  ob_ending_date,
+                  ob_ending_date,
                   data_provider.dp_name,
                   ot_no_obstruction_type,
                   ot_obstruction_number,
@@ -209,8 +209,8 @@ setMethod(
                   JOIN dbeel.data_provider ON view_dbeel_hpp.ob_dp_id = data_provider.dp_id",
               " JOIN ", object@joinschema, ".", "join_obstruction_rn jo ON jo.op_id = view_dbeel_hpp.op_id",
               " JOIN ", object@schema, ".", "rn_rna ON jo.idsegment = rn_rna.idsegment")
-              mainquery <- gsub("\\n", " ",	mainquery)
-              mainquery <- gsub("\\t", "",	mainquery)
+      mainquery <- gsub("\\n", " ",	mainquery)
+      mainquery <- gsub("\\t", "",	mainquery)
       if (any(object@zonegeo != 'all')) {
         level_key <- c("France" = "FR",
             "Spain" = "SP",
@@ -295,7 +295,7 @@ setMethod(
               ), " \n"))
       
       # loading silver eel data ---------------------------------------------------------------------------
-
+      
       mainquery <- glue::glue_sql(
           "SELECT rn_rna_cumul_silver.idsegment, 
               cnfemale300450,
@@ -472,15 +472,21 @@ setMethod(
         size_table_eel = NULL,
         size_table_sat = NULL,
         middle_class_eel = c(0.5, 0.7, 0.9),
-        middle_class_sat = c(0.15, 0.18)) {
+        middle_class_sat = c(0.15, 0.18),
+        year = 2023) {
       #=========================================
       # Initialize data from the object
       #========================================
       
-      turbine <- object@tableturbinedbeel
       hpp <- object@tablehppdbeel
+      within_year <- year>=year(hpp$ob_starting_date) & year < year(hpp$ob_ending_date)
+      hpp <- hpp[within_year,]
+      
+      turbine <- object@tableturbinedbeel  
+      turbine <- turbine[turbine$turb_hpp_id %in% hpp$hpp_id, ]
+      
       hpp$op_id_pere <-
-          hpp$op_id # par d�faut l'ouvrage p�re est lui meme
+          hpp$op_id # par defaut l'ouvrage p�re est lui meme
       hpp$op_id_pere[!is.na(hpp$op_op_id)]	<-
           hpp$op_op_id[!is.na(hpp$op_op_id)]
       hpp_turb <-
@@ -501,6 +507,7 @@ setMethod(
                       ))))
       nbna <- sum((is.na(rowSums(size_table_eel))))
       if (nbna > 0)
+        browser()
         warning(sprintf("There are %s NA values for size_table_eel", nbna))
       
       if (is.null(size_table_sat))
@@ -1159,7 +1166,9 @@ setMethod(
 #' this function applies mortality for each segment
 #' @param seaidsegment the vector of seaidsegment to work with, e.g. for the Adour seaidsegment=c('FR118671')
 #' @param migrationflow A vector of chosen Qi and their migration rate
-#' @param default_mortality = either NULL,  or a named vector of an assumption dam mortality per Qi,
+#' @param default_mortality Eeither NULL,  or a named vector of an assumption dam mortality per Qi,
+#' @param year The year when we calculate the mortality
+#' @param species Either eel or sat
 #'  run a first time with NULL to get the average assigned under "default_mortality" in the main environment
 #' This function will first select the Qi (among existing list Q10 Q20 Q30 Q40 Q50 Q60 Q70 Q75 Q80 Q90 Q95 Q975 Q99)
 #' That have been selected in the migration vector...
@@ -1177,7 +1186,9 @@ setMethod(
     definition = function(object,
         seaidsegment = c('FR118671'),
         migrationflow,
-        default_mortality = NULL) {
+        default_mortality = NULL,
+        year = 2023,
+        species="eel") {
       # 1 reducing class flow to those chosen in migration flow ------------------
       # *******************************************************************************
       
@@ -1238,14 +1249,21 @@ setMethod(
       
       
       object@datadam <-
-          object@datadam[object@datadam$op_id %in%	join_dam_rn$op_id, ]
+          object@datadam[object@datadam$op_id %in%	join_dam_rn$op_id, ] 
       
-      cat(nrow(object@datadam), "rows for dam table \n")
+      # 2023 : filtration des données par rapport à l'année
+      within_year <- year>=year(object@datadam$ob_starting_date) & year < year(object@datadam$ob_ending_date)
+      object@datadam <- object@datadam[within_year, ]
+      
+      cat(sprintf("%s rows for dam table in year %s\n",nrow(object@datadam), year))
       
       object@tablehppdbeel <-
           object@tablehppdbeel[object@tablehppdbeel$op_id %in%	join_dam_rn$op_id, ]
       
-      cat(nrow(object@tablehppdbeel), "rows for hpp table \n")
+      object@tablehppdbeel <- object@tablehppdbeel[object@tablehppdbeel$ob_id %in% object@datadam$ob_id,]
+      
+      cat(sprintf("%s rows for hpp table in year %s\n",nrow(object@tablehppdbeel), year))
+      
       
       # at the end of the turbine_mortality method, the op_id_pere is replaced by op_id when op_id_pere is NA
       # so the dam corresponds either to the "father" dam or to the dam itself.
@@ -1287,15 +1305,25 @@ setMethod(
       
       # table of mortality, one row per dam, one column per Qi
       
-      mortality <-
-          p_turb * as.matrix(
-              rep(object@tablemortalitydam$mortality_eel,	ncol(p_turb)),
-              ncol = ncol(p_turb),
-              nrow = nrow(p_turb)
-          )
-      colnames(mortality) <-
-          gsub("segment", "mortality", colnames(mortality))
-      
+      if (species == "eel") {
+        mortality <-
+            p_turb * base::matrix(
+                rep(object@tablemortalitydam$mortality_eel,	ncol(p_turb)),
+                ncol = ncol(p_turb),
+                nrow = nrow(p_turb)
+            )
+        colnames(mortality) <-
+            gsub("segment", "mortality", colnames(mortality))
+      } else {
+        mortality <-
+            p_turb * base::matrix(
+                rep(object@tablemortalitydam$mortality_sat,	ncol(p_turb)),
+                ncol = ncol(p_turb),
+                nrow = nrow(p_turb)
+            )
+        colnames(mortality) <-
+            gsub("segment", "mortality", colnames(mortality))
+      }
       # the fist time we run the function, set default_mortality parameter to NULL to get
       # a vector "default_mortality" assigned in the main environment
       
@@ -1344,7 +1372,7 @@ setMethod(
               names_prefix = "mortality_",
               names_to = "Qi",
               values_to = "mortality"
-          ) %>%
+          ) %>% 
           group_by(idsegmentsource, Qi) %>%
           summarize(mort_idsegment = 1 - cumprod_survival(mortality),
               .groups = "drop") %>%
@@ -1408,10 +1436,10 @@ setMethod(
       z <- 0
       zmax = length(unique(ouvrages_pere$idsegment))
       # idsegment. <- 'FR121031'
-      
+      #browser()
       for (idsegment. in unique(ouvrages_pere$idsegment)) {
         z = z + 1
-        
+        if (z==3) browser()
         indices = which(ouvrages_pere$idsegment == idsegment.)
         op_ids <- ouvrages_pere$op_id[indices]
         id_original <- ouvrages_pere$id_original[indices]
@@ -1552,7 +1580,7 @@ setMethod(
             select(starts_with("mortality_q")) %>%
             mutate_all(function(X)
                   (1 - X)) %>% as.matrix()
-        
+        # TODO sat
         n_silver_upstream <- object@data %>%
             filter(idsegment %in% upstream_path) %>%
             select("nsilver") %>% pull()
@@ -1628,7 +1656,7 @@ setMethod(
                 round(sum(
                         object@tablemortalitydam$net_nb_killed, na.rm = TRUE
                     )),
-                " this is expected, the within segment calculation removes some eels"
+                " this is expected, the within segment calculation removes some fishes"
             )
         )
       
@@ -1656,7 +1684,7 @@ setMethod(
       nb_mort <- sum(object@data$nb_mort, na.rm = TRUE)
       cat(
           str_c(
-              "Number of eel predicted as killed per year in the turbines in the basin  N = ",
+              "Number of fish predicted as killed per year in the turbines in the basin  N = ",
               round(nb_mort),
               "\n"
           )
@@ -1672,9 +1700,11 @@ setMethod(
       
       cat(
           str_c(
-              "Average mortality rate (within turbines only) for eels passing in the turbines =",
+              "Average mortality rate (within turbines only) for fish passing in the turbines =",
               round(
-                  mean(object@tablemortalitydam$mortality_eel, na.rm = TRUE),
+                  mean(ifelse(species=="eel",
+                          object@tablemortalitydam$mortality_eel,
+                          object@tablemortalitydam$mortality_sat), na.rm = TRUE),
                   2
               ),
               "\n"
@@ -1683,41 +1713,42 @@ setMethod(
       
       cat(
           str_c(
-              "Average mortality rate (within turbines only and non zero values) for eels passing in the turbines =",
-              round(
-                  mean(object@tablemortalitydam$mortality_eel[object@tablemortalitydam$mortality_eel >
-                              0 &
-                              !is.na(object@tablemortalitydam$mortality_eel)], na.rm =
-                          TRUE),
-                  2
+              "Average mortality rate (within turbines only and non zero values) for fish passing in the turbines =",
+              ifelse(species=="eel",
+                  round(mean(object@tablemortalitydam$mortality_eel[object@tablemortalitydam$mortality_eel > 0 &
+                                  !is.na(object@tablemortalitydam$mortality_eel)], na.rm =TRUE), 2),
+                  round(mean(object@tablemortalitydam$mortality_sat[object@tablemortalitydam$mortality_sat > 0 &
+                                  !is.na(object@tablemortalitydam$mortality_sat)], na.rm =TRUE), 2)
               ),
-              "\n"
-          )
+              "\n"),
+      
       )
       
+      #TODO sat
       nsilver <- sum(object@data$nsilver, na.rm = TRUE)
       cat(str_c(
-              "Total silver eel production in the basin = ",
+              "Total fish production in the basin = ",
               round(nsilver),
               " ",
               "\n"
           ))
-      
+      #TODO sat
       cat(str_c(
               "Percentage of turbine mortality in the basin = ",
               100 * round(nb_mort / nsilver, 3),
               "%",
               "\n"
           ))
+      #TODO sat
       nb_downstream_bassin <-
           sum(object@data$nsilver[is.na(object@data$"mort_rate")], na.rm = TRUE)
       
       cat(str_c(
-              "Number of silver eel produced downstream from the first HPP dam = ",
+              "Number of fish produced downstream from the first HPP dam = ",
               round(nb_downstream_bassin),
               "\n"
           ))
-      
+      #TODO sat
       cat(
           str_c(
               "Percentage of silver eel producted downtream of the first HPP dam ",
@@ -2708,7 +2739,7 @@ eel_mortality_allsize <-
 #' @param Qmodule: vector of modules (one per dam)
 #' @param Prop_preserve vector of preserved flow (min mandatory free flow) (in % of module) e.g. 0.1,0.1,0.1, the flow that the hpp is not authorized to use.
 #' @return Qturb/Q A matrix with the ratio of flows
-#' @author C�dric Briand, original code Hilaire Drouineau, Patrick Lambert, Celine Jouanin
+#' @author Cedric Briand, original code Hilaire Drouineau, Patrick Lambert, Celine Jouanin
 prop_turb <- function(Q, Qequipment, Qmodule, Prop_preserve) {
   Qpreserve <- Prop_preserve * Qmodule
   #on transforme tous les objects en matrice de m�me dimensions

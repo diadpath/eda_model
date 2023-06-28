@@ -293,8 +293,10 @@ turb_rios <- loaddb(turb_rios)
 # the steps are to get the matrix of size for the calculations done in tableturbine so it is an inner join
 # it is done outside the class method
 
-
-hpp_turb <- left_join(turb_rios@tablehppdbeel, turb_rios@tableturbinedbeel, by=c("hpp_id"="turb_hpp_id")) #1073
+hpp <- turb_rios@tablehppdbeel
+within_year <- year>=year(hpp$ob_starting_date) & year < year(hpp$ob_ending_date)
+hpp <- hpp[within_year,]
+hpp_turb <- left_join( hpp, turb_rios@tableturbinedbeel, by=c("hpp_id"="turb_hpp_id")) #1192
 #hpp_turb[is.na(hpp_turb$idsegmentsource),]
 # only one dam not projected
 
@@ -318,13 +320,14 @@ hpp_turb <- left_join(turb_rios@tablehppdbeel, turb_rios@tableturbinedbeel, by=c
 # 0.285,0.363,0.523,0.666,0.840
 # TODO filter idsegment not null
 # TODO filter tableturbine$turb_hpp_id %in% tabledam$hpp_id
-
-
+size_table_eel <- hpp_turb[,c("cnsilver150300","cnsilver300450","cnsilver450600","cnsilver600750","cnsilver750")]/
+    rowSums(hpp_turb[,c("cnsilver150300","cnsilver300450","cnsilver450600","cnsilver600750","cnsilver750")])
+size_table_eel [is.na(size_table_eel)] <- 0.2
 turb_rios <- turbine_mortality (turb_rios,					
-		size_table_eel= hpp_turb[,c("cnsilver150300","cnsilver300450","cnsilver450600","cnsilver600750","cnsilver750")]/
-				rowSums(hpp_turb[,c("cnsilver150300","cnsilver300450","cnsilver450600","cnsilver600750","cnsilver750")]),
+		size_table_eel= size_table_eel,
 		middle_class_eel = c(0.285,0.363,0.523,0.666,0.840)
 )
+
 #The following dams are dams considered with VLH 
 #ROE110284:barrage centrale de Randens,
 #ROE4400:Moulin du Duc (moulin de pont Menou),
@@ -851,6 +854,7 @@ tmigration_flow <- readRDS(paste0(getwd(),"/..",datawd,"migration_flow_temp.Rds"
 # TODO MAYBE ADAPT THIS CASE BY CASE
 turb_rios@tablemortalitydam$prop_preserve <- rep(0.1, nrow(turb_rios@tablemortalitydam))
 
+# pour récupérer les codes des idsegments
 turb_rios@data %>% group_by(emu, seaidsegment) %>% summarize(n=n()) %>%arrange(desc(n))
 turb_rios@data %>% group_by(emu, seaidsegment, basin) %>% summarize(n=n()) %>%arrange(desc(n))
 
@@ -864,17 +868,17 @@ turb_rios <- segment_mortality(turb_rios,
 # this is a simplified version of dam level mortalities after running the program on the Adour.
 
 default_mortality <- c(
-		mortality_q_1004_10 = 0.12, 
-		mortality_q_1004_20 = 0.13, 
-		mortality_q_1004_30 = 0.13, 
-		mortality_q_1004_40 = 0.13, 
-		mortality_q_1004_50 = 0.12,
-		mortality_q_1004_60 = 0.11,
-		mortality_q_1004_70 = 0.10,
-		mortality_q_1004_80 = 0.08,
-		mortality_q_1004_90 = 0.06,
-		mortality_q_1004_95 = 0.05,
-		mortality_q_1004_99 = 0.04)
+		mortality_q_1004_10 = 0.17, 
+		mortality_q_1004_20 = 0.20, 
+		mortality_q_1004_30 = 0.22, 
+		mortality_q_1004_40 = 0.22, 
+		mortality_q_1004_50 = 0.22,
+		mortality_q_1004_60 = 0.21,
+		mortality_q_1004_70 = 0.20,
+		mortality_q_1004_80 = 0.18,
+		mortality_q_1004_90 = 0.14,
+		mortality_q_1004_95 = 0.13,
+		mortality_q_1004_99 = 0.08)
 
 turb_adour_inputed <- segment_mortality(turb_rios, 
 		seaidsegment = 'FR118671',
