@@ -821,7 +821,7 @@ Two methods are run below, the second uses a "default" mortality for all the dam
 
 The methods displaying various maps at the basin level or at the level of a dam are tested.
 
-```{r test_adour, eval=TRUE, echo=FALSE}
+```{r mortalite_loire_bretagne, eval=TRUE, echo=FALSE}
 
 ddatawd <- paste0(getwd(),"/..",datawd)
 load(file=str_c(ddatawd,"turb_rios_lb.Rdata")) # this is turb_rios not turb_rios_lb
@@ -831,16 +831,16 @@ turb_rios@tablehppdbeel <- turb_rios@tablehppdbeel[!is.na(turb_rios@tablehppdbee
 
 # seaidsegment <- 'FR118671'
 
-# 60 dams ancestor (tablemortalitydam)
-# 122 turbines (tablemortalityturbine)
-# 310 rows in tablehpp_dbeel => check how we deal with missing dams
-# 1383 => tableturbinedbeel 
-# 1872 => datadam Corresponds to the number of dams on the basin
-# 165806 => dam_rn_dwn
+# 854 dams ancestor (tablemortalitydam)
+# 1500 turbines (tablemortalityturbine)
+# 1292 rows in tablehpp_dbeel 
+# 446 => tableturbinedbeel 
+# 27232 => datadam Corresponds to the number of dams on the basin
+# 1784364 => dam_rn_dwn
 # shpdams NULL
-# traveled segments 1872
+# traveled segments NULL
 # shp NULL
-# data 3283
+# data 34196
 
 #Migration flow.
 # This will need to be corrected. Actually q_1004_10 is the first class of flow, and corresponds
@@ -851,8 +851,11 @@ tmigration_flow <- readRDS(paste0(getwd(),"/..",datawd,"migration_flow_temp.Rds"
 # TODO MAYBE ADAPT THIS CASE BY CASE
 turb_rios@tablemortalitydam$prop_preserve <- rep(0.1, nrow(turb_rios@tablemortalitydam))
 
-turb_lb <- segment_mortality(turb_rios, 
-		seaidsegment = 'FR118671',
+turb_rios@data %>% group_by(emu, seaidsegment) %>% summarize(n=n()) %>%arrange(desc(n))
+turb_rios@data %>% group_by(emu, seaidsegment, basin) %>% summarize(n=n()) %>%arrange(desc(n))
+
+turb_rios <- segment_mortality(turb_rios, 
+		seaidsegment = 'FR214925',
 		migrationflow=tmigration_flow[7,],
 		default_mortality =NULL)
 
@@ -977,166 +980,6 @@ table_hpp1 %>%
 
 ```
 
-
-```{r test_a_like, eval=FALSE, echo=TRUE}
-
-#Trying to reproduce excactly the results of Antoine Martelet report.
-# Martelet 2019 - Mise à jour des diagnostics de mortalité pour des anguilles dévalant au droit de centrales
-# hydroélectriques
-
-load(file=str_c(ddatawd,"turb_rios.Rdata"))
-
-# Migration equal between Q75 Q90 Q95 Q975 and Q99 as in Martelet report --------
-
-tmigration_flow <- read.table(text="loc q_1004_75 q_1004_90 q_1004_95 q_1004_975 q_1004_99
-				gave	0.2	0.2		0.2	0.2	0.2", header= TRUE)
-
-# only select values from the upper Gave de Pau ---------------------------------
-
-con=dbConnect(PostgreSQL(),
-		dbname="eda2.3",
-		host="localhost",
-		port=5432,
-		user= userlocal,
-		password= passwordlocal)
-# Subsetting data to only get the downstream part of Gave de Pau
-# downstream segment vector from the upper reach of Gave de Pau
-gave_de_Pau <- dbGetQuery(con, "select dbeel_rivers.downstream_segments_rn('FR123495')")[,1]
-# Using this segment to subset the tables in cascade
-turb_rios_m <- turb_rios # (turb rios martelet)
-
-turb_rios_m@tablehppdbeel <- subset(
-		turb_rios_m@tablehppdbeel,
-		turb_rios_m@tablehppdbeel$idsegment %in% gave_de_Pau)
-#nrow(turb_rios_m@tablehppdbeel) # 42
-turb_rios_m@tablemortalityturbine <- subset(
-		turb_rios_m@tablemortalityturbine,
-		turb_rios_m@tablemortalityturbine$hpp_id %in% turb_rios_m@tablehppdbeel$hpp_id)
-#nrow(turb_rios_m@tablemortalityturbine) # 45
-turb_rios_m@tablemortalitydam <- subset(turb_rios_m@tablemortalitydam,
-		turb_rios_m@tablemortalitydam$op_id_pere %in% turb_rios_m@tablehppdbeel$op_id)
-# nrow(turb_rios_m@tablemortalitydam) # 18
-turb_rios_m@tableturbinedbeel <- subset(
-		turb_rios_m@tableturbinedbeel,
-		turb_rios_m@tableturbinedbeel$turb_hpp_id %in% turb_rios_m@tablehppdbeel$hpp_id)
-# nrow(turb_rios_m@tableturbinedbeel) # 45
-
-# reserved flow to 0.1 (TODO check if Antoine used that)----------------------
-
-turb_rios_m@tablemortalitydam$prop_preserve <- rep(0.1, nrow(turb_rios_m@tablemortalitydam))
-
-#ROE22999 deplacer sur le gave
-turb_rios@tablehppdbeel[turb_rios@tablehppdbeel$id_original=='ROE118456', "idsegment"] <- "FR121639"
-turb_rios@tablehppdbeel[turb_rios@tablehppdbeel$id_original=='ROE22999',]
-turb_rios@tablehppdbeel[turb_rios@tablehppdbeel$id_original=='ROE43938',]
-turb_rios@datadam[turb_rios@datadam$id_original=='ROE43938',] #
-
-
-turb_rios@tablehppdbeel[turb_rios@tablehppdbeel$id_original=='ROE35372',]
-turb_rios@tablehppdbeel[turb_rios@tablehppdbeel$id_original=='ROE40565',]
-turb_rios@tablemortalitydam[turb_rios@tablemortalitydam$id_original=='ROE40565',]
-turb_rios@tablemortalitydam[turb_rios@tablemortalitydam$op_id_pere=='b6b10c50-65ff-4cba-a5c3-05333db2e498',]
-turb_rios@tablemortalityturbine[turb_rios@tablemortalityturbine$op_id_pere=='b6b10c50-65ff-4cba-a5c3-05333db2e498',]
-#ROE63800 => ??? heid à virer
-
-turb_rios@tablehppdbeel[turb_rios@tablehppdbeel$id_original=='ROE40569',]
-turb_rios@tablehppdbeel[turb_rios@tablehppdbeel$id_original=='ROE40562',]
-
-
-# calculate within turbines mortalities with the same assumption than martelet--------
-
-# size 0.5 0.7 0.9 with equal proportions
-# proportions 1/3 1/3 1/3
-
-hpp_turb <- left_join(turb_rios_m@tablehppdbeel, 
-		turb_rios_m@tableturbinedbeel, 
-		by=c("hpp_id"="turb_hpp_id")) #45
-
-
-#  Step 1 calculate mortality in the turbines --------------
-
-# this one is just used to get the right number of lines.....
-turb_rios_m <- turbine_mortality (turb_rios_m,					
-		size_table_eel= matrix(1/3,nrow=nrow(hpp_turb),ncol=3),
-		middle_class_eel = c(0.50,0.70,0.90)	
-)
-
-
-# set the same value of reserved flow as in excel
-turb_rios_m@tablemortalitydam$prop_preserve <- rep(0.1, nrow(turb_rios_m@tablemortalitydam))
-id_casteltarbe <- turb_rios_m@tablehppdbeel$op_id[turb_rios_m@tablehppdbeel$id_original=='ROE44855'] #"f4aa9490-66df-4c54-9bd7-07a6cbcfaf53"
-turb_rios_m@tablehppdbeel[turb_rios_m@tablehppdbeel$id_original=='ROE44855',]
-
-turb_rios_m@tablemortalitydam$prop_preserve[turb_rios_m@tablemortalitydam$op_id_pere==id_casteltarbe] <- 
-		8.1 / turb_rios_m@tablehppdbeel[turb_rios_m@tablehppdbeel$id_original=='ROE44855',"idsegment_q50"] # 0.11
-turb_gave_m <- segment_mortality(turb_rios_m, 
-		seaidsegment = 'FR118671',
-		migrationflow=tmigration_flow[1,])
-turb_gave_m@tablemortalitydam[turb_gave_m@tablemortalitydam$op_id_pere==id_casteltarbe,]
-```
-
-
-
-```{r table_test_a_like, eval=FALSE, echo=FALSE, results='asis'}
-table_hpp <-
-		left_join(
-				turb_gave_m@tablehppdbeel %>% 
-						filter(is.na(op_op_id)) %>%
-						select("op_id", "op_placename", "id_original",  "ob_id",   "po_obstruction_height", 
-								"po_downs_pb", "po_downs_water_depth", "date_last_update", "author_last_update", 
-								"comment_update", "mitigation_measure_no_id", 
-								"hpp_id", "hpp_name", "hpp_main_grid_or_production", "hpp_presence_bypass", 
-								"hpp_total_flow_bypass", "hpp_orient_flow_no_id", "hpp_presence_of_bar_rack", 
-								"hpp_bar_rack_space", "hpp_surface_bar_rack", 
-								"hpp_inclination_bar_rack", "hpp_presence_bypass_trashrack", "hpp_nb_trashrack_bypass",
-								"hpp_turb_max_flow", "hpp_reserved_flow", "hpp_flow_trashrack_bypass", "hpp_max_power",
-								"hpp_orientation_bar_rack", "hpp_id_original", "hpp_source", "googlemapscoods", 
-								"idsegment", "cnfemale300450", "cnfemale450600", "cnfemale600750", "cnfemale750", 
-								"cnmale150300", "cnmale300450", "cnmale450600", "cnsilver150300", "cnsilver300450", 
-								"cnsilver450600", "cnsilver600750", "cnsilver750", "cnsilver", 
-								"code_hydro_station", "station_idsegment", "station_q50", "station_source_flow", "station_surfacebvm2", 
-								"idsegment_q50", "idsegment_source_flow", "idsegment_surfacebvm2"),
-				turb_gave_m@tablemortalitydam %>% select (
-						c("op_id_pere", "mortality_eel", "mortality_smolt",
-								"q_equipment_dam", "prop_preserve",
-								"segment_q_1004_75", "segment_q_1004_90", "segment_q_1004_95", "segment_q_1004_975",
-								"segment_q_1004_99", 
-								"mortality_q_1004_75", 
-								"mortality_q_1004_90", "mortality_q_1004_95", "mortality_q_1004_975","mortality_q_1004_99",
-								"production_upstream", 
-								"net_production_upstream", 
-								"net_survival_q_1004_75", "net_survival_q_1004_90", "net_survival_q_1004_95",
-								"net_survival_q_1004_975", "net_survival_q_1004_99", 
-								"pot_nb_killed_q_1004_75",
-								"pot_nb_killed_q_1004_90", "pot_nb_killed_q_1004_95", "pot_nb_killed_q_1004_975", "pot_nb_killed_q_1004_99",
-								"net_nb_killed", 
-								"potential_nb_killed", 
-								"mort_rate" )),		
-				by=c("op_id"="op_id_pere"))
-
-(nr1 <- nrow(table_hpp)) # 243
-
-table_hpp1 <- table_hpp %>%
-		arrange(idsegment_q50) %>%
-		select ("op_placename", "id_original","mort_rate","net_nb_killed", 
-				"potential_nb_killed") %>%
-		mutate(op_placename=iconv(op_placename, from = "UTF-8", to = "latin1"))%>%
-		filter(!is.na(mort_rate)) 
-
-table_hpp1 %>%
-		kable(caption = "Test") %>%
-		kable_paper(full_width = F)  %>%		
-		column_spec(3, color = "white",
-				background = spec_color(table_hpp1$mort_rate, end = 1)
-		) %>%
-		column_spec(4, color = "white",
-				background = spec_color(table_hpp1$potential_nb_killed, option= "E", end = 1)
-		) %>%
-		column_spec(5, color = "white",
-				background = spec_color(table_hpp1$potential_nb_killed, option= "E", end = 1)
-		)
-
-```
 
 ```{r export_shiny, eval=FALSE, echo=FALSE, results='asis'}
 # Migration flow --------------------------------------
