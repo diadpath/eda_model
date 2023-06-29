@@ -88,7 +88,6 @@ setMethod(
           password = getOption("eda.password")
       )
       # loading predictions silver -----------------------------------
-      #TODO add nsmolt 
       # adding predictions there so as not to mess up with dataload method in EDA_build
       mainquery <- "
           SELECT
@@ -107,9 +106,12 @@ setMethod(
           pfemale450600,
           pfemale600750,
           pfemale750,
-          pmale
+          pmale,
+		  prod_mod_hist,
+		  prod_mod_actu,
+		  prod_obs
           FROM
-          dbeel_rivers.rn_rna_rne
+          dbeel_rivers.rn_rna_rne_rns
           "
       mainquery <- gsub("\\n", " ",	mainquery)
       mainquery <- gsub("\\t", "",	mainquery)
@@ -1439,7 +1441,7 @@ setMethod(
       #browser()
       for (idsegment. in unique(ouvrages_pere$idsegment)) {
         z = z + 1
-        if (z==3) browser()
+        if (z==3)
         indices = which(ouvrages_pere$idsegment == idsegment.)
         op_ids <- ouvrages_pere$op_id[indices]
         id_original <- ouvrages_pere$id_original[indices]
@@ -1580,11 +1582,16 @@ setMethod(
             select(starts_with("mortality_q")) %>%
             mutate_all(function(X)
                   (1 - X)) %>% as.matrix()
-        # TODO sat
-        n_silver_upstream <- object@data %>%
-            filter(idsegment %in% upstream_path) %>%
-            select("nsilver") %>% pull()
-        
+     
+		if (species == "eel") {
+		        n_silver_upstream <- object@data %>%
+		            filter(idsegment %in% upstream_path) %>%
+		            select("nsilver") %>% pull()
+		} else {
+				n_sat_upstream <- object@data %>%
+					filter(idsegment %in% upstream_path) %>%
+					select("prod_mod_actu") %>% pull()
+		}
         #				this is cnsilver but all rows
         
         # net_survival_upstream = survival upstream / survival segment
@@ -1724,40 +1731,71 @@ setMethod(
       
       )
       
-      #TODO sat
+   
+	if (species == "eel") {
       nsilver <- sum(object@data$nsilver, na.rm = TRUE)
       cat(str_c(
-              "Total fish production in the basin = ",
+              "Total eel production in the basin = ",
               round(nsilver),
               " ",
               "\n"
           ))
-      #TODO sat
-      cat(str_c(
-              "Percentage of turbine mortality in the basin = ",
-              100 * round(nb_mort / nsilver, 3),
-              "%",
-              "\n"
-          ))
-      #TODO sat
-      nb_downstream_bassin <-
-          sum(object@data$nsilver[is.na(object@data$"mort_rate")], na.rm = TRUE)
-      
-      cat(str_c(
-              "Number of fish produced downstream from the first HPP dam = ",
-              round(nb_downstream_bassin),
-              "\n"
-          ))
-      #TODO sat
-      cat(
-          str_c(
-              "Percentage of silver eel producted downtream of the first HPP dam ",
-              round(100 * nb_downstream_bassin / nsilver, 0),
-              "%",
-              "\n"
-          )
-      )
-      cat("-----------------------------------------------------------\n")
+ 	  cat(str_c(
+			  "Percentage of eel turbine mortality in the basin = ",
+			  100 * round(nb_mort / nsilver, 3),
+			  "%",
+			  "\n"
+		  ))
+	  nb_downstream_bassin <-
+			  sum(object@data$nsilver[is.na(object@data$"mort_rate")], na.rm = TRUE)
+	  
+	  cat(str_c(
+					  "Number of eel produced downstream from the first HPP dam = ",
+					  round(nb_downstream_bassin),
+					  "\n"
+			  ))
+	  cat(
+			  str_c(
+					  "Percentage of silver eel producted downtream of the first HPP dam ",
+					  round(100 * nb_downstream_bassin / nsilver, 0),
+					  "%",
+					  "\n"
+			  )
+	  )
+	  cat("-----------------------------------------------------------\n")
+	} else {
+	  nsat <- sum(object@data$prod_mod_actu, na.rm = TRUE)
+		cat(str_c(
+			  "Total salmon production in the basin = ",
+			  round(prod_mod_actu),
+			  " ",
+			  "\n"
+				))
+		cat(str_c(
+			  "Percentage of salmon turbine mortality in the basin = ",
+			  100 * round(nb_mort / prod_mod_actu, 3),
+			  "%",
+			  "\n"
+				))
+		nb_downstream_bassin <-
+				sum(object@data$prod_mod_actu[is.na(object@data$"mort_rate")], na.rm = TRUE)
+		
+		cat(str_c(
+						"Number of salmon produced downstream from the first HPP dam = ",
+						round(nb_downstream_bassin),
+						"\n"
+				))
+		cat(
+				str_c(
+						"Percentage of salmon producted downtream of the first HPP dam ",
+						round(100 * nb_downstream_bassin / prod_mod_actu, 0),
+						"%",
+						"\n"
+				)
+		)
+		cat("-----------------------------------------------------------\n")
+	}
+       
       
       list_sauv <- list(
           "mean_tau_zetta_up" = round(mean(object@data$"mort_rate", na.rm = TRUE), 3),
