@@ -207,7 +207,7 @@ The first table, containing all segments downstream from all
   
  
 
-```{r classmethod_turbine_mortality, eval=FALSE, echo=TRUE}
+```{r load, eval=FALSE, echo=TRUE}
 
 
 #**********************************************************#
@@ -292,7 +292,7 @@ turb_rios <- loaddb(turb_rios)
 # I have to reproduce what is done in the method to get the size structures
 # the steps are to get the matrix of size for the calculations done in tableturbine so it is an inner join
 # it is done outside the class method
-
+year <- 2023
 hpp <- turb_rios@tablehppdbeel
 within_year <- year>=year(hpp$ob_starting_date) & year < year(hpp$ob_ending_date)
 hpp <- hpp[within_year,]
@@ -318,8 +318,8 @@ hpp_turb <- left_join( hpp, turb_rios@tableturbinedbeel, by=c("hpp_id"="turb_hpp
 # see ticket #144 #150 recalculate proper middle class, the mean of a class is not in the middle #c(375,525,675,825)
 # so the average values have been calculated in the next chunk (size structure). The values corresponding to mixed male and females are
 # 0.285,0.363,0.523,0.666,0.840
-# TODO filter idsegment not null
-# TODO filter tableturbine$turb_hpp_id %in% tabledam$hpp_id
+
+
 size_table_eel <- hpp_turb[,c("cnsilver150300","cnsilver300450","cnsilver450600","cnsilver600750","cnsilver750")]/
     rowSums(hpp_turb[,c("cnsilver150300","cnsilver300450","cnsilver450600","cnsilver600750","cnsilver750")])
 size_table_eel [is.na(size_table_eel)] <- 0.2
@@ -329,36 +329,31 @@ turb_rios <- turbine_mortality (turb_rios,
 )
 
 #The following dams are dams considered with VLH 
-#ROE110284:barrage centrale de Randens,
-#ROE4400:Moulin du Duc (moulin de pont Menou),
-#ROE20876:Boussard,
-#ROE118520:Centrale de la Cavaletade,
-#ROE118520:Centrale de la Cavaletade,
-#ROE41885:Aubas,
-#ROE20891:St Baudelle,
-#ROE20829:La Verrerie,
-#ROE20732:L'Ame,
-#ROE8857:Ronsard usine,
-#ROE8857:Ronsard usine,
-#ROE20731:La Maignannerie,
-#ROE40049:Montgiroux (déversoir  des Communes amont),
-#ROE20861:Corçu,
-#ROE8593:BARRAGE DE PONT DU NAVOY,
-#ROE17600:Microcentrale de Larche,
-#ROE17600:Microcentrale de Larche,
 #ROE20856:Bas Hambert,
-#ROE20850:Le Port,
-#ROE118534:Microcentrale de Losse,
-#ROE68997:Seuil Moulin De Losse,
-#ROE118534:Microcentrale de Losse,
+#ROE20739:La Richardière,
+#ROE20880:La Roche,
+#ROE20861:Corçu,
+#ROE20876:Boussard,
+#ROE8857:Ronsard usine,
+#ROE8857:Ronsard usine,
 #ROE20733:Moulin Oger,
-#ROE20734:La Fourmondière inférieure,
+#ROE20850:Le Port,
+#ROE20891:St Baudelle,
 #ROE20847:La Nourrière,
-#ROE20885:Grenoux,
+#ROE20731:La Maignannerie,
+#ROE20734:La Fourmondière inférieure,
+#ROE28948:Barrage du Moulin de la Ville rive droite (principal),
 #ROE27285:Moulin de la Ville Centrale élect de St Pourçain,
 #ROE29001:Barrage du moulin de la Ville rive gauche,
-#ROE28948:Barrage du Moulin de la Ville rive droite (principal),
-#ROE20880:La Roche
+#ROE20829:La Verrerie,
+#ROE20732:L'Ame,
+#    ROE6552:Seuil de Fontgombault,
+#    ROE6552:Seuil de Fontgombault,
+#    ROE6570:Moulin de Fontgombault,
+#    ROE10691:Barrage de l'Abattoir,
+#ROE40049:Montgiroux (déversoir  des Communes amont),
+#ROE20885:Grenoux,
+#ROE4400:Moulin du Duc (moulin de pont Menou)
 
 ddatawd <- paste0(getwd(),"/..",datawd)
 save(hpp_turb,turb_rios, file=str_c(ddatawd,"turb_rios_lb.Rdata")) # data is in eda_devalmomi
@@ -831,7 +826,7 @@ load(file=str_c(ddatawd,"turb_rios_lb.Rdata")) # this is turb_rios not turb_rios
 turb_rios@tablehppdbeel <- turb_rios@tablehppdbeel[!is.na(turb_rios@tablehppdbeel$idsegment),]
 
 
-
+# TODO metter à jour les nombres
 # seaidsegment <- 'FR118671'
 
 # 854 dams ancestor (tablemortalitydam)
@@ -854,18 +849,20 @@ tmigration_flow <- readRDS(paste0(getwd(),"/..",datawd,"migration_flow_temp.Rds"
 # TODO MAYBE ADAPT THIS CASE BY CASE
 turb_rios@tablemortalitydam$prop_preserve <- rep(0.1, nrow(turb_rios@tablemortalitydam))
 
-# pour récupérer les codes des idsegments
-turb_rios@data %>% group_by(emu, seaidsegment) %>% summarize(n=n()) %>%arrange(desc(n))
-turb_rios@data %>% group_by(emu, seaidsegment, basin) %>% summarize(n=n()) %>%arrange(desc(n))
+# pour récupérer les codes des seaidsegments 
+# turb_rios@data %>% group_by(emu, seaidsegment) %>% summarize(n=n()) %>%arrange(desc(n))
+# turb_rios@data %>% group_by(emu, seaidsegment, basin) %>% summarize(n=n()) %>%arrange(desc(n))
 
 turb_rios <- segment_mortality(turb_rios, 
 		seaidsegment = 'FR214925',
 		migrationflow=tmigration_flow[7,],
-		default_mortality =NULL)
+		default_mortality =NULL, 
+        year=2023,
+        species="eel")
 
 
 
-# this is a simplified version of dam level mortalities after running the program on the Adour.
+# this is a simplified version of dam level mortalities after running the program.
 
 default_mortality <- c(
 		mortality_q_1004_10 = 0.17, 
