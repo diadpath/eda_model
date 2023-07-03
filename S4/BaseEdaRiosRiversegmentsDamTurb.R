@@ -1942,10 +1942,15 @@ setMethod(
       
       if (!file.exists(str_c(ddatawd, "/fond", bv, ".Rdata"))) {
         # zoom is a parameter of the method. Will first load the data and then use Rdata
-        fond <-
-            get_map(location = bb,
-                maptype = 'satellite',
-                zoom = zoom)
+        #fond <- map_data("france")
+            #get_map(location = bb,
+            #    maptype = 'satellite',
+			#	source = "stamen",
+            #    zoom = zoom)
+	
+	fond <- ggplot() + 
+			geom_polygon(data = france_map, aes(x = long, y = lat, group = group), fill = "lightgray", color = "white")
+	
         save(fond, file = str_c(ddatawd, "/fond", bv, ".Rdata"))
       } else
         load(file = str_c(ddatawd, "/fond", bv, ".Rdata"))
