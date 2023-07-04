@@ -449,51 +449,62 @@ save(turb_rios_sat_sans_interpolation,file=str_c(ddatawd,"turb_rios_sat_sans_int
 ```
 
 ```{r maps}
-# test for maps for one dam
-m1 <- map(turb_rios_eel_sans_interpolation, bv="loire", 
+load(file=str_c(ddatawd,"turb_rios_eel_sans_interpolation.Rdata")) 
+load(file=str_c(ddatawd,"turb_rios_sat_sans_interpolation.Rdata")) 
+# Eel Using a logo and write_png = FALSE to save time (png can be long...) ---------
+m_eel <- map(turb_rios_eel_sans_interpolation, bv="loire", 
     output =c("rate", "nb"), 
     seaidsegment = "FR214925",
-    species="eel")
-
-m1 <- map(turb_rios_sat_sans_interpolation, bv="loire", 
+    species="eel",
+    write_png=FALSE)
+print(m_eel$rate)
+print(m_eel$nb)
+# Eel Using a logo and write_png = FALSE to save time (png can be long...) ---------
+m_sat <- map(turb_rios_sat_sans_interpolation, bv="loire", 
+    output =c("rate","nb"), 
+    seaidsegment = "FR214925",
+    species="sat",
+    printlogo = TRUE,
+    loclogo = c(0.15, 0.9),
+    pathlogo = file.path(imgwd, "logoSUDOANG.png"),
+    write_png=FALSE)
+print(m_sat$rate) 
+print(m_sat$nb) 
+# Print small png to save time -------------------
+m_sat_test <- map(turb_rios_sat_sans_interpolation, bv="loire", 
     output =c("rate"), 
     seaidsegment = "FR214925",
-    species="sat")
+    species="sat",
+    res=50,
+    write_png=TRUE)
+## print full scale map ---------------------
+#m2 <- map(turb_rios_sat_sans_interpolation, bv="loire", 
+#    output =c("rate"), 
+#    seaidsegment = "FR214925",
+#    species="sat",
+#    res=300,
+#    write_png=TRUE)
 
-m1 <- map(turb_rios_eel_sans_interpolation, 
+# Test for hpp_mort -----------------
+m_sat_test_eel <- map(turb_rios_eel_sans_interpolation, 
     bv="loire", 
     output =c("hpp_mort"), 
     seaidsegment = "FR214925",
     species= "eel",
-    locnb=c(0.25,0.1),
-    locsumnb=c(0.8,0.95))
+    mycut= c(0,1,5,10,100,1000,35000), 
+    write_png=FALSE)
+m_sat_test_eel$hpp_mort
 
-m1 <- map(turb_loire_inputed, bv="Loire", 
-    output ="hpp", 
-    ouv_id= 'ROE38115', 
-    seaidsegment = "FR118671")
-m3 <- map(turb_adour,
-    bv="Adour", 
-    output ="hpp", 
-    ouv_id='c7705883-4826-4efd-b5fb-ec2a6e78ccbc',
-    seaidsegment = "FR118671")
-print(m1$hpp)
-
-m3 <- map(turb_loire_inputed, bv="loire", 
+# Using locnb, locsumnb and mycut -----------------
+m_sat_test_eel <- map(turb_rios_eel_sans_interpolation, 
+    bv="loire", 
     output =c("hpp_mort"), 
+    seaidsegment = "FR214925",
+    species= "eel",
+    mycut= c(0,1,5,10,100,1000,35000),
     locnb=c(0.25,0.1),
-    locsumnb=c(0.8,0.95),
-    seaidsegment = "FR214925")
-
-
-
-print(m2$rate)
-print(m2$nb)
-print(m2$hpp_mort)
-m4 <- map(turb_adour, bv="Adour", 
-    output =c("rate",  "hpp_mort"), 
-    seaidsegment = "FR118671")
-#saveRDS(turb_adour, file = str_c(ddatawd, "turb_adour.rds"))
-turb_adour<- readRDS(file = str_c(ddatawd, "turb_adour.rds"))
+    locsumnb=c(0.8,0.95),    
+    write_png=FALSE)
+m_sat_test_eel$hpp_mort
 ```
 

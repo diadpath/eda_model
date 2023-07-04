@@ -87,7 +87,7 @@ setMethod(
           user = getOption("eda.user"),
           password = getOption("eda.password")
       )
-      # loading predictions silver -----------------------------------
+      # loading predictions silver and smolt -----------------------------------
       # adding predictions there so as not to mess up with dataload method in EDA_build
       mainquery <- "
           SELECT
@@ -1853,26 +1853,32 @@ setMethod(
 
 
 #' map method for BaseEdaRiosRiversegmentsDamTurb
-
+#' @param object An object of class BaseEdaRiosRiversegmentsDamTurb
+#' @param species eel or sat
 #' @param seaidsegment The seaidsegment of the basin
-#' @param label additional label to create different figures for inputed / full
-#' @param ouv_id
-#' @param output One or several of  c("hpp", "segment", "nb",  "hpp_mort")
+#' @param label additional label to create different figures for inputed / full e.g. the name of the basin
+#' @param ouv_id if output = hpp one identifier of dam
 #' @param zoom Coefficient google to get maps
-#' @param midpoint= milieu de pred
-#' @param loct coefficients de positionnement de la legende des percentiles, pour sortie3 (effectifs)
-#' @param decallage en % par rapport au bas et a la gauche
-#' @param locnb localisation (in coordinates 0 1 ) de la legende pour les nb
-#' @param loctx localisation (in coordinates 0 1 )de la legende pour les tx 
-#' @param locsumnb location (in coordinates 0 1 ) of the text summing nb killed.
-#' @param  guidetx = "horizontal" si on veut la l�gende horizontale
-#' @returnType Object of class BaseEdapate
-#' @author Cedric Briand \email{cedric.briand@@lavilaine.com}, Celine Jouanin \email{celine.jouanin@@irstea.fr}
+#' @param output One or several of  c("hpp", "segment", "nb",  "hpp_mort")
+#' @param printlogo should you print the logo
+#' @param loclogo the location (in coordinates 0 1 ) of the logo default c(0.15, 0.9) (used if printlogo =TRUE)
+#' @param pathlogo the path to the logo file (used if printlogo =TRUE)
+#' @param locnb  c(0.8, 0.6) legend postion for hhp_mort
+#' @param locsumnb = c(0.6, 0.90) location of the text showing sum of nb killet
+#' @param locsumtx = c(0.6, 0.90) location of the text for the basin level mortality rate
+#' @param mycut = a vector to cut the productions (smolt, silver eel) by, will be calculated if NULL, but if too many zero you will get a stop
+#' asking to provide manual values
+#' @param width = 7 width of the device in inches
+#' @param height = 7, height of the device in inches
+#' @param res = 300, resolution of the device in inches
+#' @param write_png= TRUE Use FALSE if you don't write a png  
+#' @retun A list of gggplot according to choice
+#' @author Cedric Briand \email{cedric.briand@@eaux-et-vilaine.bzh}}
 #'
 #' object<-turb_loire_inputed; seaidsegment <- "FR214925" ;bv="loire";
 #' ouv_id = '03a1fe52-6615-4409-b9aa-7f954612e3be'; ouv_id ='ROE38115'
 #' zoom=8;				loclogo=c(0.15,0.9);
-#' loct=c(0.4,0.5);locnb=c(0.8,0.6);loctx=c(0.1,0.25);coltx="white";locsumnb=c(0.6,0.90);locsumtx=c(0.8,0.90);
+#' locnb=c(0.8,0.6);locsumnb=c(0.6,0.90);locsumtx=c(0.8,0.90);
 #' output=c("hpp", "rate", "nb",  "hpp_mort")
 setMethod(
     "map",
@@ -1886,16 +1892,17 @@ setMethod(
         zoom = 8,
         output = "hpp",
         # c("hpp", "rate", "nb",  "hpp_mort")
+        printlogo = FALSE,
         loclogo = c(0.15, 0.9),
-        loct = c(0.4, 0.5),
-        locnb = c(0.8, 0.6),
-        loctx = c(0.1, 0.25),
-        coltx = "white",
+        pathlogo = file.path(imgwd, "logoSUDOANG.png"),
+        locnb = c(0.8, 0.6), 
         locsumnb = c(0.6, 0.90),
         locsumtx = c(0.6, 0.90),
         mycut = NULL,
         width = 7,
-        height = 7) {
+        height = 7,
+        res=300,
+        write_png=TRUE) {
       load_library("glue")
       load_library("ggmap")
       load_library("ggimage")
@@ -1946,12 +1953,18 @@ setMethod(
       # by putting zero to NA we reduce average mortality
       bv_layer$mort_rate_all[is.na(bv_layer$mort_rate_all)] <- 0
       
-      #TODO saumon
-      nb_bassin <- round(sum(bv_layer$nsilver, na.rm = TRUE))
-      #TODO saumon
-      nb_aval_bassin <-
-          sum(bv_layer$nsilver[is.na(bv_layer$nb_mort)], na.rm = TRUE)
+      if (species == "eel") {
+        nb_bassin <- round(sum(bv_layer$nsilver, na.rm = TRUE))
+      } else {
+        nb_bassin <- round(sum(bv_layer$prod_mod_actu, na.rm = TRUE))
+      }
       
+      if (species == "eel") {
+        nb_aval_bassin <-
+            sum(bv_layer$nsilver[is.na(bv_layer$nb_mort)], na.rm = TRUE)
+      } else {
+        sum(bv_layer$prod_mod_actu[is.na(bv_layer$nb_mort)], na.rm = TRUE)
+      }
       
       query <-
           glue_sql ("SELECT op_id, the_geom FROM ",object@joinschema,".view_dbeel_hpp ", .con = con)
@@ -1987,17 +2000,17 @@ setMethod(
       
       
       # image ---------------------------------------
-      
-#      dfimage <-
-#          tibble(
-#              x = bb[1] + loclogo[1] * rangex,
-#              y = bb[2] + loclogo[2] * rangey,
-#              image = file.path(imgwd, "logoSUDOANG.png")
-#          )
-      
+      if (printlogo){
+        dfimage <-
+            tibble(
+                x = bb[1] + loclogo[1] * rangex,
+                y = bb[2] + loclogo[2] * rangey,
+                image = pathlogo
+            )
+      }
       # initialize return -------------------------
       ret <- list()
-      
+      cat("data loaded \n")
       
       # 1- hpp graph ------------------------------------
       
@@ -2042,7 +2055,7 @@ setMethod(
         damc$y <- st_coordinates(damc)[1, "Y"]
         damc$label = str_c("N=", round(n_fish_upstream), "(", perc * 100, "%)")
         sf::st_geometry(damc) <- NULL
-        
+        cat("plotting hpp \n")
         g <- ggplot(bv_layer) +
             geom_sf(col = "grey") +
             geom_sf(data = upstream_layer,
@@ -2070,27 +2083,34 @@ setMethod(
             theme(panel.background = element_blank()) +
             theme(legend.key = element_blank()) +
             ggtitle(paste(damc$hpp_name, damc$hpp_id_original)) +
-#            geom_image(aes(x = x, y = y, image = image),
-#                data = dfimage,
-#                size = 0.2) +
             xlab('') +
             ylab('')
-        ret[["hpp"]] <- g
+        if (printlogo){
+          g <- g + 
+              geom_image(aes(x = x, y = y, image = image),
+                  data = dfimage,
+                  size = 0.2) 
+          
+        }
         
-        png(
-            file = str_c(imgwd, "map_hpp_", damc$hpp_id_original, bv, label,species, ".png"),
-            7,
-            7,
-            units = "in",
-            res = 300
-        )
-        print(g)
-        dev.off()
-        cat(
-            "image",
-            str_c(imgwd, "map_hpp_", damc$hpp_id_original, bv, label,species, ".png"),
-            "created"
-        )
+        ret[["hpp"]] <- g
+        if (write_png){ 
+          cat("write png \n")
+          png(
+              file = str_c(imgwd, "map_hpp_", damc$hpp_id_original, bv, label,species, ".png"),
+              width = width,
+              height = height,
+              units = "in",
+              res = res
+          )
+          print(g)
+          dev.off()
+          cat(
+              "image",
+              str_c(imgwd, "map_hpp_", damc$hpp_id_original, bv, label,species, ".png"),
+              "created"
+          )
+        }
       }
       # 2 mortality rates --------------------------------------------
       
@@ -2133,7 +2153,9 @@ setMethod(
                 label =
                     str_c("Basin mortality = ",
                         100 * round(
-                            sum(bv_layer$"nb_mort", na.rm = TRUE) / sum(bv_layer$nsilver, na.rm = TRUE),
+                            sum(bv_layer$"nb_mort", na.rm = TRUE) / ifelse(species=="eel",
+                                sum(bv_layer$nsilver, na.rm = TRUE),
+                                sum(bv_layer$prod_mod_actu, na.rm = TRUE)),
                             3
                         ),
                         "%"),
@@ -2166,9 +2188,6 @@ setMethod(
                 # hjust = 0,
                 parse = TRUE
             )  +
-#            geom_image(aes(x = x, y = y, image = image),
-#                data = dfimage,
-#                size = 0.2) +
             xlab('') +
             ylab('') +
             theme(
@@ -2179,19 +2198,28 @@ setMethod(
                 panel.background = element_blank(),
                 legend.key = element_blank()
             )
-        
-        png(
-            file = str_c(imgwd, "map_tx_mort_", bv, label,species, ".png"),
-            7,
-            7,
-            units = "in",
-            res = 300
-        )
-        print(g)
-        dev.off()
-        cat("image",
-            str_c(imgwd, "map_tx_mort_", bv, label,species, ".png"),
-            "created")
+        if (printlogo){
+          g <- g + 
+              geom_image(aes(x = x, y = y, image = image),
+                  data = dfimage,
+                  size = 0.2) 
+          
+        }
+        if (write_png){ 
+          cat("writing png \n")
+          png(
+              file = str_c(imgwd, "map_tx_mort_", bv, label,species, ".png"),
+              width = width,
+              height = height,
+              units = "in",
+              res = res
+          )
+          print(g)
+          dev.off()
+          cat("image",
+              str_c(imgwd, "map_tx_mort_", bv, label,species, ".png"),
+              "created")
+        }
         ret[["rate"]] <- g
       }
       
@@ -2212,28 +2240,34 @@ setMethod(
                 plot.margin = unit(c(0, 0, -1, -1), 'lines')
             ) +
             theme(panel.background = element_blank()) +
-#            geom_image(aes(x = x, y = y, image = image),
-#                data = dfimage,
-#                size = 0.2) +
             theme(legend.key = element_blank()) +
             xlab('') +
             ylab('') +
             ggtitle(str_c("Basin mortality N= ", round(sum(
                             bv_layer$"nb_mort", na.rm = TRUE
                         ))))
-        
-        png(
-            file = str_c(imgwd, "map_nb_mort_", bv, label,species, ".png"),
-            width = 7,
-            height = 7,
-            units = "in",
-            res = 300
-        )
-        print(g)
-        dev.off()
-        cat("image",
-            str_c(imgwd, "map_nb_mort_", bv, label,species, ".png"),
-            "created\n")
+        if (printlogo){
+          g <- g + 
+              geom_image(aes(x = x, y = y, image = image),
+                  data = dfimage,
+                  size = 0.2) 
+          
+        }
+        if (write_png){   
+          cat("writing png \n")
+          png(
+              file = str_c(imgwd, "map_nb_mort_", bv, label,species, ".png"),
+              width = width,
+              height = height,
+              units = "in",
+              res = res
+          )
+          print(g)
+          dev.off()
+          cat("image",
+              str_c(imgwd, "map_nb_mort_", bv, label,species, ".png"),
+              "created\n")
+        }
         ret[["nb"]] <- g
       }
       
@@ -2241,13 +2275,6 @@ setMethod(
       
       
       if ("hpp_mort" %in% output) {
-        xscal <- scale_x_continuous("", breaks = NULL, limits = bb[c(1, 3)])
-        yscal <-
-            scale_y_continuous("", breaks = NULL, limits = bb[c(2, 4)])
-        xlegend <- bb[1] + loct[1] * rangex
-        ylegend <- bb[2] + loct[2] * rangey
-        ylegendlow <- bb[2] + (loct[2] - 0.25) * rangey
-        scal <- list(xscal, yscal)
         
         #mortouvrage_layer$potential_nb_killed[is.na(mortouvrage_layer$potential_nb_killed)] <- 0
         #mortouvrage_layer$net_nb_killed[is.na(mortouvrage_layer$net_nb_killed)] <- 0
@@ -2284,24 +2311,28 @@ setMethod(
             str_c("Nb killed = ",
                 format(killed, big.mark = " "),
                 " = ",
-                100 * round(sum(killed, na.rm = TRUE) / sum(bv_layer[["nsilver"]], na.rm =
-                            TRUE), 3),
+                100 * round(sum(killed, na.rm = TRUE) / ifelse(species=="eel",
+                        sum(bv_layer[["nsilver"]], na.rm = TRUE),
+                        sum(bv_layer[["prod_mod_actu"]], na.rm = TRUE)), 3),
                 "%")
         
         # cutting the dataset
-        
+        if (species == "eel") nvar = "nsilver" else nvar="prod_mod_actu"
         if (is.null(mycut)) {
+          
+          
           mycut <-
-              round(quantile(bv_layer$nsilver, c(0, 0.2, 0.4, 0.6, 0.8, 1), na.rm = TRUE), 1)
-          if (any(duplicated(mycut))) stop(sprintf("Values for quantile(bv_layer$nsilver, c(0, 0.2, 0.4, 0.6, 0.8, 1) %s are repeated, please 
+              round(quantile(bv_layer[[nvar]], c(0, 0.2, 0.4, 0.6, 0.8, 1), na.rm = TRUE), 1)
+          
+          if (any(duplicated(mycut))) stop(sprintf("Values for quantile(bv_layer[,nvar], c(0, 0.2, 0.4, 0.6, 0.8, 1) %s are repeated, where nvar = nsilver or prod_mod_actu, please 
                         provide manual values for my cut", paste(mycut,collapse=",")))
-          bv_layer$quant <-cut(bv_layer$nsilver,  mycut)
+          bv_layer$quant <-cut(bv_layer[[nvar]],  mycut)
           levels(bv_layer$quant) <-
               c("0-20", "20-40", "40-60", "60-80", "80-100")
           lev <- format(mycut, scientific = TRUE, digits = 2)
           nameslev <- c("percentiles", str_c(names(lev), "=", lev))
         } else {
-          bv_layer$quant <- cut(bv_layer$nsilver, mycut)
+          bv_layer$quant <- cut(bv_layer[[nvar]], mycut)
           levels(bv_layer$quant) <-
               str_c(mycut[1:(length(mycut) - 1)], "-",
                   mycut[2:length(mycut)])
@@ -2394,9 +2425,6 @@ setMethod(
                 size = 3,
                 col = "white"
             ) +
-#            geom_image(aes(x = x, y = y, image = image),
-#                data = dfimage,
-#                size = 0.2) +
             theme(
                 axis.line = element_blank(),
                 axis.text = element_blank(),
@@ -2415,19 +2443,28 @@ setMethod(
                 legend.box = 'horizontal',
                 legend.background = element_rect(colour = NA, fill = '#333333')
             )
-        
-        png(
-            file = str_c(imgwd, "map_hpp_mort", bv, label,species, ".png"),
-            width = 7,
-            height = 7,
-            units = "in",
-            res = 300
-        ) # il faut width/res=8 � 10
-        print(g)
-        dev.off()
-        cat("image",
-            str_c(imgwd, "map_hpp_mort", bv, label,species, ".png"),
-            "created\n")
+        if (printlogo){
+          g <- g + 
+              geom_image(aes(x = x, y = y, image = image),
+                  data = dfimage,
+                  size = 0.2) 
+          
+        }
+        if (write_png){
+          cat("writing png \n")
+          png(
+              file = str_c(imgwd, "map_hpp_mort", bv, label,species, ".png"),
+              width = width,
+              height = height,
+              units = "in",
+              res = res
+          ) # il faut width/res=8 a 10
+          print(g)
+          dev.off()
+          cat("image",
+              str_c(imgwd, "map_hpp_mort", bv, label,species, ".png"),
+              "created\n")
+        }
         ret[["hpp_mort"]] <- g
         
         
