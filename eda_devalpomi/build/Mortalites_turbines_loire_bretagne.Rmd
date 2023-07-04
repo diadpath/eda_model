@@ -423,7 +423,9 @@ default_mortality <- c(
 turb_loire_inputed <- segment_mortality(turb_rios, 
 		seaidsegment = 'FR214925',
 		migrationflow=tmigration_flow[7,],
-		default_mortality = default_mortality)           
+		default_mortality = default_mortality,
+        year=2023,
+        species="saumon")           
 ```
 
 ```{r maps}
