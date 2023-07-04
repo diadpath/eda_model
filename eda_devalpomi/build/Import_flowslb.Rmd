@@ -436,7 +436,7 @@ tableau_debit_loire_bretagne_1 <- tableau_debit_loire_bretagne %>%
 fn_class_flow <- function(data, 
 		iquantiles=c(0.1,0.2,0.3,0.4,0.5,0.6,0.7,0.75,0.8,0.9,0.95,0.975,0.99), 
 		imonth=c(1:4,10:12),
-		inames="q_1004"){
+		inames="segment_q_1004"){
 	res <- data %>% as_tibble() %>%
 			mutate(year=lubridate::year(date),
 					month=lubridate::month(date),
@@ -618,7 +618,7 @@ method to use those
 
 
 ```{r quantile_flow_basin_anguille, echo=TRUE, eval=FALSE}
-#TODO SAUMON 
+
 # Writing quantile flow at the station to postgres --------------------
 load( file = str_c(datawd, "devalpomi/data/quantile_anguille_lb.Rdata"))
 
@@ -790,8 +790,191 @@ DBI::dbExecute(con, "UPDATE devalpomi.hydro_segment_gt2_quantile
 				WHERE rn.idsegment= hydro_segment_gt2_quantile.idsegment") # 28898
 #hydro_segment_gt2_quantile %>% select(code_hydro_station) %>% distinct()
 ```
+
 [!flow along the middle
 Loire](C:\workspace\EDAdata\report2.3\images\quantile_flow_middle_loire.png.png) 
+
+```{r quantile_flow_basin_saumon, echo=TRUE, eval=FALSE}
+
+# Writing quantile flow at the station to postgres --------------------
+load( file = str_c(datawd, "devalpomi/data/quantile_saumon_lb.Rdata")) 
+#si dans eda_model/eda_dvalpomi/data (cedric)
+#load(str_c(getwd(),"/../data/quantile_saumon_lb.Rdata"))
+
+quant <- as.data.frame(quantile_saumon_lb) %>%rename(q_0305_975 = q_0305_97.5)
+#quant %>% select(code_hydro_station) %>% distinct()
+DBI::dbExecute(con, "DROP TABLE if exists quantile_flow_temp_sat ")
+DBI::dbExecute(con, "DROP TABLE if exists devalpomi.quantile_flow_temp_sat")
+DBI::dbWriteTable(con, "quantile_flow_temp_sat",quant)
+DBI::dbExecute(con, "ALTER TABLE quantile_flow_temp_sat set schema devalpomi")
+#dbGetQuery(con,"SELECT * FROM   sudoang.quantile_flow_temp  ")
+#dbGetQuery(con,"SELECT * FROM   sudoang.hydro_stations_gt2")
+
+DBI::dbExecute(con, "ALTER TABLE devalpomi.hydro_station_devalpomi_quantile 
+				ADD COLUMN q_0305_10 numeric,
+				ADD COLUMN q_0305_20 numeric,
+				ADD COLUMN q_0305_30 numeric,
+				ADD COLUMN q_0305_40 numeric,
+				ADD COLUMN q_0305_50 numeric,
+				ADD COLUMN q_0305_60 numeric,
+				ADD COLUMN q_0305_70 numeric,			
+				ADD COLUMN q_0305_80 numeric,
+				ADD COLUMN q_0305_90 numeric")	
+
+
+DBI::dbExecute(con, 
+              "UPDATE 
+                devalpomi.hydro_station_devalpomi_quantile 
+				set (q_0305_10,q_0305_20,q_0305_30,q_0305_40,q_0305_50,q_0305_60,q_0305_70,q_0305_80,q_0305_90) =
+                (s.q_0305_10,s.q_0305_20,s.q_0305_30,s.q_0305_40,s.q_0305_50,s.q_0305_60,s.q_0305_70,s.q_0305_80,s.q_0305_90)
+				FROM
+				devalpomi.quantile_flow_temp_sat s JOIN devalpomi.bv_hydro_2
+				ON s.code_hydro_station = bv_hydro_2.code_site") # 51
+DBI::dbExecute(con, "DROP TABLE if exists devalpomi.quantile_flow_temp_sat") 
+
+
+# Getting the flow at the basin level -----------------------------------------
+# TODO HERE 0 lines
+prepare_flow <- DBI::dbGetQuery(con, "
+				WITH flowatstation AS ( 
+				SELECT 	
+				DISTINCT ON (code_hydro_station)
+				code_hydro_station, 	
+				q_0305_10 AS station_q_0305_10, 	
+				q_0305_20 AS station_q_0305_20, 	
+				q_0305_30 AS station_q_0305_30, 	
+				q_0305_40 AS station_q_0305_40, 	
+				q_0305_50 AS station_q_0305_50, 	
+				q_0305_60 AS station_q_0305_60, 	
+				q_0305_70 AS station_q_0305_70, 				
+				q_0305_80 AS station_q_0305_80, 	
+				q_0305_90 AS station_q_0305_90, 	
+				qq.idsegment AS station_idsegment,
+				COALESCE(rna.medianflowm3ps, rna.dis_m3_pyr_riveratlas) AS station_Q50,
+				CASE WHEN rna.medianflowm3ps IS NULL AND rna.dis_m3_pyr_riveratlas IS NULL	THEN 'no flow' 	
+				WHEN  rna.medianflowm3ps IS NULL AND rna.dis_m3_pyr_riveratlas IS	NOT NULL THEN 'Q50 river Atlas'
+				WHEN rna.medianflowm3ps IS NOT NULL THEN 'Q50RHT' 	  
+				END AS station_source_flow, 	
+				surfacebvm2 AS station_surfacebvm2 	
+				FROM
+				devalpomi.hydro_station_devalpomi_quantile qq JOIN 	dbeel_rivers.rna ON
+				rna.idsegment = qq.idsegment)
+
+				SELECT 
+				flowatstation.*, 
+				gg.idsegment, 
+				COALESCE(rna.medianflowm3ps,	rna.dis_m3_pyr_riveratlas) AS idsegment_Q50,
+				CASE WHEN rna.medianflowm3ps IS NULL AND rna.dis_m3_pyr_riveratlas IS NULL THEN 'no flow'
+				WHEN rna.medianflowm3ps IS NULL AND rna.dis_m3_pyr_riveratlas IS NOT NULL THEN 'Q50 river Atlas'
+				WHEN rna.medianflowm3ps IS NOT NULL THEN 'Q50 RHT'
+				END AS idsegment_source_flow,
+				surfacebvm2 AS idsegment_surfacebvm2
+				FROM 
+				flowatstation JOIN 
+				devalpomi.rn_devalpomi gg ON flowatstation.code_hydro_station= gg.code_site  JOIN 
+				dbeel_rivers.rna ON rna.idsegment = gg.idsegment") # 
+
+# prepare_flow  %>% select(code_hydro_station) %>% distinct()
+# there should be no duplicates
+stopifnot(sum(duplicated(prepare_flow$idsegment))==0)
+
+#' @title Function to calculate flow at segment from the flow at the hydro station
+#' @description takes either one value for alpha_i or beta_i or a vector of values
+#' @param alpha_i Qiseg=Qista*(Q50seg/Q50sta)alphai for flood alpha_i is 0.8 1.2 for low flows
+#' @param beta_i Same but using surface to extrapolate
+#' @param segment_data A data frame containing classified flows see above
+#' @return A data frame with flow caculated at segment level
+flow_at_segment_sat <- function(alpha_i, beta_i, segment_data){
+	# vector  names of quantiles flow
+	
+	the_station_Qi <- colnames(segment_data)[grepl("station_q_0305",colnames(segment_data))]
+	the_segment_Qi <- gsub("station", "segment",the_station_Qi)
+	nflow <- length(the_station_Qi)
+	if (length(alpha_i)==1) {
+		alpha_i <- rep(alpha_i,nflow)
+	} else {
+		if (length(alpha_i)!=nflow) stop("You should have either length one or alpha_i of length equal to ", nflow)
+	}
+	if (length(beta_i)==1) {
+		beta_i <- rep(beta_i,nflow)
+	} else {
+		if (length(beta_i)!=nflow) stop("You should have either length one or alpha_i of length equal to", nflow)
+	}
+	
+	# calculation when flow are present ----------
+	segment_datar1 <- segment_data %>% 
+			filter(!(is.na(idsegment_q50)|is.na(station_q50))) 
+	mat1 <- matrix(rep(segment_datar1$idsegment_q50/segment_datar1$station_q50, nflow), nrow=nrow(segment_datar1), ncol=nflow)
+	mat2 <- matrix(rep(alpha_i, nrow(segment_datar1)), nrow=nrow(segment_datar1), ncol=nflow)
+	mat3 <- mat1^mat2		
+	mat4 <- segment_datar1 %>% select(starts_with("station_q_0305")) %>% 
+			as.matrix()
+	mat5 <- mat3 * mat4
+	df1 <- as.data.frame(mat5)
+	colnames(df1) <- the_segment_Qi	
+	
+	# calculation when flow are not present use surface ----------
+	segment_datar2 <- segment_data %>% 
+			filter((is.na(idsegment_q50)|is.na(station_q50))) 
+	mat1 <- matrix(rep(segment_datar2$idsegment_surfacebvm2/segment_datar2$station_surfacebvm2, nflow), nrow=nrow(segment_datar2), ncol=nflow)
+	mat2 <- matrix(rep(alpha_i, nrow(segment_datar2)), nrow=nrow(segment_datar2), ncol=nflow)
+	mat3 <- mat1^mat2		
+	mat4 <- segment_datar2 %>% select(starts_with("station_q_0305")) %>% 
+			as.matrix()
+	mat5 <- mat3 * mat4
+	df2 <- as.data.frame(mat5)		
+	colnames(df2) <- the_segment_Qi
+	
+	segment_dataf <- rbind(cbind(segment_datar1, df1), cbind(segment_datar2, df2))
+	return(segment_dataf)
+	
+}
+#hydro_segment_gt2_quantile_sat <- flow_at_segment_sat(
+#		alpha_i=1, 
+#		beta_i=1, 
+#		segment_data=prepare_flow)
+# faire un choix ici
+hydro_segment_gt2_quantile <- flow_at_segment_sat(
+		alpha_i=c(1.2,1,1,1,1,1,1,1,0.8), 
+		beta_i=c(1.2,1,1,1,1,1,1,1,0.8), 
+		segment_data=prepare_flow)
+
+
+hydro_segment_gt2_quantile <- hydro_segment_gt2_quantile %>% select(
+		c("code_hydro_station", "station_idsegment", "station_q50", "station_source_flow", "station_surfacebvm2",
+				"idsegment", "idsegment_q50", "idsegment_source_flow", "idsegment_surfacebvm2",
+				"segment_q_0305_10", "segment_q_0305_20", "segment_q_0305_30", "segment_q_0305_40",
+				"segment_q_0305_50", "segment_q_0305_60", "segment_q_0305_70", "segment_q_0305_80", 
+				"segment_q_0305_90" )
+)
+
+DBI::dbExecute(con, "DROP TABLE if exists hydro_segment_gt2_quantile_temp_sat ")
+DBI::dbExecute(con, "DROP TABLE if exists devalpomi.hydro_segment_gt2_quantile_temp_sat")
+DBI::dbWriteTable(con, "hydro_segment_gt2_quantile_temp_sat",hydro_segment_gt2_quantile)
+DBI::dbExecute(con, "ALTER TABLE hydro_segment_gt2_quantile_temp_sat set schema devalpomi")
+
+
+DBI::dbExecute(con, "ALTER TABLE devalpomi.hydro_segment_gt2_quantile 
+        ADD COLUMN segment_q_0305_10 numeric,
+        ADD COLUMN segment_q_0305_20 numeric,
+        ADD COLUMN segment_q_0305_30 numeric,
+        ADD COLUMN segment_q_0305_40 numeric,
+        ADD COLUMN segment_q_0305_50 numeric,
+        ADD COLUMN segment_q_0305_60 numeric,
+        ADD COLUMN segment_q_0305_70 numeric,			
+        ADD COLUMN segment_q_0305_80 numeric,
+        ADD COLUMN segment_q_0305_90 numeric")
+DBI::dbExecute(con, "UPDATE devalpomi.hydro_segment_gt2_quantile 
+				SET  (segment_q_0305_10,segment_q_0305_20,segment_q_0305_30,segment_q_0305_40,segment_q_0305_50,
+segment_q_0305_60,segment_q_0305_70,segment_q_0305_80,segment_q_0305_90) =
+                (s.segment_q_0305_10,s.segment_q_0305_20,s.segment_q_0305_30,s.segment_q_0305_40,s.segment_q_0305_50,
+s.segment_q_0305_60,s.segment_q_0305_70,s.segment_q_0305_80,s.segment_q_0305_90)
+			  FROM devalpomi.hydro_segment_gt2_quantile_temp_sat s
+				WHERE s.idsegment= hydro_segment_gt2_quantile.idsegment") # 34187
+#hydro_segment_gt2_quantile %>% select(code_hydro_station) %>% distinct()
+```
+
+
 
 # 4.3 Maps summarizing basin selection and classified flow calculation
 
