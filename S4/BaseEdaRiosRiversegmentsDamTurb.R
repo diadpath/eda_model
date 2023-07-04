@@ -1845,11 +1845,12 @@ setMethod(
 #' ouv_id = '03a1fe52-6615-4409-b9aa-7f954612e3be'; ouv_id ='ROE38115'
 #' zoom=8;				loclogo=c(0.15,0.9);
 #' loct=c(0.4,0.5);locnb=c(0.8,0.6);loctx=c(0.1,0.25);coltx="white";locsumnb=c(0.6,0.90);locsumtx=c(0.8,0.90);
-#' output=c("hp, "rate", "nb",  "hpp_mort")
+#' output=c("hpp", "rate", "nb",  "hpp_mort")
 setMethod(
     "map",
     signature = signature("BaseEdaRiosRiversegmentsDamTurb"),
     definition = function(object,
+	    species=eel,
         bv,
         seaidsegment,
         label = "",
