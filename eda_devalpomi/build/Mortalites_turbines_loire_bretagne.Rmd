@@ -428,6 +428,13 @@ turb_loire_inputed <- segment_mortality(turb_rios,
 
 ```{r maps}
 # test for maps for one dam
+
+france<- rnaturalearth::ne_countries(scale="medium", country="france", returnclass="sf")
+map<- ggplot()+geom_sf(data=france)
+fond <- map_data("france")
+fond <- ggplot() + 
+		geom_polygon(data =fond, aes(x = long, y = lat, group = group), fill = "lightgray", color = "white")
+
 m1 <- map(turb_loire_inputed, bv="Loire", 
 		output ="hpp", 
 		ouv_id= 'ROE38115', 
