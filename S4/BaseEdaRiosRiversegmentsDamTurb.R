@@ -408,7 +408,16 @@ setMethod(
               segment_q_1004_90,
               segment_q_1004_95,
               segment_q_1004_975,
-              segment_q_1004_99
+              segment_q_1004_99,
+              segment_q_0305_10,
+              segment_q_0305_20,
+              segment_q_0305_30,
+              segment_q_0305_40,
+              segment_q_0305_50,
+              segment_q_0305_60,
+              segment_q_0305_70,
+              segment_q_0305_80,
+              segment_q_0305_90    
               FROM ",object@schema_devalpomi,".",object@table_hydro_segment_quantile,
           .con = con
       )
@@ -1193,9 +1202,13 @@ setMethod(
         species="eel") {
       # 1 reducing class flow to those chosen in migration flow ------------------
       # *******************************************************************************
-      
-      Qcol <-
-          colnames(object@datadam)[grepl("_q_1004", colnames(object@datadam))]
+      if (species == "eel") {
+        Qcol <-
+            colnames(object@datadam)[grepl("_q_1004", colnames(object@datadam))]
+      } else {
+        Qcol <-
+            colnames(object@datadam)[grepl("_q_0305", colnames(object@datadam))]
+      }
       cols_to_remove <-
           Qcol[!gsub("segment_", "", Qcol) 	 %in% 	colnames(migrationflow)[2:ncol(migrationflow)]]
       object@datadam <-
@@ -1286,11 +1299,14 @@ setMethod(
       # Calculate a matrix of mortalities values per flow for this we need the classified flows
       # stored in tablehppdbeel
       
+      varQ <- ifelse(species=="eel", "segment_q_1004","segment_q_0305")
       object@tablemortalitydam <- inner_join(
           object@tablemortalitydam,
           object@tablehppdbeel %>%
               select(c(
-                      starts_with("segment_q_1004"), "op_id", "idsegment_q50"
+                      starts_with(varQ),
+                      "op_id",
+                      "idsegment_q50"
                   )),
           by = c("op_id_pere" = "op_id")
       )
@@ -1298,7 +1314,7 @@ setMethod(
       # proportion turbined flow, one row per dam, one column per Qi
       
       p_turb <- prop_turb(
-          Q = (object@tablemortalitydam %>% select(starts_with("segment_q_1004"))),
+          Q = (object@tablemortalitydam %>% select(starts_with(varQ))),
           Qequipment = object@tablemortalitydam$q_equipment_dam,
           Qmodule = object@tablemortalitydam$idsegment_q50,
           Prop_preserve = object@tablemortalitydam$prop_preserve
@@ -1319,7 +1335,7 @@ setMethod(
       } else {
         mortality <-
             p_turb * base::matrix(
-                rep(object@tablemortalitydam$mortality_sat,	ncol(p_turb)),
+                rep(object@tablemortalitydam$mortality_smolt,	ncol(p_turb)),
                 ncol = ncol(p_turb),
                 nrow = nrow(p_turb)
             )
@@ -1393,9 +1409,13 @@ setMethod(
           as.vector(object@data %>% select(starts_with("mortality_")) %>%
                   as.matrix()	%*%
                   t(as.matrix(migrationflow %>% select(-loc))))
-   # TODO faire la même chose pour le saumon   
-      object@data$nb_mort <-
-          object@data$nsilver * object@data$mort_rate
+      if (species == "eel"){   
+        object@data$nb_mort <-
+            object@data$nsilver * object@data$mort_rate
+      } else {
+        object@data$nb_mort <-
+            object@data$prod_mod_actu * object@data$mort_rate
+      }
       
       
       #			5 - Calculation of the the mortality of each dam (in number) ----------------------------------
@@ -1408,9 +1428,9 @@ setMethod(
       # before the loop create the necessary colname vector
       
       col_net_survival <-
-          colnames(object@tablemortalitydam)[grepl("mortality_q_1004_", colnames(object@tablemortalitydam))]
+          colnames(object@tablemortalitydam)[grepl(varQ, colnames(object@tablemortalitydam))]
       col_net_survival <-
-          gsub("mortality", "net_survival", col_net_survival)
+          gsub("segment", "net_survival", col_net_survival)
       
       # table getting rid of joined dams (we want only one per hpp complex)
       ouvrages_pere <- object@tablehppdbeel  %>%
@@ -1583,11 +1603,11 @@ setMethod(
                   (1 - X)) %>% as.matrix()
         
         if (species == "eel") {
-          n_silver_upstream <- object@data %>%
+          n_fish_upstream <- object@data %>%
               filter(idsegment %in% upstream_path) %>%
               select("nsilver") %>% pull()
         } else {
-          n_sat_upstream <- object@data %>%
+          n_fish_upstream <- object@data %>%
               filter(idsegment %in% upstream_path) %>%
               select("prod_mod_actu") %>% pull()
         }
@@ -1602,11 +1622,11 @@ setMethod(
           net_survival_upstream <-
               sweep(survival_upstream, MARGIN = 2, survival_segment[d , ], `/`)
           net_production_upstream <-
-              sweep(net_survival_upstream, MARGIN = 1, n_silver_upstream, `*`)
+              sweep(net_survival_upstream, MARGIN = 1, n_fish_upstream, `*`)
           net_production_upstream <-
               colSums(net_production_upstream, na.rm = TRUE)
           object@tablemortalitydam[object@tablemortalitydam$op_id == op_id., "production_upstream"] <-
-              sum(n_silver_upstream, na.rm = TRUE)
+              sum(n_fish_upstream, na.rm = TRUE)
           object@tablemortalitydam[object@tablemortalitydam$op_id == op_id., col_net_survival] <-
               net_production_upstream
           
@@ -1709,7 +1729,7 @@ setMethod(
               "Average mortality rate (within turbines only) for fish passing in the turbines =",              
               ifelse(species=="eel",
                   round(mean(object@tablemortalitydam$mortality_eel,na.rm = TRUE),2),
-                  round(mean(object@tablemortalitydam$mortality_sat,na.rm = TRUE),2)                  
+                  round(mean(object@tablemortalitydam$mortality_smolt,na.rm = TRUE),2)                  
               ),
               "\n"
           )
@@ -1721,8 +1741,8 @@ setMethod(
               ifelse(species=="eel",
                   round(mean(object@tablemortalitydam$mortality_eel[object@tablemortalitydam$mortality_eel > 0 &
                                   !is.na(object@tablemortalitydam$mortality_eel)], na.rm =TRUE), 2),
-                  round(mean(object@tablemortalitydam$mortality_sat[object@tablemortalitydam$mortality_sat > 0 &
-                                  !is.na(object@tablemortalitydam$mortality_sat)], na.rm =TRUE), 2)
+                  round(mean(object@tablemortalitydam$mortality_smolt[object@tablemortalitydam$mortality_smolt > 0 &
+                                  !is.na(object@tablemortalitydam$mortality_smolt)], na.rm =TRUE), 2)
               ),
               "\n")
       
@@ -1761,7 +1781,7 @@ setMethod(
         )
         cat("-----------------------------------------------------------\n")
       } else {
-        nsat <- sum(object@data$prod_mod_actu, na.rm = TRUE)
+        prod_mod_actu <- sum(object@data$prod_mod_actu, na.rm = TRUE)
         cat(str_c(
                 "Total salmon production in the basin = ",
                 round(prod_mod_actu),
@@ -1807,12 +1827,20 @@ setMethod(
           "mean_tau" = round(mean(
                   object@tablemortalitydam$"mort_rate", na.rm = TRUE
               ), 3),
-          "N" = round(sum(object@data$nsilver, na.rm = TRUE)),
+          "N" = ifelse(species == "eel", 
+              round(sum(object@data$nsilver, na.rm = TRUE)),
+              round(sum(object@data$prod_mod_actu, na.rm = TRUE))),
           "T_dagger" = 100 * round(
-              sum(nb_mort, na.rm = TRUE) / sum(object@data$nsilver, na.rm = TRUE),
+              sum(nb_mort, na.rm = TRUE) /
+                  ifelse(species == "eel",
+                      sum(object@data$nsilver, na.rm = TRUE),
+                      sum(object@data$prod_mod_actu, na.rm = TRUE)),
               3
           ),
-          "Ndown" = round(100 * nb_downstream_bassin / nsilver, 0)
+          "Ndown" = round(100 * nb_downstream_bassin / 
+                  ifelse(species == "eel",
+                      nsilver,
+                      prod_mod_actu), 0)
       )
       
       save(list_sauv,
@@ -1850,7 +1878,7 @@ setMethod(
     "map",
     signature = signature("BaseEdaRiosRiversegmentsDamTurb"),
     definition = function(object,
-	    species=eel,
+        species=eel,
         bv,
         seaidsegment,
         label = "",
@@ -1896,19 +1924,19 @@ setMethod(
       on.exit(dbDisconnect(con))
       
       if (!file.exists(str_c(ddatawd, "bv_layer_", bv,"_", seaidsegment, ".Rdata"))) {
-      query <-
-          glue_sql(
-              "SELECT idsegment, geom FROM dbeel_rivers.rn_rna where seaidsegment={seaidsegment}",
-              .con = con
-          )
-     cat("Querying rn_rna for idsegment", seaidsegment, "\n")
-      
-      bv_layer <-  read_sf(con, query = query)
-      bv_layer <- st_transform(bv_layer, 4326)
-      save(bv_layer, file = str_c(ddatawd, "bv_layer_", bv,"_", seaidsegment, ".Rdata"))
-    } else {
-      load(file = str_c(ddatawd, "bv_layer_", bv,"_", seaidsegment, ".Rdata"))
-    }
+        query <-
+            glue_sql(
+                "SELECT idsegment, geom FROM dbeel_rivers.rn_rna where seaidsegment={seaidsegment}",
+                .con = con
+            )
+        cat("Querying rn_rna for idsegment", seaidsegment, "\n")
+        
+        bv_layer <-  read_sf(con, query = query)
+        bv_layer <- st_transform(bv_layer, 4326)
+        save(bv_layer, file = str_c(ddatawd, "bv_layer_", bv,"_", seaidsegment, ".Rdata"))
+      } else {
+        load(file = str_c(ddatawd, "bv_layer_", bv,"_", seaidsegment, ".Rdata"))
+      }
       
       stopifnot(nrow(bv_layer) == nrow(object@data))
       
@@ -1997,8 +2025,12 @@ setMethod(
         
         upstream_layer <-
             bv_layer[bv_layer$idsegment %in% idsegment_upstream,]
-        n_silver_upstream <- sum(upstream_layer$nsilver, na.rm = TRUE)
-        perc <- round(n_silver_upstream / nb_bassin, 3)
+        if (species == "eel"){
+          n_fish_upstream <- sum(upstream_layer$nsilver, na.rm = TRUE)
+        } else {
+          n_fish_upstream <- sum(upstream_layer$prod_mod_actu, na.rm = TRUE)
+        }
+        perc <- round(n_fish_upstream / nb_bassin, 3)
         
         if (length(which_hpp) != 0) {
           cat("No calculation of mortality available for this dam")
@@ -2008,7 +2040,7 @@ setMethod(
         }
         damc$x <- st_coordinates(damc)[1, "X"]
         damc$y <- st_coordinates(damc)[1, "Y"]
-        damc$label = str_c("N=", round(n_silver_upstream), "(", perc * 100, "%)")
+        damc$label = str_c("N=", round(n_fish_upstream), "(", perc * 100, "%)")
         sf::st_geometry(damc) <- NULL
         
         g <- ggplot(bv_layer) +
@@ -2046,7 +2078,7 @@ setMethod(
         ret[["hpp"]] <- g
         
         png(
-            file = str_c(imgwd, "map_hpp_", damc$hpp_id_original, bv, label, ".png"),
+            file = str_c(imgwd, "map_hpp_", damc$hpp_id_original, bv, label,species, ".png"),
             7,
             7,
             units = "in",
@@ -2056,7 +2088,7 @@ setMethod(
         dev.off()
         cat(
             "image",
-            str_c(imgwd, "map_hpp_", damc$hpp_id_original, bv, label, ".png"),
+            str_c(imgwd, "map_hpp_", damc$hpp_id_original, bv, label,species, ".png"),
             "created"
         )
       }
@@ -2131,7 +2163,7 @@ setMethod(
                         mean(mortouvrage_layer$mort_rate, na.rm = TRUE), 3
                     )),
                 size = 4,
-               # hjust = 0,
+                # hjust = 0,
                 parse = TRUE
             )  +
 #            geom_image(aes(x = x, y = y, image = image),
@@ -2149,7 +2181,7 @@ setMethod(
             )
         
         png(
-            file = str_c(imgwd, "map_tx_mort_", bv, label, ".png"),
+            file = str_c(imgwd, "map_tx_mort_", bv, label,species, ".png"),
             7,
             7,
             units = "in",
@@ -2158,7 +2190,7 @@ setMethod(
         print(g)
         dev.off()
         cat("image",
-            str_c(imgwd, "map_tx_mort_", bv, label, ".png"),
+            str_c(imgwd, "map_tx_mort_", bv, label,species, ".png"),
             "created")
         ret[["rate"]] <- g
       }
@@ -2191,7 +2223,7 @@ setMethod(
                         ))))
         
         png(
-            file = str_c(imgwd, "map_nb_mort_", bv, label, ".png"),
+            file = str_c(imgwd, "map_nb_mort_", bv, label,species, ".png"),
             width = 7,
             height = 7,
             units = "in",
@@ -2200,7 +2232,7 @@ setMethod(
         print(g)
         dev.off()
         cat("image",
-            str_c(imgwd, "map_nb_mort_", bv, label, ".png"),
+            str_c(imgwd, "map_nb_mort_", bv, label,species, ".png"),
             "created\n")
         ret[["nb"]] <- g
       }
@@ -2262,7 +2294,7 @@ setMethod(
           mycut <-
               round(quantile(bv_layer$nsilver, c(0, 0.2, 0.4, 0.6, 0.8, 1), na.rm = TRUE), 1)
           if (any(duplicated(mycut))) stop(sprintf("Values for quantile(bv_layer$nsilver, c(0, 0.2, 0.4, 0.6, 0.8, 1) %s are repeated, please 
-provide manual values for my cut", paste(mycut,collapse=",")))
+                        provide manual values for my cut", paste(mycut,collapse=",")))
           bv_layer$quant <-cut(bv_layer$nsilver,  mycut)
           levels(bv_layer$quant) <-
               c("0-20", "20-40", "40-60", "60-80", "80-100")
@@ -2385,7 +2417,7 @@ provide manual values for my cut", paste(mycut,collapse=",")))
             )
         
         png(
-            file = str_c(imgwd, "map_hpp_mort", bv, label, ".png"),
+            file = str_c(imgwd, "map_hpp_mort", bv, label,species, ".png"),
             width = 7,
             height = 7,
             units = "in",
@@ -2394,7 +2426,7 @@ provide manual values for my cut", paste(mycut,collapse=",")))
         print(g)
         dev.off()
         cat("image",
-            str_c(imgwd, "map_hpp_mort", bv, label, ".png"),
+            str_c(imgwd, "map_hpp_mort", bv, label,species, ".png"),
             "created\n")
         ret[["hpp_mort"]] <- g
         

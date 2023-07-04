@@ -241,17 +241,17 @@ The first table, containing all segments downstream from all
 
 #DONE  bug arguments join_obstruction_rn_downstream, joinschema, jointable cannot be passed down by initialize...
 turb_rios <- new("BaseEdaRiosRiversegmentsDamTurb", 
-		join_obstruction_rn_downstream = "montepomi.join_obstruction_rn_downstream",
-		joinschema = "montepomi",
-		jointable = "view_obstruction",
-		baseODBC = "baseODBCrios",
-		schema= "dbeel_rivers",
-		table = "rn",
-		zonegeo ="France",
-        emu = c("FR_Bret","FR_Loir"),
-		prkey="idsegment",
-        schema_devalpomi= "devalpomi",
-        table_hydro_segment_quantile="hydro_segment_gt2_quantile")
+    join_obstruction_rn_downstream = "montepomi.join_obstruction_rn_downstream",
+    joinschema = "montepomi",
+    jointable = "view_obstruction",
+    baseODBC = "baseODBCrios",
+    schema= "dbeel_rivers",
+    table = "rn",
+    zonegeo ="France",
+    emu = c("FR_Bret","FR_Loir"),
+    prkey="idsegment",
+    schema_devalpomi= "devalpomi",
+    table_hydro_segment_quantile="hydro_segment_gt2_quantile")
 
 
 turb_rios <- loaddb(turb_rios)
@@ -288,11 +288,13 @@ turb_rios <- loaddb(turb_rios)
 # including the riversegment itself.
 # correspond to the segments that have dams (on the first segment (upstream = idsegmentsource) the code of the idsegment on
 # the path to the sea is the same as the idsegmentsource.
+save(turb_rios, file=str_c(ddatawd,"turb_rios_lb_chunk_load.Rdata")) # data is in eda_devalmomi
 ```
 
 
 
 ```{r turbine_dam_mortality, eval=FALSE, echo=TRUE}
+load( file=str_c(ddatawd,"turb_rios_lb_chunk_load.Rdata")) # turb_rios
 # I have to reproduce what is done in the method to get the size structures
 # the steps are to get the matrix of size for the calculations done in tableturbine so it is an inner join
 # it is done outside the class method
@@ -327,19 +329,19 @@ hpp_turb <- left_join( hpp, turb_rios@tableturbinedbeel, by=c("hpp_id"="turb_hpp
 size_table_eel <- hpp_turb[,c("cnsilver150300","cnsilver300450","cnsilver450600","cnsilver600750","cnsilver750")]/
     rowSums(hpp_turb[,c("cnsilver150300","cnsilver300450","cnsilver450600","cnsilver600750","cnsilver750")])
 size_table_eel [is.na(size_table_eel)] <- 0.2
+# size table sat, has two columns, all lines in Loire have zero in column S15, and 1 in column S18
 size_table_sat <-
     data.frame("S15" = rep(1, nrow(hpp_turb)),
         "S18" = rep(1, nrow(hpp_turb)))
-hpp_turb$basin <- "Loire"
 hpp_turb <- hpp_turb %>% inner_join (turb_rios@data%>% select(idsegment, seaidsegment, emu))
 # size_table_sat est un tableau de la taille de hpp_turb
 size_table_sat[hpp_turb$emu=='FR_Loir',"S15"]<-0
 size_table_sat[hpp_turb$emu=='FR_Bret',"S18"]<-0
 turb_rios <- turbine_mortality (turb_rios,					
-		size_table_eel= size_table_eel,
-        size_table_sat= size_table_sat,
-		middle_class_eel = c(0.285,0.363,0.523,0.666,0.840),
-        middle_class_sat = c(0.15,0.18)
+    size_table_eel= size_table_eel,
+    size_table_sat= size_table_sat,
+    middle_class_eel = c(0.285,0.363,0.523,0.666,0.840),
+    middle_class_sat = c(0.15,0.18)
 )
 
 #The following dams are dams considered with VLH 
@@ -370,40 +372,27 @@ turb_rios <- turbine_mortality (turb_rios,
 #ROE4400:Moulin du Duc (moulin de pont Menou)
 
 ddatawd <- paste0(getwd(),"/..",datawd)
-save(hpp_turb,turb_rios, file=str_c(ddatawd,"turb_rios_lb.Rdata")) # data is in eda_devalmomi
+save(hpp_turb,turb_rios, file=str_c(ddatawd,"turb_rios_lb_chunk_turbine_mortality.Rdata")) # data is in eda_devalmomi
 #load( file=str_c(ddatawd,"turb_rios.Rdata"))
 
 ```
 
 
-```{r segment_mortality, eval=TRUE, echo=FALSE}
+```{r segment_mortality_eel, eval=TRUE, echo=FALSE}
 
 ddatawd <- paste0(getwd(),"/..",datawd)
-load(file=str_c(ddatawd,"turb_rios_lb.Rdata")) # this is turb_rios not turb_rios_lb
+load(file=str_c(ddatawd,"turb_rios_lb_chunk_turbine_mortality.Rdata")) # this is turb_rios not turb_rios_lb
 turb_rios@tablehppdbeel <- turb_rios@tablehppdbeel[!is.na(turb_rios@tablehppdbeel$idsegment),]
 
 
-# TODO metter à jour les nombres
-# seaidsegment <- 'FR118671'
-
-# 854 dams ancestor (tablemortalitydam)
-# 1500 turbines (tablemortalityturbine)
-# 1292 rows in tablehpp_dbeel 
-# 446 => tableturbinedbeel 
-# 27232 => datadam Corresponds to the number of dams on the basin
-# 1784364 => dam_rn_dwn
-# shpdams NULL
-# traveled segments NULL
-# shp NULL
-# data 34196
+# seaidsegment <- 'FR214925'
 
 #Migration flow.
-# This will need to be corrected. Actually q_1004_10 is the first class of flow, and corresponds
+# Actually q_1004_10 is the first class of flow, and corresponds
 # to eel having migrated between 0 and Q10
 
 tmigration_flow <- readRDS(paste0(getwd(),"/..",datawd,"migration_flow_temp.Rds"))
 # In France reserved flow are 10% of the module
-# TODO MAYBE ADAPT THIS CASE BY CASE
 turb_rios@tablemortalitydam$prop_preserve <- rep(0.1, nrow(turb_rios@tablemortalitydam))
 
 # pour récupérer les codes des seaidsegments 
@@ -411,43 +400,52 @@ turb_rios@tablemortalitydam$prop_preserve <- rep(0.1, nrow(turb_rios@tablemortal
 # turb_rios@data %>% group_by(emu, seaidsegment, basin) %>% summarize(n=n()) %>%arrange(desc(n))
 
 turb_rios_eel_sans_interpolation <- segment_mortality(turb_rios, 
-		seaidsegment = 'FR214925',
-		migrationflow=tmigration_flow[7,],
-		default_mortality =NULL, 
-        year=2023,
-        species="eel")
-   
-save(turb_rios_eel_sans_interpolation,file=str_c(ddatawd,"turb_rios_eel_sans_interpolation.Rdata")) 
-
-turb_rios_sat_sans_interpolation <- segment_mortality(turb_rios, 
     seaidsegment = 'FR214925',
-    migrationflow=data.frame(c("loc"= "any", "q_0305_10"=1/9, "q_0305_20"=1/9, "q_0305_30"=1/9, "q_0305_40"=1/9, 
-"q_0305_50"=1/9, "q_0305_60"=1/9, "q_0305_70"=1/9, "q_0305_80", "q_0305_90"=1/9)),
+    migrationflow=tmigration_flow[7,],
     default_mortality =NULL, 
     year=2023,
     species="eel")
 
-save(turb_rios_sat_sans_interpolation,file=str_c(ddatawd,"turb_rios_sat_sans_interpolation.Rdata")) 
+save(turb_rios_eel_sans_interpolation,file=str_c(ddatawd,"turb_rios_eel_sans_interpolation.Rdata")) 
 
-# this is a simplified version of dam level mortalities after running the program.
+# en utilisant une mortalité par défaut
 
 default_mortality <- c(
-		mortality_q_1004_10 = 0.17, 
-		mortality_q_1004_20 = 0.20, 
-		mortality_q_1004_30 = 0.22, 
-		mortality_q_1004_40 = 0.22, 
-		mortality_q_1004_50 = 0.22,
-		mortality_q_1004_60 = 0.21,
-		mortality_q_1004_70 = 0.20,
-		mortality_q_1004_80 = 0.18,
-		mortality_q_1004_90 = 0.14,
-		mortality_q_1004_95 = 0.13,
-		mortality_q_1004_99 = 0.08)
+    mortality_q_1004_10 = 0.17, 
+    mortality_q_1004_20 = 0.20, 
+    mortality_q_1004_30 = 0.22, 
+    mortality_q_1004_40 = 0.22, 
+    mortality_q_1004_50 = 0.22,
+    mortality_q_1004_60 = 0.21,
+    mortality_q_1004_70 = 0.20,
+    mortality_q_1004_80 = 0.18,
+    mortality_q_1004_90 = 0.14,
+    mortality_q_1004_95 = 0.13,
+    mortality_q_1004_99 = 0.08)
 
 turb_loire_inputed <- segment_mortality(turb_rios, 
-		seaidsegment = 'FR214925',
-		migrationflow=tmigration_flow[7,],
-		default_mortality = default_mortality)           
+    seaidsegment = 'FR214925',
+    migrationflow=tmigration_flow[7,],
+    default_mortality = default_mortality)   
+```
+
+```{r segment_mortality_sat, eval=TRUE, echo=FALSE}
+ddatawd <- paste0(getwd(),"/..",datawd)
+load(file=str_c(ddatawd,"turb_rios_lb_chunk_turbine_mortality.Rdata")) 
+turb_rios@tablehppdbeel <- turb_rios@tablehppdbeel[!is.na(turb_rios@tablehppdbeel$idsegment),]
+turb_rios@tablemortalitydam$prop_preserve <- rep(0.1, nrow(turb_rios@tablemortalitydam))
+turb_rios_sat_sans_interpolation <- segment_mortality(turb_rios, 
+    seaidsegment = 'FR214925',
+    migrationflow = data.frame("loc"= "any", "q_0305_10"=1/9, "q_0305_20"=1/9, "q_0305_30"=1/9, "q_0305_40"=1/9, 
+        "q_0305_50"=1/9, "q_0305_60"=1/9, "q_0305_70"=1/9, "q_0305_80"=1/9, "q_0305_90"=1/9),
+    default_mortality =NULL, 
+    year=2023,
+    species="sat")
+
+save(turb_rios_sat_sans_interpolation,file=str_c(ddatawd,"turb_rios_sat_sans_interpolation.Rdata")) 
+
+
+
 ```
 
 ```{r maps}
@@ -456,6 +454,11 @@ m1 <- map(turb_rios_eel_sans_interpolation, bv="loire",
     output =c("rate", "nb"), 
     seaidsegment = "FR214925",
     species="eel")
+
+m1 <- map(turb_rios_sat_sans_interpolation, bv="loire", 
+    output =c("rate"), 
+    seaidsegment = "FR214925",
+    species="sat")
 
 m1 <- map(turb_rios_eel_sans_interpolation, 
     bv="loire", 
@@ -466,14 +469,14 @@ m1 <- map(turb_rios_eel_sans_interpolation,
     locsumnb=c(0.8,0.95))
 
 m1 <- map(turb_loire_inputed, bv="Loire", 
-		output ="hpp", 
-		ouv_id= 'ROE38115', 
-		seaidsegment = "FR118671")
+    output ="hpp", 
+    ouv_id= 'ROE38115', 
+    seaidsegment = "FR118671")
 m3 <- map(turb_adour,
-		bv="Adour", 
-		output ="hpp", 
-		ouv_id='c7705883-4826-4efd-b5fb-ec2a6e78ccbc',
-		seaidsegment = "FR118671")
+    bv="Adour", 
+    output ="hpp", 
+    ouv_id='c7705883-4826-4efd-b5fb-ec2a6e78ccbc',
+    seaidsegment = "FR118671")
 print(m1$hpp)
 
 m3 <- map(turb_loire_inputed, bv="loire", 
@@ -488,8 +491,8 @@ print(m2$rate)
 print(m2$nb)
 print(m2$hpp_mort)
 m4 <- map(turb_adour, bv="Adour", 
-		output =c("rate",  "hpp_mort"), 
-		seaidsegment = "FR118671")
+    output =c("rate",  "hpp_mort"), 
+    seaidsegment = "FR118671")
 #saveRDS(turb_adour, file = str_c(ddatawd, "turb_adour.rds"))
 turb_adour<- readRDS(file = str_c(ddatawd, "turb_adour.rds"))
 ```
