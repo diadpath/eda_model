@@ -428,7 +428,7 @@ turb_loire_inputed <- segment_mortality(turb_rios,
 
 ```{r maps}
 # test for maps for one dam
-m1 <- map(turb_rios_1, bv="Loire", 
+m1 <- map(turb_loire_inputed, bv="Loire", 
 		output ="hpp", 
 		ouv_id= 'ROE38115', 
 		seaidsegment = "FR118671")
@@ -438,7 +438,7 @@ m3 <- map(turb_adour,
 		ouv_id='c7705883-4826-4efd-b5fb-ec2a6e78ccbc',
 		seaidsegment = "FR118671")
 print(m1$hpp)
-m2 <- map(turb_rios_1, bv="loire", 
+m2 <- map(turb_loire_inputed, bv="loire", 
 		output =c("rate", "nb",  "hpp_mort"), 
 		seaidsegment = "FR214925")
 print(m2$rate)

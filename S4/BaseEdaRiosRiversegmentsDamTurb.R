@@ -1393,7 +1393,7 @@ setMethod(
           as.vector(object@data %>% select(starts_with("mortality_")) %>%
                   as.matrix()	%*%
                   t(as.matrix(migrationflow %>% select(-loc))))
-      
+   # TODO faire la même chose pour le saumon   
       object@data$nb_mort <-
           object@data$nsilver * object@data$mort_rate
       
@@ -1841,7 +1841,7 @@ setMethod(
 #' @returnType Object of class BaseEdapate
 #' @author Cedric Briand \email{cedric.briand@@lavilaine.com}, Celine Jouanin \email{celine.jouanin@@irstea.fr}
 #'
-#' object<-turb_adour_inputed; seaidsegment <- "FR118671" ;bv="adour";
+#' object<-turb_loire_inputed; seaidsegment <- "FR214925" ;bv="loire";
 #' ouv_id = '03a1fe52-6615-4409-b9aa-7f954612e3be'; ouv_id ='ROE38115'
 #' zoom=8;				loclogo=c(0.15,0.9);
 #' loct=c(0.4,0.5);locnb=c(0.8,0.6);loctx=c(0.1,0.25);coltx="white";locsumnb=c(0.6,0.90);locsumtx=c(0.8,0.90);
@@ -1850,6 +1850,7 @@ setMethod(
     "map",
     signature = signature("BaseEdaRiosRiversegmentsDamTurb"),
     definition = function(object,
+	    species=eel,
         bv,
         seaidsegment,
         label = "",
