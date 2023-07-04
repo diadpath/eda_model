@@ -1841,11 +1841,11 @@ setMethod(
 #' @returnType Object of class BaseEdapate
 #' @author Cedric Briand \email{cedric.briand@@lavilaine.com}, Celine Jouanin \email{celine.jouanin@@irstea.fr}
 #'
-#' object<-turb_adour_inputed; seaidsegment <- "FR118671" ;bv="adour";
+#' object<-turb_loire_inputed; seaidsegment <- "FR214925" ;bv="loire";
 #' ouv_id = '03a1fe52-6615-4409-b9aa-7f954612e3be'; ouv_id ='ROE38115'
 #' zoom=8;				loclogo=c(0.15,0.9);
 #' loct=c(0.4,0.5);locnb=c(0.8,0.6);loctx=c(0.1,0.25);coltx="white";locsumnb=c(0.6,0.90);locsumtx=c(0.8,0.90);
-#' output=c("hpp", "rate", "nb",  "hpp_mort")
+#' output=c("hp, "rate", "nb",  "hpp_mort")
 setMethod(
     "map",
     signature = signature("BaseEdaRiosRiversegmentsDamTurb"),
@@ -1919,7 +1919,7 @@ setMethod(
       
       
       query <-
-          glue_sql ("SELECT op_id, the_geom FROM sudoang.view_dbeel_hpp ", .con = con)
+          glue_sql ("SELECT op_id, the_geom FROM ",object@joinschema,".view_dbeel_hpp",.con = con)
       hpp_layer <- read_sf(con, query = query)
       hpp_layer <- st_transform(hpp_layer, 4326)
       hpp_layer <-
@@ -1942,14 +1942,14 @@ setMethod(
       
       if (!file.exists(str_c(ddatawd, "/fond", bv, ".Rdata"))) {
         # zoom is a parameter of the method. Will first load the data and then use Rdata
-        #fond <- map_data("france")
+       fond <- map_data("france")
             #get_map(location = bb,
             #    maptype = 'satellite',
 			#	source = "stamen",
             #    zoom = zoom)
 	
 	fond <- ggplot() + 
-			geom_polygon(data = france_map, aes(x = long, y = lat, group = group), fill = "lightgray", color = "white")
+			geom_polygon(data =fond, aes(x = long, y = lat, group = group), fill = "lightgray", color = "white")
 	
         save(fond, file = str_c(ddatawd, "/fond", bv, ".Rdata"))
       } else
@@ -2061,8 +2061,8 @@ setMethod(
       # 2 mortality rates --------------------------------------------
       
       if ("rate" %in% output) {
-        g <-
-            ggmap(fond, darken = c(0.4, "black")) +
+		  g <-
+            ggmap(fond, darken = c(0.4, "black"))+
             geom_sf(
                 data = bv_layer,
                 aes(colour = mort_rate),
