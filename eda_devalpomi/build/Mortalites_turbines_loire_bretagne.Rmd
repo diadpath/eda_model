@@ -288,7 +288,11 @@ turb_rios <- loaddb(turb_rios)
 # including the riversegment itself.
 # correspond to the segments that have dams (on the first segment (upstream = idsegmentsource) the code of the idsegment on
 # the path to the sea is the same as the idsegmentsource.
+```
 
+
+
+```{r turbine_dam_mortality, eval=FALSE, echo=TRUE}
 # I have to reproduce what is done in the method to get the size structures
 # the steps are to get the matrix of size for the calculations done in tableturbine so it is an inner join
 # it is done outside the class method
@@ -323,9 +327,19 @@ hpp_turb <- left_join( hpp, turb_rios@tableturbinedbeel, by=c("hpp_id"="turb_hpp
 size_table_eel <- hpp_turb[,c("cnsilver150300","cnsilver300450","cnsilver450600","cnsilver600750","cnsilver750")]/
     rowSums(hpp_turb[,c("cnsilver150300","cnsilver300450","cnsilver450600","cnsilver600750","cnsilver750")])
 size_table_eel [is.na(size_table_eel)] <- 0.2
+size_table_sat <-
+    data.frame("S15" = rep(1, nrow(hpp_turb)),
+        "S18" = rep(1, nrow(hpp_turb)))
+hpp_turb$basin <- "Loire"
+hpp_turb <- hpp_turb %>% inner_join (turb_rios@data%>% select(idsegment, seaidsegment, emu))
+# size_table_sat est un tableau de la taille de hpp_turb
+size_table_sat[hpp_turb$emu=='FR_Loir',"S15"]<-0
+size_table_sat[hpp_turb$emu=='FR_Bret',"S18"]<-0
 turb_rios <- turbine_mortality (turb_rios,					
 		size_table_eel= size_table_eel,
-		middle_class_eel = c(0.285,0.363,0.523,0.666,0.840)
+        size_table_sat= size_table_sat,
+		middle_class_eel = c(0.285,0.363,0.523,0.666,0.840),
+        middle_class_sat = c(0.15,0.18)
 )
 
 #The following dams are dams considered with VLH 
@@ -362,7 +376,7 @@ save(hpp_turb,turb_rios, file=str_c(ddatawd,"turb_rios_lb.Rdata")) # data is in 
 ```
 
 
-```{r mortalite_loire_bretagne, eval=TRUE, echo=FALSE}
+```{r segment_mortality, eval=TRUE, echo=FALSE}
 
 ddatawd <- paste0(getwd(),"/..",datawd)
 load(file=str_c(ddatawd,"turb_rios_lb.Rdata")) # this is turb_rios not turb_rios_lb
@@ -396,14 +410,24 @@ turb_rios@tablemortalitydam$prop_preserve <- rep(0.1, nrow(turb_rios@tablemortal
 # turb_rios@data %>% group_by(emu, seaidsegment) %>% summarize(n=n()) %>%arrange(desc(n))
 # turb_rios@data %>% group_by(emu, seaidsegment, basin) %>% summarize(n=n()) %>%arrange(desc(n))
 
-turb_rios_1 <- segment_mortality(turb_rios, 
+turb_rios_eel_sans_interpolation <- segment_mortality(turb_rios, 
 		seaidsegment = 'FR214925',
 		migrationflow=tmigration_flow[7,],
 		default_mortality =NULL, 
         year=2023,
         species="eel")
+   
+save(turb_rios_eel_sans_interpolation,file=str_c(ddatawd,"turb_rios_eel_sans_interpolation.Rdata")) 
 
+turb_rios_sat_sans_interpolation <- segment_mortality(turb_rios, 
+    seaidsegment = 'FR214925',
+    migrationflow=data.frame(c("loc"= "any", "q_0305_10"=1/9, "q_0305_20"=1/9, "q_0305_30"=1/9, "q_0305_40"=1/9, 
+"q_0305_50"=1/9, "q_0305_60"=1/9, "q_0305_70"=1/9, "q_0305_80", "q_0305_90"=1/9)),
+    default_mortality =NULL, 
+    year=2023,
+    species="eel")
 
+save(turb_rios_sat_sans_interpolation,file=str_c(ddatawd,"turb_rios_sat_sans_interpolation.Rdata")) 
 
 # this is a simplified version of dam level mortalities after running the program.
 
@@ -428,6 +452,19 @@ turb_loire_inputed <- segment_mortality(turb_rios,
 
 ```{r maps}
 # test for maps for one dam
+m1 <- map(turb_rios_eel_sans_interpolation, bv="loire", 
+    output =c("rate", "nb"), 
+    seaidsegment = "FR214925",
+    species="eel")
+
+m1 <- map(turb_rios_eel_sans_interpolation, 
+    bv="loire", 
+    output =c("hpp_mort"), 
+    seaidsegment = "FR214925",
+    species= "eel",
+    locnb=c(0.25,0.1),
+    locsumnb=c(0.8,0.95))
+
 m1 <- map(turb_loire_inputed, bv="Loire", 
 		output ="hpp", 
 		ouv_id= 'ROE38115', 
@@ -438,9 +475,15 @@ m3 <- map(turb_adour,
 		ouv_id='c7705883-4826-4efd-b5fb-ec2a6e78ccbc',
 		seaidsegment = "FR118671")
 print(m1$hpp)
-m2 <- map(turb_loire_inputed, bv="loire", 
-		output =c("rate", "nb",  "hpp_mort"), 
-		seaidsegment = "FR214925")
+
+m3 <- map(turb_loire_inputed, bv="loire", 
+    output =c("hpp_mort"), 
+    locnb=c(0.25,0.1),
+    locsumnb=c(0.8,0.95),
+    seaidsegment = "FR214925")
+
+
+
 print(m2$rate)
 print(m2$nb)
 print(m2$hpp_mort)
