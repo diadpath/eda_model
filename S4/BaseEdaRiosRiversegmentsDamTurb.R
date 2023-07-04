@@ -1832,10 +1832,10 @@ setMethod(
 #' @param output One or several of  c("hpp", "segment", "nb",  "hpp_mort")
 #' @param zoom Coefficient google to get maps
 #' @param midpoint= milieu de pred
-#' @param loct coefficients de positionnement de la l�gende des percentiles, pour sortie3 (effectifs)
-#' @param d�callage en % par rapport au bas et � la gauche
-#' @param locnb localisation de la l�gende pour les nb
-#' @param loctx localisation de la l�gende pour les tx
+#' @param loct coefficients de positionnement de la legende des percentiles, pour sortie3 (effectifs)
+#' @param decallage en % par rapport au bas et a la gauche
+#' @param locnb localisation (in coordinates 0 1 ) de la legende pour les nb
+#' @param loctx localisation (in coordinates 0 1 )de la legende pour les tx 
 #' @param locsumnb location (in coordinates 0 1 ) of the text summing nb killed.
 #' @param  guidetx = "horizontal" si on veut la l�gende horizontale
 #' @returnType Object of class BaseEdapate
@@ -1895,15 +1895,20 @@ setMethod(
       )
       on.exit(dbDisconnect(con))
       
+      if (!file.exists(str_c(ddatawd, "bv_layer_", bv,"_", seaidsegment, ".Rdata"))) {
       query <-
           glue_sql(
               "SELECT idsegment, geom FROM dbeel_rivers.rn_rna where seaidsegment={seaidsegment}",
               .con = con
           )
+     cat("Querying rn_rna for idsegment", seaidsegment, "\n")
       
       bv_layer <-  read_sf(con, query = query)
       bv_layer <- st_transform(bv_layer, 4326)
-      
+      save(bv_layer, file = str_c(ddatawd, "bv_layer_", bv,"_", seaidsegment, ".Rdata"))
+    } else {
+      load(file = str_c(ddatawd, "bv_layer_", bv,"_", seaidsegment, ".Rdata"))
+    }
       
       stopifnot(nrow(bv_layer) == nrow(object@data))
       
@@ -1913,14 +1918,15 @@ setMethod(
       # by putting zero to NA we reduce average mortality
       bv_layer$mort_rate_all[is.na(bv_layer$mort_rate_all)] <- 0
       
-      
+      #TODO saumon
       nb_bassin <- round(sum(bv_layer$nsilver, na.rm = TRUE))
+      #TODO saumon
       nb_aval_bassin <-
           sum(bv_layer$nsilver[is.na(bv_layer$nb_mort)], na.rm = TRUE)
       
       
       query <-
-          glue_sql ("SELECT op_id, the_geom FROM sudoang.view_dbeel_hpp ", .con = con)
+          glue_sql ("SELECT op_id, the_geom FROM ",object@joinschema,".view_dbeel_hpp ", .con = con)
       hpp_layer <- read_sf(con, query = query)
       hpp_layer <- st_transform(hpp_layer, 4326)
       hpp_layer <-
@@ -1954,12 +1960,12 @@ setMethod(
       
       # image ---------------------------------------
       
-      dfimage <-
-          tibble(
-              x = bb[1] + loclogo[1] * rangex,
-              y = bb[2] + loclogo[2] * rangey,
-              image = file.path(imgwd, "logoSUDOANG.png")
-          )
+#      dfimage <-
+#          tibble(
+#              x = bb[1] + loclogo[1] * rangex,
+#              y = bb[2] + loclogo[2] * rangey,
+#              image = file.path(imgwd, "logoSUDOANG.png")
+#          )
       
       # initialize return -------------------------
       ret <- list()
@@ -2032,9 +2038,9 @@ setMethod(
             theme(panel.background = element_blank()) +
             theme(legend.key = element_blank()) +
             ggtitle(paste(damc$hpp_name, damc$hpp_id_original)) +
-            geom_image(aes(x = x, y = y, image = image),
-                data = dfimage,
-                size = 0.2) +
+#            geom_image(aes(x = x, y = y, image = image),
+#                data = dfimage,
+#                size = 0.2) +
             xlab('') +
             ylab('')
         ret[["hpp"]] <- g
@@ -2081,9 +2087,10 @@ setMethod(
                     size = mort_rate,
                     shape = mode
                 ),
+                pch = 21,
                 inherit.aes = FALSE
             ) +
-            scale_colour_gradientn(name = expression(tau[zeta]), colours = rich.colors(32)[5:32]) +
+            scale_colour_gradientn(name = expression(tau[zeta]), colours = gplots::rich.colors(32)[5:32]) +
             scale_fill_manual("source", values = c("ICE" = "cyan", "ROE" = "white")) +
             scale_size_continuous(name = expression(bar(tau)), range = c(1.5, 6)) +
             scale_shape_manual("mode", values = c(21, 24)) +
@@ -2106,10 +2113,10 @@ setMethod(
                 col = "white",
                 x = bb[1] + locsumtx[1] * rangex,
                 y = bb[2] + (locsumtx[2] + 0.03) * rangey,
-                label = str_c("Segment~mort~rate~bar(tau[zeta])==",
+                label = str_c("paste(Segment~mort~rate~bar(tau[zeta])==",
                     round(mean(
                             bv_layer[["mort_rate_all"]], na.rm = TRUE
-                        ), 3)),
+                        ), 3),")"),
                 size = 4,
                 hjust = 0,
                 parse = TRUE
@@ -2124,12 +2131,12 @@ setMethod(
                         mean(mortouvrage_layer$mort_rate, na.rm = TRUE), 3
                     )),
                 size = 4,
-                hjust = 0,
+               # hjust = 0,
                 parse = TRUE
             )  +
-            geom_image(aes(x = x, y = y, image = image),
-                data = dfimage,
-                size = 0.2) +
+#            geom_image(aes(x = x, y = y, image = image),
+#                data = dfimage,
+#                size = 0.2) +
             xlab('') +
             ylab('') +
             theme(
@@ -2173,15 +2180,12 @@ setMethod(
                 plot.margin = unit(c(0, 0, -1, -1), 'lines')
             ) +
             theme(panel.background = element_blank()) +
-            geom_image(aes(x = x, y = y, image = image),
-                data = dfimage,
-                size = 0.2) +
+#            geom_image(aes(x = x, y = y, image = image),
+#                data = dfimage,
+#                size = 0.2) +
             theme(legend.key = element_blank()) +
             xlab('') +
             ylab('') +
-            geom_image(aes(x = x, y = y, image = image),
-                data = dfimage,
-                size = 0.2) +
             ggtitle(str_c("Basin mortality N= ", round(sum(
                             bv_layer$"nb_mort", na.rm = TRUE
                         ))))
@@ -2257,7 +2261,9 @@ setMethod(
         if (is.null(mycut)) {
           mycut <-
               round(quantile(bv_layer$nsilver, c(0, 0.2, 0.4, 0.6, 0.8, 1), na.rm = TRUE), 1)
-          bv_layer$quant <- cut(bv_layer$nsilver, mycut)
+          if (any(duplicated(mycut))) stop(sprintf("Values for quantile(bv_layer$nsilver, c(0, 0.2, 0.4, 0.6, 0.8, 1) %s are repeated, please 
+provide manual values for my cut", paste(mycut,collapse=",")))
+          bv_layer$quant <-cut(bv_layer$nsilver,  mycut)
           levels(bv_layer$quant) <-
               c("0-20", "20-40", "40-60", "60-80", "80-100")
           lev <- format(mycut, scientific = TRUE, digits = 2)
@@ -2356,9 +2362,9 @@ setMethod(
                 size = 3,
                 col = "white"
             ) +
-            geom_image(aes(x = x, y = y, image = image),
-                data = dfimage,
-                size = 0.2) +
+#            geom_image(aes(x = x, y = y, image = image),
+#                data = dfimage,
+#                size = 0.2) +
             theme(
                 axis.line = element_blank(),
                 axis.text = element_blank(),
