@@ -1393,7 +1393,7 @@ setMethod(
           as.vector(object@data %>% select(starts_with("mortality_")) %>%
                   as.matrix()	%*%
                   t(as.matrix(migrationflow %>% select(-loc))))
-      
+   # TODO faire la même chose pour le saumon   
       object@data$nb_mort <-
           object@data$nsilver * object@data$mort_rate
       
@@ -1943,14 +1943,9 @@ setMethod(
       
       if (!file.exists(str_c(ddatawd, "/fond", bv, ".Rdata"))) {
         # zoom is a parameter of the method. Will first load the data and then use Rdata
-       fond <- map_data("france")
-            #get_map(location = bb,
-            #    maptype = 'satellite',
-			#	source = "stamen",
-            #    zoom = zoom)
+
+           fond<- get_map(location = bb, source = "stamen", zoom = zoom)
 	
-	fond <- ggplot() + 
-			geom_polygon(data =fond, aes(x = long, y = lat, group = group), fill = "lightgray", color = "white")
 	
         save(fond, file = str_c(ddatawd, "/fond", bv, ".Rdata"))
       } else

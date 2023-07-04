@@ -406,7 +406,7 @@ turb_rios_1 <- segment_mortality(turb_rios,
 
 
 # this is a simplified version of dam level mortalities after running the program.
-
+# TODO changer pour le saumon
 default_mortality <- c(
 		mortality_q_1004_10 = 0.17, 
 		mortality_q_1004_20 = 0.20, 
