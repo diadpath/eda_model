@@ -1934,7 +1934,8 @@ setMethod(
       if (!file.exists(str_c(ddatawd, "bv_layer_", bv,".Rdata"))) {
         query <-
             glue_sql(
-                "SELECT idsegment, geom FROM dbeel_rivers.rn_rna where seaidsegment IN (",paste(seaidsegment,sep = "", collapse=","),")",
+                "SELECT idsegment, geom FROM dbeel_rivers.rn_rna 
+					WHERE seaidsegment IN ('",paste(seaidsegment, collapse="','"),"')",
                 .con = con
             )
         cat("Querying rn_rna for bv", bv, "\n")

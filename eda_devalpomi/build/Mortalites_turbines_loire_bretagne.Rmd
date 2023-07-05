@@ -403,15 +403,22 @@ turb_rios@data %>% group_by(emu, seaidsegment) %>% summarize(n=n()) %>%arrange(d
 turb_rios@data %>% group_by(emu, seaidsegment, basin) %>% summarize(n=n()) %>%filter(emu=="FR_Loir")%>%arrange(desc(n))
 
 #on garde les idsegment mer qui sont référencés au moins par 9 autres idsegments. On a pris le filtre un peu au hasard à voir si faut ajuster ce chiffre
-select_drain_bret<-turb_rios@data %>% group_by(emu, seaidsegment, basin) %>% 
-				summarize(n=n()) %>% ungroup() %>% filter(emu=="FR_Bret")%>% arrange(desc(n)) %>% select(seaidsegment) %>% distinct()	#267
+#select_drain_bret<-turb_rios@data %>% group_by(emu, seaidsegment, basin) %>% 
+#				summarize(n=n()) %>% ungroup() %>% filter(emu=="FR_Bret")%>% arrange(desc(n)) %>% select(seaidsegment) %>% distinct()	#267
+#Pour bien comprendre la subtilité entre les 2 requêtes on peut lancer la requête sql suivante :
+#select idsegment ,emu,seaidsegment, basin,geom
+#from dbeel_rivers.rn_rna
+#where idsegment='FR311576' or idsegment='FR311471'
+#on constate que idsegment 'FR311576' a un emu='FR_Bret' alors que son seaidsegment a un emu='FR_Sein'
+select_drain_bret<-turb_rios@data[turb_rios@data$issea=="TRUE",] %>% group_by(emu, idsegment, basin) %>% 
+				summarize(n=n()) %>% ungroup() %>% filter(emu=="FR_Bret")%>% arrange(desc(n)) %>% select(idsegment) %>% distinct()	#265
 
-select_drain_loire_cv<-turb_rios@data %>% group_by(emu, seaidsegment, basin) %>% 
-				summarize(n=n()) %>% ungroup() %>% filter(emu=="FR_Loir")%>% arrange(desc(n)) %>% select(seaidsegment) %>% distinct()	#53	
+select_drain_loire_cv<-turb_rios@data[turb_rios@data$issea=="TRUE",] %>% group_by(emu, idsegment, basin) %>% 
+				summarize(n=n()) %>% ungroup() %>% filter(emu=="FR_Loir")%>% arrange(desc(n)) %>% select(idsegment) %>% distinct()	#51	
 		
 # 'FR214925' = Loire uniquement / select_drain_bret$seaidsegment = pour le vecteur d'idsegment bretagne
 turb_rios_eel_sans_interpolation <- segment_mortality(turb_rios, 
-	seaidsegment = c(select_drain_loire_cv$seaidsegment,select_drain_bret$seaidsegment),
+	seaidsegment = c(select_drain_loire_cv$idsegment,select_drain_bret$idsegment),
     migrationflow=tmigration_flow[7,],
     default_mortality =NULL, 
     year=2023,
@@ -455,9 +462,10 @@ save(turb_rios_sat_sans_interpolation,file=str_c(ddatawd,"turb_rios_sat_sans_int
 load(file=str_c(ddatawd,"turb_rios_eel_sans_interpolation.Rdata")) 
 load(file=str_c(ddatawd,"turb_rios_sat_sans_interpolation.Rdata")) 
 # Eel Using a logo and write_png = FALSE to save time (png can be long...) ---------
-m_eel <- map(turb_rios_eel_sans_interpolation, bv="loire", 
+m_eel <- map(turb_rios_eel_sans_interpolation, 
+	bv="lb", 
     output =c("rate", "nb"), 
-    seaidsegment = c(select_drain_loire_cv$seaidsegment,select_drain_bret$seaidsegment),
+    seaidsegment =c(select_drain_loire_cv$idsegment,select_drain_bret$idsegment),
     species="eel",
     write_png=FALSE)
 print(m_eel$rate)
