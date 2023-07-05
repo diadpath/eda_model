@@ -126,11 +126,15 @@ if (server == "localhost"){
 }
 
 
-
+if(getUsername() != 'marion.legrand'){
 datawd <- "/data/"
-ddatawd <- str_c(getwd(),datawd)
+ddatawd <- paste0(getwd(),"/..",datawd)
 imgwd <-  str_c(rel_path,"eda_devalpomi\\build\\figure\\")
-
+} else {
+	datawd <- "/data/"
+	ddatawd <- str_c("D:/Documents/Workspace_eclipse/pdata/devalpomi",datawd)
+	imgwd <-  str_c(rel_path,"eda_devalpomi\\build\\figure\\")
+}
 ```
 
 
@@ -371,7 +375,6 @@ turb_rios <- turbine_mortality (turb_rios,
 #ROE20885:Grenoux,
 #ROE4400:Moulin du Duc (moulin de pont Menou)
 
-ddatawd <- paste0(getwd(),"/..",datawd)
 save(hpp_turb,turb_rios, file=str_c(ddatawd,"turb_rios_lb_chunk_turbine_mortality.Rdata")) # data is in eda_devalmomi
 #load( file=str_c(ddatawd,"turb_rios.Rdata"))
 
@@ -380,7 +383,6 @@ save(hpp_turb,turb_rios, file=str_c(ddatawd,"turb_rios_lb_chunk_turbine_mortalit
 
 ```{r segment_mortality_eel, eval=TRUE, echo=FALSE}
 
-ddatawd <- paste0(getwd(),"/..",datawd)
 load(file=str_c(ddatawd,"turb_rios_lb_chunk_turbine_mortality.Rdata")) # this is turb_rios not turb_rios_lb
 turb_rios@tablehppdbeel <- turb_rios@tablehppdbeel[!is.na(turb_rios@tablehppdbeel$idsegment),]
 
@@ -396,8 +398,8 @@ tmigration_flow <- readRDS(paste0(getwd(),"/..",datawd,"migration_flow_temp.Rds"
 turb_rios@tablemortalitydam$prop_preserve <- rep(0.1, nrow(turb_rios@tablemortalitydam))
 
 # pour récupérer les codes des seaidsegments 
-# turb_rios@data %>% group_by(emu, seaidsegment) %>% summarize(n=n()) %>%arrange(desc(n))
-# turb_rios@data %>% group_by(emu, seaidsegment, basin) %>% summarize(n=n()) %>%arrange(desc(n))
+turb_rios@data %>% group_by(emu, seaidsegment) %>% summarize(n=n()) %>%arrange(desc(n)) %>%filter(emu=="FR_Bret")
+turb_rios@data %>% group_by(emu, seaidsegment, basin) %>% summarize(n=n()) %>%arrange(desc(n))
 
 turb_rios_eel_sans_interpolation <- segment_mortality(turb_rios, 
     seaidsegment = 'FR214925',
@@ -430,7 +432,6 @@ turb_loire_inputed <- segment_mortality(turb_rios,
 ```
 
 ```{r segment_mortality_sat, eval=TRUE, echo=FALSE}
-ddatawd <- paste0(getwd(),"/..",datawd)
 load(file=str_c(ddatawd,"turb_rios_lb_chunk_turbine_mortality.Rdata")) 
 turb_rios@tablehppdbeel <- turb_rios@tablehppdbeel[!is.na(turb_rios@tablehppdbeel$idsegment),]
 turb_rios@tablemortalitydam$prop_preserve <- rep(0.1, nrow(turb_rios@tablemortalitydam))
