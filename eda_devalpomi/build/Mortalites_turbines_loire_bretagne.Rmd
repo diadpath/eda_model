@@ -425,7 +425,7 @@ turb_rios_eel_sans_interpolation <- segment_mortality(turb_rios,
     species="eel")
 
 save(turb_rios_eel_sans_interpolation,file=str_c(ddatawd,"turb_rios_eel_sans_interpolation_lb.Rdata")) 
-save(default_mortality,file=str_c(ddatawd,"default_mortality_",species,"_",paste(unique(turb_rios@data$emu[turb_rios@data$seaidsegment %in% c(select_drain_loire_cv$seaidsegment,select_drain_bret$seaidsegment)]),collapse="_"),".Rdata"))
+save(default_mortality,file=str_c(ddatawd,"default_mortality_eel","_",paste(unique(turb_rios@data$emu[turb_rios@data$seaidsegment %in% c(select_drain_loire_cv$seaidsegment,select_drain_bret$seaidsegment)]),collapse="_"),".Rdata"))
 
 # en utilisant une mortalité par défaut
 
@@ -459,7 +459,7 @@ save(turb_rios_sat_sans_interpolation,file=str_c(ddatawd,"turb_rios_sat_sans_int
 ```
 
 ```{r maps}
-load(file=str_c(ddatawd,"turb_rios_eel_sans_interpolation.Rdata")) 
+load(file=str_c(ddatawd,"turb_rios_eel_sans_interpolation_lb.Rdata")) 
 load(file=str_c(ddatawd,"turb_rios_sat_sans_interpolation.Rdata")) 
 # Eel Using a logo and write_png = FALSE to save time (png can be long...) ---------
 m_eel <- map(turb_rios_eel_sans_interpolation, 
