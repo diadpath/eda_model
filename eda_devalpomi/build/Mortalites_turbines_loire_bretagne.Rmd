@@ -474,15 +474,31 @@ load(str_c(ddatawd,"select_drain_bret.Rdata"))	#bretagne seulement
 load(str_c(ddatawd,"select_drain_loire_cv.Rdata"))	#loire-côtiers vendéens
 load(str_c(ddatawd,"select_drain_lb_cv.Rdata"))	 #Bretagne+Loire+côtiers vendéens
 
+#---- ANGUILLE ----#
 m_eel <- map(turb_rios_eel_sans_interpolation, 
 	bv="lb", 
     output =c("rate", "nb"), 
     seaidsegment =select_drain_lb_cv$idsegment,
     species="eel",
+	locsumtx = c(0.6, 0.90),
+	res=200,
     write_png=FALSE)
 print(m_eel$rate)
 print(m_eel$nb)
-# Eel Using a logo and write_png = FALSE to save time (png can be long...) ---------
+
+m_eel_hpp <- map(turb_rios_eel_sans_interpolation, 
+		bv="lb", 
+		output =c("hpp_mort"), 
+		seaidsegment = select_drain_lb_cv$idsegment,
+		species= "eel",
+		mycut= c(0,1,5,10,100,1000,35000),
+		locnb=c(0.25,0.1),
+		locsumnb=c(0.8,0.95),    
+		res=200,
+		write_png=TRUE)
+print(m_eel_hpp$hpp_mort)
+
+#---- SAUMON ----#
 m_sat <- map(turb_rios_sat_sans_interpolation, bv="loire", 
     output =c("rate","nb"), 
     seaidsegment = "FR214925",
@@ -508,6 +524,8 @@ m_sat_test <- map(turb_rios_sat_sans_interpolation, bv="loire",
 #    res=300,
 #    write_png=TRUE)
 
+
+#---- Test ---#
 # Test for hpp_mort -----------------
 m_sat_test_eel <- map(turb_rios_eel_sans_interpolation, 
     bv="loire", 

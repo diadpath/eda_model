@@ -2111,7 +2111,7 @@ setMethod(
         if (write_png){ 
           cat("write png \n")
           png(
-              file = str_c(imgwd, "map_hpp_", damc$hpp_id_original, bv, label,species, ".png"),
+              file = str_c(imgwd, "map_hpp_", damc$hpp_id_original, bv, label,"_",species, ".png"),
               width = width,
               height = height,
               units = "in",
@@ -2121,7 +2121,7 @@ setMethod(
           dev.off()
           cat(
               "image",
-              str_c(imgwd, "map_hpp_", damc$hpp_id_original, bv, label,species, ".png"),
+              str_c(imgwd, "map_hpp_", damc$hpp_id_original, bv, label,"_",species, ".png"),
               "created"
           )
         }
@@ -2162,8 +2162,8 @@ setMethod(
             scale_shape_manual("mode", values = c(21, 24)) +
             annotate(
                 "text",
-                x = bb[1] + 0.4 * (bb[3] - bb[1]),
-                y = bb[2] + 0.99 * (bb[4] - bb[2]),
+                x = bb[1] + 0.85 * (bb[3] - bb[1]),
+                y = bb[2] + 0.98 * (bb[4] - bb[2]),
                 label =
                     str_c("Basin mortality = ",
                         100 * round(
@@ -2179,8 +2179,8 @@ setMethod(
             annotate(
                 "text",
                 col = "white",
-                x = bb[1] + locsumtx[1] * rangex,
-                y = bb[2] + (locsumtx[2] + 0.03) * rangey,
+                x = bb[1] + 0.5 + locsumtx[1] * rangex,
+                y = bb[2] + (locsumtx[2] + 0.02) * rangey,
                 label = str_c("paste(Segment~mort~rate~bar(tau[zeta])==",
                     round(mean(
                             bv_layer[["mort_rate_all"]], na.rm = TRUE
@@ -2192,7 +2192,7 @@ setMethod(
             annotate(
                 "text",
                 col = "white",
-                x = bb[1] + locsumtx[1] * rangex,
+                x = bb[1]+2.5 + locsumtx[1] * rangex,
                 y = bb[2] + (locsumtx[2] - 0.03) * rangey,
                 label = str_c("Dam~mort~rate~bar(bar(tau))==",
                     round(
@@ -2270,7 +2270,7 @@ setMethod(
         if (write_png){   
           cat("writing png \n")
           png(
-              file = str_c(imgwd, "map_nb_mort_", bv, label,species, ".png"),
+              file = str_c(imgwd, "map_nb_mort_", bv, label,"_",species, ".png"),
               width = width,
               height = height,
               units = "in",
@@ -2279,7 +2279,7 @@ setMethod(
           print(g)
           dev.off()
           cat("image",
-              str_c(imgwd, "map_nb_mort_", bv, label,species, ".png"),
+              str_c(imgwd, "map_nb_mort_", bv, label,"_",species, ".png"),
               "created\n")
         }
         ret[["nb"]] <- g
@@ -2467,7 +2467,7 @@ setMethod(
         if (write_png){
           cat("writing png \n")
           png(
-              file = str_c(imgwd, "map_hpp_mort", bv, label,species, ".png"),
+              file = str_c(imgwd, "map_hpp_mort", bv, label,"_",species, ".png"),
               width = width,
               height = height,
               units = "in",
@@ -2476,7 +2476,7 @@ setMethod(
           print(g)
           dev.off()
           cat("image",
-              str_c(imgwd, "map_hpp_mort", bv, label,species, ".png"),
+              str_c(imgwd, "map_hpp_mort", bv, label,"_",species, ".png"),
               "created\n")
         }
         ret[["hpp_mort"]] <- g
