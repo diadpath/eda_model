@@ -1968,16 +1968,28 @@ setMethod(
         sum(bv_layer$prod_mod_actu[is.na(bv_layer$nb_mort)], na.rm = TRUE)
       }
       
+	  if (!file.exists(str_c(ddatawd, "hpp_layer.Rdata"))) {
       query <-
           glue_sql ("SELECT op_id, the_geom FROM ",object@joinschema,".view_dbeel_hpp ", .con = con)
-      hpp_layer <- read_sf(con, query = query)
-      hpp_layer <- st_transform(hpp_layer, 4326)
-      hpp_layer <-
-          inner_join(hpp_layer, object@tablehppdbeel, by = "op_id")
-      mortouvrage_layer <-
-          inner_join(hpp_layer,
-              object@tablemortalitydam,
-              by = c("op_id" = "op_id_pere"))
+		  hpp_layer <- read_sf(con, query = query)
+		  hpp_layer <- st_transform(hpp_layer, 4326)
+		  hpp_layer <-
+				  inner_join(hpp_layer, object@tablehppdbeel, by = "op_id")
+		  save(hpp_layer, file = str_c(ddatawd, "hpp_layer.Rdata"))
+	  } else {
+		  load(file = str_c(ddatawd, "hpp_layer.Rdata"))
+	  }
+		
+	 if (!file.exists(str_c(ddatawd, "mortouvrage_layer.Rdata"))) {
+		  mortouvrage_layer <-
+				  inner_join(hpp_layer,
+						  object@tablemortalitydam,
+						  by = c("op_id" = "op_id_pere"))
+	  save(mortouvrage_layer, file = str_c(ddatawd, "mortouvrage_layer.Rdata"))
+	} else {
+	  load(file = str_c(ddatawd, "mortouvrage_layer.Rdata"))
+	}
+     
       
       
       #bounding box -----------------------------
@@ -1990,15 +2002,15 @@ setMethod(
       
       # background------------------
       
-      if (!file.exists(str_c(ddatawd, "/fond", bv, ".Rdata"))) {
+      if (!file.exists(str_c(ddatawd, "fond", bv, ".Rdata"))) {
         # zoom is a parameter of the method. Will first load the data and then use Rdata
         fond <-
             get_map(location = bb,               
                 zoom = zoom,
                 source="stamen")
-        save(fond, file = str_c(ddatawd, "/fond", bv, ".Rdata"))
+        save(fond, file = str_c(ddatawd, "fond", bv, ".Rdata"))
       } else
-        load(file = str_c(ddatawd, "/fond", bv, ".Rdata"))
+        load(file = str_c(ddatawd, "fond", bv, ".Rdata"))
       
       
       # image ---------------------------------------
@@ -2210,7 +2222,7 @@ setMethod(
         if (write_png){ 
           cat("writing png \n")
           png(
-              file = str_c(imgwd, "map_tx_mort_", bv, label,species, ".png"),
+              file = str_c(imgwd, "map_tx_mort_", bv, label,"_",species, ".png"),
               width = width,
               height = height,
               units = "in",
@@ -2219,7 +2231,7 @@ setMethod(
           print(g)
           dev.off()
           cat("image",
-              str_c(imgwd, "map_tx_mort_", bv, label,species, ".png"),
+              str_c(imgwd, "map_tx_mort_", bv, label,"_",species, ".png"),
               "created")
         }
         ret[["rate"]] <- g
