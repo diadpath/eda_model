@@ -420,7 +420,7 @@ select_drain_loire_cv<-turb_rios@data[turb_rios@data$issea=="TRUE",] %>% group_b
 save(select_drain_loire_cv,file=str_c(ddatawd,"select_drain_loire_cv.Rdata"))		
 #Loire+Bretagne+Côtiers vendéens		
 select_drain_lb_cv<-turb_rios@data[turb_rios@data$issea=="TRUE",] %>% group_by(emu, idsegment, basin) %>% 
-				summarize(n=n()) %>% ungroup() %>% filter(emu=="FR_Loir"|emu=="FR_Bret")%>% arrange(desc(n)) %>% select(idsegment) %>% distinct()	#51	
+				summarize(n=n()) %>% ungroup() %>% filter(emu=="FR_Loir"|emu=="FR_Bret")%>% arrange(desc(n)) %>% select(idsegment) %>% distinct()	#316	
 save(select_drain_lb_cv,file=str_c(ddatawd,"select_drain_lb_cv.Rdata"))		
 
 turb_rios_eel_sans_interpolation <- segment_mortality(turb_rios, 
@@ -431,7 +431,7 @@ turb_rios_eel_sans_interpolation <- segment_mortality(turb_rios,
     species="eel")
 
 save(turb_rios_eel_sans_interpolation,file=str_c(ddatawd,"turb_rios_eel_sans_interpolation_lb.Rdata")) 
-save(default_mortality,file=str_c(ddatawd,"default_mortality_eel","_",paste(unique(turb_rios@data$emu[turb_rios@data$seaidsegment %in% c(select_drain_loire_cv$seaidsegment,select_drain_bret$seaidsegment)]),collapse="_"),".Rdata"))
+save(default_mortality,file=str_c(ddatawd,"default_mortality_eel","_",paste(unique(turb_rios@data$emu[turb_rios@data$seaidsegment %in% select_drain_lb_cv]),collapse="_"),".Rdata"))
 
 # en utilisant une mortalité par défaut
 
@@ -449,17 +449,44 @@ turb_loire_inputed <- segment_mortality(turb_rios,
 ```{r segment_mortality_sat, eval=TRUE, echo=FALSE}
 load(file=str_c(ddatawd,"turb_rios_lb_chunk_turbine_mortality.Rdata")) 
 turb_rios@tablehppdbeel <- turb_rios@tablehppdbeel[!is.na(turb_rios@tablehppdbeel$idsegment),]
+#Migration flow.
+# Actually q_1004_10 is the first class of flow, and corresponds
+# to eel having migrated between 0 and Q10
+
+smigration_flow<-data.frame("loc"= "any", "q_0305_10"=1/9, "q_0305_20"=1/9, "q_0305_30"=1/9, "q_0305_40"=1/9, 
+		"q_0305_50"=1/9, "q_0305_60"=1/9, "q_0305_70"=1/9, "q_0305_80"=1/9, "q_0305_90"=1/9)
+# In France reserved flow are 10% of the module
 turb_rios@tablemortalitydam$prop_preserve <- rep(0.1, nrow(turb_rios@tablemortalitydam))
+
+# pour récupérer les codes des seaidsegments 
+
+turb_rios@data %>% group_by(emu, seaidsegment) %>% summarize(n=n()) %>%arrange(desc(n)) %>%filter(emu=="FR_Bret")
+turb_rios@data %>% group_by(emu, seaidsegment, basin) %>% summarize(n=n()) %>%filter(emu=="FR_Loir")%>%arrange(desc(n))
+
+
+#Seulement Bretagne
+select_drain_bret<-turb_rios@data[turb_rios@data$issea=="TRUE",] %>% group_by(emu, idsegment, basin) %>% 
+		summarize(n=n()) %>% ungroup() %>% filter(emu=="FR_Bret")%>% arrange(desc(n)) %>% select(idsegment) %>% distinct()	#265
+save(select_drain_bret,file=str_c(ddatawd,"select_drain_bret.Rdata"))		
+#Seulement Loire côtiers vendéens
+select_drain_loire_cv<-turb_rios@data[turb_rios@data$issea=="TRUE",] %>% group_by(emu, idsegment, basin) %>% 
+		summarize(n=n()) %>% ungroup() %>% filter(emu=="FR_Loir")%>% arrange(desc(n)) %>% select(idsegment) %>% distinct()	#51	
+save(select_drain_loire_cv,file=str_c(ddatawd,"select_drain_loire_cv.Rdata"))		
+#Loire+Bretagne+Côtiers vendéens		
+select_drain_lb_cv<-turb_rios@data[turb_rios@data$issea=="TRUE",] %>% group_by(emu, idsegment, basin) %>% 
+		summarize(n=n()) %>% ungroup() %>% filter(emu=="FR_Loir"|emu=="FR_Bret")%>% arrange(desc(n)) %>% select(idsegment) %>% distinct()	#316	
+save(select_drain_lb_cv,file=str_c(ddatawd,"select_drain_lb_cv.Rdata"))		
+
+
 turb_rios_sat_sans_interpolation <- segment_mortality(turb_rios, 
-    seaidsegment = c(select_drain_loire_cv$seaidsegment,select_drain_bret$seaidsegment),
-    migrationflow = data.frame("loc"= "any", "q_0305_10"=1/9, "q_0305_20"=1/9, "q_0305_30"=1/9, "q_0305_40"=1/9, 
-        "q_0305_50"=1/9, "q_0305_60"=1/9, "q_0305_70"=1/9, "q_0305_80"=1/9, "q_0305_90"=1/9),
+    seaidsegment = select_drain_lb_cv$idsegment,
+    migrationflow = smigration_flow,
     default_mortality =NULL, 
     year=2023,
     species="sat")
 
-save(turb_rios_sat_sans_interpolation,file=str_c(ddatawd,"turb_rios_sat_sans_interpolation.Rdata")) 
-
+save(turb_rios_sat_sans_interpolation,file=str_c(ddatawd,"turb_rios_sat_sans_interpolation_lb.Rdata")) 
+save(default_mortality,file=str_c(ddatawd,"default_mortality_sat","_",paste(unique(turb_rios@data$emu[turb_rios@data$seaidsegment %in% select_drain_lb_cv]),collapse="_"),".Rdata"))
 
 
 ```
@@ -499,53 +526,28 @@ m_eel_hpp <- map(turb_rios_eel_sans_interpolation,
 print(m_eel_hpp$hpp_mort)
 
 #---- SAUMON ----#
-m_sat <- map(turb_rios_sat_sans_interpolation, bv="loire", 
+m_sat <- map(turb_rios_sat_sans_interpolation, 
+	bv="lb", 
     output =c("rate","nb"), 
-    seaidsegment = "FR214925",
+    seaidsegment = select_drain_lb_cv$idsegment,
     species="sat",
-    printlogo = TRUE,
-    loclogo = c(0.15, 0.9),
-    pathlogo = file.path(imgwd, "logoSUDOANG.png"),
-    write_png=FALSE)
+    printlogo = FALSE,
+	locsumtx = c(0.6, 0.90),
+	res=200,
+	write_png=FALSE)
 print(m_sat$rate) 
 print(m_sat$nb) 
-# Print small png to save time -------------------
-m_sat_test <- map(turb_rios_sat_sans_interpolation, bv="loire", 
-    output =c("rate"), 
-    seaidsegment = "FR214925",
-    species="sat",
-    res=50,
-    write_png=TRUE)
-## print full scale map ---------------------
-#m2 <- map(turb_rios_sat_sans_interpolation, bv="loire", 
-#    output =c("rate"), 
-#    seaidsegment = "FR214925",
-#    species="sat",
-#    res=300,
-#    write_png=TRUE)
-
-
-#---- Test ---#
 # Test for hpp_mort -----------------
-m_sat_test_eel <- map(turb_rios_eel_sans_interpolation, 
-    bv="loire", 
-    output =c("hpp_mort"), 
-    seaidsegment = "FR214925",
-    species= "eel",
-    mycut= c(0,1,5,10,100,1000,35000), 
-    write_png=FALSE)
-m_sat_test_eel$hpp_mort
-
-# Using locnb, locsumnb and mycut -----------------
-m_sat_test_eel <- map(turb_rios_eel_sans_interpolation, 
-    bv="loire", 
-    output =c("hpp_mort"), 
-    seaidsegment = "FR214925",
-    species= "eel",
-    mycut= c(0,1,5,10,100,1000,35000),
-    locnb=c(0.25,0.1),
-    locsumnb=c(0.8,0.95),    
-    write_png=FALSE)
-m_sat_test_eel$hpp_mort
+m_sat_hpp <- map(turb_rios_sat_sans_interpolation, 
+		bv="lb", 
+		output =c("hpp_mort"), 
+		seaidsegment = select_drain_lb_cv$idsegment,
+		species= "sat",
+		mycut= c(0,1,5,10,100,1000,35000),
+		locnb=c(0.17,0.25),
+		locsumnb=c(0.8,0.95),    
+		res=200,
+		write_png=FALSE)
+print(m_sat_hpp$hpp_mort)
 ```
 
