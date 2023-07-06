@@ -654,36 +654,40 @@ table_hpp_eel_ss_interpol <-
 								"net_nb_killed", 
 								"potential_nb_killed", 
 								"mort_rate" )),		
-				by=c("op_id"="op_id_pere"))
+				by=c("op_id"="op_id_pere"))%>%
+		inner_join(turb_rios_eel_sans_interpolation@data %>%
+						select(c("emu","idsegment")),by="idsegment")
 
-(nr1 <- nrow(table_hpp)) # 824
+(nr1 <- nrow(table_hpp_eel_ss_interpol)) # 824
 
 table_hpp_eel_ss_interpol1 <- table_hpp_eel_ss_interpol %>%
-		arrange(idsegment_q50) %>%
-		select ("op_placename", "id_original","mort_rate","net_nb_killed", 
+		arrange(emu,desc(net_nb_killed)) %>% #avant Cédric avait mis idsegment_q50 (mais pas sûre de comprendre l'intérêt de trier sur cette colonne)
+		mutate(emu=ifelse(emu=="FR_Bret","Bretagne","Loire"))%>%
+		select ("emu","op_placename","id_original","mort_rate","net_nb_killed", 
 				"potential_nb_killed") %>%
-		filter(!is.na(mort_rate)) 
+		filter(!is.na(mort_rate)) %>%
+		rename("Bassin"="emu","Nom de l'ouvrage"="op_placename","Code ROE"="id_original",
+				"Tx mortalité"="mort_rate","Nb tués net"="net_nb_killed","Nb tués potentiel"="potential_nb_killed")
 #nrow(table_hpp1) # 273
-library(kableExtra)
-subtitle <- cell_spec("Titi", "markdown", align = "c")
+
+#La couleur de fond jaune de veridis ne permet pas de lire un texte blanc.
+#On recherche les couleurs qui commencent par #FF (jaune) et pour ces lignes on prend du noir
+text_color1<-ifelse(startsWith(spec_color(table_hpp_eel_ss_interpol1$"Tx mortalité", option= "E", end = 1),'#FF'),"black","white")
+text_color2<-ifelse(startsWith(spec_color(table_hpp_eel_ss_interpol1$"Nb tués potentiel", option= "E", end = 1),'#FF'),"black","white")
+
 table_hpp_eel_ss_interpol1 %>%
-		kable(caption = "Mortalité des anguilles dans les ouvrages hydroélectriques du bassin Loire-Bretagne") %>%
-		add_header_above(header = subtitle, line = 2)%>%
+		kable(caption = "Mortalité des anguilles dans les ouvrages hydroélectriques du bassin Loire-Bretagne - sans interpolation") %>%
 		kable_paper(full_width = F)  %>%		
-		column_spec(3, color = "white",
-				background = spec_color(table_hpp1$mort_rate, end = 1)
+		column_spec(4, color = text_color1,
+				background = spec_color(table_hpp_eel_ss_interpol1$"Tx mortalité", end = 1)
 		) %>%
-		column_spec(4, color = "white",
-				background = spec_color(table_hpp1$potential_nb_killed, option= "E", end = 1)
+		column_spec(5, color = text_color2,
+				background = spec_color(table_hpp_eel_ss_interpol1$"Nb tués potentiel", option= "E", end = 1)
 		) %>%
-		column_spec(5, color = "white",
-				background = spec_color(table_hpp1$potential_nb_killed, option= "E", end = 1)
+		column_spec(6, color = text_color2,
+				background = spec_color(table_hpp_eel_ss_interpol1$"Nb tués potentiel", option= "E", end = 1)
 		)
 
-#  select("op_id","net_nb_killed")%>%
-#  slice_head() %>%
-#   kable(escape = F, align = "c") %>%
-#   kable_paper(c("striped", "condensed"), full_width = F)
 
 ```
 
