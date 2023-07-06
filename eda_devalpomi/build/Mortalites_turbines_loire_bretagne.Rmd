@@ -559,21 +559,18 @@ m_sat <- map(turb_rios_sat_sans_interpolation,
 	write_png=FALSE)
 print(m_sat$rate) 
 print(m_sat$nb) 
-# Print small png to save time -------------------
-m_sat_test <- map(turb_rios_sat_sans_interpolation, bv="loire", 
-    output =c("rate"), 
-    seaidsegment = "FR214925",
-    species="sat",
-    res=50,
-    write_png=TRUE)
-## print full scale map ---------------------
-#m2 <- map(turb_rios_sat_sans_interpolation, bv="loire", 
-#    output =c("rate"), 
-#    seaidsegment = "FR214925",
-#    species="sat",
-#    res=300,
-#    write_png=TRUE)
 
+m_sat_hpp <- map(turb_rios_sat_sans_interpolation, 
+		bv="lb", 
+		output =c("hpp_mort"), 
+		seaidsegment = select_drain_lb_cv$idsegment,
+		species= "sat",
+		mycut= c(0,1,5,10,100,1000,35000),
+		locnb=c(0.17,0.25),
+		locsumnb=c(0.8,0.95),    
+		res=200,
+		write_png=FALSE)
+print(m_sat_hpp$hpp_mort)
 
 #---- Test ---#
 # Test for hpp_mort -----------------
