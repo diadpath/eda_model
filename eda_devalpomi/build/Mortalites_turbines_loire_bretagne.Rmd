@@ -48,6 +48,7 @@ load_library("kableExtra")
 load_library("stacomirtools")
 load_library("dplyr")
 load_library("lubridate")
+
 #memory.limit(size =4000)
 getUsername <- function(){
   name <- Sys.info()[["user"]]
@@ -208,10 +209,25 @@ The first table, containing all segments downstream from all
   to run it unless changes have occured in the database. In the
   end, it produces very simple tables with the mortality calculated at the
   turbine level or at the dam level.
-  
- 
 
-```{r load, eval=FALSE, echo=TRUE}
+```{r quick_load, eval=FALSE, echo=TRUE}
+#Si le script a déjà tourné et que vous souhaitez juste sortir des résultats (cartes/tableaux)
+
+load(file=str_c(ddatawd,"turb_rios_lb_chunk_turbine_mortality.Rdata"))
+
+#----- EMPRISE SPATIALE ------
+load(str_c(ddatawd,"select_drain_bret.Rdata"))	#bretagne seulement
+load(str_c(ddatawd,"select_drain_loire_cv.Rdata"))	#loire-côtiers vendéens
+load(str_c(ddatawd,"select_drain_lb_cv.Rdata"))	 #Bretagne+Loire+côtiers vendéens
+
+#----- ANGUILLE ----
+load(file=str_c(ddatawd,"turb_rios_eel_sans_interpolation_lb.Rdata")) 
+
+#----- SAUMON ------
+load(file=str_c(ddatawd,"turb_rios_sat_sans_interpolation_lb.Rdata")) 
+```
+
+```{r load_turb, eval=FALSE, echo=TRUE}
 
 
 #**********************************************************#
@@ -547,5 +563,79 @@ m_sat_test_eel <- map(turb_rios_eel_sans_interpolation,
     locsumnb=c(0.8,0.95),    
     write_png=FALSE)
 m_sat_test_eel$hpp_mort
+```
+
+```{r resultats_tableau, eval=TRUE, echo=FALSE, results='asis'}
+
+(nr <- nrow(turb_rios_eel_sans_interpolation@tablehppdbeel)) # 969
+table_hpp_eel_ss_interpol <-
+		left_join(
+				turb_rios_eel_sans_interpolation@tablehppdbeel %>% 
+						filter(is.na(op_op_id)) %>%
+						select("op_id", "op_placename", "id_original",  "ob_id",   "po_obstruction_height", 
+								"po_downs_pb", "po_downs_water_depth", "date_last_update", "author_last_update", 
+								"comment_update", "mitigation_measure_no_id", 
+								"hpp_id", "hpp_name", "hpp_main_grid_or_production", "hpp_presence_bypass", 
+								"hpp_total_flow_bypass", "hpp_orient_flow_no_id", "hpp_presence_of_bar_rack", 
+								"hpp_bar_rack_space", "hpp_surface_bar_rack", 
+								"hpp_inclination_bar_rack", "hpp_presence_bypass_trashrack", "hpp_nb_trashrack_bypass",
+								"hpp_turb_max_flow", "hpp_reserved_flow", "hpp_flow_trashrack_bypass", "hpp_max_power",
+								"hpp_orientation_bar_rack", "hpp_id_original", "hpp_source", "googlemapscoods", 
+								"idsegment", "cnfemale300450", "cnfemale450600", "cnfemale600750", "cnfemale750", 
+								"cnmale150300", "cnmale300450", "cnmale450600", "cnsilver150300", "cnsilver300450", 
+								"cnsilver450600", "cnsilver600750", "cnsilver750", "cnsilver", 
+								"code_hydro_station", "station_idsegment", "station_q50", "station_source_flow", "station_surfacebvm2", 
+								"idsegment_q50", "idsegment_source_flow", "idsegment_surfacebvm2"),
+				turb_rios_eel_sans_interpolation@tablemortalitydam %>% select (
+						c("op_id_pere", "mortality_eel", "mortality_smolt",
+								"q_equipment_dam", "prop_preserve",
+								"segment_q_1004_10", "segment_q_1004_20", "segment_q_1004_30", "segment_q_1004_40", "segment_q_1004_50",
+								"segment_q_1004_60", "segment_q_1004_70", "segment_q_1004_80", "segment_q_1004_90", "segment_q_1004_95",
+								"segment_q_1004_99", 
+								"mortality_q_1004_10", "mortality_q_1004_20", "mortality_q_1004_30", "mortality_q_1004_40",
+								"mortality_q_1004_50", "mortality_q_1004_60", "mortality_q_1004_70", "mortality_q_1004_80",
+								"mortality_q_1004_90", "mortality_q_1004_95", "mortality_q_1004_99",
+								"production_upstream", 
+								"net_production_upstream", 
+								"net_survival_q_1004_10", "net_survival_q_1004_20", "net_survival_q_1004_30", "net_survival_q_1004_40", 
+								"net_survival_q_1004_50", "net_survival_q_1004_60", "net_survival_q_1004_70", "net_survival_q_1004_80",
+								"net_survival_q_1004_90", "net_survival_q_1004_95", "net_survival_q_1004_99", 
+#								"pot_nb_killed_q_1004_10", "pot_nb_killed_q_1004_20", "pot_nb_killed_q_1004_30", "pot_nb_killed_q_1004_40",
+#								"pot_nb_killed_q_1004_50", "pot_nb_killed_q_1004_60", "pot_nb_killed_q_1004_70", "pot_nb_killed_q_1004_80",
+#								"pot_nb_killed_q_1004_90", "pot_nb_killed_q_1004_95", "pot_nb_killed_q_1004_99",
+								"net_nb_killed", 
+								"potential_nb_killed", 
+								"mort_rate" )),		
+				by=c("op_id"="op_id_pere"))
+
+(nr1 <- nrow(table_hpp)) # 824
+
+table_hpp_eel_ss_interpol1 <- table_hpp_eel_ss_interpol %>%
+		arrange(idsegment_q50) %>%
+		select ("op_placename", "id_original","mort_rate","net_nb_killed", 
+				"potential_nb_killed") %>%
+		filter(!is.na(mort_rate)) 
+#nrow(table_hpp1) # 273
+library(kableExtra)
+subtitle <- cell_spec("Titi", "markdown", align = "c")
+table_hpp_eel_ss_interpol1 %>%
+		kable(caption = "Mortalité des anguilles dans les ouvrages hydroélectriques du bassin Loire-Bretagne") %>%
+		add_header_above(header = subtitle, line = 2)%>%
+		kable_paper(full_width = F)  %>%		
+		column_spec(3, color = "white",
+				background = spec_color(table_hpp1$mort_rate, end = 1)
+		) %>%
+		column_spec(4, color = "white",
+				background = spec_color(table_hpp1$potential_nb_killed, option= "E", end = 1)
+		) %>%
+		column_spec(5, color = "white",
+				background = spec_color(table_hpp1$potential_nb_killed, option= "E", end = 1)
+		)
+
+#  select("op_id","net_nb_killed")%>%
+#  slice_head() %>%
+#   kable(escape = F, align = "c") %>%
+#   kable_paper(c("striped", "condensed"), full_width = F)
+
 ```
 
