@@ -440,10 +440,10 @@ save(default_mortality,file=str_c(ddatawd,"default_mortality_eel","_",paste(uniq
 #load(file=str_c(ddatawd,"default_mortality_saumon_FR_Bret.Rdata"))
 #load(file=str_c(ddatawd,"default_mortality_saumon_FR_Loir.Rdata"))
 
-turb_loire_inputed <- segment_mortality(turb_rios, 
-    seaidsegment = c(select_drain_loire_cv$seaidsegment,select_drain_bret$seaidsegment),
-    migrationflow=tmigration_flow[7,],
-    default_mortality = default_mortality)   
+turb_lb_cv_inputed <- segment_mortality(turb_rios, 
+		seaidsegment = select_drain_lb_cv$idsegment,
+		migrationflow=tmigration_flow[7,],
+		default_mortality = default_mortality)
 ```
 
 ```{r segment_mortality_sat, eval=TRUE, echo=FALSE}
@@ -525,6 +525,28 @@ m_eel_hpp <- map(turb_rios_eel_sans_interpolation,
 		write_png=TRUE)
 print(m_eel_hpp$hpp_mort)
 
+m_eel_inputed <- map(turb_lb_cv_inputed, 
+		bv="lb", 
+		output =c("rate", "nb"), 
+		seaidsegment =select_drain_lb_cv$idsegment,
+		species="eel",
+		locsumtx = c(0.6, 0.90),
+		res=200,
+		write_png=FALSE)
+print(m_eel$rate)
+print(m_eel$nb)
+
+m_test_eel_inputed <- map(turb_lb_cv_inputed, 
+		bv="lb", 
+		output =c("hpp_mort"), 
+		seaidsegment = select_drain_lb_cv$idsegment,
+		species= "eel",
+		mycut= c(0,1,5,10,100,1000,35000),
+		locnb=c(0.25,0.1),
+		locsumnb=c(0.8,0.95),    
+		write_png=FALSE)
+m_test_eel_inputed$hpp_mort
+
 #---- SAUMON ----#
 m_sat <- map(turb_rios_sat_sans_interpolation, 
 	bv="lb", 
@@ -537,17 +559,44 @@ m_sat <- map(turb_rios_sat_sans_interpolation,
 	write_png=FALSE)
 print(m_sat$rate) 
 print(m_sat$nb) 
+# Print small png to save time -------------------
+m_sat_test <- map(turb_rios_sat_sans_interpolation, bv="loire", 
+    output =c("rate"), 
+    seaidsegment = "FR214925",
+    species="sat",
+    res=50,
+    write_png=TRUE)
+## print full scale map ---------------------
+#m2 <- map(turb_rios_sat_sans_interpolation, bv="loire", 
+#    output =c("rate"), 
+#    seaidsegment = "FR214925",
+#    species="sat",
+#    res=300,
+#    write_png=TRUE)
+
+
+#---- Test ---#
 # Test for hpp_mort -----------------
-m_sat_hpp <- map(turb_rios_sat_sans_interpolation, 
-		bv="lb", 
-		output =c("hpp_mort"), 
-		seaidsegment = select_drain_lb_cv$idsegment,
-		species= "sat",
-		mycut= c(0,1,5,10,100,1000,35000),
-		locnb=c(0.17,0.25),
-		locsumnb=c(0.8,0.95),    
-		res=200,
-		write_png=FALSE)
-print(m_sat_hpp$hpp_mort)
+m_sat_test_eel <- map(turb_rios_eel_sans_interpolation, 
+    bv="loire", 
+    output =c("hpp_mort"), 
+    seaidsegment = "FR214925",
+    species= "eel",
+    mycut= c(0,1,5,10,100,1000,35000), 
+    write_png=FALSE)
+m_sat_test_eel$hpp_mort
+
+# Using locnb, locsumnb and mycut -----------------
+m_sat_test_eel <- map(turb_rios_eel_sans_interpolation, 
+    bv="loire", 
+    output =c("hpp_mort"), 
+    seaidsegment = "FR214925",
+    species= "eel",
+    mycut= c(0,1,5,10,100,1000,35000),
+    locnb=c(0.25,0.1),
+    locsumnb=c(0.8,0.95),    
+    write_png=FALSE)
+m_sat_test_eel$hpp_mort
+
 ```
 
