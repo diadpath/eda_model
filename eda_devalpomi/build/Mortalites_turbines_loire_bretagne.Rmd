@@ -492,7 +492,7 @@ m_eel_hpp <- map(turb_rios_eel_sans_interpolation,
 		seaidsegment = select_drain_lb_cv$idsegment,
 		species= "eel",
 		mycut= c(0,1,5,10,100,1000,35000),
-		locnb=c(0.25,0.1),
+		locnb=c(0.17,0.25),
 		locsumnb=c(0.8,0.95),    
 		res=200,
 		write_png=TRUE)
