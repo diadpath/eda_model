@@ -2316,6 +2316,12 @@ setMethod(
                   !is.na(mortouvrage_layer$potential_nb_killed)] <-
               NA
         }
+		
+		assign("mortouvrage_layer", mortouvrage_layer, envir = .GlobalEnv)
+		cat(
+				"Assigning dam mortality to the main environment, type `mortouvrage_layer` to get it \n"
+		)
+		
         bv_layer$mort_rate <- 100 * bv_layer$mort_rate
         #				mortouvrage_layer$num2 <- 1:nrow(mortouvrage_layer)
         #				mortouvrage_layer$num2[!is.na(mortouvrage_layer$potential_nb_killed)&mortouvrage_layer$potential_nb_killed==0] <- NA
