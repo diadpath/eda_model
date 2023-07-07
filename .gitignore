@@ -8,3 +8,4 @@ eda_model.Rproj
 *.html
 *.md
 /.RData
+/credentials.yml
