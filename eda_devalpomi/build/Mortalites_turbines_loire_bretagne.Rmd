@@ -48,7 +48,6 @@ load_library("kableExtra")
 load_library("stacomirtools")
 load_library("dplyr")
 load_library("lubridate")
-
 #memory.limit(size =4000)
 getUsername <- function(){
   name <- Sys.info()[["user"]]
@@ -209,6 +208,8 @@ The first table, containing all segments downstream from all
   to run it unless changes have occured in the database. In the
   end, it produces very simple tables with the mortality calculated at the
   turbine level or at the dam level.
+  
+ 
 
 ```{r quick_load, eval=FALSE, echo=TRUE}
 #Si le script a déjà tourné et que vous souhaitez juste sortir des résultats (cartes/tableaux)
@@ -391,6 +392,7 @@ turb_rios <- turbine_mortality (turb_rios,
 #ROE20885:Grenoux,
 #ROE4400:Moulin du Duc (moulin de pont Menou)
 
+ddatawd <- paste0(getwd(),"/..",datawd)
 save(hpp_turb,turb_rios, file=str_c(ddatawd,"turb_rios_lb_chunk_turbine_mortality.Rdata")) # data is in eda_devalmomi
 #load( file=str_c(ddatawd,"turb_rios.Rdata"))
 
@@ -423,6 +425,7 @@ save(select_drain_lb_cv,file=str_c(ddatawd,"select_drain_lb_cv.Rdata"))
 
 ```{r segment_mortality_eel, eval=TRUE, echo=FALSE}
 
+ddatawd <- paste0(getwd(),"/..",datawd)
 load(file=str_c(ddatawd,"turb_rios_lb_chunk_turbine_mortality.Rdata")) # this is turb_rios not turb_rios_lb
 turb_rios@tablehppdbeel <- turb_rios@tablehppdbeel[!is.na(turb_rios@tablehppdbeel$idsegment),]
 
@@ -467,6 +470,7 @@ turb_lb_cv_inputed <- segment_mortality(turb_rios,
 ```
 
 ```{r segment_mortality_sat, eval=TRUE, echo=FALSE}
+ddatawd <- paste0(getwd(),"/..",datawd)
 load(file=str_c(ddatawd,"turb_rios_lb_chunk_turbine_mortality.Rdata")) 
 turb_rios@tablehppdbeel <- turb_rios@tablehppdbeel[!is.na(turb_rios@tablehppdbeel$idsegment),]
 #Migration flow.
@@ -579,6 +583,20 @@ m_sat <- map(turb_rios_sat_sans_interpolation,
 	write_png=FALSE)
 print(m_sat$rate) 
 print(m_sat$nb) 
+# Print small png to save time -------------------
+m_sat_test <- map(turb_rios_sat_sans_interpolation, bv="loire", 
+    output =c("rate"), 
+    seaidsegment = "FR214925",
+    species="sat",
+    res=50,
+    write_png=TRUE)
+## print full scale map ---------------------
+#m2 <- map(turb_rios_sat_sans_interpolation, bv="loire", 
+#    output =c("rate"), 
+#    seaidsegment = "FR214925",
+#    species="sat",
+#    res=300,
+#    write_png=TRUE)
 
 m_sat_hpp <- map(turb_rios_sat_sans_interpolation, 
 		bv="lb", 
