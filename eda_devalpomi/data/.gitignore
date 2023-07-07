@@ -10,3 +10,11 @@
 /turb_rios_lb_chunk_load.Rdata
 /turb_rios_lb_chunk_turbine_mortality.Rdata
 /turb_rios_sat_sans_interpolation.Rdata
+/bv_layer_lb.Rdata
+/bv_layer_loire.Rdata
+/fondlb.Rdata
+/hpp_layer.Rdata
+/mortouvrage_layer.Rdata
+/select_drain_bret.Rdata
+/select_drain_lb_cv.Rdata
+/select_drain_loire_cv.Rdata
