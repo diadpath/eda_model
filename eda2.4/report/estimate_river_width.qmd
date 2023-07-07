@@ -18,12 +18,13 @@ require("sqldf", quietly = TRUE)
 library("sp", quietly = TRUE)
 library("rgdal", quietly = TRUE)
 library("sf", quietly = TRUE)
-library(mgcv)
-library(itsadug)
-library(mgcViz)
-library(ggforce)
+library(mgcv, quietly=TRUE)
+library(itsadug, quietly=TRUE)
+library(mgcViz, quietly=TRUE)
+library(ggforce, quietly=TRUE)
 rivernetwork <- "RIOS"
 source("../../S4/init.r")
+	
 ```
 
 # load from EDA database
@@ -56,13 +57,16 @@ con <- DBI::dbConnect(drv=RPostgres::Postgres(),
 
 # Load river width data
 
-We are here using two data sources: (i) river inventory data and (ii) river width data from the electrofishing data base SERS.
+We are here using two data sources: (i) river inventory data(LST) and (ii) river width data from the electrofishing data base SERS.
 
-The data sets have been snapped to the base river network(See Merge_riverwidth_data.sql and Snap_electrofishing_data.sql)
+The data sets have been snapped to the base river network(See snap_riverwidth_data.sql and CREATE_EEL_ELECTROFISHING_TABLE.sql)
 
-```{sql postgis loaddata, connection=con, echo=FALSE, eval=FALSE, output.var= width}
+## Extract river width data from database
 
-WITH 
+```{sql postgis loaddata, connection=con, echo=FALSE, eval=FALSE, output.var= rwdata}
+
+-- use this chunk if we want to use all data
+/*WITH 
 raw_width as(
 SELECT srn.idsegment, srn.geom, srna.shreeve, srna.strahler, srna.basin,
        CASE 
@@ -73,7 +77,7 @@ SELECT srn.idsegment, srn.geom, srna.shreeve, srna.strahler, srna.basin,
        FROM sweden.rn srn 
        LEFT JOIN sweden.rna srna 
        ON srn.idsegment=srna.idsegment
-       LEFT JOIN rawdata.sers rs
+       LEFT JOIN rawdata.eel_dens_elfish rs
        ON srn.idsegment=rs.idsegment
        LEFT JOIN rawdata.prota_inv_str_punkt pisp
        ON srn.idsegment=pisp.idsegment),
@@ -82,7 +86,8 @@ SELECT idsegment, AVG(width_ef) width_ef, AVG(width_bk) width_bk
        FROM raw_width
        GROUP BY idsegment),
 "width" as(
-SELECT DISTINCT ON (rw.idsegment) rw.idsegment, rw.geom, rw.shreeve, rw.strahler, rw.basin, aw.width_ef, aw. width_bk 
+SELECT DISTINCT ON (rw.idsegment) rw.idsegment, rw.geom, ST_X(ST_centroid(rw.geom)) X,
+ST_Y(ST_centroid(rw.geom)) Y, rw.shreeve, rw.strahler, rw.basin, aw.width_ef, aw. width_bk 
 FROM 
 raw_width rw
 LEFT JOIN avg_width aw
@@ -90,28 +95,98 @@ ON rw.idsegment=aw.idsegment)
 SELECT *
 FROM 
 width;
+*/
+
+
+-- use this chunk if we only want to use data for cases where GIS-polygons are not avalaible
+WITH 
+raw_width as(
+SELECT srn.idsegment, srn.geom, srna.shreeve, srna.strahler, srna.basin,
+       CASE 
+       WHEN rs1.river_width_loc IS NOT NULL THEN rs1.river_width_loc
+       WHEN rs1.river_width_loc IS NULL AND rs1.full_width_pass<>'N' AND rs1.river_width IS NOT NULL THEN rs1.river_width
+       END width_ef, 
+       rs2.breddmedel width_bk 
+       FROM sweden.rn srn
+       LEFT JOIN sweden.rna srna 
+       ON srn.idsegment=srna.idsegment
+       LEFT JOIN 
+       (select *
+       from 
+       rawdata.eel_dens
+       except -- exclude Electrofishing points where we already have polygons
+       select rs.* 
+		from 
+		(select *
+		from
+		rawdata.watercourse w 
+		where geometrytype(w.geometry)='POLYGON') as wc, rawdata.eel_dens rs
+		where ST_Intersects(st_transform(rs.snapped_geom,3006),wc.geometry)) as rs1 -- points from electrofishing data were we do not have polygon data
+       on srn.idsegment=rs1.idsegment -- OK  
+       left join
+       (select *
+       from 
+       rawdata.prota_inv_str_punkt
+       except -- exclude river inventory points where we already have polygons
+       select rs.* 
+		from 
+		(select *
+		from
+		rawdata.watercourse w 
+		where geometrytype(w.geometry)='POLYGON') as wc, rawdata.prota_inv_str_punkt rs
+		where ST_Intersects(st_transform(rs.snapped_geom,3006),wc.geometry)) as rs2 
+       ON srn.idsegment=rs2.idsegment), --OK
+avg_width as( -- this part calculates average river widths
+SELECT idsegment, AVG(width_ef) width_ef, AVG(width_bk) width_bk
+       FROM raw_width
+       GROUP BY idsegment),
+"width" as(
+SELECT DISTINCT ON (rw.idsegment) rw.idsegment, rw.geom, ST_X(ST_centroid(rw.geom)) X, ST_Y(ST_centroid(rw.geom)) Y, rw.shreeve, rw.strahler, rw.basin, aw.width_ef, aw.width_bk 
+FROM 
+raw_width rw
+LEFT JOIN avg_width aw
+ON rw.idsegment=aw.idsegment)
+SELECT rwdata.*
+FROM 
+width rwdata
+LEFT JOIN sweden.rn srn
+ON rwdata.idsegment=srn.idsegment 
+WHERE rwdata.width_ef IS NOT NULL OR rwdata.width_bk IS NOT NULL AND srn.fictitious IS NOT TRUE; -- filter data where we have width data
+```
+
+
+## Extract river width data from database
+```{sql loaddata, connection=con, echo=FALSE, eval=FALSE, output.var= rn_rna}
+SELECT *
+FROM
+sweden.rn srn
+LEFT JOIN sweden.rna srna on srn.idsegment=srna.idsegment;
+
+```
+
+## Re-arrange mean river width data into long format
+
+```{r mean river width per segment}
+
+# rearrange to long format
+rwdata_long <- pivot_longer(rwdata,cols=c("width_ef","width_bk"))
+rwdata_long <- rwdata_long %>% mutate(inv_type=recode(name,width_ef="Electrofishing", width_bk="Inventory"))
 
 ```
 
 # Initial plots
 
-Here we plot data from river inventory data from länsstyrelsen and river width data from the electrofishing database SERS. Distributions from the different sources are compared and shreeve order is compared for riversegments associated with the two data sources.
+Here we plot data from river inventory data from länsstyrelsen and river width data from the electrofishing database SERS. Distributions from the different sources are compared and shreeve order is compared for river segments associated with the two data sources.
 
-## Summary of plots
+## Summary total data sets
 
--   Broader rivers in the länsstyrelsen data than in the electorfishing data.
+-   Somewhat broader rivers in the länsstyrelsen data than in the electorfishing data.
 
--   A few more zero shreeve rank in the riverwidth_bk than in the electrofishing data set.
+-   Higher shreeve rank in inventoried river segments as compared to overall distribution of shreeve rank in the river network.
+
+-   Rivers are broader in the north
 
 ```{r initial plots}
-# calculate mean river width per river segment
-rwdata <- width %>% group_by(idsegment) %>% 
-          summarize(geom=geom[1], shreeve=shreeve[1], strahler=strahler[1],
-                    basin=basin[1],width_ef=mean(width_ef), width_bk=mean(width_bk))
-
-# rearrange to long format
-rwdata_long <- pivot_longer(rwdata,cols=c("width_ef","width_bk"))
-rwdata_long <- rwdata_long %>% mutate(inv_type=recode(name,width_ef="Electrofishing", width_bk="Inventory"))
 
 # density plot of river width data
 ggplot(data=rwdata_long, aes(x=value,color=name)) + geom_density() + ggtitle("River width all data") + xlim(0,50)
@@ -119,22 +194,44 @@ ggplot(data=rwdata_long, aes(x=value,color=name)) + geom_density() + ggtitle("Ri
 # histogram of river width data 
 ggplot(data=rwdata_long, aes(x=value,fill=inv_type,y=..density..)) + geom_histogram(alpha=0.5, binwidth=1,position="identity") + ggtitle("River width all data") + xlim(0,50)
 
-
 # density plot of shreeve river rank
-ggplot(data=subset(rwdata_long,!is.na(value)), aes(x=shreeve,color=name)) + geom_density() + geom_density(data=rwdata,color="black") + ggtitle("Shreeve all data") + xlim(0,20)
+ggplot(data=subset(rwdata_long,!is.na(value)), aes(x=shreeve,color=name)) + geom_density() + geom_density(data=rn_rna,color="black") + ggtitle("Shreeve all data") + xlim(0,20)
 
 # histogram of shreeve river rank
-ggplot(data=subset(rwdata_long,!is.na(value)), aes(x=shreeve,fill=inv_type, y=..density..)) + geom_histogram(alpha=0.5, binwidth=1,position="identity") + geom_histogram(data=rwdata,alpha=0.5, binwidth=1, position="identity", aes(x=shreeve, fill="Total Shreeve dist")) + scale_fill_manual(values=c("blue", "red", "black")) + ggtitle("Shreeve all data") +xlim(-0.5,20)
+ggplot(data=subset(rwdata_long,!is.na(value)), aes(x=shreeve,fill=inv_type, y=..density..)) + geom_histogram(alpha=0.5, binwidth=1,position="identity") + geom_histogram(data=rn_rna,alpha=0.5, binwidth=1, position="identity", aes(x=shreeve, fill="Total Shreeve dist")) + scale_fill_manual(values=c("blue", "red", "black")) + ggtitle("Shreeve all data") +xlim(-0.5,20) 
 
-#------------------------------#
-#------------------------------#
-# plot data per river basin    #
-#------------------------------#
-#------------------------------#
+# scatterplot of riverwidth as a function of shreve order of river segments
+ggplot(data=subset(rwdata_long,!is.na(value)), aes(x=log(shreeve), y=log(value))) +   geom_point() +
+  geom_density_2d_filled(alpha = 0.4) +
+  geom_density_2d(colour = "black") + facet_wrap(vars(inv_type))
 
-###############
-# River width #
-###############
+# scatterplot of riverwidth as a function of x-coordinate of river segments
+ggplot(data=subset(rwdata_long,!is.na(value)), aes(x=log(x), y=log(value))) +   geom_point() +
+  geom_density_2d_filled(alpha = 0.4) +
+  geom_density_2d(colour = "black") + facet_wrap(vars(inv_type))
+
+# scatterplot of riverwidth as a function of y-coordinate of river segments
+ggplot(data=subset(rwdata_long,!is.na(value)), aes(x=log(y), y=log(value))) +   geom_point() +
+  geom_density_2d_filled(alpha = 0.4) +
+  geom_density_2d(colour = "black") + facet_wrap(vars(inv_type))
+
+```
+
+## Summary of per basin figures
+
+-   Inventoried river widths variable across basins
+
+-   In some basins there are few unique observations of river width. This is problematic if we want to do an analysis per basin.
+
+-   Sampled segments have higher river widths than the general distribution within basins.
+
+-   In some basins there are few unique observations of shreeve rank. This is problematic if we want to do an analysis per basin.
+
+```{r initial plots}
+
+#-----------------------#
+# River width per basin #
+#-----------------------#
 ggplot(data=subset(rwdata_long,!is.na(value)),
                             aes(x=value,y=..density..)) +
        geom_histogram(binwidth=1,position="identity") +
@@ -154,9 +251,9 @@ ggplot(data=subset(rwdata_long,!is.na(value)),
   print(width_per_basin)
 }
 
-###########
-# shreeve #
-###########
+#-------------------#
+# shreeve per basin #
+#-------------------#
 ggplot(data=subset(rwdata_long,!is.na(value)),
                             aes(x=shreeve,y=..density..)) +
        geom_histogram(binwidth=1,position="identity") +
@@ -168,48 +265,89 @@ nb_pages <- n_pages(shreeve_per_basin)
 # plot 9 basins at a time
 for(i in 1:nb_pages){
 ggplot(data=subset(rwdata_long,!is.na(value)),
-                            aes(x=shreeve,y=..density..)) +
-       geom_histogram(binwidth=1,position="identity") +
+                            aes(x=shreeve,y=..density..,fill= "Shreeve sampled river segment" )) +
+       geom_histogram(alpha=0.5, binwidth=1,position="identity") +
+       geom_histogram(data=rwdata,alpha=0.5, binwidth=1, position="identity",
+                      aes(x=shreeve, y=..density.., fill="Total Shreeve dist")) +
+       scale_fill_manual(values=c("blue", "black")) +
        facet_wrap_paginate(~basin,nrow=3,ncol=3,scales="free_x",page=i) +
        ggtitle("Shreeve per basin") -> 
        shreeve_per_basin
+
   print(shreeve_per_basin)
 }
 
 
 
 #save workspace
-#save.image("eda2.4/report/river_width.RData")
+save.image("river_width.RData")
 
 ```
 
 # Modelling river width
 
-In order to predict total eel abundance in the Swedish river network we model river widths for river segments. As a first attempt we use shreeve order and basins to model river widths.
+In order to predict total eel abundance in the Swedish river network we estimate river widths for river segments using a statistical model fitted to river widths data. As a first attempt we use shreeve order and basins to model river widths. It is hard to adequately model river width. Using basins makes to small areas and it is unclear how extrapolate river width data
+within basins(some only include one river width observation). Therefore, we use x and y-coordinates to account for spatial
+effects(the specific mechanism by which width of river segments is affected is not of interest here).
+
+-   After initial tests it appears as if the länsstyrelsen data(Sträckans medelbredd vid normal lågvattenföring anges i meter (en decimal).
+Om det inte råder normal lågvattenföring görs en bedömning var nivån ligger då.
+Bredden mäts eller uppskattas i fält. Det rekommenderas att bredden mäts på minst fem
+(helst tio) representativa sektioner inom sträckan då det oftast blir stora avvikelser vid uppskattning.) is more difficult to model. Checks show that the länsstyrelsen data is more often associated with riversegments for which we have GIS-polygons. Excluding those segments nevertheless result in skewed residuals (a strong non-normal pattern).
+
+-   A second attempt uses data for river segments that do not have associated GIS-polygons(see alternative codes for extracting river width data above). 
 
 ```{r model river width}
 
 # load data
-load("eda2.4/report/river_width.RData")
+#load("river_width.RData")
 
-# filter out basins with few river width observations(only include basins with more than 10 observations)
-basins <- rwdata_long %>% group_by(basin) %>% 
-  summarize(nb_obs=sum(!is.na(value)), length(unique(shreeve[!is.na(value)]))-1) %>% filter(nb_obs>20) %>% select(basin)
-gamdata <- rwdata_long %>% filter(basin %in% basins$basin)
-gamdata <- gamdata %>% filter(!is.na(value)) # filter out na
-gamdata2 <- gamdata %>% filter(value!=0)
+gamdata <- rwdata_long %>% filter(!is.na(value),value!=0, shreeve!=0,shreeve!=1)
 
+# full model log width as a function of linear effects of log(shreeve) and log(y-koordinate) + smooth terms
+mod1 <- gam(value~ log(shreeve)*log(y)+s(log(shreeve)) + s(log(y)),data=gamdata,family=Gamma(link="inverse"), method="REML")
 
-# model fit no relationship across all basins
-mod1 <- bam(value~shreeve+s(shreeve),data=gamdata2, family=Gamma(link='log'))
-summary(mod1)
-
-# model fit for individual relationships within basins
-mod2 <- bam(value~shreeve+s(shreeve, by=as.factor(basin)),data=gamdata2, family=Gamma(link='log'))
-
+# additive smooth effects of log shreeeve and log y-coordinate
+mod2 <- gam(value ~ s(I(log(shreeve))) + te(I(log(y)),I(log(x))), family=Gamma(link="inverse"), data=subset(gamdata,inv_type=="Electrofishing"), method="REML")
 summary(mod2)
 
-colnames(table(!is.na(rwdata_long$value),rwdata_long$basin))
+mod3 <- glm(value ~ log(shreeve) + log(y) + log(x), family=Gamma(link="log"), data=gamdata)
+summary(mod3)
+
+# smooth effect of log y-coordinate on log width
+mod3 <- gam(log(value) ~ s(log(y)),data=gamdata,method="REML")
+summary(mod3)
+
+# smooth effect of log shreeve on log width
+mod4 <- gam(log(value) ~ s(log(shreeve)),data=gamdata,method="REML")
+summary(mod4)
+
+# linear and intection term of log shreeve and log y-coordinate on log width
+mod5 <- glm(log(value) ~ log(shreeve)*log(y),data=gamdata)
+summary(mod5)
+
+# additive effects of log shreeve and log y-coordinate on log width
+mod6 <- glm(log(value) ~ log(shreeve) + log(y),data=gamdata)
+summary(mod6)
+
+# linear effect of log shreeve on log width
+mod7 <- glm(log(value) ~ log(shreeve),data=gamdata)
+summary(mod7)
+
+# linear effect of log y-coordinate on log width
+mod8 <- glm(log(value) ~ log(y),data=gamdata)
+summary(mod8)
+
+# intercept only model
+mod9 <- glm(log(value) ~ 1, data=gamdata)
+summary(mod9)
+
+AIC_summary <- AIC(mod1,mod2,mod3,mod4,mod5,mod6,mod7,mod8,mod9)
+
+
+#check residual patterns
+A <- getViz(mod2,nsim=200)
+check.gamViz(A)
 
 ```
 

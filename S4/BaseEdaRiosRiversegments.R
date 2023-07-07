@@ -294,14 +294,14 @@ setMethod("stream_order",signature=signature("BaseEdaRiosRiversegments"),definit
 			fn_idx_active <- function(mtchup, keep, checksegment){
 				# segments upstream from checksegment 
 				# first filter downstream segments
-				downstream_segments <- rios$nextdownidsegment[mtchup][keep] 
-				uk_downstream_segments <- unique(downstream_segments) 
-				upstream_segments_all <- rios$idsegment[rios$nextdownidsegment%in%uk_downstream_segments] #72
-				downstream_segments_all <- rios$nextdownidsegment[rios$nextdownidsegment%in%uk_downstream_segments]
+				downstream_segments <- rios$nextdownidsegment[mtchup][keep] # mtchup=boolean indicating active segments; keep= boolean indicating if some segments(sea, frontier or NA) should not be included 
+				uk_downstream_segments <- unique(downstream_segments) # unique downstream segments
+				upstream_segments_all <- rios$idsegment[rios$nextdownidsegment%in%uk_downstream_segments] #active segments 
+				downstream_segments_all <- rios$nextdownidsegment[rios$nextdownidsegment%in%uk_downstream_segments] # downstream segments both for current active segments and other potential segments
 				count_all<- data.frame("Ntot"=as.numeric(tapply(upstream_segments_all,downstream_segments_all,length)),
-						"nextdownidsegment"=names(tapply(upstream_segments_all,downstream_segments_all,length)))
+						"nextdownidsegment"=names(tapply(upstream_segments_all,downstream_segments_all,length))) # count on the total number of upstream segments to a given downstream segment
 				count_current <- data.frame("Ncurrent"=as.numeric(tapply(rios$idsegment[mtchup][keep],downstream_segments,length)),
-						"nextdownidsegment"=names(tapply(rios$idsegment[mtchup][keep],downstream_segments,length)))
+						"nextdownidsegment"=names(tapply(rios$idsegment[mtchup][keep],downstream_segments,length))) # count on the number of upstream segments for the active paths
 				count<-merge(count_all,count_current)
 				if (!is.null(checksegment)){				
 					if (checksegment%in%count$nextdownidsegment){
@@ -310,11 +310,11 @@ setMethod("stream_order",signature=signature("BaseEdaRiosRiversegments"),definit
 				}
 				# we only keep the segments that are actually run
 				if (nrow(count)>0){
-					downstream_segments_active <- count$nextdownidsegment[count$Ntot==count$Ncurrent]
+					downstream_segments_active <- count$nextdownidsegment[count$Ntot==count$Ncurrent] # idsegments where those counts are equal
 				} else {
 					return(rep(FALSE,nrow(rios)))
 				}
-				activeidx <- rios$nextdownidsegment %in% downstream_segments_active	
+				activeidx <- rios$nextdownidsegment %in% downstream_segments_active	# boolean indicating which segments to check next!
 				return(activeidx)
 			}
 			
@@ -327,14 +327,14 @@ setMethod("stream_order",signature=signature("BaseEdaRiosRiversegments"),definit
 			frontieridsegmentsdownstream <- rios$nextdownidsegment[as.logical(rios$isfrontier)] 
 			# need also to remove those segments that will be called as nextdownidsegment
 			frontieridsegmentsdownstream <- frontieridsegmentsdownstream[!is.na(frontieridsegmentsdownstream)] 
-			mtchup=rios$idsegment%in%upstream_segments  
+			mtchup=rios$idsegment%in%upstream_segments # segments at source 
 			
 			
 			# here I'm running the international script
 			# so I don't have values from stream param such as surface... coming from Italy or swizerland... I'm ignoring those for the moment
 			rios$shreeve<-0 
 			#rios$shreeve[!as.logical(rios$isfrontier)]<-0 # rank of shreve
-			rios$shreeve[mtchup]<-1
+			rios$shreeve[mtchup]<-1 # fill in the sources as shreeve 1
 			
 			rios$strahler<-0
 			#rios$strahler[!as.logical(rios$isfrontier)]<-0 # rank of strahler initiated to zero for most except frontier
@@ -535,7 +535,6 @@ setMethod("stream_order",signature=signature("BaseEdaRiosRiversegments"),definit
 				if (oldnb==nb & identical(old_current_segments,current_segments)) countforbreakfinal=countforbreakfinal+1
 				if (countforbreakfinal==2) break()
 				print(nb)
-				
 			}
 			close(progres)
 			if (!is.null(checksegment)){
