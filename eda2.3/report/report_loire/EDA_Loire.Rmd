@@ -15,6 +15,8 @@ if (!grepl("report_loire", getwd())) {
   if(getUsername() == 'marion.legrand'){
     setwd("D:\\Documents\\Workspace_eclipse\\eda_model/eda2.3/report/report_loire/")
     
+  } else if (getUsername() == 'jraitif') {
+    setwd("C:/Users/jraitif.INRA/Documents/GIT/eda_model/eda2.3/report/report_loire")
   } else {
     setwd("C:/workspace/eda_model/eda2.3/report/report_loire/")
   } 
@@ -50,10 +52,7 @@ opts_knit$set(eval.after = 'fig.cap')
 obj <- ls(all=TRUE)
 obj <- obj[!obj%in%c("hostdistant","userdistant", "passworddistant","passwordlocal","userlocal","mainpass" )]
 rm(obj)
-getUsername <- function(){
-  name <- Sys.info()[["user"]]
-  return(name)
-}
+
 graphics.off() 
 #memory.limit(size =4000)
 
@@ -114,21 +113,13 @@ source(file.path(rel_path,"S4/BaseEdaRiosRiversegmentsDbeelSilver.R"))
 source(file.path(rel_path,"S4/BaseEdaRiosRiversegmentsDamTurb.R"))
 knitr::opts_chunk$set(echo = FALSE)
 require(knitr)
-opts_knit$set(base.dir="C:/workspace/eda_model/eda2.3/report/report_loire/images/",
-    root.dir="C:/workspace/eda_model/eda2.3/report/report_loire/")
+
 opts_knit$set(eval=FALSE, message=FALSE, warnings=FALSE, error=FALSE)
 # this will cause R to stop on errors
 # include = FALSE nothing will be produced from chunks
 # warnings= FALSE, all warnings will be printed in the console instead of the output document
 
-
-obj <- ls(all=TRUE)
-obj <- obj[!obj%in%c("passworddistant","passwordlocal")]
-getUsername <- function(){
-  name <- Sys.info()[["user"]]
-  return(name)
-}
-rivernetwork <- "montepomi"
+rivernetwork <- "france"#montepomi"
 
 #citation("sqldf")
 #citation("RPostgreSQL")
