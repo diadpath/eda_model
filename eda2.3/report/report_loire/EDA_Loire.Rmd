@@ -134,17 +134,21 @@ graphics.off()
 #options(warn =  -1)
 library(RPostgres)
 library(DBI)
-
+library(yaml)
 server <- "distant"# sinon "localhost" 
 
+# you require a credential.yml
+library(yaml)
+
+cred=read_yaml(str_c(rel_path,"/credentials.yml"))
 if (server == "localhost"){
   options(list(eda.dbname= "eda2.3",
           eda.host= "localhost",
-          eda.password= passwordlocal,
-          eda.user= userlocal,
+          eda.password= cred$passwordlocal,
+          eda.user= cred$userlocal,
           eda.port= 5432))
-  options(sqldf.RPostgreSQL.user = "postgres", 
-      sqldf.RPostgreSQL.password = passwordlocal,
+  options(sqldf.RPostgreSQL.user = cred$userlocal, 
+      sqldf.RPostgreSQL.password = cred$passwordlocal,
       sqldf.RPostgreSQL.dbname = "eda2.3",
       sqldf.RPostgreSQL.host = "localhost",#  1.100.1.6
       sqldf.RPostgreSQL.port = 5432)
@@ -152,14 +156,14 @@ if (server == "localhost"){
 } else {
   if (!exists("mainpass")) stop("mainpass must be provided, configure R at startup")
   options(eda.dbname= "eda2.3",
-      eda.host= decrypt_string(hostdistant, mainpass),
-      eda.password= decrypt_string(passworddistant, mainpass),
-      eda.user= decrypt_string(userdistant, mainpass),
+      eda.host= cred$hostdistant,
+      eda.password= cred$passworddistant,
+      eda.user= cred$userdistant,
       eda.port= 5432 )
-  options(sqldf.RPostgreSQL.user = decrypt_string(userdistant, mainpass), 
-      sqldf.RPostgreSQL.password =  decrypt_string(passworddistant, mainpass),
+  options(sqldf.RPostgreSQL.user = cred$userdistant, 
+      sqldf.RPostgreSQL.password =  cred$passworddistant,
       sqldf.RPostgreSQL.dbname = "eda2.3",
-      sqldf.RPostgreSQL.host = decrypt_string(hostdistant, mainpass),#  1.100.1.6
+      sqldf.RPostgreSQL.host = cred$hostdistant,#  1.100.1.6
       sqldf.RPostgreSQL.port = 5432)
 }
 
