@@ -1353,7 +1353,7 @@ setMethod(
         mortality$mode[na_index] <- "unknown"
         assign("default_mortality", default_mortality, envir = .GlobalEnv)
         cat(
-            "Assigning average mortality levels to the main environment, type `defaut_mortality` to get it \n"
+            "Assigning average mortality levels to the main environment, type `default_mortality` to get it \n"
         )
       } else {
         mortality[na_index,] <-
@@ -1844,7 +1844,7 @@ setMethod(
       )
       
       save(list_sauv,
-          file = str_c(ddatawd, "/list_sauv", seaidsegment, ".Rdata"))
+          file = str_c(ddatawd, "/list_sauv", paste(unique(object@data$emu[object@data$seaidsegment %in% seaidsegment]),collapse="_"), "_", species, ".Rdata"))
       
       return(object)
     }
@@ -1855,6 +1855,7 @@ setMethod(
 #' map method for BaseEdaRiosRiversegmentsDamTurb
 #' @param object An object of class BaseEdaRiosRiversegmentsDamTurb
 #' @param species eel or sat
+#' @param bv The basin. By default='lb'
 #' @param seaidsegment The seaidsegment of the basin
 #' @param label additional label to create different figures for inputed / full e.g. the name of the basin
 #' @param ouv_id if output = hpp one identifier of dam
@@ -1884,8 +1885,8 @@ setMethod(
     "map",
     signature = signature("BaseEdaRiosRiversegmentsDamTurb"),
     definition = function(object,
-        species=eel,
-        bv,
+        species="eel",
+        bv="lb",
         seaidsegment,
         label = "",
         ouv_id = NULL,
@@ -1930,19 +1931,20 @@ setMethod(
       )
       on.exit(dbDisconnect(con))
       
-      if (!file.exists(str_c(ddatawd, "bv_layer_", bv,"_", seaidsegment, ".Rdata"))) {
+      if (!file.exists(str_c(ddatawd, "bv_layer_", bv,".Rdata"))) {
         query <-
             glue_sql(
-                "SELECT idsegment, geom FROM dbeel_rivers.rn_rna where seaidsegment={seaidsegment}",
+                "SELECT idsegment, geom FROM dbeel_rivers.rn_rna 
+					WHERE seaidsegment IN ('",paste(seaidsegment, collapse="','"),"')",
                 .con = con
             )
-        cat("Querying rn_rna for idsegment", seaidsegment, "\n")
+        cat("Querying rn_rna for bv", bv, "\n")
         
         bv_layer <-  read_sf(con, query = query)
         bv_layer <- st_transform(bv_layer, 4326)
-        save(bv_layer, file = str_c(ddatawd, "bv_layer_", bv,"_", seaidsegment, ".Rdata"))
+        save(bv_layer, file = str_c(ddatawd, "bv_layer_", bv, ".Rdata"))
       } else {
-        load(file = str_c(ddatawd, "bv_layer_", bv,"_", seaidsegment, ".Rdata"))
+        load(file = str_c(ddatawd, "bv_layer_", bv, ".Rdata"))
       }
       
       stopifnot(nrow(bv_layer) == nrow(object@data))
@@ -1966,16 +1968,28 @@ setMethod(
         sum(bv_layer$prod_mod_actu[is.na(bv_layer$nb_mort)], na.rm = TRUE)
       }
       
+	  if (!file.exists(str_c(ddatawd, "hpp_layer.Rdata"))) {
       query <-
           glue_sql ("SELECT op_id, the_geom FROM ",object@joinschema,".view_dbeel_hpp ", .con = con)
-      hpp_layer <- read_sf(con, query = query)
-      hpp_layer <- st_transform(hpp_layer, 4326)
-      hpp_layer <-
-          inner_join(hpp_layer, object@tablehppdbeel, by = "op_id")
-      mortouvrage_layer <-
-          inner_join(hpp_layer,
-              object@tablemortalitydam,
-              by = c("op_id" = "op_id_pere"))
+		  hpp_layer <- read_sf(con, query = query)
+		  hpp_layer <- st_transform(hpp_layer, 4326)
+		  hpp_layer <-
+				  inner_join(hpp_layer, object@tablehppdbeel, by = "op_id")
+		  save(hpp_layer, file = str_c(ddatawd, "hpp_layer.Rdata"))
+	  } else {
+		  load(file = str_c(ddatawd, "hpp_layer.Rdata"))
+	  }
+		
+	 if (!file.exists(str_c(ddatawd, "mortouvrage_layer.Rdata"))) {
+		  mortouvrage_layer <-
+				  inner_join(hpp_layer,
+						  object@tablemortalitydam,
+						  by = c("op_id" = "op_id_pere"))
+	  save(mortouvrage_layer, file = str_c(ddatawd, "mortouvrage_layer.Rdata"))
+	} else {
+	  load(file = str_c(ddatawd, "mortouvrage_layer.Rdata"))
+	}
+     
       
       
       #bounding box -----------------------------
@@ -1988,15 +2002,15 @@ setMethod(
       
       # background------------------
       
-      if (!file.exists(str_c(ddatawd, "/fond", bv, ".Rdata"))) {
+      if (!file.exists(str_c(ddatawd, "fond", bv, ".Rdata"))) {
         # zoom is a parameter of the method. Will first load the data and then use Rdata
         fond <-
             get_map(location = bb,               
                 zoom = zoom,
                 source="stamen")
-        save(fond, file = str_c(ddatawd, "/fond", bv, ".Rdata"))
+        save(fond, file = str_c(ddatawd, "fond", bv, ".Rdata"))
       } else
-        load(file = str_c(ddatawd, "/fond", bv, ".Rdata"))
+        load(file = str_c(ddatawd, "fond", bv, ".Rdata"))
       
       
       # image ---------------------------------------
@@ -2097,7 +2111,7 @@ setMethod(
         if (write_png){ 
           cat("write png \n")
           png(
-              file = str_c(imgwd, "map_hpp_", damc$hpp_id_original, bv, label,species, ".png"),
+              file = str_c(imgwd, "map_hpp_", damc$hpp_id_original, bv, label,"_",species, ".png"),
               width = width,
               height = height,
               units = "in",
@@ -2107,7 +2121,7 @@ setMethod(
           dev.off()
           cat(
               "image",
-              str_c(imgwd, "map_hpp_", damc$hpp_id_original, bv, label,species, ".png"),
+              str_c(imgwd, "map_hpp_", damc$hpp_id_original, bv, label,"_",species, ".png"),
               "created"
           )
         }
@@ -2148,8 +2162,8 @@ setMethod(
             scale_shape_manual("mode", values = c(21, 24)) +
             annotate(
                 "text",
-                x = bb[1] + 0.4 * (bb[3] - bb[1]),
-                y = bb[2] + 0.99 * (bb[4] - bb[2]),
+                x = bb[1] + 0.85 * (bb[3] - bb[1]),
+                y = bb[2] + 0.98 * (bb[4] - bb[2]),
                 label =
                     str_c("Basin mortality = ",
                         100 * round(
@@ -2165,8 +2179,8 @@ setMethod(
             annotate(
                 "text",
                 col = "white",
-                x = bb[1] + locsumtx[1] * rangex,
-                y = bb[2] + (locsumtx[2] + 0.03) * rangey,
+                x = bb[1] + 0.5 + locsumtx[1] * rangex,
+                y = bb[2] + (locsumtx[2] + 0.02) * rangey,
                 label = str_c("paste(Segment~mort~rate~bar(tau[zeta])==",
                     round(mean(
                             bv_layer[["mort_rate_all"]], na.rm = TRUE
@@ -2178,7 +2192,7 @@ setMethod(
             annotate(
                 "text",
                 col = "white",
-                x = bb[1] + locsumtx[1] * rangex,
+                x = bb[1]+2.5 + locsumtx[1] * rangex,
                 y = bb[2] + (locsumtx[2] - 0.03) * rangey,
                 label = str_c("Dam~mort~rate~bar(bar(tau))==",
                     round(
@@ -2208,7 +2222,7 @@ setMethod(
         if (write_png){ 
           cat("writing png \n")
           png(
-              file = str_c(imgwd, "map_tx_mort_", bv, label,species, ".png"),
+              file = str_c(imgwd, "map_tx_mort_", bv, label,"_",species, ".png"),
               width = width,
               height = height,
               units = "in",
@@ -2217,7 +2231,7 @@ setMethod(
           print(g)
           dev.off()
           cat("image",
-              str_c(imgwd, "map_tx_mort_", bv, label,species, ".png"),
+              str_c(imgwd, "map_tx_mort_", bv, label,"_",species, ".png"),
               "created")
         }
         ret[["rate"]] <- g
@@ -2256,7 +2270,7 @@ setMethod(
         if (write_png){   
           cat("writing png \n")
           png(
-              file = str_c(imgwd, "map_nb_mort_", bv, label,species, ".png"),
+              file = str_c(imgwd, "map_nb_mort_", bv, label,"_",species, ".png"),
               width = width,
               height = height,
               units = "in",
@@ -2265,7 +2279,7 @@ setMethod(
           print(g)
           dev.off()
           cat("image",
-              str_c(imgwd, "map_nb_mort_", bv, label,species, ".png"),
+              str_c(imgwd, "map_nb_mort_", bv, label,"_",species, ".png"),
               "created\n")
         }
         ret[["nb"]] <- g
@@ -2453,7 +2467,7 @@ setMethod(
         if (write_png){
           cat("writing png \n")
           png(
-              file = str_c(imgwd, "map_hpp_mort", bv, label,species, ".png"),
+              file = str_c(imgwd, "map_hpp_mort", bv, label,"_",species, ".png"),
               width = width,
               height = height,
               units = "in",
@@ -2462,7 +2476,7 @@ setMethod(
           print(g)
           dev.off()
           cat("image",
-              str_c(imgwd, "map_hpp_mort", bv, label,species, ".png"),
+              str_c(imgwd, "map_hpp_mort", bv, label,"_",species, ".png"),
               "created\n")
         }
         ret[["hpp_mort"]] <- g
