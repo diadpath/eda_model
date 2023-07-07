@@ -6,7 +6,11 @@ output: html_document
 ---
 
 ```{r init, include=FALSE}
-
+getUsername <- function(){
+  name <- Sys.info()[["user"]]
+  return(name)
+}
+#memory.l
 if (!grepl("report_loire", getwd())) {
   if(getUsername() == 'marion.legrand'){
     setwd("D:\\Documents\\Workspace_eclipse\\eda_model/eda2.3/report/report_loire/")
