@@ -454,7 +454,7 @@ turb_rios_eel_sans_interpolation <- segment_mortality(turb_rios,
     species="eel")
 
 save(turb_rios_eel_sans_interpolation,file=str_c(ddatawd,"turb_rios_eel_sans_interpolation_lb.Rdata")) 
-save(default_mortality,file=str_c(ddatawd,"default_mortality_eel","_",paste(unique(turb_rios@data$emu[turb_rios@data$seaidsegment %in% select_drain_lb_cv]),collapse="_"),".Rdata"))
+save(default_mortality,file=str_c(ddatawd,"default_mortality_eel_",paste(unique(turb_rios@data$emu[turb_rios@data$seaidsegment %in% select_drain_lb_cv$idsegment]),collapse="_"),".Rdata"))
 
 # en utilisant une mortalité par défaut
 
@@ -546,8 +546,9 @@ m_eel_hpp <- map(turb_rios_eel_sans_interpolation,
 		locnb=c(0.17,0.25),
 		locsumnb=c(0.8,0.95),    
 		res=200,
-		write_png=TRUE)
+		write_png=FALSE)
 print(m_eel_hpp$hpp_mort)
+save(mortouvrage_layer,file=str_c(ddatawd,"mortouvrage_layer_eel_",paste(unique(turb_rios@data$emu[turb_rios@data$seaidsegment %in% select_drain_lb_cv$idsegment]),collapse="_"),".Rdata"))
 
 m_eel_inputed <- map(turb_lb_cv_inputed, 
 		bv="lb", 
@@ -803,6 +804,29 @@ table_hpp_eel_ss_interpol1 %>%
 				background = spec_color(table_hpp_eel_ss_interpol1$"Nb tués potentiel", option= "E", end = 1)
 		)
 
+#--------- Table with 10 more impacting dams (see map hpp_mort) -------------
+
+#----------- ANGUILLE ------------
+#This dataset is created in chunk map when running map for 'hpp_mort'
+load(str_c(ddatawd,"mortouvrage_layer_eel_FR_Bret_FR_Loir.Rdata"))
+as_tibble(as.data.frame(mortouvrage_layer%>%
+		left_join(turb_rios@data%>%select("emu","idsegment"),by="idsegment"))%>%
+				select(-the_geom)%>%
+				select(c("num","op_placename","id_original","production_upstream",
+								"mort_rate","mortality_q_1004_90","mortality_q_1004_10","potential_nb_killed","net_nb_killed","emu")))%>%
+		mutate(emu=if_else(emu=="FR_Bret","Bretagne","Loire"),
+				mort_rate=round(mort_rate*100,1),
+				mortality_q_1004_90=round(mortality_q_1004_90*100,1),
+				mortality_q_1004_10=round(mortality_q_1004_10*100,1),
+				production_upstream=format(production_upstream, scientific = FALSE, digits = 0),
+				potential_nb_killed=round(potential_nb_killed,0),
+				net_nb_killed=round(net_nb_killed,0))%>%
+		rename("Num"="num","Nom de l'ouvrage"="op_placename","ROE"="id_original","Nb"="production_upstream","Mortalité(%)"=mort_rate,
+				"Mortalité_Q90(%)"=mortality_q_1004_90,"Mortalité_Q10(%)"=mortality_q_1004_10,"Mortalité potentielle"=potential_nb_killed,
+				"Mortalité réelle"=net_nb_killed,"Bassin"="emu")%>%
+		kable(caption="Mortalité des anguilles dans les ouvrages")%>%
+		kable_paper(full_width = F)
+		
 
 ```
 
