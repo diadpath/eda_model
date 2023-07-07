@@ -154,7 +154,6 @@ if (server == "localhost"){
       sqldf.RPostgreSQL.port = 5432)
   
 } else {
-  if (!exists("mainpass")) stop("mainpass must be provided, configure R at startup")
   options(eda.dbname= "eda2.3",
       eda.host= cred$hostdistant,
       eda.password= cred$passworddistant,
@@ -183,31 +182,9 @@ con <- dbConnect(Postgres(),
 #baseODBCdbeel[1] <- "dbeel"
 #baseODBCrht[1] <- "eda2rht"
 
-# Attention il faut crÃ¯Â¿Â½er les rÃ¯Â¿Â½pertoires
-options(warn =  0)
-
-sanitizeLatexS <- function(str) {
-  gsub('([#$%&~_\\^\\\\{}])', '\\\\\\\\\\1', str, perl = TRUE);
-}
-# la fonction sn utilise maintenant le package siunitx
-# ajouter \usepackage{siunitx}
-#\sisetup{
-#round-mode = places, % nombre de decimales apres la virgule
-#round-precision = 3
-#}%
-# Dans le preambule
-num <- function(x,round_precision =  NULL)
-{
-  if (is.null(round_precision)) {
-    return(sprintf("\\num{%s}", x))
-  } else {
-    return(sprintf("\\num[round-precision=%s]{%s}",round_precision+1, x))
-  }
-}
-wd <- getwd()
 # choix de la version a charger
-rapport <- "2020" #"2012" "2015" "2009" donnÃ¯Â¿Â½es cÃ¯Â¿Â½line 
-sector <- "loire"
+rapport <- "2023"#2020" #"2012" "2015" "2009" donnÃ¯Â¿Â½es cÃ¯Â¿Â½line 
+sector <- "france"#loire"
 open_in_excel <- function(some_df){
   tFile <- paste("C:/temp/",gsub("\\\\","",tempfile(fileext =  paste0(substitute(some_df), ".csv"),tmpdir =  "")),sep =  "")
   write.table(some_df, tFile, row.names = F, sep = ";", quote = F)
