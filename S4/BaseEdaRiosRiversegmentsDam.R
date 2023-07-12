@@ -1096,7 +1096,7 @@ setMethod(
             stop("Error  power <0")
           } else {
             h[h >= 1] <- h[h >= 1] ^ power
-            # no transform for >1
+            # no transform for <1
           }
         }
         # passes ----------------------

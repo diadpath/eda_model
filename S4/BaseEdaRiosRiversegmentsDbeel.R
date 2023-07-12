@@ -341,3 +341,123 @@ setMethod(
 # first rule if no date no data
 # second rule when density is not calculable (NCS=NA) but density exists => density
 # third rule when NCS= 0 and density from SIBIC > 0 then density from SIBIC
+
+
+# var : the list of variables for which we will test concurrent models
+# originform : the main formula to which var will be appended
+# modeltype = either delta or gamma
+# ... other arguments passed to gam
+fnmodel <- function(var, originform, modeltype, .data, ...){
+  # initial checks
+  if (length(modeltype)!=1) stop ("modeltype should be of length 1")
+  if(!modeltype%in% c("glmbinomial","glmgamma","gamdelta","gamgamma","bamdelta","bamgamma","glmm_lmer")) stop(
+        "modeltype should be 'glmbinomial' or 'glmgamma' or 'gamdelta' or 'gamgamma' or 'bamdelta' or 'bamgamma' or 'glmm_lmer' or check yourself in code")
+  if (!class(originform)=="character") stop("originform must be of class character")
+  if (!class(var)=="character") stop("var form must be of class character")
+  if (!"purrr" %in% (.packages())) stop("you should load the purrr package to use this function")
+  if (!"broom" %in% (.packages())) stop("you should load the broom package to use this function")
+  # Internal functions
+  # paste main formula from originform and otherformulas
+  fnformula <- function(var,form=originform){
+    form <- gsub("\\n","", form)
+    form <- gsub("\\t","", form)
+    paste0(form, var)
+    
+  }
+  # change character to formula and apply gam
+  fngam <- function(textformula, modeltype.=modeltype,...) {
+    #browser()
+    .formula <- as.formula(textformula)
+    if (modeltype.=="gamdelta"){
+      cat("Running model for ",textformula,"\n")
+      gg <- gam(.formula, data=.data, family = binomial,...)
+    } else if (modeltype.=="gamgamma"){
+      cat("Running model for ",textformula,"\n")
+      #browser() to see why a model is not running
+      gg <- gam(.formula, data=.data, family = Gamma(link=log),...)	
+    }  else if (modeltype.=="bamdelta"){
+      cat("Running bam model for ",textformula,"\n")
+      gg <- bam(.formula, data=.data, family = binomial,...)
+    } else if (modeltype.=="bamgamma"){
+      cat("Running model for ",textformula,"\n")
+      #browser() to see why a model is not running
+      gg <- bam(.formula, data=.data, family = Gamma(link=log),...)	
+    }  else if (modeltype.=="glmbinomial"){
+      cat("Running model for ",textformula,"\n")
+      #browser() to see why a model is not running
+      gg <- glm(.formula, data=.data, family = binomial,...)	
+    }   else if (modeltype.=="glmgamma"){
+      #browser() 
+      gg <- glm(.formula, data=.data, family = Gamma(link=log),...)	
+    } else if (modeltype.=="glmm_lmer"){
+      cat("Running model for ",textformula,"\n")
+      #browser() #to see why a model is not running
+      gg <- glmer(.formula, data=.data, family = Gamma(link=log),...)	
+    }
+    
+    else {		
+      stop("wrong modeltype")
+    }
+    
+    return(gg)
+  }
+  # Using "AIC" does not work, I don't know why but I have to build a function....
+  fnAIC <- function(.x){
+    #browser()
+    AIC(.x)
+  }
+  # main purrr
+  
+  fnR2<- function(.x){
+    #R²c représente la proportion de variance expliquée par les variables fixes ainsi que les effets aléatoires dans un modèle mixte
+    #R²m représente la proportion de variance expliquée par les variables fixes dans un modèle mixte, en ignorant les effets aléatoires
+    #Le modèle étant un glmer avec famille Gamma(link=log), l'estimation r² lognormal est la plus appropriée
+    r.squaredGLMM(.x)["lognormal","R2c"]
+  }
+  
+  if (modeltype!="glmm_lmer"){ #glance() not working for glmer()
+    result <- tibble('vartested'=var)	
+    result <- result %>%
+        mutate(formula=purrr::map_chr(result$vartested,.f=fnformula))  %>% 		 
+        mutate(gammodel=purrr::map(formula, ~ possibly(fngam,otherwise='error',quiet=FALSE)(.x))) %>%
+        mutate(ismodel=purrr::map_lgl(gammodel, ~ !is.character(.x)))
+    finalresult <- bind_rows(
+        result %>% filter(ismodel)%>%
+            mutate(
+                gla = gammodel %>% purrr::map(glance),
+                tid = gammodel %>% purrr::map(tidy),
+                #aug = gammodel %>% purrr::map(augment),
+                AIC = gammodel%>% purrr::map_dbl(fnAIC)),
+        result %>% filter(!ismodel)%>%
+            mutate(
+                gla = as.list(NA),
+                tid = as.list(NA),
+                #aug = NA,
+                AIC = as.numeric(NA)))
+    
+  } else if (modeltype=="glmm_lmer"){
+    result <- tibble('vartested'=var)	
+    result <- result %>%
+        mutate(formula=purrr::map_chr(result$vartested,.f=fnformula))  %>% 		 
+        mutate(gammodel=purrr::map(formula, ~ possibly(fngam,otherwise='error',quiet=FALSE)(.x))) %>%
+        mutate(ismodel=purrr::map_lgl(gammodel, ~ !is.character(.x)))
+    finalresult <- bind_rows(
+        result %>% filter(ismodel)%>%
+            mutate(
+                #   gla = gammodel %>% purrr::map(glance),
+                #   tid = gammodel %>% purrr::map(tidy),
+                #aug = gammodel %>% purrr::map(augment),
+                AIC = gammodel%>% purrr::map_dbl(fnAIC),
+                R2c = gammodel%>% purrr::map_dbl(fnR2)),
+        result %>% filter(!ismodel)%>%
+            mutate(
+                #    gla = as.list(NA),
+                #	  tid = as.list(NA),
+                #aug = NA,
+                AIC = as.numeric(NA),
+                R2c = as.numeric(NA)))
+  }
+  
+  cat ("END OF THE TASK ! \n")
+  return(finalresult)
+  }
