@@ -75,6 +75,7 @@ setMethod("initialize", "BaseEdaRios",
             }
             # check that emu are existing
             if (length(emu) > 0) {
+              if(!require(stacomirtools)) stop("stacomirtools needed to initialize BaseEdaRios")
               requete <- new("RequeteDB")
               base <- c(
                   getOption("eda.dbname"),
@@ -519,7 +520,7 @@ setMethod(
   "loadshp",
   signature = signature("BaseEdaRios"),
   definition = function(object, geom = "geom") {
-    # object<-baselecfr
+    # object<-baselec
     # open connexion for glue_sql
     force(geom)
     con <- DBI::dbConnect(
@@ -542,7 +543,8 @@ setMethod(
             object@zonegeo,
             France = 'FR',
             Spain = 'SP',
-            Portugal = 'PT'
+            Portugal = 'PT',
+            all ='all'
         )
     
     # query the where clause serves nothing but this way I have two and clauses
@@ -550,7 +552,7 @@ setMethod(
     if (zone != 'all'){
       where <- glue::glue_sql(.con=con, "WHERE country= {zone}")
     }  else {
-      where <- TRUE
+      where <- "WHERE TRUE"
     }
       
     if (length(emu)>0){
