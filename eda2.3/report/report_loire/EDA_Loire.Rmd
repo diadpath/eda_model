@@ -370,17 +370,20 @@ ers_full_loire_size$country <- 'FR'
 #ers_full_loire_silver <- dbeel@datadbeelsilver
 #ers_full_loire_silver$country <- 'FR'
 
-# dbExecute(con, "DROP TABLE IF EXISTS loire.ers_full_loire")
-# dbExecute(con, "CREATE TABLE loire.ers_full_loire as select * from ers_full_loire")
-# dbExecute(con, "SELECT AddGeometryColumn ('loire','ers_full_loire','geom',3035,'POINT',2, false);
-# UPDATE loire.ers_full_loire set geom=dbeel_station.the_geom FROM
-# 				loire.dbeel_station   WHERE dbeel_station.op_id=uuid(ers_full_loire.op_id);")
-# dbExecute(con, 'ALTER TABLE loire.ers_full_loire ALTER COLUMN "densCS" type numeric USING "densCS"::numeric;')
+
+
+dbWriteTable(con,Id(schema="loire", table="ers_full_loire"),ers_full_loire,overwrite=TRUE)
+# run this only once, we have use overwrite, the table will be created
+dbExecute(con, "SELECT AddGeometryColumn ('loire','ers_full_loire','geom',3035,'POINT',2, false);")
+dbExecute(con,"UPDATE loire.ers_full_loire set geom=dbeel_station.the_geom FROM
+ 				loire.dbeel_station   WHERE dbeel_station.op_id=uuid(ers_full_loire.op_id);")
+
 (vvv$survey$loire$nb_op_projected <- nrow(ers_full_loire)) # 41692
 #ers_full <- chnames(ers_full,"op_id","st_id")
 vvv$densities$loire$glm <-NULL #(otherwise too big)
 save(vvv, file = str_c(ddatawd, "vvv.Rdata"))
 save(ers_full_loire,file = paste(ddatawd, "/ers_full_loire.RData", sep=""))
+#load(file = paste(ddatawd, "/ers_full_loire.RData", sep=""))
 save(ers_full_loire_size, file = paste(ddatawd, "/ers_full_loire_size.RData", sep=""))
 # save(ers_full_loire_silver, file = paste(ddatawd, "/ers_full_loire_silver_loire.RData", sep=""))
 
