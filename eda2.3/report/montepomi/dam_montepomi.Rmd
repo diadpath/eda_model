@@ -1752,6 +1752,17 @@ df_interval <- data.frame(year = 1970:2022, interval = cut(1970:2022, years,incl
 dam_rios_p@data <-  bind_rows(lapply(ll, function(X)X@data))
 dam_rios_p@data <- left_join(dam_rios_p@data, df_interval, by= c("year"="year"))
 save(dam_rios_p,file=str_c(ddatawd,"dam_rios_p.Rdata"))
+
+lla <- mapply(cumulated_dam_impact2,
+		year=years,
+		MoreArgs = list(object=dam_rios,
+				predicted_height=rrp,
+				sps="anguille"))
+dam_rios_p <- dam_rios
+df_interval <- data.frame(year = 1970:2022, interval = cut(1970:2022, years,include.lowest = TRUE ))
+dam_rios_p@data <-  bind_rows(lapply(lla, function(X)X@data))
+dam_rios_p@data <- left_join(dam_rios_p@data, df_interval, by= c("year"="year"))
+save(dam_rios_p,file=str_c(ddatawd,"dam_rios_p_ang.Rdata"))
 ```
 
 TODO certaines valeurs de hauteur sont biaisées, les virer à la main avec des
