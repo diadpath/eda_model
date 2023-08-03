@@ -1804,6 +1804,7 @@ if ("cs_height_15_p" %in% var)
             )
       
       # calculate height with a reducing factor when atg is positive or when a pass is present
+## power 1
       if ("cs_height_10_co60" %in% var)
         object@data <-
             fncum(
@@ -1864,7 +1865,436 @@ if ("cs_height_15_p" %in% var)
                 pass_ = dams$po_presence_pass,
                 score_ = dams$score_homogene
             )
+##power 0.8
+	if ("cs_height_08_co60" %in% var)
+		object@data <-
+			fncum(
+					namecol = "cs_height_08_co60",
+					rn = object@data,
+					h = h,    
+					power = 0.8,
+					co_atg = 0.6,
+					rm_h_pass = TRUE,
+					pass_ = dams$po_presence_pass,
+					score_ = dams$score_homogene
+			)
+	if ("cs_height_08_co30" %in% var)
+		object@data <-
+			fncum(
+					namecol = "cs_height_08_co30",
+					rn = object@data,
+					h = h,    
+					power = 0.8,
+					co_atg = 0.3,
+					rm_h_pass = TRUE,
+					pass_ = dams$po_presence_pass,
+					score_ = dams$score_homogene
+			)
+	if ("cs_height_08_co80" %in% var)
+		object@data <-
+			fncum(
+					namecol = "cs_height_08_co80",
+					rn = object@data,
+					h = h,    
+					power = 0.8,
+					co_atg = 0.8,
+					rm_h_pass = TRUE,
+					pass_ = dams$po_presence_pass,
+					score_ = dams$score_homogene
+			)
+	if ("cs_height_08_co10" %in% var)
+		object@data <-
+			fncum(
+					namecol = "cs_height_08_co10",
+					rn = object@data,
+					h = h,    
+					power = 0.8,
+					co_atg = 0.1,
+					rm_h_pass = TRUE,
+					pass_ = dams$po_presence_pass,
+					score_ = dams$score_homogene
+			)
+	if ("cs_height_08_co0" %in% var)
+		object@data <-
+			fncum(
+					namecol = "cs_height_08_co0",
+					rn = object@data,
+					h = h,    
+					power = 0.8,
+					co_atg = 0,
+					rm_h_pass = TRUE,
+					pass_ = dams$po_presence_pass,
+					score_ = dams$score_homogene
+			)
       
+##power 0.9
+	if ("cs_height_09_co60" %in% var)
+		object@data <-
+			fncum(
+					namecol = "cs_height_09_co60",
+					rn = object@data,
+					h = h,    
+					power = 0.9,
+					co_atg = 0.6,
+					rm_h_pass = TRUE,
+					pass_ = dams$po_presence_pass,
+					score_ = dams$score_homogene
+			)
+	if ("cs_height_09_co30" %in% var)
+		object@data <-
+			fncum(
+					namecol = "cs_height_09_co30",
+					rn = object@data,
+					h = h,    
+					power = 0.9,
+					co_atg = 0.3,
+					rm_h_pass = TRUE,
+					pass_ = dams$po_presence_pass,
+					score_ = dams$score_homogene
+			)
+	if ("cs_height_09_co80" %in% var)
+		object@data <-
+			fncum(
+					namecol = "cs_height_09_co80",
+					rn = object@data,
+					h = h,    
+					power = 0.9,
+					co_atg = 0.8,
+					rm_h_pass = TRUE,
+					pass_ = dams$po_presence_pass,
+					score_ = dams$score_homogene
+			)
+	if ("cs_height_09_co10" %in% var)
+		object@data <-
+			fncum(
+					namecol = "cs_height_09_co10",
+					rn = object@data,
+					h = h,    
+					power = 0.9,
+					co_atg = 0.1,
+					rm_h_pass = TRUE,
+					pass_ = dams$po_presence_pass,
+					score_ = dams$score_homogene
+			)
+	if ("cs_height_09_co0" %in% var)
+		object@data <-
+			fncum(
+					namecol = "cs_height_09_co0",
+					rn = object@data,
+					h = h,    
+					power = 0.9,
+					co_atg = 0,
+					rm_h_pass = TRUE,
+					pass_ = dams$po_presence_pass,
+					score_ = dams$score_homogene
+			)
+## power 1.1
+if ("cs_height_11_co60" %in% var)
+	object@data <-
+			fncum(
+					namecol = "cs_height_11_co60",
+					rn = object@data,
+					h = h,    
+					power = 1.1,
+					co_atg = 0.6,
+					rm_h_pass = TRUE,
+					pass_ = dams$po_presence_pass,
+					score_ = dams$score_homogene
+			)
+if ("cs_height_11_co30" %in% var)
+	object@data <-
+			fncum(
+					namecol = "cs_height_11_co30",
+					rn = object@data,
+					h = h,    
+					power = 1.1,
+					co_atg = 0.3,
+					rm_h_pass = TRUE,
+					pass_ = dams$po_presence_pass,
+					score_ = dams$score_homogene
+			)
+if ("cs_height_11_co80" %in% var)
+	object@data <-
+			fncum(
+					namecol = "cs_height_11_co80",
+					rn = object@data,
+					h = h,    
+					power = 1.1,
+					co_atg = 0.8,
+					rm_h_pass = TRUE,
+					pass_ = dams$po_presence_pass,
+					score_ = dams$score_homogene
+			)
+if ("cs_height_11_co10" %in% var)
+	object@data <-
+			fncum(
+					namecol = "cs_height_11_co10",
+					rn = object@data,
+					h = h,    
+					power = 1.1,
+					co_atg = 0.1,
+					rm_h_pass = TRUE,
+					pass_ = dams$po_presence_pass,
+					score_ = dams$score_homogene
+			)
+if ("cs_height_11_co0" %in% var)
+	object@data <-
+			fncum(
+					namecol = "cs_height_11_co0",
+					rn = object@data,
+					h = h,    
+					power = 1.1,
+					co_atg = 0,
+					rm_h_pass = TRUE,
+					pass_ = dams$po_presence_pass,
+					score_ = dams$score_homogene
+			)
+## power 1.2
+if ("cs_height_12_co60" %in% var)
+	object@data <-
+			fncum(
+					namecol = "cs_height_12_co60",
+					rn = object@data,
+					h = h,    
+					power = 1.2,
+					co_atg = 0.6,
+					rm_h_pass = TRUE,
+					pass_ = dams$po_presence_pass,
+					score_ = dams$score_homogene
+			)
+if ("cs_height_12_co30" %in% var)
+	object@data <-
+			fncum(
+					namecol = "cs_height_12_co30",
+					rn = object@data,
+					h = h,    
+					power = 1.2,
+					co_atg = 0.3,
+					rm_h_pass = TRUE,
+					pass_ = dams$po_presence_pass,
+					score_ = dams$score_homogene
+			)
+if ("cs_height_12_co80" %in% var)
+	object@data <-
+			fncum(
+					namecol = "cs_height_12_co80",
+					rn = object@data,
+					h = h,    
+					power = 1.2,
+					co_atg = 0.8,
+					rm_h_pass = TRUE,
+					pass_ = dams$po_presence_pass,
+					score_ = dams$score_homogene
+			)
+if ("cs_height_12_co10" %in% var)
+	object@data <-
+			fncum(
+					namecol = "cs_height_12_co10",
+					rn = object@data,
+					h = h,    
+					power = 1.2,
+					co_atg = 0.1,
+					rm_h_pass = TRUE,
+					pass_ = dams$po_presence_pass,
+					score_ = dams$score_homogene
+			)
+if ("cs_height_12_co0" %in% var)
+	object@data <-
+			fncum(
+					namecol = "cs_height_12_co0",
+					rn = object@data,
+					h = h,    
+					power = 1.2,
+					co_atg = 0,
+					rm_h_pass = TRUE,
+					pass_ = dams$po_presence_pass,
+					score_ = dams$score_homogene
+			)
+## power 1.3
+if ("cs_height_13_co60" %in% var)
+	object@data <-
+			fncum(
+					namecol = "cs_height_13_co60",
+					rn = object@data,
+					h = h,    
+					power = 1.3,
+					co_atg = 0.6,
+					rm_h_pass = TRUE,
+					pass_ = dams$po_presence_pass,
+					score_ = dams$score_homogene
+			)
+if ("cs_height_13_co30" %in% var)
+	object@data <-
+			fncum(
+					namecol = "cs_height_13_co30",
+					rn = object@data,
+					h = h,    
+					power = 1.3,
+					co_atg = 0.3,
+					rm_h_pass = TRUE,
+					pass_ = dams$po_presence_pass,
+					score_ = dams$score_homogene
+			)
+if ("cs_height_13_co80" %in% var)
+	object@data <-
+			fncum(
+					namecol = "cs_height_13_co80",
+					rn = object@data,
+					h = h,    
+					power = 1.3,
+					co_atg = 0.8,
+					rm_h_pass = TRUE,
+					pass_ = dams$po_presence_pass,
+					score_ = dams$score_homogene
+			)
+if ("cs_height_13_co10" %in% var)
+	object@data <-
+			fncum(
+					namecol = "cs_height_13_co10",
+					rn = object@data,
+					h = h,    
+					power = 1.3,
+					co_atg = 0.1,
+					rm_h_pass = TRUE,
+					pass_ = dams$po_presence_pass,
+					score_ = dams$score_homogene
+			)
+if ("cs_height_13_co0" %in% var)
+	object@data <-
+			fncum(
+					namecol = "cs_height_13_co0",
+					rn = object@data,
+					h = h,    
+					power = 1.3,
+					co_atg = 0,
+					rm_h_pass = TRUE,
+					pass_ = dams$po_presence_pass,
+					score_ = dams$score_homogene
+			)
+## power 1.4
+if ("cs_height_14_co60" %in% var)
+	object@data <-
+			fncum(
+					namecol = "cs_height_14_co60",
+					rn = object@data,
+					h = h,    
+					power = 1.4,
+					co_atg = 0.6,
+					rm_h_pass = TRUE,
+					pass_ = dams$po_presence_pass,
+					score_ = dams$score_homogene
+			)
+if ("cs_height_14_co30" %in% var)
+	object@data <-
+			fncum(
+					namecol = "cs_height_14_co30",
+					rn = object@data,
+					h = h,    
+					power = 1.4,
+					co_atg = 0.3,
+					rm_h_pass = TRUE,
+					pass_ = dams$po_presence_pass,
+					score_ = dams$score_homogene
+			)
+if ("cs_height_14_co80" %in% var)
+	object@data <-
+			fncum(
+					namecol = "cs_height_14_co80",
+					rn = object@data,
+					h = h,    
+					power = 1.4,
+					co_atg = 0.8,
+					rm_h_pass = TRUE,
+					pass_ = dams$po_presence_pass,
+					score_ = dams$score_homogene
+			)
+if ("cs_height_14_co10" %in% var)
+	object@data <-
+			fncum(
+					namecol = "cs_height_14_co10",
+					rn = object@data,
+					h = h,    
+					power = 1.4,
+					co_atg = 0.1,
+					rm_h_pass = TRUE,
+					pass_ = dams$po_presence_pass,
+					score_ = dams$score_homogene
+			)
+if ("cs_height_14_co0" %in% var)
+	object@data <-
+			fncum(
+					namecol = "cs_height_14_co0",
+					rn = object@data,
+					h = h,    
+					power = 1.4,
+					co_atg = 0,
+					rm_h_pass = TRUE,
+					pass_ = dams$po_presence_pass,
+					score_ = dams$score_homogene
+			)
+## power 1.5
+if ("cs_height_15_co60" %in% var)
+	object@data <-
+			fncum(
+					namecol = "cs_height_15_co60",
+					rn = object@data,
+					h = h,    
+					power = 1.5,
+					co_atg = 0.6,
+					rm_h_pass = TRUE,
+					pass_ = dams$po_presence_pass,
+					score_ = dams$score_homogene
+			)
+if ("cs_height_15_co30" %in% var)
+	object@data <-
+			fncum(
+					namecol = "cs_height_15_co30",
+					rn = object@data,
+					h = h,    
+					power = 1.5,
+					co_atg = 0.3,
+					rm_h_pass = TRUE,
+					pass_ = dams$po_presence_pass,
+					score_ = dams$score_homogene
+			)
+if ("cs_height_15_co80" %in% var)
+	object@data <-
+			fncum(
+					namecol = "cs_height_15_co80",
+					rn = object@data,
+					h = h,    
+					power = 1.5,
+					co_atg = 0.8,
+					rm_h_pass = TRUE,
+					pass_ = dams$po_presence_pass,
+					score_ = dams$score_homogene
+			)
+if ("cs_height_15_co10" %in% var)
+	object@data <-
+			fncum(
+					namecol = "cs_height_15_co10",
+					rn = object@data,
+					h = h,    
+					power = 1.5,
+					co_atg = 0.1,
+					rm_h_pass = TRUE,
+					pass_ = dams$po_presence_pass,
+					score_ = dams$score_homogene
+			)
+if ("cs_height_15_co0" %in% var)
+	object@data <-
+			fncum(
+					namecol = "cs_height_15_co0",
+					rn = object@data,
+					h = h,    
+					power = 1.5,
+					co_atg = 0,
+					rm_h_pass = TRUE,
+					pass_ = dams$po_presence_pass,
+					score_ = dams$score_homogene
+			)
+
+## power 1 with predicted values
       if ("cs_height_10_pco60" %in% var)
         object@data <-
             fncum(
@@ -1925,6 +2355,439 @@ if ("cs_height_15_p" %in% var)
                 pass_ = dams$po_presence_pass,
                 score_ = dams$score_homogene
             )
+
+##power 0.8 with predicted values 
+if ("cs_height_08_pco60" %in% var)
+	object@data <-
+			fncum(
+					namecol = "cs_height_08_pco60",
+					rn = object@data,
+					h = hp,    
+					power = 0.8,
+					co_atg = 0.6,
+					rm_h_pass = TRUE,
+					pass_ = dams$po_presence_pass,
+					score_ = dams$score_homogene
+			)
+if ("cs_height_08_pco30" %in% var)
+	object@data <-
+			fncum(
+					namecol = "cs_height_08_pco30",
+					rn = object@data,
+					h = hp,    
+					power = 0.8,
+					co_atg = 0.3,
+					rm_h_pass = TRUE,
+					pass_ = dams$po_presence_pass,
+					score_ = dams$score_homogene
+			)
+if ("cs_height_08_pco80" %in% var)
+	object@data <-
+			fncum(
+					namecol = "cs_height_08_pco80",
+					rn = object@data,
+					h = hp,    
+					power = 0.8,
+					co_atg = 0.8,
+					rm_h_pass = TRUE,
+					pass_ = dams$po_presence_pass,
+					score_ = dams$score_homogene
+			)
+if ("cs_height_08_pco10" %in% var)
+	object@data <-
+			fncum(
+					namecol = "cs_height_08_pco10",
+					rn = object@data,
+					h = hp,    
+					power = 0.8,
+					co_atg = 0.1,
+					rm_h_pass = TRUE,
+					pass_ = dams$po_presence_pass,
+					score_ = dams$score_homogene
+			)
+if ("cs_height_08_pco0" %in% var)
+	object@data <-
+			fncum(
+					namecol = "cs_height_08_pco0",
+					rn = object@data,
+					h = hp,    
+					power = 0.8,
+					co_atg = 0,
+					rm_h_pass = TRUE,
+					pass_ = dams$po_presence_pass,
+					score_ = dams$score_homogene
+			)
+
+##power 0.9 with predicted values 
+if ("cs_height_09_pco60" %in% var)
+	object@data <-
+			fncum(
+					namecol = "cs_height_09_pco60",
+					rn = object@data,
+					h = hp,    
+					power = 0.9,
+					co_atg = 0.6,
+					rm_h_pass = TRUE,
+					pass_ = dams$po_presence_pass,
+					score_ = dams$score_homogene
+			)
+if ("cs_height_09_pco30" %in% var)
+	object@data <-
+			fncum(
+					namecol = "cs_height_09_pco30",
+					rn = object@data,
+					h = hp,    
+					power = 0.9,
+					co_atg = 0.3,
+					rm_h_pass = TRUE,
+					pass_ = dams$po_presence_pass,
+					score_ = dams$score_homogene
+			)
+if ("cs_height_09_pco80" %in% var)
+	object@data <-
+			fncum(
+					namecol = "cs_height_09_pco80",
+					rn = object@data,
+					h = hp,    
+					power = 0.9,
+					co_atg = 0.8,
+					rm_h_pass = TRUE,
+					pass_ = dams$po_presence_pass,
+					score_ = dams$score_homogene
+			)
+if ("cs_height_09_pco10" %in% var)
+	object@data <-
+			fncum(
+					namecol = "cs_height_09_pco10",
+					rn = object@data,
+					h = hp,    
+					power = 0.9,
+					co_atg = 0.1,
+					rm_h_pass = TRUE,
+					pass_ = dams$po_presence_pass,
+					score_ = dams$score_homogene
+			)
+if ("cs_height_09_pco0" %in% var)
+	object@data <-
+			fncum(
+					namecol = "cs_height_09_pco0",
+					rn = object@data,
+					h = hp,    
+					power = 0.9,
+					co_atg = 0,
+					rm_h_pass = TRUE,
+					pass_ = dams$po_presence_pass,
+					score_ = dams$score_homogene
+			)
+##power 1.1 with predicted values 
+if ("cs_height_11_pco60" %in% var)
+	object@data <-
+			fncum(
+					namecol = "cs_height_11_pco60",
+					rn = object@data,
+					h = hp,    
+					power = 1.1,
+					co_atg = 0.6,
+					rm_h_pass = TRUE,
+					pass_ = dams$po_presence_pass,
+					score_ = dams$score_homogene
+			)
+if ("cs_height_11_pco30" %in% var)
+	object@data <-
+			fncum(
+					namecol = "cs_height_11_pco30",
+					rn = object@data,
+					h = hp,    
+					power = 1.1,
+					co_atg = 0.3,
+					rm_h_pass = TRUE,
+					pass_ = dams$po_presence_pass,
+					score_ = dams$score_homogene
+			)
+if ("cs_height_11_pco80" %in% var)
+	object@data <-
+			fncum(
+					namecol = "cs_height_11_pco80",
+					rn = object@data,
+					h = hp,    
+					power = 1.1,
+					co_atg = 0.8,
+					rm_h_pass = TRUE,
+					pass_ = dams$po_presence_pass,
+					score_ = dams$score_homogene
+			)
+if ("cs_height_11_pco10" %in% var)
+	object@data <-
+			fncum(
+					namecol = "cs_height_11_pco10",
+					rn = object@data,
+					h = hp,    
+					power = 1.1,
+					co_atg = 0.1,
+					rm_h_pass = TRUE,
+					pass_ = dams$po_presence_pass,
+					score_ = dams$score_homogene
+			)
+if ("cs_height_11_pco0" %in% var)
+	object@data <-
+			fncum(
+					namecol = "cs_height_11_pco0",
+					rn = object@data,
+					h = hp,    
+					power = 1.1,
+					co_atg = 0,
+					rm_h_pass = TRUE,
+					pass_ = dams$po_presence_pass,
+					score_ = dams$score_homogene
+			)
+
+##power 1.2 with predicted values 
+if ("cs_height_12_pco60" %in% var)
+	object@data <-
+			fncum(
+					namecol = "cs_height_12_pco60",
+					rn = object@data,
+					h = hp,    
+					power = 1.2,
+					co_atg = 0.6,
+					rm_h_pass = TRUE,
+					pass_ = dams$po_presence_pass,
+					score_ = dams$score_homogene
+			)
+if ("cs_height_12_pco30" %in% var)
+	object@data <-
+			fncum(
+					namecol = "cs_height_12_pco30",
+					rn = object@data,
+					h = hp,    
+					power = 1.2,
+					co_atg = 0.3,
+					rm_h_pass = TRUE,
+					pass_ = dams$po_presence_pass,
+					score_ = dams$score_homogene
+			)
+if ("cs_height_12_pco80" %in% var)
+	object@data <-
+			fncum(
+					namecol = "cs_height_12_pco80",
+					rn = object@data,
+					h = hp,    
+					power = 1.2,
+					co_atg = 0.8,
+					rm_h_pass = TRUE,
+					pass_ = dams$po_presence_pass,
+					score_ = dams$score_homogene
+			)
+if ("cs_height_12_pco10" %in% var)
+	object@data <-
+			fncum(
+					namecol = "cs_height_12_pco10",
+					rn = object@data,
+					h = hp,    
+					power = 1.2,
+					co_atg = 0.1,
+					rm_h_pass = TRUE,
+					pass_ = dams$po_presence_pass,
+					score_ = dams$score_homogene
+			)
+if ("cs_height_12_pco0" %in% var)
+	object@data <-
+			fncum(
+					namecol = "cs_height_12_pco0",
+					rn = object@data,
+					h = hp,    
+					power = 1.2,
+					co_atg = 0,
+					rm_h_pass = TRUE,
+					pass_ = dams$po_presence_pass,
+					score_ = dams$score_homogene
+			)
+
+##power 1.3 with predicted values 
+if ("cs_height_13_pco60" %in% var)
+	object@data <-
+			fncum(
+					namecol = "cs_height_13_pco60",
+					rn = object@data,
+					h = hp,    
+					power = 1.3,
+					co_atg = 0.6,
+					rm_h_pass = TRUE,
+					pass_ = dams$po_presence_pass,
+					score_ = dams$score_homogene
+			)
+if ("cs_height_13_pco30" %in% var)
+	object@data <-
+			fncum(
+					namecol = "cs_height_13_pco30",
+					rn = object@data,
+					h = hp,    
+					power = 1.3,
+					co_atg = 0.3,
+					rm_h_pass = TRUE,
+					pass_ = dams$po_presence_pass,
+					score_ = dams$score_homogene
+			)
+if ("cs_height_13_pco80" %in% var)
+	object@data <-
+			fncum(
+					namecol = "cs_height_13_pco80",
+					rn = object@data,
+					h = hp,    
+					power = 1.3,
+					co_atg = 0.8,
+					rm_h_pass = TRUE,
+					pass_ = dams$po_presence_pass,
+					score_ = dams$score_homogene
+			)
+if ("cs_height_13_pco10" %in% var)
+	object@data <-
+			fncum(
+					namecol = "cs_height_13_pco10",
+					rn = object@data,
+					h = hp,    
+					power = 1.3,
+					co_atg = 0.1,
+					rm_h_pass = TRUE,
+					pass_ = dams$po_presence_pass,
+					score_ = dams$score_homogene
+			)
+if ("cs_height_13_pco0" %in% var)
+	object@data <-
+			fncum(
+					namecol = "cs_height_13_pco0",
+					rn = object@data,
+					h = hp,    
+					power = 1.3,
+					co_atg = 0,
+					rm_h_pass = TRUE,
+					pass_ = dams$po_presence_pass,
+					score_ = dams$score_homogene
+			)
+##power 1.4 with predicted values 
+if ("cs_height_14_pco60" %in% var)
+	object@data <-
+			fncum(
+					namecol = "cs_height_14_pco60",
+					rn = object@data,
+					h = hp,    
+					power = 1.4,
+					co_atg = 0.6,
+					rm_h_pass = TRUE,
+					pass_ = dams$po_presence_pass,
+					score_ = dams$score_homogene
+			)
+if ("cs_height_14_pco30" %in% var)
+	object@data <-
+			fncum(
+					namecol = "cs_height_14_pco30",
+					rn = object@data,
+					h = hp,    
+					power = 1.4,
+					co_atg = 0.3,
+					rm_h_pass = TRUE,
+					pass_ = dams$po_presence_pass,
+					score_ = dams$score_homogene
+			)
+if ("cs_height_14_pco80" %in% var)
+	object@data <-
+			fncum(
+					namecol = "cs_height_14_pco80",
+					rn = object@data,
+					h = hp,    
+					power = 1.4,
+					co_atg = 0.8,
+					rm_h_pass = TRUE,
+					pass_ = dams$po_presence_pass,
+					score_ = dams$score_homogene
+			)
+if ("cs_height_14_pco10" %in% var)
+	object@data <-
+			fncum(
+					namecol = "cs_height_14_pco10",
+					rn = object@data,
+					h = hp,    
+					power = 1.4,
+					co_atg = 0.1,
+					rm_h_pass = TRUE,
+					pass_ = dams$po_presence_pass,
+					score_ = dams$score_homogene
+			)
+if ("cs_height_14_pco0" %in% var)
+	object@data <-
+			fncum(
+					namecol = "cs_height_14_pco0",
+					rn = object@data,
+					h = hp,    
+					power = 1.4,
+					co_atg = 0,
+					rm_h_pass = TRUE,
+					pass_ = dams$po_presence_pass,
+					score_ = dams$score_homogene
+			)
+##power 1.5 with predicted values 
+if ("cs_height_15_pco60" %in% var)
+	object@data <-
+			fncum(
+					namecol = "cs_height_15_pco60",
+					rn = object@data,
+					h = hp,    
+					power = 1.5,
+					co_atg = 0.6,
+					rm_h_pass = TRUE,
+					pass_ = dams$po_presence_pass,
+					score_ = dams$score_homogene
+			)
+if ("cs_height_15_pco30" %in% var)
+	object@data <-
+			fncum(
+					namecol = "cs_height_15_pco30",
+					rn = object@data,
+					h = hp,    
+					power = 1.5,
+					co_atg = 0.3,
+					rm_h_pass = TRUE,
+					pass_ = dams$po_presence_pass,
+					score_ = dams$score_homogene
+			)
+if ("cs_height_15_pco80" %in% var)
+	object@data <-
+			fncum(
+					namecol = "cs_height_15_pco80",
+					rn = object@data,
+					h = hp,    
+					power = 1.5,
+					co_atg = 0.8,
+					rm_h_pass = TRUE,
+					pass_ = dams$po_presence_pass,
+					score_ = dams$score_homogene
+			)
+if ("cs_height_15_pco10" %in% var)
+	object@data <-
+			fncum(
+					namecol = "cs_height_15_pco10",
+					rn = object@data,
+					h = hp,    
+					power = 1.5,
+					co_atg = 0.1,
+					rm_h_pass = TRUE,
+					pass_ = dams$po_presence_pass,
+					score_ = dams$score_homogene
+			)
+if ("cs_height_15_pco0" %in% var)
+	object@data <-
+			fncum(
+					namecol = "cs_height_15_pco0",
+					rn = object@data,
+					h = hp,    
+					power = 1.5,
+					co_atg = 0,
+					rm_h_pass = TRUE,
+					pass_ = dams$po_presence_pass,
+					score_ = dams$score_homogene
+			)
+
+
       # calculate only the sum for dams without pass
       
       return(object)
