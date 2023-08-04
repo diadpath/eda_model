@@ -947,12 +947,12 @@ setMethod(
             "cs_height_08_n","cs_height_09_n","cs_height_11_n","cs_height_12_n",
 			"cs_height_13_n","cs_height_14_n","cs_height_15_n",     
             "cumnbdamp", "cs_height_10_p","cs_height_08_p","cs_height_09_p","cs_height_11_p",
-			"cs_height_12_p","cs_height_13_p","cs_height_14_p","cs_height_15_p",
-			"cs_height_10_pp", "cs_height_08_pp", "cs_height_09_pp",
-			"cs_height_11_pp","cs_height_12_pp","cs_height_13_pp" , "cs_height_14_pp","cs_height_15_pp",     
+			"cs_height_12_p","cs_height_13_p","cs_height_14_p","cs_height_15_p",  
             "cs_height_10_pps","cs_height_08_pps","cs_height_09_pps", "cs_height_11_pps", 
 			"cs_height_11_pps", "cs_height_12_pps", "cs_height_13_pps", "cs_height_14_pps","cs_height_15_pps",
-			"cs_height_10_ppass1","cs_height_10_ppass0" , 
+			"cs_height_10_ps","cs_height_08_ps","cs_height_09_ps", "cs_height_11_ps", 
+			"cs_height_11_ps", "cs_height_12_ps", "cs_height_13_ps", "cs_height_14_ps","cs_height_15_ps",
+			"cs_height_10_ppass1","cs_height_10_ppass0", 
             "cs_height_10_pscore1","cs_height_10_pscore0","cs_height_10_pass1",   
             "cs_height_10_pass0","cs_height_10_score1","cs_height_10_score0",
             "cs_height_10_inc","cs_height_10_red","cs_height_10_0",
@@ -1603,6 +1603,112 @@ if ("cs_height_15_p" %in% var)
                 pass_ = dams$po_presence_pass,
                 score_ = dams$score_homogene
             )
+
+# predicted height and score
+if ("cs_height_10_ps" %in% var)
+	object@data <-
+			fncum(
+					namecol = "cs_height_10_ps",
+					rn = object@data,
+					h = hp,    
+					power = 1,
+					rm_h_pass = FALSE,
+					coeff = coeff_remove_score0,
+					pass_ = dams$po_presence_pass,
+					score_ = dams$score_homogene
+			)
+
+if ("cs_height_08_ps" %in% var)
+	object@data <-
+			fncum(
+					namecol = "cs_height_08_ps",
+					rn = object@data,
+					h = hp,    
+					power = 0.8,
+					rm_h_pass = FALSE,   
+					coeff = coeff_remove_score0,
+					pass_ = dams$po_presence_pass,
+					score_ = dams$score_homogene
+			)
+
+if ("cs_height_09_ps" %in% var)
+	object@data <-
+			fncum(
+					namecol = "cs_height_09_ps",
+					rn = object@data,
+					h = hp,    
+					power = 0.9,
+					rm_h_pass = FALSE,
+					coeff = coeff_remove_score0,
+					pass_ = dams$po_presence_pass,
+					score_ = dams$score_homogene
+			)
+
+if ("cs_height_11_ps" %in% var)
+	object@data <-
+			fncum(
+					namecol = "cs_height_11_ps",
+					rn = object@data,
+					h = hp,    
+					power = 1.1,
+					rm_h_pass = FALSE,
+					coeff = coeff_remove_score0,
+					pass_ = dams$po_presence_pass,
+					score_ = dams$score_homogene
+			)
+
+if ("cs_height_12_ps" %in% var)
+	object@data <-
+			fncum(
+					namecol = "cs_height_12_ps",
+					rn = object@data,
+					h = hp,    
+					power = 1.2,
+					rm_h_pass = FALSE,
+					coeff = coeff_remove_score0,
+					pass_ = dams$po_presence_pass,
+					score_ = dams$score_homogene
+			)
+
+if ("cs_height_13_ps" %in% var)
+	object@data <-
+			fncum(
+					namecol = "cs_height_13_ps",
+					rn = object@data,
+					h = hp,    
+					power = 1.3,
+					rm_h_pass = FALSE,
+					coeff = coeff_remove_score0,
+					pass_ = dams$po_presence_pass,
+					score_ = dams$score_homogene
+			)
+
+if ("cs_height_14_ps" %in% var)
+	object@data <-
+			fncum(
+					namecol = "cs_height_14_ps",
+					rn = object@data,
+					h = hp,    
+					power = 1.4,
+					rm_h_pass = FALSE,
+					coeff = coeff_remove_score0,
+					pass_ = dams$po_presence_pass,
+					score_ = dams$score_homogene
+			)
+
+if ("cs_height_15_ps" %in% var)
+	object@data <-
+			fncum(
+					namecol = "cs_height_15_ps",
+					rn = object@data,
+					h = hp,    
+					power = 1.5,
+					rm_h_pass = FALSE,
+					coeff = coeff_remove_score0,
+					pass_ = dams$po_presence_pass,
+					score_ = dams$score_homogene
+			)
+
 
       # calculate only the sum for dams with pass or without pass
       if ("cs_height_10_ppass1" %in% var)
