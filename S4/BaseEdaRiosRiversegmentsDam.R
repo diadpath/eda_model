@@ -959,7 +959,35 @@ setMethod(
             "cs_height_10_co60","cs_height_10_co30","cs_height_10_co80" ,   
             "cs_height_10_co10","cs_height_10_co0","cs_height_10_pco60",   
             "cs_height_10_pco30","cs_height_10_pco80","cs_height_10_pco10" ,  
-            "cs_height_10_pco0")  
+            "cs_height_10_pco0",  
+			"cs_height_08_co60","cs_height_08_co30","cs_height_08_co80" ,   
+			"cs_height_08_co10","cs_height_08_co0","cs_height_08_pco60",   
+			"cs_height_08_pco30","cs_height_08_pco80","cs_height_08_pco10" ,  
+			"cs_height_08_pco0",
+			"cs_height_09_co60","cs_height_09_co30","cs_height_09_co80" ,   
+			"cs_height_09_co10","cs_height_09_co0","cs_height_09_pco60",   
+			"cs_height_09_pco30","cs_height_09_pco80","cs_height_09_pco10" ,  
+			"cs_height_09_pco0",
+			"cs_height_11_co60","cs_height_11_co30","cs_height_11_co80" ,   
+			"cs_height_11_co10","cs_height_11_co0","cs_height_11_pco60",   
+			"cs_height_11_pco30","cs_height_11_pco80","cs_height_11_pco10" ,  
+			"cs_height_11_pco0",
+			"cs_height_12_co60","cs_height_12_co30","cs_height_12_co80" ,   
+			"cs_height_12_co10","cs_height_12_co0","cs_height_12_pco60",   
+			"cs_height_12_pco30","cs_height_12_pco80","cs_height_12_pco10" ,  
+			"cs_height_12_pco0",
+			"cs_height_13_co60","cs_height_13_co30","cs_height_13_co80" ,   
+			"cs_height_13_co10","cs_height_13_co0","cs_height_13_pco60",   
+			"cs_height_13_pco30","cs_height_13_pco80","cs_height_13_pco10" ,  
+			"cs_height_13_pco0",
+			"cs_height_14_co60","cs_height_14_co30","cs_height_14_co80" ,   
+			"cs_height_14_co10","cs_height_14_co0","cs_height_14_pco60",   
+			"cs_height_14_pco30","cs_height_14_pco80","cs_height_14_pco10" ,  
+			"cs_height_14_pco0",
+			"cs_height_15_co60","cs_height_15_co30","cs_height_15_co80" ,   
+			"cs_height_15_co10","cs_height_15_co0","cs_height_15_pco60",   
+			"cs_height_15_pco30","cs_height_15_pco80","cs_height_15_pco10" ,  
+			"cs_height_15_pco0")  
     
     ) { 
       # the predictions have been calculated with a glm model see Dams.Rmd
@@ -1460,108 +1488,7 @@ if ("cs_height_15_p" %in% var)
 					pass_ = dams$po_presence_pass,
 					score_ = dams$score_homogene            
 			)
-      # predicted height and pass
-      
-      if ("cs_height_10_pp" %in% var)
-      { 
-        object@data <-
-            fncum(
-                namecol = "cs_height_10_pp",
-                rn = object@data,
-                h = hp,    
-                power = 1,
-                rm_h_pass = TRUE,              
-                pass_ = dams$po_presence_pass,
-                score_ = dams$score_homogene
-            )
-      } 
-      
-      if ("cs_height_08_pp" %in% var)
-        object@data <-
-            fncum(
-                namecol = "cs_height_08_pp",
-                rn = object@data,
-                h = hp,    
-                power = 0.8,
-                rm_h_pass = TRUE,
-                pass_ = dams$po_presence_pass,
-                score_ = dams$score_homogene
-            )
-
-      
-	if ("cs_height_09_pp" %in% var)
-		object@data <-
-			fncum(
-					namecol = "cs_height_09_pp",
-					rn = object@data,
-					h = hp,    
-					power = 0.9,
-					rm_h_pass = FALSE,
-					pass_ = dams$po_presence_pass,
-					score_ = dams$score_homogene            
-			)
-
-
-	if ("cs_height_11_pp" %in% var)
-		object@data <-
-			fncum(
-					namecol = "cs_height_11_pp",
-					rn = object@data,
-					h = hp,    
-					power = 1.1,
-					rm_h_pass = FALSE,
-					pass_ = dams$po_presence_pass,
-					score_ = dams$score_homogene            
-			)
-
-	if ("cs_height_12_pp" %in% var)
-		object@data <-
-			fncum(
-					namecol = "cs_height_12_pp",
-					rn = object@data,
-					h = hp,    
-					power = 1.2,
-					rm_h_pass = FALSE,
-					pass_ = dams$po_presence_pass,
-					score_ = dams$score_homogene,                
-			)
-
-	if ("cs_height_13_pp" %in% var)
-		object@data <-
-			fncum(
-					namecol = "cs_height_13_pp",
-					rn = object@data,
-					h = hp,    
-					power = 1.3,
-					rm_h_pass = FALSE,
-					pass_ = dams$po_presence_pass,
-					score_ = dams$score_homogene            
-			)
-
-
-	if ("cs_height_14_pp" %in% var)
-		object@data <-
-			fncum(
-					namecol = "cs_height_14_pp",
-					rn = object@data,
-					h = hp,    
-					power = 1.4,
-					rm_h_pass = FALSE,
-					pass_ = dams$po_presence_pass,
-					score_ = dams$score_homogene            
-			)
-
-	if ("cs_height_15_pp" %in% var)
-		object@data <-
-			fncum(
-					namecol = "cs_height_15_pp",
-					rn = object@data,
-					h = hp,    
-					power = 1.5,
-					rm_h_pass = FALSE,
-					pass_ = dams$po_presence_pass,
-					score_ = dams$score_homogene            
-			)
+ 
       # predicted height and pass and score
       if ("cs_height_10_pps" %in% var)
         object@data <-
