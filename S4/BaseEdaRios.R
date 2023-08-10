@@ -546,7 +546,7 @@ setMethod(
               France = 'FR',
               Spain = 'SP',
               Portugal = 'PT',
-              all ='all'
+              all = 'all'
           )
       
       # query the where clause serves nothing but this way I have two and clauses
