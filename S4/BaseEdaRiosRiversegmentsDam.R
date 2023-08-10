@@ -1724,19 +1724,20 @@ setMethod(
 )
 
 
-#object<-dam_rios_p
+# object<-dam_rios_p;column = "cs_height_10_n";interval="(2019,2022]"
 
 setMethod(
     "map",
     signature = signature("BaseEdaRiosRiversegmentsDam"),
-    definition = function(object, column = "cs_height_10_co0") {
+    definition = function(object, column = "cs_height_10_n",interval="(2019,2022]", output ="leaflet") {
       #plot(st_geometry(object@shp),col="blue")
       #plot(st_geometry(object@shpdam),col="black",add=TRUE)
       if (!is.character(column))
         stop ("column should be a character")
       
       shp <- sf::st_transform(object@shp, 4326)
-      shp <- inner_join(shp, object@data)
+      shp <- inner_join(shp, object@data[,c(column,"interval","idsegment")]) %>% filter (interval==interval)
+      
       
       shpdam <- sf::st_transform(object@shpdam, 4326)
       coords <- st_coordinates(shpdam)
@@ -1750,94 +1751,101 @@ setMethod(
       pal <- leaflet::colorBin(palette = "YlOrRd",
           domain = shp[[column]],
           bins = bins)
-      m <-
-          object@datadam<-object@datadam%>%
-          dplyr::filter(object@datadam$po_obstruction_height<=150)
-      leaflet::leaflet(shpdam) %>% 
-          leaflet::addScaleBar(options = leaflet::scaleBarOptions(imperial = FALSE))  %>%
-          leaflet::addProviderTiles(leaflet::providers$Esri.OceanBasemap)  %>%
-          leaflet::addPolylines(
-              data = shp,
-              weight = 3,
-              opacity = 0.8,
-              fillOpacity = 0.9,
-              color =  ~  pal(shp[[column]])
-          )  %>%
-          addCircleMarkers(lng = ~ coords[, 1],
-              lat = ~ coords[, 2],
-              fillOpacity = 0.8,
-              opacity = 0.9,            
-              weight = 1,
-              stroke = TRUE,
-              radius = sqrt(object@datadam$po_obstruction_height), 
-              popup = ~object@datadam$obstruction_type_name,
-              layerId = ~op_id)   # this will then be op_id_pere in tablemortalityturbine and tablemortalitydam
-      print(m)
-      # radius =
-# TODO régler le problème du score de franchissabilité (différence ice/bdoe)
-      n <- object@datadam<-object@datadam%>%
-          dplyr::filter(object@datadam$po_obstruction_height<=150)
-      leaflet::leaflet(shpdam) %>% 
+      #factpal <- leaflet::colorFactor(viridis::plasma(n=4), object@score_homogene))
+
+      l <- leaflet::leaflet(shp) %>% 
           leaflet::addScaleBar(options = leaflet::scaleBarOptions(imperial = FALSE))  %>%
           leaflet::addTiles()  %>%
-          leaflet::addPolylines(
-              data = shp,
+          leaflet::addPolylines(              
               weight = 3,
               opacity = 0.8,
               fillOpacity = 0.9,
               color =  ~  pal(shp[[column]])
-          )  %>%
-          leaflet::addLegend("bottomleft",
+          ) %>% 
+         leaflet::addLegend("bottomleft",
               pal=pal,
               values=~pal(shp[[column]]),
               title="Hauteurs cumulées (en m)",
-              opacity=1)%>%
-          leaflet::addCircleMarkers(data=object@dbeel_view_pass%>%
-                  filter(po_presence_pass==TRUE)%>%
-                  select(op_id,ob_id),
-              lng = ~ coords[, 1],
-              lat = ~ coords[, 2],
-              radius = sqrt(object@datadam$po_obstruction_height),
-              popup = ~label,
-              color = ~factpal(dams$score_homogene),
-              fillColor = ~ factpal(dams$score_homogene),
-              fillOpacity = 0.8,
-              opacity = 0.9,            
-              weight = 1,
-              stroke = TRUE,
-              layerId = ~op_id,
-              group="Passes")%>%
-          leaflet::addCircleMarkers(data=object@dbeel_view_pass%>%
-                  filter(po_presence_pass==FALSE)%>%
-                  select(op_id,ob_id),
-              lng = ~ coords[, 1],
-              lat = ~ coords[, 2],
-              radius = sqrt(object@datadam$po_obstruction_height),
-              popup = ~label,
-              color = ~factpal(dams$score_homogene),
-              fillColor = ~ factpal(dams$score_homogene),
-              fillOpacity = 0.8,
-              opacity = 0.9,            
-              weight = 1,
-              stroke = TRUE,
-              layerId = ~op_id,
-              group="Pas Passes")%>%
-          leaflet::addLegend("bottomleft",
-              pal = factpal,
-              values = ~dams$score_homogene,
-              title = "Score de franchissabilité",
-              opacity = 1)%>%
-          leaflet::addLayersControl(
-              overlayGroups = c("Passes", "Pas Passes"),
-              options = leaflet::layersControlOptions(collapsed = FALSE))
+              opacity=1)
+      print(l)
+      return(l)
       
-      label<-paste("<b>",object@datadam$id_original,"</b>",
-          object@datadam$obstruction_type_name,
-          object@datadam$po_obstruction_height,
-          object@dbeel_view_score$libelle_score,
-          sep="\n")
+#      %>%
+#          addCircleMarkers(lng = ~ coords[, 1],
+#              lat = ~ coords[, 2],
+#              fillOpacity = 0.8,
+#              opacity = 0.9,            
+#              weight = 1,
+#              stroke = TRUE,
+#              radius = sqrt(object@datadam$po_obstruction_height), 
+#              popup = ~object@datadam$obstruction_type_name,
+#              layerId = ~op_id)   # this will then be op_id_pere in tablemortalityturbine and tablemortalitydam
+      print(m)
+      # radius =
+## TODO régler le problème du score de franchissabilité (différence ice/bdoe)
+#      n <- object@datadam<-object@datadam%>%
+#          dplyr::filter(object@datadam$po_obstruction_height<=150)
+#      leaflet::leaflet(shpdam) %>% 
+#          leaflet::addScaleBar(options = leaflet::scaleBarOptions(imperial = FALSE))  %>%
+#          leaflet::addTiles()  %>%
+#          leaflet::addPolylines(
+#              data = shp,
+#              weight = 3,
+#              opacity = 0.8,
+#              fillOpacity = 0.9,
+#              color =  ~  pal(shp[[column]])
+#          )  %>%
+#          leaflet::addLegend("bottomleft",
+#              pal=pal,
+#              values=~pal(shp[[column]]),
+#              title="Hauteurs cumulées (en m)",
+#              opacity=1) 
+#          leaflet::addCircleMarkers(data=object@dbeel_view_pass%>%
+#                  filter(po_presence_pass==TRUE)%>%
+#                  select(op_id,ob_id),
+#              lng = ~ coords[, 1],
+#              lat = ~ coords[, 2]),
+#              radius = sqrt(object@datadam$po_obstruction_height),
+#              popup = ~label,
+#              color = ~factpal(dams$score_homogene),
+#              fillColor = ~ factpal(dams$score_homogene),
+#              fillOpacity = 0.8,
+#              opacity = 0.9,            
+#              weight = 1,
+#              stroke = TRUE,
+#              layerId = ~op_id,
+#              group="Passes")%>%
+#          leaflet::addCircleMarkers(data=object@dbeel_view_pass%>%
+#                  filter(po_presence_pass==FALSE)%>%
+#                  select(op_id,ob_id),
+#              lng = ~ coords[, 1],
+#              lat = ~ coords[, 2],
+#              radius = sqrt(object@datadam$po_obstruction_height),
+#              popup = ~label,
+#              color = ~factpal(dams$score_homogene),
+#              fillColor = ~ factpal(dams$score_homogene),
+#              fillOpacity = 0.8,
+#              opacity = 0.9,            
+#              weight = 1,
+#              stroke = TRUE,
+#              layerId = ~op_id,
+#              group="Pas Passes")%>%
+#          leaflet::addLegend("bottomleft",
+#              pal = factpal,
+#              values = ~dams$score_homogene,
+#              title = "Score de franchissabilité",
+#              opacity = 1)%>%
+#          leaflet::addLayersControl(
+#              overlayGroups = c("Passes", "Pas Passes"),
+#              options = leaflet::layersControlOptions(collapsed = FALSE))
+#      
+#      label<-paste("<b>",object@datadam$id_original,"</b>",
+#          object@datadam$obstruction_type_name,
+#          object@datadam$po_obstruction_height,
+#          object@dbeel_view_score$libelle_score,
+#          sep="\n")
       
-      factpal <- leaflet::colorFactor(viridis::plasma(n=4,), dams$score_homogene)
+     
       
       
       

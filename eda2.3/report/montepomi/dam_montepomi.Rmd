@@ -41,6 +41,7 @@ load_library("kableExtra")
 load_library("stacomirtools")
 load_library("dplyr")
 load_library("lubridate")
+load_library("leaflet")
 #library(scam)
 opts_knit$set(eval.after = 'fig.cap')
 #options(error = browser())
@@ -1759,37 +1760,32 @@ corrections dans le script.
 
 ```{r  plot_and_maps_cumulated, echo=TRUE, eval=FALSE}
 #ddatawd <- paste0(datawd,"/report2.3/data/")
+# loading shape values, this will should restricted to object@emu and object@basin
+#dam_rios_p <- loadshp(
+#    object = dam_rios_p,
+#    geom = "the_geom",
+#    schema = "montepomi",
+#    table = "dbeel_obstruction_place")
 load(file=str_c(ddatawd,"dam_rios_p_shp.Rdata"))
-
-
+load(str_c(ddatawd,"dam_rios_p.Rdata"))
+# i don't remember when I loaded the shp but it's only the idsegment
+dam_rios_p@shp <- dam_rios_p_shp@shp
+dam_rios_p@shpdam <- dam_rios_p_shp@shpdam
+last <- levels(dam_rios_p@data$interval)[length(levels(dam_rios_p@data$interval))]
+first <- levels(dam_rios_p@data$interval)[1]
+rm(dam_rios_p_shp)
+x11()
 dam_rios_p@data %>% 
-    select(distanceseam, cs_height_10_n, cs_height_12_n, cs_height_15_n, cs_height_10_p, cs_height_10_pp, cs_height_10_pps) %>%
+    select(distanceseam, cs_height_10_n, cs_height_12_n, cs_height_15_n, cs_height_10_p, interval) %>%
+    filter(interval==last) %>%
     pivot_longer(cols=starts_with("cs_height"),names_to= "type", values_to="cs_height", names_prefix = "cs_height_") %>%
     filter(cs_height<200) %>%
     ggplot()+
     geom_point(aes(x=distanceseam/1000,y=cs_height,color=type, size=0.8))
 
 
-dam_rios_p@data %>% 
-    select(distanceseam, cs_height_10_n, cs_height_10_p) %>%
-    pivot_longer(cols=starts_with("cs_height"),names_to= "type", values_to="cs_height", names_prefix = "cs_height_") %>%
-    ggplot()+
-    geom_point(aes(x=distanceseam/1000,y=cs_height,color=type), size=0.8)
+map(dam_rios_p, column = "cs_height_10_n",interval="(2019,2022]", output ="leaflet")
 
-
-# loading shape values, this will should restricted to object@emu and object@basin
-# TODO bug see why no restriction
-# temporary fix :
-#dam_rios_p@table <- "rn_rna"
-dam_rios_p <- loadshp(
-    object = dam_rios_p,
-    geom = "the_geom",
-    schema = "montepomi",
-    table = "dbeel_obstruction_place")
-
-map(dam_rios_p)
-map(dam_rios_p, "cs_height_10_p")
-#load(file=str_c(ddatawd,"dam_rios_p.Rdata"))
 
 dam_rios_p <- dam_rios_p_shp
 #barrages (shpdam)
