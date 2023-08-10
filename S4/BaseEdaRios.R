@@ -145,6 +145,7 @@ setMethod(
         )) {
       # the connection below is needed to work with glue_sql
       if(!require(stacomirtools)) stop("stacomirtools needed to initialize BaseEdaRios")
+      cat(paste("Method loaddb BaseEdaRios \n"))
       con <- DBI::dbConnect(
           drv = RPostgres::Postgres(),
           host = getOption("eda.host"),
@@ -252,7 +253,7 @@ setMethod(
       
       t1 <- Sys.time()
       requete <- query(requete, base)
-      cat(paste("time for query (mins)", round(difftime(Sys.time(), t1, units = "mins"), 1)), "\n")
+      cat(paste("time for query on rn rna @data (mins)", round(difftime(Sys.time(), t1, units = "mins"), 1)), "\n")
       object@data <- requete@query
       cat(paste(
               "riversegment data loaded (@data):",

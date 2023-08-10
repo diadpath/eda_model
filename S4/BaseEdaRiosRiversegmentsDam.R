@@ -386,6 +386,7 @@ setMethod(
               " zonegeo :", paste(object@zonegeo, collapse = ","),
               ", emu:", paste(object@emu,  collapse = ","),
               ", basin:", paste(object@basin,  collapse = ","),
+              ", class  BaseEdaRiosRiversegmentsDam",
               "\n"
           ))
       cat(

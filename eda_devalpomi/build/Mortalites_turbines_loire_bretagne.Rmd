@@ -223,6 +223,7 @@ load(str_c(ddatawd,"select_drain_lb_cv.Rdata"))	 #Bretagne+Loire+côtiers vendé
 
 #----- ANGUILLE ----
 load(file=str_c(ddatawd,"turb_rios_eel_sans_interpolation_lb.Rdata")) 
+load(file=str_c(ddatawd,"turb_rios_eel_inputed_lb.Rdata"))  # avec une inputation des mortalites moyennes
 
 #----- SAUMON ------
 load(file=str_c(ddatawd,"turb_rios_sat_sans_interpolation_lb.Rdata")) 
@@ -276,34 +277,35 @@ turb_rios <- new("BaseEdaRiosRiversegmentsDamTurb",
 
 
 turb_rios <- loaddb(turb_rios)
+
 #Calling loaddb2 method from parent class, this will load all data in sudoang 
-#Calling loadb2 method for zonegeo :France, emu:FR_Bret,FR_Loir, basin:
-#    Attention use loaddb() with cumulated_dam_impact (the version using routing from downstream) and loaddb2() with cumulated_dam_impact2  (the version using the join_obstruction_rn_downstream big big table)
-#montepomi.join_obstruction_rn_downstream   loaded 1784362 lines
-#time for query on downstream path (mins) = 1.7  
+#Calling loadb2 method for zonegeo :France, emu:FR_Bret,FR_Loir, basin:, class  BaseEdaRiosRiversegmentsDam
+#Attention use loaddb() with cumulated_dam_impact (the version using routing from downstream) and loaddb2() with cumulated_dam_impact2  (the version using the join_obstruction_rn_downstream big big table)
+#montepomi.join_obstruction_rn_downstream   loaded 1784364 lines
+#time for query on downstream path (mins) = 5.17  
 #dam data loaded (@datadam): 27232 lines 
-#time for query on dams (mins) = 0.18  
-#time for query (mins) 0.5 
+#time for query on dams (mins) = 0.55  
+#Method loaddb BaseEdaRios 
+#time for query on rn rna @data (mins) 2.7 
 #riversegment data loaded (@data): 34196 lines 
 #data from the riversegments loaded: 34196 lines 
-#time for query on rivers (mins) = 1.28  
-#Final join_downstream_obstruction_rn size 1784362 
-#time for query on pass (mins) = 0.32  
+#time for query on rivers (mins) = 2.67  
+#Final join_downstream_obstruction_rn size 1784364 
+#time for query on pass (mins) = 1.93  
 #number of rows for dbeel_view_pass :167524 
-#time for query on score (mins) = 0.08  
+#time for query on score (mins) = 0.17  
 #number of rows for dbeel_view_score :8583 
-#time for query on additional predictions (secs) = 92.22  
-#object@data updated: 515011 lines
-#time for query on hpp (secs) = 3.21  
-#hpp data loaded: 6977 lines
-#turbine data loaded: 1406 lines
-#time for query on turbines (secs) = 0.14  
-#upstream_productions_loaded: 515011 lines
-#time for query on upstream productions (mins) = 0.75  
+#time for query on additional predictions (secs) = 47.79  
+#object@data updated: 34196 lines
+#time for query on hpp (secs) = 3.48  
+#hpp data loaded: 1092 lines
+#turbine data loaded: 356 lines
+#time for query on turbines (secs) = 0.27  
+#upstream_productions_loaded: 34196 lines
+#time for query on upstream productions (mins) = 0.32  
 #merging back upstream productions with dams 
-#rn_gt2 hydro stations segment table stored in @tableflow : 63476 lines
-#time for query on upstream productions (mins) = 1.02  
-
+#devalpomi hydro_segment_gt2_quantile  hydro stations segment table stored in @tableflow : 34187 lines
+#time for query on flow data (mins) = 0.63  
 
 # extract a simple table joining dams and segments, it exists in dam_rn_dwn which is the table of all dams downstream from a riversegment
 # including the riversegment itself.
@@ -316,6 +318,8 @@ save(turb_rios, file=str_c(ddatawd,"turb_rios_lb_chunk_load.Rdata")) # data is i
 
 ```{r turbine_dam_mortality, eval=FALSE, echo=TRUE}
 load( file=str_c(ddatawd,"turb_rios_lb_chunk_load.Rdata")) # turb_rios
+if (any(duplicated(turb_rios@tablehppdbeel$ob_id))) stop( "there is an error")
+
 # I have to reproduce what is done in the method to get the size structures
 # the steps are to get the matrix of size for the calculations done in tableturbine so it is an inner join
 # it is done outside the class method
@@ -323,7 +327,9 @@ year <- 2023
 hpp <- turb_rios@tablehppdbeel
 within_year <- year>=year(hpp$ob_starting_date) & year < year(hpp$ob_ending_date)
 hpp <- hpp[within_year,]
+if (any(duplicated(hpp$op_id))) stop( "there is an error")
 hpp_turb <- left_join( hpp, turb_rios@tableturbinedbeel, by=c("hpp_id"="turb_hpp_id")) #1192
+
 #hpp_turb[is.na(hpp_turb$idsegmentsource),]
 # only one dam not projected
 
@@ -463,10 +469,12 @@ save(default_mortality,file=str_c(ddatawd,"default_mortality_eel_",paste(unique(
 #load(file=str_c(ddatawd,"default_mortality_saumon_FR_Bret.Rdata"))
 #load(file=str_c(ddatawd,"default_mortality_saumon_FR_Loir.Rdata"))
 
-turb_lb_cv_inputed <- segment_mortality(turb_rios, 
+turb_lb_eel_inputed <- segment_mortality(turb_rios, 
 		seaidsegment = select_drain_lb_cv$idsegment,
 		migrationflow=tmigration_flow[7,],
 		default_mortality = default_mortality)
+save(turb_rios_eel_inputed,file=str_c(ddatawd,"turb_rios_eel_inputed_lb.Rdata")) 
+
 ```
 
 ```{r segment_mortality_sat, eval=FALSE, echo=FALSE}
@@ -527,6 +535,8 @@ save(default_mortality,file=str_c(ddatawd,"default_mortality_sat","_",paste(uniq
 #load(str_c(ddatawd,"select_drain_lb_cv.Rdata"))	 #Bretagne+Loire+côtiers vendéens
 
 #---- ANGUILLE ----#
+
+# par securité relancer reload = TRUE lorsque les calculs ont été refaits.
 m_eel <- map(turb_rios_eel_sans_interpolation, 
 	bv="lb", 
     output =c("rate", "nb"), 
@@ -534,7 +544,8 @@ m_eel <- map(turb_rios_eel_sans_interpolation,
     species="eel",
 	locsumtx = c(0.6, 0.90),
 	res=200,
-    write_png=FALSE)
+    write_png=FALSE,
+    reload=FALSE)
 print(m_eel$rate)
 print(m_eel$nb)
 
@@ -547,7 +558,8 @@ m_eel_hpp <- map(turb_rios_eel_sans_interpolation,
 		locnb=c(0.17,0.25),
 		locsumnb=c(0.8,0.95),    
 		res=200,
-		write_png=FALSE)
+		write_png=FALSE,
+        reload=FALSE)
 print(m_eel_hpp$hpp_mort)
 save(mortouvrage_layer,file=str_c(ddatawd,"mortouvrage_layer_eel_",paste(unique(turb_rios@data$emu[turb_rios@data$seaidsegment %in% select_drain_lb_cv$idsegment]),collapse="_"),".Rdata"))
 
@@ -558,7 +570,8 @@ m_eel_inputed <- map(turb_lb_cv_inputed,
 		species="eel",
 		locsumtx = c(0.6, 0.90),
 		res=200,
-		write_png=FALSE)
+		write_png=FALSE,
+    reload=FALSE)
 print(m_eel$rate)
 print(m_eel$nb)
 
@@ -570,7 +583,8 @@ m_test_eel_inputed <- map(turb_lb_cv_inputed,
 		mycut= c(0,1,5,10,100,1000,35000),
 		locnb=c(0.25,0.1),
 		locsumnb=c(0.8,0.95),    
-		write_png=FALSE)
+		write_png=FALSE,
+    reload=FALSE)
 m_test_eel_inputed$hpp_mort
 
 #---- SAUMON ----#
@@ -582,16 +596,19 @@ m_sat <- map(turb_rios_sat_sans_interpolation,
     printlogo = FALSE,
 	locsumtx = c(0.6, 0.90),
 	res=200,
-	write_png=FALSE)
+	write_png=FALSE,
+  reload=FALSE)
 print(m_sat$rate) 
 print(m_sat$nb) 
 # Print small png to save time -------------------
-m_sat_test <- map(turb_rios_sat_sans_interpolation, bv="loire", 
+m_sat_test <- map(turb_rios_sat_sans_interpolation, 
+    bv="loire", 
     output =c("rate"), 
     seaidsegment = "FR214925",
     species="sat",
     res=50,
-    write_png=TRUE)
+    write_png=TRUE,
+    reload=FALSE)
 ## print full scale map ---------------------
 #m2 <- map(turb_rios_sat_sans_interpolation, bv="loire", 
 #    output =c("rate"), 
@@ -609,8 +626,15 @@ m_sat_hpp <- map(turb_rios_sat_sans_interpolation,
 		locnb=c(0.17,0.25),
 		locsumnb=c(0.8,0.95),    
 		res=200,
-		write_png=FALSE)
+		write_png=FALSE,
+        reload=FALSE)
+x11()
 print(m_sat_hpp$hpp_mort)
+# on peut voir les détails des calculs ici :
+mortouvrage_layer %>% 
+    arrange(num) %>%
+    select(op_placename,ob_id,hpp_id,net_nb_killed,potential_nb_killed)%>%
+    slice(1:10)          
 
 #---- Test ---#
 # Test for hpp_mort -----------------
