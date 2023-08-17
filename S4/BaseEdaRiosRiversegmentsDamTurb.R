@@ -242,7 +242,14 @@ setMethod(
       
       t1 <- Sys.time()
       object@tablehppdbeel <- dbGetQuery(con, query)
-      
+      # note duplicated op_id are expected in the latest version, same dam at different period
+      # but these must be ob_id
+      if (any(duplicated(object@tablehppdbeel$ob_id)))
+        warnings(
+            sprintf("there are duplicated ob_id in object@tablehppdbeel: %s.%s joined with %s.%s",
+                object@joinschema,"view_dbeel_hpp",
+                object@joinschema, "join_obstruction_rn")
+        )
       cat(paste("time for query on hpp (secs) =", round(
                   difftime(Sys.time(), t1, units = "secs"), 2
               ), " \n"))
@@ -437,16 +444,21 @@ setMethod(
               round(difftime(Sys.time(), t4, units = "mins"), 2),
               " \n"
           ))
-      
-      
+ 
+
       object@tablehppdbeel <-
           left_join(object@tablehppdbeel, upstream_productions_dam, by = "op_id")
       if(length(intersect(object@tablehppdbeel$op_id, upstream_productions_dam$op_id))==0)  stop(
             "not the same op_id between tablehppdbeel and upstream_production_dam,
                 check that you are pointing to the right ressource in join_obstruction_rn_downstream and
                 check that you have re-run view_dbeel_hpp and the ressource in join_obstruction_rn_downstream")
+      if (any(duplicated(object@tablehppdbeel$ob_id)))
+        stop(
+            sprintf("there are duplicated ob_id in object@tablehppdbeel after joining with upstream_productions_dams")
+        )
       object@tablehppdbeel <-
           left_join(object@tablehppdbeel, object@tableflow, by = "idsegment")
+  
       object@datadam <-
           left_join(object@datadam, upstream_productions_dam, by = "op_id")
       object@datadam <-
@@ -1873,6 +1885,7 @@ setMethod(
 #' @param height = 7, height of the device in inches
 #' @param res = 300, resolution of the device in inches
 #' @param write_png= TRUE Use FALSE if you don't write a png  
+#' @param reload = FALSE use true to load the shpfiles again
 #' @retun A list of gggplot according to choice
 #' @author Cedric Briand \email{cedric.briand@@eaux-et-vilaine.bzh}}
 #'
@@ -1903,7 +1916,8 @@ setMethod(
         width = 7,
         height = 7,
         res=300,
-        write_png=TRUE) {
+        write_png=TRUE,
+        reload=FALSE) {
       load_library("glue")
       load_library("ggmap")
       load_library("ggimage")
@@ -1931,7 +1945,7 @@ setMethod(
       )
       on.exit(dbDisconnect(con))
       
-      if (!file.exists(str_c(ddatawd, "bv_layer_", bv,".Rdata"))) {
+      if (!file.exists(str_c(ddatawd, "bv_layer_", bv,".Rdata"))|reload) {
         query <-
             glue_sql(
                 "SELECT idsegment, geom FROM dbeel_rivers.rn_rna 
@@ -1968,19 +1982,19 @@ setMethod(
         sum(bv_layer$prod_mod_actu[is.na(bv_layer$nb_mort)], na.rm = TRUE)
       }
       
-	  if (!file.exists(str_c(ddatawd, "hpp_layer.Rdata"))) {
+	  if (!file.exists(str_c(ddatawd, "hpp_layer.Rdata"))|reload) {
       query <-
-          glue_sql ("SELECT op_id, the_geom FROM ",object@joinschema,".view_dbeel_hpp ", .con = con)
+          glue_sql ("SELECT ob_id,the_geom FROM ",object@joinschema,".view_dbeel_hpp ", .con = con)
 		  hpp_layer <- read_sf(con, query = query)
 		  hpp_layer <- st_transform(hpp_layer, 4326)
 		  hpp_layer <-
-				  inner_join(hpp_layer, object@tablehppdbeel, by = "op_id")
+				  inner_join(hpp_layer, object@tablehppdbeel, by = "ob_id")
 		  save(hpp_layer, file = str_c(ddatawd, "hpp_layer.Rdata"))
 	  } else {
 		  load(file = str_c(ddatawd, "hpp_layer.Rdata"))
 	  }
 		
-	 if (!file.exists(str_c(ddatawd, "mortouvrage_layer.Rdata"))) {
+	 if (!file.exists(str_c(ddatawd, "mortouvrage_layer.Rdata"))|reload) {
 		  mortouvrage_layer <-
 				  inner_join(hpp_layer,
 						  object@tablemortalitydam,
@@ -1990,8 +2004,8 @@ setMethod(
 	  load(file = str_c(ddatawd, "mortouvrage_layer.Rdata"))
 	}
      
-      
-      
+      if (any(duplicated(hpp_layer$op_id))) stop("duplicated op_id in hpp_layer")
+      if (any(duplicated(mortouvrage_layer$op_id))) stop("duplicated op_id in mortouvrage_layer")
       #bounding box -----------------------------
       
       bb <- st_bbox(bv_layer)
@@ -2002,7 +2016,7 @@ setMethod(
       
       # background------------------
       
-      if (!file.exists(str_c(ddatawd, "fond", bv, ".Rdata"))) {
+      if (!file.exists(str_c(ddatawd, "fond", bv, ".Rdata"))|reload) {
         # zoom is a parameter of the method. Will first load the data and then use Rdata
         fond <-
             get_map(location = bb,               
@@ -2087,15 +2101,14 @@ setMethod(
                 col = "deepskyblue3",
                 nudge_x = rangex / 10,
                 nudge_y = rangey / 10
-            ) +
+            ) +            
+            theme_nothing()+
             theme(
                 axis.line = element_blank(),
                 axis.text = element_blank(),
                 axis.ticks = element_blank(),
                 plot.margin = unit(c(0, 0, -1, -1), 'lines')
             ) +
-            theme(panel.background = element_blank()) +
-            theme(legend.key = element_blank()) +
             ggtitle(paste(damc$hpp_name, damc$hpp_id_original)) +
             xlab('') +
             ylab('')
@@ -2204,14 +2217,7 @@ setMethod(
             )  +
             xlab('') +
             ylab('') +
-            theme(
-                axis.line = element_blank(),
-                axis.text = element_blank(),
-                axis.ticks = element_blank(),
-                plot.margin = unit(c(0, 0, -1, -1), 'lines'),
-                panel.background = element_blank(),
-                legend.key = element_blank()
-            )
+            theme_nothing()
         if (printlogo){
           g <- g + 
               geom_image(aes(x = x, y = y, image = image),
@@ -2247,14 +2253,7 @@ setMethod(
             geom_sf(data = hpp_layer, aes(fill = hpp_source), pch = 21) +
             scale_colour_gradientn(colours = c("lawngreen", "yellow2", "chocolate", "red2")) +
             scale_fill_manual("source", values = c("ICE" = "red", "ROE" = "black")) +
-            theme(
-                axis.line = element_blank(),
-                axis.text = element_blank(),
-                axis.ticks = element_blank(),
-                plot.margin = unit(c(0, 0, -1, -1), 'lines')
-            ) +
-            theme(panel.background = element_blank()) +
-            theme(legend.key = element_blank()) +
+            theme_nothing()+
             xlab('') +
             ylab('') +
             ggtitle(str_c("Basin mortality N= ", round(sum(
@@ -2289,7 +2288,7 @@ setMethod(
       
       
       if ("hpp_mort" %in% output) {
-        
+    
         #mortouvrage_layer$potential_nb_killed[is.na(mortouvrage_layer$potential_nb_killed)] <- 0
         #mortouvrage_layer$net_nb_killed[is.na(mortouvrage_layer$net_nb_killed)] <- 0
         mortouvrage_layer <-
@@ -2305,8 +2304,7 @@ setMethod(
             10) {
           mortouvrage_layer$num[1:10] <- 1:10
           mortouvrage_layer$num[mortouvrage_layer$potential_nb_killed == 0 &
-                  !is.na(mortouvrage_layer$potential_nb_killed)] <-
-              NA
+                  !is.na(mortouvrage_layer$potential_nb_killed)] <-  NA
         } else
         # in that case the number to write is less than 10
         {
@@ -2445,6 +2443,7 @@ setMethod(
                 size = 3,
                 col = "white"
             ) +
+            theme_nothing()+
             theme(
                 axis.line = element_blank(),
                 axis.text = element_blank(),

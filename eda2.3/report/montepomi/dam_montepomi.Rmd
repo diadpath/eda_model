@@ -41,6 +41,7 @@ load_library("kableExtra")
 load_library("stacomirtools")
 load_library("dplyr")
 load_library("lubridate")
+load_library("leaflet")
 #library(scam)
 opts_knit$set(eval.after = 'fig.cap')
 #options(error = browser())
@@ -1315,7 +1316,7 @@ end;
 
 Les types de sudoang sont définis ici :
 
-```{r obstruction_type, echo=TRUE}
+```{r obstruction_type, echo=TRUE, result='asis'}
 # this is just to load the method
 
 rios <- new('BaseEdaRiosRiversegments',
@@ -1328,14 +1329,62 @@ sql="SELECT * FROM dbeel_nomenclature.obstruction_type limit 10;"
 pretty_table(rios, sql)%>%  
     kable_styling(bootstrap_options = c("striped", "hover",
             "condensed"))
+```
+
+```{r countperiod, echo=TRUE, result='asis'}
+# this is just to load the method
+
+rios <- new('BaseEdaRiosRiversegments',
+    baseODBC = "baseODBCrios",
+    schema = "dbeel_rivers", 		
+    table = "rn",
+    prkey = "idsegment")
+sql <- "WITH countme AS (
+    SELECT count (*)  over (partition by ob_op_id) c, * FROM montepomi.dbeel_physical_obstruction AS dpo  )
+SELECT count(*) as nb_ouvrage, c repetitions FROM countme group by c ORDER BY c"
+pretty_table(rios, sql)%>%  
+    kable_styling(bootstrap_options = c("striped", "hover",
+            "condensed"))
 
 ```
+
+```{r distinct, echo=FALSE}
+# this is just to load the method
+
+
+sql <- "WITH uq AS (SELECT DISTINCT ob_op_id FROM montepomi.dbeel_physical_obstruction )
+SELECT count(*) FROM uq; "
+requete <- new("RequeteDB")
+requete@dbname <- getOption("eda.dbname")
+requete@host <- 	 getOption("eda.host")
+requete@port <-	 as.character(getOption("eda.port"))
+requete@user <-		 getOption("eda.user")
+requete@password <-	 getOption("eda.password")
+requete@sql <- sql
+requete <- query(requete) 
+nb_unique <- requete@query
+
+sql <- " SELECT count(*) FROM montepomi.dbeel_physical_obstruction; "
+requete <- new("RequeteDB")
+requete@dbname <- getOption("eda.dbname")
+requete@host <- 	 getOption("eda.host")
+requete@port <-	 as.character(getOption("eda.port"))
+requete@user <-		 getOption("eda.user")
+requete@password <-	 getOption("eda.password")
+requete@sql <- sql
+requete <- query(requete) 
+nb_per_period <- requete@query
+```
+
+The number of dams in the database is `r nb_unique`, once split per period it
+becomes `r nb_per_period`
+
 
 
 # Prédiction des hauteurs manquantes
 
 
-```{r loaddatadamheight, echo=FALSE, eval=TRUE}
+```{r loaddatadamheight, echo=FALSE, eval=FALSE}
 # chunk de chargement des données de hauteur
 # On charge la table de jointure view_obstruction à partir de la classe EDA
 
@@ -1768,25 +1817,74 @@ save(dam_rios_p,file=str_c(ddatawd,"dam_rios_p_ang.Rdata"))
 TODO certaines valeurs de hauteur sont biaisées, les virer à la main avec des
 corrections dans le script.
 
-```{r  plot_and_maps_cumulated, echo=TRUE, eval=FALSE}
+```{r  plot_and_maps_cumulated, echo=TRUE, eval=TRUE}
 #ddatawd <- paste0(datawd,"/report2.3/data/")
+# loading shape values, this will should restricted to object@emu and object@basin
+#dam_rios_p <- loadshp(
+#    object = dam_rios_p,
+#    geom = "the_geom",
+#    schema = "montepomi",
+#    table = "dbeel_obstruction_place")
 load(file=str_c(ddatawd,"dam_rios_p_shp.Rdata"))
+load(str_c(ddatawd,"dam_rios_p.Rdata"))
+# i don't remember when I loaded the shp but it's only the idsegment
+dam_rios_p@shp <- dam_rios_p_shp@shp
+dam_rios_p@shpdam <- dam_rios_p_shp@shpdam
+last <- levels(dam_rios_p@data$interval)[length(levels(dam_rios_p@data$interval))]
+first <- levels(dam_rios_p@data$interval)[1]
+rm(dam_rios_p_shp)
+
+# Un graphique de cumuls pour voir.
+#x11()
+#dam_rios_p@data %>% 
+#    select(distanceseam, cs_height_10_n, cs_height_12_n, cs_height_15_n, cs_height_10_p, interval) %>%
+#    filter(interval==last) %>%
+#    pivot_longer(cols=starts_with("cs_height"),names_to= "type", values_to="cs_height", names_prefix = "cs_height_") %>%
+#    filter(cs_height<200) %>%
+#    ggplot()+
+#    geom_point(aes(x=distanceseam/1000,y=cs_height,color=type, size=0.8))
+
+# Pour sortir un graphique leaflet
+leaf <- map(dam_rios_p, column = "cs_height_10_n",interval="[1970,1980]", output ="leaflet")
+# A lancer à la main ici
+# print(leaf)  # prend 2 minutes sur mon ordi
+
+# Pour sortir un graphe avec ggplot2
+p <- map(dam_rios_p, column = "cs_height_10_n",interval="[1970,1980]", output ="ggplot2")
+
+# pour la légende je vérifie les valeurs max
+max(dam_rios_p@data$cs_height_10_n) # 316.23
+# attention lancer un x11 sinon peut planter
+# avec Viridis
+p1 <- p + viridis::scale_colour_viridis(
+    limits =c(0,320), 
+    direction=-1, 
+    breaks=c(0,1,5,10,20,50,100,200,300), 
+    trans="log1p",
+	option = "inferno") +
+	theme(legend.text = element_text(size = 5))
+print(p1)
+# 
 
 
-dam_rios_p@data %>% 
-    select(distanceseam, cs_height_10_n, cs_height_12_n, cs_height_15_n, cs_height_10_p, cs_height_10_pp, cs_height_10_pps) %>%
-    pivot_longer(cols=starts_with("cs_height"),names_to= "type", values_to="cs_height", names_prefix = "cs_height_") %>%
-    filter(cs_height<200) %>%
-    ggplot()+
-    geom_point(aes(x=distanceseam/1000,y=cs_height,color=type, size=0.8))
+# les choix possibles de colonne sont :
+colnames(dam_rios_p@data)
+# et 
+unique(dam_rios_p@data$interval)
 
+#hauteur cumulée avec les valeurs prédites et les passes : cs_height_10_0 
+# pour comparer aux valeurs sans passes il faut la même échelle (les mêmes limites)
+p <- map(dam_rios_p, column = "cs_height_10_0",interval="(2019,2022]", output ="ggplot2")
+p1 <- p + viridis::scale_colour_viridis(limits =c(0,320), direction=-1, breaks=c(0,1,5,10,20,50,100,200,300), trans="log1p")
+print(p1)
 
-dam_rios_p@data %>% 
-    select(distanceseam, cs_height_10_n, cs_height_10_p) %>%
-    pivot_longer(cols=starts_with("cs_height"),names_to= "type", values_to="cs_height", names_prefix = "cs_height_") %>%
-    ggplot()+
-    geom_point(aes(x=distanceseam/1000,y=cs_height,color=type), size=0.8)
+#hauteur cumulée avec les valeurs prédites et les passes : cs_height_10_0 
+p <- map(dam_rios_p, column = "cs_height_10_n ",interval="[1970,1980]", output ="ggplot2")
+p1 <- p + viridis::scale_colour_viridis(limits =c(0,320), direction=-1)
+print(p1)
+```
 
+```{r  old_plot_deprecated, echo=FALSE, eval=FALSE}
 
 # loading shape values, this will should restricted to object@emu and object@basin
 # TODO bug see why no restriction
@@ -1850,14 +1948,14 @@ load_library("raster")
 carte <- getData('GADM', country='FRA', level=1, path=tempdir()) # get map
 carte_sf <- st_as_sf(carte, "sf") # conversion sf format
 map <-ggplot() +
-		geom_sf(
-				aes(col=factor(impact_category)),
-				data = shp,
-				lwd = 0.1,
-				alpha = 1,
-				inherit.aes = FALSE
-		) +
-		scale_color_brewer(palette=palette)+ labs(title="cumul")+ guides(col=guide_legend(title="classes"))
+    geom_sf(
+        aes(col=factor(impact_category)),
+        data = shp,
+        lwd = 0.1,
+        alpha = 1,
+        inherit.aes = FALSE
+    ) +
+    scale_color_brewer(palette=palette)+ labs(title="cumul")+ guides(col=guide_legend(title="classes"))
 print(map)
 # hauteur cumulée avec les valeurs prédites :
 g <- ggplot() +
@@ -2066,92 +2164,6 @@ g <- ggplot()  + geom_sf(col = "ivory3", fill = "ivory", data = carte_sf)  +
     viridis::scale_colour_viridis() +   coord_sf(crs = 2154, datum = NA) +
     theme(panel.background = element_rect(fill = "azure",color=NA))
 print(g)
-# test fonction
-choice_map<- function(choice){
-	if (choice%in% c("ggplot")){
-	breaks <- c(0,5,10,15,20,25,50,100,200,300,Inf)
-	labels <- c("0-5m", "5-10m", "10-15m", "15-50m", "20-25m", "25-50m","50-100","100-200","200-300",">300")
-	palette <- "YlOrRd"
-# Discrétisation des valeurs de la variable cumulée_impact en catégories
-	shp$impact_category <- cut(shp$cs_height_10_n, breaks = breaks, labels = labels, include.lowest = TRUE)
-# Création du graphique
-	map <-ggplot() +
-			geom_sf(
-					aes(col=factor(impact_category)),
-					data = shp,
-					lwd = 0.1,
-					alpha = 1,
-					inherit.aes = FALSE
-			) +
-			scale_color_brewer(palette=palette)+ labs(title="cumul")+ guides(col=guide_legend(title="classes"))
-	print(map)
-}else{
-label<-paste("<b>",object@datadam$id_original,"</b>",
-		object@datadam$obstruction_type_name,
-		object@datadam$po_obstruction_height,
-		object@dbeel_view_score$libelle_score,
-		sep="\n")
-
-factpal <- leaflet::colorFactor(viridis::plasma(n=4,), dams$score_homogene)
-n <- object@datadam<-object@datadam%>%
-		dplyr::filter(object@datadam$po_obstruction_height<=150)
-leaflet::leaflet(shpdam) %>% 
-		leaflet::addScaleBar(options = leaflet::scaleBarOptions(imperial = FALSE))  %>%
-		leaflet::addTiles()  %>%
-		leaflet::addPolylines(
-				data = shp,
-				weight = 3,
-				opacity = 0.8,
-				fillOpacity = 0.9,
-				color =  ~  pal(shp[[column]])
-		)  %>%
-		leaflet::addLegend("bottomleft",
-				pal=pal,
-				values=~pal(shp[[column]]),
-				title="Hauteurs cumulées (en m)",
-				opacity=1)%>%
-		leaflet::addCircleMarkers(data=object@dbeel_view_pass%>%
-						filter(po_presence_pass==TRUE)%>%
-						select(op_id,ob_id),
-				lng = ~ coords[, 1],
-				lat = ~ coords[, 2],
-				radius = sqrt(object@datadam$po_obstruction_height),
-				popup = ~label,
-				color = ~factpal(dams$score_homogene),
-				fillColor = ~ factpal(dams$score_homogene),
-				fillOpacity = 0.8,
-				opacity = 0.9,            
-				weight = 1,
-				stroke = TRUE,
-				layerId = ~op_id,
-				group="Passes")%>%
-		leaflet::addCircleMarkers(data=object@dbeel_view_pass%>%
-						filter(po_presence_pass==FALSE)%>%
-						select(op_id,ob_id),
-				lng = ~ coords[, 1],
-				lat = ~ coords[, 2],
-				radius = sqrt(object@datadam$po_obstruction_height),
-				popup = ~label,
-				color = ~factpal(dams$score_homogene),
-				fillColor = ~ factpal(dams$score_homogene),
-				fillOpacity = 0.8,
-				opacity = 0.9,            
-				weight = 1,
-				stroke = TRUE,
-				layerId = ~op_id,
-				group="Pas Passes")%>%
-		leaflet::addLegend("bottomleft",
-				pal = factpal,
-				values = ~dams$score_homogene,
-				title = "Score de franchissabilité",
-				opacity = 1)%>%
-		leaflet::addLayersControl(
-				overlayGroups = c("Passes", "Pas Passes"),
-				options = leaflet::layersControlOptions(collapsed = FALSE))
-print(n)
-}}
-
-choice_map("ggplot")
 ```
 
 

@@ -378,7 +378,7 @@ dbExecute(con, "SELECT AddGeometryColumn ('loire','ers_full_loire','geom',3035,'
 dbExecute(con,"UPDATE loire.ers_full_loire set geom=dbeel_station.the_geom FROM
  				loire.dbeel_station   WHERE dbeel_station.op_id=uuid(ers_full_loire.op_id);")
 
-(vvv$survey$loire$nb_op_projected <- nrow(ers_full_loire)) # 41692
+(vvv$survey$loire$nb_op_projected <-nrow(ers_full_loire)) # 41692
 #ers_full <- chnames(ers_full,"op_id","st_id")
 vvv$densities$loire$glm <-NULL #(otherwise too big)
 save(vvv, file = str_c(ddatawd, "vvv.Rdata"))
