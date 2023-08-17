@@ -1241,8 +1241,9 @@ setMethod(
         sumdat <-
             dat %>% group_by(id) %>%  summarize(sh = sum(h, na.rm = TRUE))
         colnames(sumdat) <- c("idsegment", namecol)
-        sumdat[,namecol][is.na(sumdat[,namecol])] <- 0
+        #sumdat[,namecol][is.na(sumdat[,namecol])] <- 0
         rn <- left_join(rn, sumdat, by = object@prkey)
+		rn[,namecol][is.na(rn[,namecol])] <- 0
         rn$year <- year
         return(rn)
       }
