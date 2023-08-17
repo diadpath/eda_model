@@ -1316,7 +1316,7 @@ end;
 
 Les types de sudoang sont définis ici :
 
-```{r obstruction_type, echo=TRUE}
+```{r obstruction_type, echo=TRUE, result='asis'}
 # this is just to load the method
 
 rios <- new('BaseEdaRiosRiversegments',
@@ -1329,14 +1329,62 @@ sql="SELECT * FROM dbeel_nomenclature.obstruction_type limit 10;"
 pretty_table(rios, sql)%>%  
     kable_styling(bootstrap_options = c("striped", "hover",
             "condensed"))
+```
+
+```{r countperiod, echo=TRUE, result='asis'}
+# this is just to load the method
+
+rios <- new('BaseEdaRiosRiversegments',
+    baseODBC = "baseODBCrios",
+    schema = "dbeel_rivers", 		
+    table = "rn",
+    prkey = "idsegment")
+sql <- "WITH countme AS (
+    SELECT count (*)  over (partition by ob_op_id) c, * FROM montepomi.dbeel_physical_obstruction AS dpo  )
+SELECT count(*) as nb_ouvrage, c repetitions FROM countme group by c ORDER BY c"
+pretty_table(rios, sql)%>%  
+    kable_styling(bootstrap_options = c("striped", "hover",
+            "condensed"))
 
 ```
+
+```{r distinct, echo=FALSE}
+# this is just to load the method
+
+
+sql <- "WITH uq AS (SELECT DISTINCT ob_op_id FROM montepomi.dbeel_physical_obstruction )
+SELECT count(*) FROM uq; "
+requete <- new("RequeteDB")
+requete@dbname <- getOption("eda.dbname")
+requete@host <- 	 getOption("eda.host")
+requete@port <-	 as.character(getOption("eda.port"))
+requete@user <-		 getOption("eda.user")
+requete@password <-	 getOption("eda.password")
+requete@sql <- sql
+requete <- query(requete) 
+nb_unique <- requete@query
+
+sql <- " SELECT count(*) FROM montepomi.dbeel_physical_obstruction; "
+requete <- new("RequeteDB")
+requete@dbname <- getOption("eda.dbname")
+requete@host <- 	 getOption("eda.host")
+requete@port <-	 as.character(getOption("eda.port"))
+requete@user <-		 getOption("eda.user")
+requete@password <-	 getOption("eda.password")
+requete@sql <- sql
+requete <- query(requete) 
+nb_per_period <- requete@query
+```
+
+The number of dams in the database is `r nb_unique`, once split per period it
+becomes `r nb_per_period`
+
 
 
 # Prédiction des hauteurs manquantes
 
 
-```{r loaddatadamheight, echo=FALSE, eval=TRUE}
+```{r loaddatadamheight, echo=FALSE, eval=FALSE}
 # chunk de chargement des données de hauteur
 # On charge la table de jointure view_obstruction à partir de la classe EDA
 
@@ -1769,7 +1817,7 @@ save(dam_rios_p,file=str_c(ddatawd,"dam_rios_p_ang.Rdata"))
 TODO certaines valeurs de hauteur sont biaisées, les virer à la main avec des
 corrections dans le script.
 
-```{r  plot_and_maps_cumulated, echo=TRUE, eval=FALSE}
+```{r  plot_and_maps_cumulated, echo=TRUE, eval=TRUE}
 #ddatawd <- paste0(datawd,"/report2.3/data/")
 # loading shape values, this will should restricted to object@emu and object@basin
 #dam_rios_p <- loadshp(
@@ -1806,7 +1854,7 @@ p <- map(dam_rios_p, column = "cs_height_10_n",interval="[1970,1980]", output ="
 
 # pour la légende je vérifie les valeurs max
 max(dam_rios_p@data$cs_height_10_n) # 316.23
-x11() # attention lancer un x11 sinon peut planter
+# attention lancer un x11 sinon peut planter
 # avec Viridis
 p1 <- p + viridis::scale_colour_viridis(
     limits =c(0,320), 
@@ -1835,7 +1883,8 @@ p <- map(dam_rios_p, column = "cs_height_10_n ",interval="[1970,1980]", output =
 p1 <- p + viridis::scale_colour_viridis(limits =c(0,320), direction=-1)
 print(p1)
 ```
-```{r  old_plot_deprecated, echo=TRUE, eval=FALSE}
+
+```{r  old_plot_deprecated, echo=FALSE, eval=FALSE}
 
 # loading shape values, this will should restricted to object@emu and object@basin
 # TODO bug see why no restriction
