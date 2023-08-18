@@ -1451,6 +1451,26 @@ requete <- query(requete)
 (sourcehchute <- requete@query)
 ```
 
+```{r nbpass_LB, echo=FALSE}
+
+sql <- " with pass_lb as (SELECT p.* FROM montepomi.dbeel_physical_obstruction o 
+    join montepomi.dbeel_physical_obstruction_pass_species p on p.ob_id=o.ob_id
+    join montepomi.join_obstruction_rn j on j.op_id = o.ob_op_id
+    join france.rna on rna.idsegment = j.idsegment
+    where  emu in ('FR_Bret','FR_Loir'))
+    SELECT * FROM pass_lb"
+requete <- new("RequeteDB")
+requete@dbname <- getOption("eda.dbname")
+requete@host <- 	 getOption("eda.host")
+requete@port <-	 as.character(getOption("eda.port"))
+requete@user <-		 getOption("eda.user")
+requete@password <-	 getOption("eda.password")
+requete@sql <- sql
+requete <- query(requete) 
+pass <- requete@query
+pass %>% filter(po_presence_pass==TRUE) %>% group_by(species) %>% distinct(op_id) %>%summarize(n())
+```
+
 When looking at Loire Bretagne only
 The number of dams in the database is `r nb_unique_lb`, once split per period it
 becomes `r nb_per_period_lb. 
@@ -1557,6 +1577,8 @@ rr<- rename(rr,"h"="po_obstruction_height")
 
 save(rr,file=file.path(getwd(),datawd,"rr.Rdata"))
 ```
+
+
 
 ```{r modeldamheight, echo=TRUE, eval=TRUE}
 library(colorspace)
