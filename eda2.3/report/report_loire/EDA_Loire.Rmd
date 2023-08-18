@@ -10,21 +10,21 @@ getUsername <- function(){
   name <- Sys.info()[["user"]]
   return(name)
 }
-#memory.l
+######################
+#Set working directory (according to user)
 if (!grepl("report_loire", getwd())) {
   if(getUsername() == 'marion.legrand'){
     setwd("D:\\Documents\\Workspace_eclipse\\eda_model/eda2.3/report/report_loire/")
-    
   } else if (getUsername() == 'jraitif') {
-    setwd("C:/Users/jraitif.INRA/Documents/GIT/eda_model/eda2.3/report/report_loire")
+    setwd("C:/Users/jraitif.INRA/Documents/GIT/eda_model/eda2.3/report/report_loire/")
   } else {
     setwd("C:/workspace/eda_model/eda2.3/report/report_loire/")
   } 
-  
 }
 
 
-
+######################
+#Load all required libraries
 load_library=function(necessary) {
   if(!all(necessary %in% installed.packages()[, 'Package']))
     install.packages(necessary[!necessary %in% installed.packages()[, 'Package']], dep = T)
@@ -57,9 +57,21 @@ graphics.off()
 #memory.limit(size =4000)
 
 #if(getUsername() == 'marion.legrand') setwd("D:/Documents/workspace-eclipse/eda_model/") else setwd("C:/workspace/eda_model/")
+#check if several working directory exist
+#if not it creates it
+check_and_make_dir=function(dir) {
+  if (!dir.exists(dir))
+  {
+    dir.create(dir)
+  }
+}
 datawd <- "/data/"
 ddatawd <- str_c(getwd(),datawd)
+check_and_make_dir(ddatawd)
 imgwd <- str_c(getwd(),"/images/")
+check_and_make_dir(imgwd)
+
+
 # choix du serveur 
 server <- "distant"# sinon  "localhost" 
 rel_path <- "../../../"
