@@ -1377,9 +1377,83 @@ nb_per_period <- requete@query
 ```
 
 The number of dams in the database is `r nb_unique`, once split per period it
-becomes `r nb_per_period`
+becomes `r nb_per_period.
+When looking at Loire Bretagne only
+```{r countperiodlb, echo=TRUE, result='asis'}
+# this is just to load the method
+
+rios <- new('BaseEdaRiosRiversegments',
+    baseODBC = "baseODBCrios",
+    schema = "dbeel_rivers", 		
+    table = "rn",
+    prkey = "idsegment")
+sql <- "WITH countme AS (
+    SELECT count (*)  over (partition by ob_op_id) c
+           FROM montepomi.dbeel_physical_obstruction o
+			join montepomi.join_obstruction_rn j on j.op_id = o.ob_op_id
+         join france.rna on rna.idsegment = j.idsegment
+        where  emu in ('FR_Bret','FR_Loir'))
+SELECT count(*) as nb_ouvrage, c repetitions FROM countme group by c ORDER BY c"
+pretty_table(rios, sql)%>%  
+    kable_styling(bootstrap_options = c("striped", "hover",
+            "condensed"))
+
+```
+```{r distinct_LB, echo=FALSE}
+# this is just to load the method
 
 
+sql <- "WITH uq AS (SELECT DISTINCT ob_op_id FROM montepomi.dbeel_physical_obstruction o
+			join montepomi.join_obstruction_rn j on j.op_id = o.ob_op_id
+         join france.rna on rna.idsegment = j.idsegment
+        where  emu in ('FR_Bret','FR_Loir'))
+SELECT count(*) FROM uq; "
+requete <- new("RequeteDB")
+requete@dbname <- getOption("eda.dbname")
+requete@host <- 	 getOption("eda.host")
+requete@port <-	 as.character(getOption("eda.port"))
+requete@user <-		 getOption("eda.user")
+requete@password <-	 getOption("eda.password")
+requete@sql <- sql
+requete <- query(requete) 
+nb_unique_lb <- requete@query
+
+sql <- " SELECT count(*) FROM montepomi.dbeel_physical_obstruction o 
+         join montepomi.join_obstruction_rn j on j.op_id = o.ob_op_id
+         join france.rna on rna.idsegment = j.idsegment
+        where  emu in ('FR_Bret','FR_Loir'); "
+requete <- new("RequeteDB")
+requete@dbname <- getOption("eda.dbname")
+requete@host <- 	 getOption("eda.host")
+requete@port <-	 as.character(getOption("eda.port"))
+requete@user <-		 getOption("eda.user")
+requete@password <-	 getOption("eda.password")
+requete@sql <- sql
+requete <- query(requete) 
+nb_per_period_lb <- requete@query
+```
+
+```{r hauteurchute_LB, echo=FALSE}
+
+sql <- " with ouvrage_lb as (SELECT o.*, o.po_obstruction_height>-0.5 as hchutepos FROM montepomi.dbeel_physical_obstruction o 
+    join montepomi.join_obstruction_rn j on j.op_id = o.ob_op_id
+    join france.rna on rna.idsegment = j.idsegment
+    where  emu in ('FR_Bret','FR_Loir'))
+    SELECT count(*), source_h_chute, hchutepos FROM ouvrage_lb group by  source_h_chute, hchutepos"
+requete <- new("RequeteDB")
+requete@dbname <- getOption("eda.dbname")
+requete@host <- 	 getOption("eda.host")
+requete@port <-	 as.character(getOption("eda.port"))
+requete@user <-		 getOption("eda.user")
+requete@password <-	 getOption("eda.password")
+requete@sql <- sql
+requete <- query(requete) 
+(sourcehchute <- requete@query)
+```
+
+When looking at Loire Bretagne only
+The number of dams in the database is `r nb_unique_lb`, once split per period it
+becomes `r nb_per_period_lb. 
 
 # Prédiction des hauteurs manquantes
 
