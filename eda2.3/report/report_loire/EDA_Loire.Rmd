@@ -16,7 +16,7 @@ if (!grepl("report_loire", getwd())) {
     setwd("D:\\Documents\\Workspace_eclipse\\eda_model/eda2.3/report/report_loire/")
     
   } else if (getUsername() == 'jraitif') {
-    setwd("C:/Users/jraitif.INRA/Documents/GIT/eda_model/eda2.3/report/report_loire")
+    setwd("C:/Users/jraitif/Documents/GIT/eda_model/eda2.3/report/report_loire")
   } else {
     setwd("C:/workspace/eda_model/eda2.3/report/report_loire/")
   } 
@@ -135,7 +135,7 @@ graphics.off()
 library(RPostgres)
 library(DBI)
 library(yaml)
-server <- "distant"# sinon "localhost" 
+server <- "localhost" # sinon "distant"
 
 # you require a credential.yml
 library(yaml)
