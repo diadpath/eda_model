@@ -129,6 +129,7 @@ fnmodel <- function(var, originform, modeltype, .data, ...){
 	return(finalresult)
 }
 ```
+
 ```{r extract_delta_gamma_model_data, echo=TRUE, eval=TRUE}
 
 # this should be identical to chunk extract_delta_gamma_model_data in EDA_build....
@@ -462,6 +463,7 @@ system.time(dddd <- fnmodel(var =  c(
 				method="REML"))
 save(dddd, file=str_c(modelwd,"dddd_2021.Rdata"))
 #load(str_c(modelwd,"dddd.Rdata"))
+
 #dddd <- dam_test3last
 #dd <- dddd%>%
 #		dplyr::arrange(AIC)%>%

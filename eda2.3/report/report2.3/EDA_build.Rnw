@@ -7407,9 +7407,6 @@ save(vvv,file=paste0(ddatawd,"vvv.Rdata"))
 @
 
 
-
-
-
 <<silver_pectoral, echo = FALSE, eval = FALSE>>=
 
 
@@ -9134,9 +9131,9 @@ save(vvv,file=paste0(ddatawd,"vvv.Rdata"))
 <<predictions_rn_rna, echo=FALSE, eval=FALSE >>=
 
 load_library("mgcv")
-load(file = paste(modelwd,"model_delta.RData",sep = "")) 
-load(file = paste(modelwd,"model_gamma.RData",sep = "")) 
-load(str_c(modelwd,"calibration_dataset_delta_gamma_2020.Rdata"))
+load(file = paste(modelwd,"model_delta_2023.RData",sep = "")) 
+load(file = paste(modelwd,"model_gamma_2023.RData",sep = "")) 
+load(str_c(modelwd,"calibration_dataset_delta_gamma_2023.Rdata"))
 
 
 #######################################
@@ -9440,8 +9437,6 @@ rn_rna$density <- rn_rna$gamma*rn_rna$delta
 save(rn_rna, rn_rnag, file=file.path(ddatawd,"rn_rna.Rdata")) # 512711
 
 @
-
-
 
 <<predictions_rn_rna2, echo=FALSE, eval=FALSE >>=
 # this chunk is separated from prediction_rn_rna as we have to run the predictions first on 
@@ -9957,6 +9952,7 @@ yellow_eel_weight_summary %>%
 
 
 @
+
 <<predictions_rn_rna_ci, echo=FALSE, eval=FALSE >>=
 
 # ATTENTION THIS PREDICTION IS SLIGHTLY DIFFERENT FROM THE CHUNKs

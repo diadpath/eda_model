@@ -104,7 +104,7 @@ setMethod(
       requete@where <-
         glue::glue_sql(" WHERE dp_name in {object@dataprovider}", .con = con)
     }
-    requete <- connect(requete)
+    requete <- query(requete, base)
     object@datadbeelsize <- requete@query
     cat(paste(
       "data from the view electrofishing size loaded:",
