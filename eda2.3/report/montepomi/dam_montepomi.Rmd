@@ -1478,7 +1478,7 @@ becomes `r nb_per_period_lb.
 # Prédiction des hauteurs manquantes
 
 
-```{r loaddatadamheight, echo=FALSE, eval=FALSE}
+```{r loaddatadamheight, echo=FALSE, eval=TRUE}
 # chunk de chargement des données de hauteur
 # On charge la table de jointure view_obstruction à partir de la classe EDA
 
@@ -1896,7 +1896,8 @@ dam_rios_p <- dam_rios
 df_interval <- data.frame(year = 1970:2022, interval = cut(1970:2022, years,include.lowest = TRUE ))
 dam_rios_p@data <-  bind_rows(lapply(ll, function(X)X@data))
 dam_rios_p@data <- left_join(dam_rios_p@data, df_interval, by= c("year"="year"))
-save(dam_rios_p,file=str_c(ddatawd,"dam_rios_p.Rdata"))
+dam_rios_p_sp <- dam_rios_p
+save(dam_rios_p_sp, file=str_c(ddatawd,"dam_rios_p_sp.Rdata"))
 
 lla <- mapply(cumulated_dam_impact2,
 		year=years,
