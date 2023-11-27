@@ -1098,7 +1098,6 @@ setMethod(
   "map",
   signature = signature("BaseEdaRiosRiversegments"),
   definition = function(object,
-                        basin = NULL,
                         var = c("shreeve", "strahler")) {
     #cat(str_c("1- loading data from postgis using loadshp method ))
     object <-
