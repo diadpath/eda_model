@@ -1139,7 +1139,7 @@ setMethod(
           h[pass_] = h[pass_]*co_atg  
           cat(sprintf("Applying coefficient co_atg = %s to the height of dam (h*co_atg) to diminish the height, 1 = no effect of pass \n", co_atg))
         }
-        # scores ----------------------
+        # scores ---------------------- (default coeff_none 1,1,1,1) ne fait rien
         cat(sprintf("Using the coefficients from : %s \n", coeffname))
         # Utilisation du score pour changer (ou non) la hauteur de chute, dépend du tableau coeff 
         nblines0 <- length(h)
