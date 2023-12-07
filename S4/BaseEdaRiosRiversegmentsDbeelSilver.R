@@ -81,7 +81,7 @@ setMethod(
     #close(con)
     requete@select <-
       paste("select * from ", object@viewsilver, sep = "")
-    requete <- query(requete, base)
+    requete <- stacomirtools::query(requete, base)
     object@datadbeelsilver <- requete@query
     cat(paste(
       "data from the",

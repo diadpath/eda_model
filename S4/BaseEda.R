@@ -114,7 +114,7 @@ setMethod("pretty_table",signature=signature("BaseEda"),definition=function(obje
       requete@user <-		 getOption("eda.user")
       requete@password <-	 getOption("eda.password")
 			requete@sql <- sql
-			requete <- query(requete)      
+			requete <- stacomirtools::query(requete)      
 			return(kable(getquery(requete)))
 		})
 

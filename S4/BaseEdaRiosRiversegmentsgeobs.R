@@ -84,7 +84,7 @@ setMethod(
     requete@select <- gsub("\\n", " ", requete@select)
     requete@select <- gsub("\\t", "", requete@select)
     #requete@select<-gsub("\\r","",requete@select)
-    requete <- query(requete, base)
+    requete <- stacomirtools::query(requete, base)
     object@tablehppdbeel <- requete@query
     cat(paste("hpp data loaded:", nrow(object@tablehppdbeel), "lines\n"))
     # loading the data for turbines ------------------------------------
@@ -149,7 +149,7 @@ setMethod(
     query <- glue::glue_sql(select, ' ({idsegment*})', .con = con)
     dbDisconnect(con)
     requete@select <- query
-    requete <- query(requete, base)
+    requete <- stacomirtools::query(requete, base)
     flow <- requete@query
     object@tablehppdbeel <-
       left_join(object@tablehppdbeel,
@@ -844,7 +844,7 @@ setMethod(
       # on a besoin que de la premi�re (toutes sont dans le bassin
       requete@sql <-
         str_c('SELECT Rios.sea_riversegment(', my_id_drain, ');')
-      requete <- query(requete, base)
+      requete <- stacomirtools::query(requete, base)
       id_drain_entree <- requete@query[1, 1]
       # Remplacement des id_drain mer par les id_drains interm�diaires pour les bv amont
       if (bv %in% "AdourSaufPau")

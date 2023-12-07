@@ -165,7 +165,7 @@ setMethod(
         glue::glue_sql("WHERE basin in ({basin*})", .con = con)
     }
     t1 <- Sys.time()
-    requete <- query(requete, base)
+    requete <- stacomirtools::query(requete, base)
     cat(paste(requete@sql, "\n"))
     cat(paste("time for query (mins)", round(
       difftime(Sys.time(), t1, units = "mins"), 1

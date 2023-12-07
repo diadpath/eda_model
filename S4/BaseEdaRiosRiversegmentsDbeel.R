@@ -90,7 +90,7 @@ setMethod(
       requete@where <-
         glue::glue_sql(" WHERE ob_dp_name in {object@dataprovider}", .con = con)
     }
-    requete <- query(requete, base)
+    requete <- stacomirtools::query(requete, base)
     object@datadbeel <- requete@query
     cat(paste(
       "data from the view electrofishing loaded:",
@@ -121,7 +121,7 @@ setMethod(
                      ".",
                      object@jointable,
                      .con = con)
-    requete <- query(requete, base)
+    requete <- stacomirtools::query(requete, base)
     object@datajoindbeel <- requete@query
     cat(paste(
       "data from the station river projection  loaded:",

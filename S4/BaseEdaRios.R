@@ -63,7 +63,7 @@ setMethod("initialize", "BaseEdaRios",
             getOption("eda.password"))
         requete@sql <-
             paste0("select distinct on (basin) basin from dbeel_rivers.rna")
-        requete <- query(requete, base)
+        requete <- stacomirtools::query(requete, base)
         the_basins <- requete@query
         if (!all(basin %in% the_basins$basin))
           stop(paste(
@@ -85,7 +85,7 @@ setMethod("initialize", "BaseEdaRios",
             getOption("eda.password"))
         requete@sql <-
             paste0("select distinct on (emu) emu from dbeel_rivers.rna")
-        requete <- query(requete, base)
+        requete <- stacomirtools::query(requete, base)
         the_emus <- requete@query
         if (!all(emu %in% the_emus$emu))
           stop(paste(
@@ -252,7 +252,7 @@ setMethod(
       }
       
       t1 <- Sys.time()
-      requete <- query(requete, base)
+      requete <- stacomirtools::query(requete, base)
       cat(paste("time for query on rn rna @data (mins)", round(difftime(Sys.time(), t1, units = "mins"), 1)), "\n")
       object@data <- requete@query
       cat(paste(
@@ -389,7 +389,7 @@ setMethod(
       }
       cat()
       t1 <- Sys.time()
-      requete <- query(requete, base)
+      requete <- stacomirtools::query(requete, base)
       cat(paste(requete@sql, "\n"))
       cat(paste("time for query (mins)", round(
                   difftime(Sys.time(), t1, units = "mins"), 1
@@ -507,7 +507,7 @@ setMethod(
       }
       
       t1 <- Sys.time()
-      requete <- query(requete, base)
+      requete <- stacomirtools::query(requete, base)
       cat(paste("time for query (mins)", round(
                   difftime(Sys.time(), t1, units = "mins"), 1
               )))
@@ -665,7 +665,7 @@ setMethod(
         requete <- new("RequeteDB")
         requete@sql <-
             paste0("SELECT * FROM ", object@schema, ".rna", " limit 1")
-        requete <- query(requete, base)
+        requete <- stacomirtools::query(requete, base)
         data <- requete@query
         if (!all(columnsbase %in% colnames(data)))
           cat("column", columnsbase[!columnsbase %in% colnames(data)], " is missing \n")
