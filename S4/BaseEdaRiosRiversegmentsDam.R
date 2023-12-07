@@ -922,7 +922,7 @@ setMethod(
 #' @param predicted_height a dataset with height (whether predicted or actual) and a column is_height_predicted
 #' @param year a selected year to compute the cumulated impact
 #' @param sps a given species that will be evaluated
-#' @param co_atg reduction factor applied to the structure's height
+#' @param co_atg reduction factor applied to the structure's height when there is functional pass h=h*co_atg, 1 no effect of pass, 0 full reduction of height when pass
 #' nbdams : the number of dam of the riversegment
 #' cs_nbdams : the number of dams cumulated from the sea included those within the riversegment
 #' c_height  : the cumulated heigth of dams within the riversegment
@@ -1009,7 +1009,10 @@ setMethod(
       #BDOE ont été regroupés en 4 "Barrière franchissable à impact limité", et les cas
       #3 "Difficilement franchissable" et 4 "Très difficilement franchissable" ont été
       #regroupés en 2 "Barrière partielle à impact majeur".
-      
+        # score_homogene = 1 THEN 'Barrière totale'
+        # score_homogene = 2 then 'Barrière partielle à impact majeur'
+        #score_homogene = 3 THEN 'Barrière partielle à impact significatif'
+         #score_homogene = 4 THEN 'Barrière franchissable à impact limité'
       # Laetitia baisse la hauteur des ouvrages si ils ont un impact faible
       coeff_reduct <- data.frame("score"= c(4,3,2,1), 
           "coeff"= c(0, 0.33, 0.66, 1))
@@ -1104,7 +1107,7 @@ setMethod(
           pass_,
           score_,         
           power = 1,
-          co_atg = 0, # coefficient de réduction de la hauteur si une passe est fonctionnelle
+          co_atg = 0, # coefficient par lequel on multiplie la hauteur pour la réduire si une passe est fonctionnelle
           atg_positif = TRUE, #les ouvrages avec un atg positif sont considérés commme transparents (h à 0)          
           rm_h_pass = FALSE,
           coeff = coeff_none, # pour les scores (quel score réduit la hauteur de quel niveau) voir ligne 966 (coef_none, coef_reduc,coef_increase...)
@@ -1134,7 +1137,7 @@ setMethod(
         # passes ----------------------
         if (rm_h_pass) {
           h[pass_] = h[pass_]*co_atg  
-          cat(sprintf("Applying coefficient co_atg = %s to the height of dam to diminish the  height\n", co_atg))
+          cat(sprintf("Applying coefficient co_atg = %s to the height of dam (h*co_atg) to diminish the height, 1 = no effect of pass \n", co_atg))
         }
         # scores ----------------------
         cat(sprintf("Using the coefficients from : %s \n", coeffname))
@@ -1185,11 +1188,11 @@ setMethod(
             nblines0 <- length(h)
             # we only use this with TRUE OR FALSE (in other words coeff_remove_score0)
             co <- data.frame("h"=h,"score"=score_) %>% 
-                left_join(coeff_remove_score0, by="score") %>% pull(coeff)
+                left_join(coeff_remove_score0, by="score") %>% pull(coeff) 
             nblines1 <- length(co)
             if(nblines0!=nblines1) stop ("Internal error, coeff must have repeated values, check internal code")
-            co[is.na(co)] <- 1 
-            h <- h * (1-co)  
+            co[is.na(co)] <- 1 # non franchissable
+            h <- h * (1-co) # calcule la somme des ouvrages avec score (class 4)
             
           } else if (scoreonly == 0) {
             nblines0 <- length(h)
