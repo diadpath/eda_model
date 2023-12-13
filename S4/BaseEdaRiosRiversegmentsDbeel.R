@@ -365,7 +365,7 @@ fnmodel <- function(var, originform, modeltype, .data, ...){
     
   }
   # change character to formula and apply gam
-  fngam <- function(textformula, modeltype.=modeltype,...) {
+  fnmymodel <- function(textformula, modeltype.=modeltype,...) {
     #browser()
     .formula <- as.formula(textformula)
     if (modeltype.=="gamdelta"){
@@ -417,46 +417,24 @@ fnmodel <- function(var, originform, modeltype, .data, ...){
   
   if (modeltype!="glmm_lmer"){ #glance() not working for glmer()
     result <- tibble('vartested'=var)	
-    result <- result %>%
+    result1 <- result %>%
         mutate(formula=purrr::map_chr(result$vartested,.f=fnformula))  %>% 		 
-        mutate(gammodel=purrr::map(formula, ~ possibly(fngam,otherwise='error',quiet=FALSE)(.x))) %>%
-        mutate(ismodel=purrr::map_lgl(gammodel, ~ !is.character(.x)))
+        mutate(mymodel=purrr::map(formula, ~ possibly(fnmymodel,otherwise="error",quiet=FALSE)(.x)))  %>% 
+        mutate(ismodel=purrr::map_lgl(mymodel, ~ !is.character(.x)))
     finalresult <- bind_rows(
         result %>% filter(ismodel)%>%
             mutate(
-                gla = gammodel %>% purrr::map(glance),
-                tid = gammodel %>% purrr::map(tidy),
-                #aug = gammodel %>% purrr::map(augment),
-                AIC = gammodel%>% purrr::map_dbl(fnAIC)),
+                gla = mymodel %>% purrr::map(glance),
+                tid = mymodel %>% purrr::map(tidy),
+                #aug = mymodel %>% purrr::map(augment),
+                AIC = mymodel%>% purrr::map_dbl(fnAIC)),
         result %>% filter(!ismodel)%>%
             mutate(
                 gla = as.list(NA),
                 tid = as.list(NA),
                 #aug = NA,
-                AIC = as.numeric(NA)))
-    
-  } else if (modeltype=="glmm_lmer"){
-    result <- tibble('vartested'=var)	
-    result <- result %>%
-        mutate(formula=purrr::map_chr(result$vartested,.f=fnformula))  %>% 		 
-        mutate(gammodel=purrr::map(formula, ~ possibly(fngam,otherwise='error',quiet=FALSE)(.x))) %>%
-        mutate(ismodel=purrr::map_lgl(gammodel, ~ !is.character(.x)))
-    finalresult <- bind_rows(
-        result %>% filter(ismodel)%>%
-            mutate(
-                #   gla = gammodel %>% purrr::map(glance),
-                #   tid = gammodel %>% purrr::map(tidy),
-                #aug = gammodel %>% purrr::map(augment),
-                AIC = gammodel%>% purrr::map_dbl(fnAIC),
-                R2c = gammodel%>% purrr::map_dbl(fnR2)),
-        result %>% filter(!ismodel)%>%
-            mutate(
-                #    gla = as.list(NA),
-                #	  tid = as.list(NA),
-                #aug = NA,
-                AIC = as.numeric(NA),
-                R2c = as.numeric(NA)))
-  }
+                AIC = as.numeric(NA)))    
+  } 
   
   cat ("END OF THE TASK ! \n")
   return(finalresult)
