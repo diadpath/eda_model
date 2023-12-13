@@ -417,7 +417,7 @@ fnmodel <- function(var, originform, modeltype, .data, ...){
   
   if (modeltype!="glmm_lmer"){ #glance() not working for glmer()
     result <- tibble('vartested'=var)	
-    result1 <- result %>%
+    result <- result %>%
         mutate(formula=purrr::map_chr(result$vartested,.f=fnformula))  %>% 		 
         mutate(mymodel=purrr::map(formula, ~ possibly(fnmymodel,otherwise="error",quiet=FALSE)(.x)))  %>% 
         mutate(ismodel=purrr::map_lgl(mymodel, ~ !is.character(.x)))
