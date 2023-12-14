@@ -389,6 +389,7 @@ fnmodel <- function(var, originform, modeltype, .data, ...){
     }   else if (modeltype.=="glmgamma"){
       #browser() 
       gg <- glm(.formula, data=.data, family = Gamma(link=log),...)	
+      cat("Running model for ",textformula,"\n")
     } else if (modeltype.=="glmm_lmer"){
       cat("Running model for ",textformula,"\n")
       #browser() #to see why a model is not running
