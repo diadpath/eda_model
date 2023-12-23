@@ -1436,7 +1436,7 @@ tmigration_flow <- read.table(text="loc q_1004_75 q_1004_90 q_1004_95 q_1004_975
 
 # only select values from the upper Gave de Pau ---------------------------------
 
-con=dbConnect(PostgreSQL(),
+con=dbConnect(RPostgres::Postgres(),
 		dbname="eda2.3",
 		host="localhost",
 		port=5432,
@@ -1602,7 +1602,7 @@ library("ggmap")
 library("RPostgreSQL")
 library("mapview")
 library("rmapshaper")
-con=dbConnect(PostgreSQL(),
+con=dbConnect(RPostgres::Postgres(),
 		dbname="eda2.3",
 		host="localhost",
 		port=5432,
@@ -1629,7 +1629,7 @@ dbDisconnect(con)
 
 
 # this is for the migration scenario
-con=dbConnect(PostgreSQL(),
+con=dbConnect(RPostgres::Postgres(),
 		dbname="eda2.3",
 		host="localhost",
 		port=5432,
@@ -1647,7 +1647,7 @@ load(file=str_c(ddatawd, "othersilver.Rdata"))
 load( file=str_c(ddatawd,"turb_rios.Rdata"))
 tmigration_flow <- readRDS("C:/workspace/EDAdata/report2.3/data/migration_flow_temp.Rds")
 
-con=dbConnect(PostgreSQL(),
+con=dbConnect(RPostgres::Postgres(),
 		dbname="eda2.3",
 		host="localhost",
 		port=5432,
