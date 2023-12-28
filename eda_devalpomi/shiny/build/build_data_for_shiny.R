@@ -1,3 +1,4 @@
+datawd <- "C:/workspace/eda_model/eda_devalpomi/data/"
 # Migration flow --------------------------------------
 tmigration_flow <- readRDS("C:/workspace/EDAdata/report2.3/data/migration_flow_temp.Rds")
 tmigration_flow <- tmigration_flow [tmigration_flow$loc%in%c("Vilaine","Elorn","Touques"),]
@@ -21,6 +22,7 @@ library("RPostgres")
 library("mapview")
 library("rmapshaper")
 library("glue")
+library("stringr")
 con <- dbConnect(RPostgres::Postgres(),
     dbname="eda2.3",
     host="localhost",
@@ -84,7 +86,7 @@ load(file=str_c("C:/workspace//eda_model/eda_devalpomi/data/","turb_rios_lb_chun
 turb_rios@tablehppdbeel <- turb_rios@tablehppdbeel[!is.na(turb_rios@tablehppdbeel$idsegment),]
 # turb_rios
 if (any(duplicated(turb_rios@tablehppdbeel$ob_id))) stop( "there is an error")
-tmigration_flow <- readRDS(str_c(ddatawd,"migration_flow_temp.Rds"))
+tmigration_flow <- readRDS(str_c(datawd,"migration_flow_temp.Rds"))
 
 #con=dbConnect(RPostgres::Postgres(),
 #    dbname="eda2.3",
@@ -231,7 +233,7 @@ for (species. in c("eel","sat")){
             default_mortality.=NULL
           } else {
             # on applique les mortalités par défaut de Loire bretagne
-            load(file=str_c(ddatawd,"default_mortality_",species,"_",paste(unique(turb_rios@data$emu[turb_rios@data$seaidsegment %in% select_drain_lb_cv$idsegment]),collapse="_"),".Rdata"))
+            load(file=str_c(datawd,"default_mortality_",species.,"_",paste(unique(turb_rios@data$emu[turb_rios@data$seaidsegment %in% select_drain_lb_cv$idsegment]),collapse="_"),".Rdata"))
             default_mortality. <- default_mortality
             # les mortalités par défaut en LB sont supérieures à celles de l'Adour (eel)
 #          mortality_q_1004_10 mortality_q_1004_20 mortality_q_1004_30 mortality_q_1004_40 
@@ -263,7 +265,7 @@ for (species. in c("eel","sat")){
               year=2023,
               species=species.)	
           # list_sauv as saved by S4 method in BaseEdaRiosRiversegmentsDam
-          load(str_c(ddatawd, "/list_sauv", paste(unique(turb_rios@data$emu[turb_rios@data$seaidsegment %in% seaidsegment.]),collapse="_"), "_", species, ".Rdata"))
+          load(str_c(datawd, "/list_sauv", paste(unique(turb_rios@data$emu[turb_rios@data$seaidsegment %in% seaidsegment.]),collapse="_"), "_", species., ".Rdata"))
           
           # this dataset is created by segment_mortality
           if (first_run){
@@ -302,8 +304,9 @@ for (species. in c("eel","sat")){
   } # end for basin. loop ----------------
   
 }# end for species. loop ----------------
-save(gt2list, file = str_c("C:/workspace/eda_model/eda_devalpomi/shiny/data", "gt2list.Rdata"))
+save(gt2list, file = str_c("C:/workspace/eda_model/eda_devalpomi/shiny/data/", "gt2list.Rdata"))
 dbDisconnect(con)
+
 
 
 
