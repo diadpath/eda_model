@@ -1,15 +1,15 @@
 datawd <- "C:/workspace/eda_model/eda_devalpomi/data/"
 # Migration flow --------------------------------------
-tmigration_flow <- readRDS("C:/workspace/EDAdata/report2.3/data/migration_flow_temp.Rds")
-tmigration_flow <- tmigration_flow [tmigration_flow$loc%in%c("Vilaine","Elorn","Touques"),]
-mf <- pivot_longer(tmigration_flow, cols=starts_with("q"),names_to="Q",names_prefix="q_1004_", values_to="Percentage")
-mf$Q <- as.numeric(mf$Q)
-dput(mf) # export to shiny
-# test graph in shiny
-ggplot(mf, aes(Q, Percentage, fill=loc)) +
-    geom_line(aes(color = loc)) + geom_point(aes(color=loc)) +
-    geom_col( alpha=0.5, data= subset(mf, loc=="Touques"))+
-    theme_bw()
+#tmigration_flow <- readRDS("C:/workspace/EDAdata/report2.3/data/migration_flow_temp.Rds")
+#tmigration_flow <- tmigration_flow [tmigration_flow$loc%in%c("Vilaine","Elorn","Touques"),]
+#mf <- pivot_longer(tmigration_flow, cols=starts_with("q"),names_to="Q",names_prefix="q_1004_", values_to="Percentage")
+#mf$Q <- as.numeric(mf$Q)
+#dput(mf) # export to shiny
+## test graph in shiny
+#ggplot(mf, aes(Q, Percentage, fill=loc)) +
+#    geom_line(aes(color = loc)) + geom_point(aes(color=loc)) +
+#    geom_col( alpha=0.5, data= subset(mf, loc=="Touques"))+
+#    theme_bw()
 
 # GT6 basin shapefile --------------------------------------
 # A priori plus besoin.... A voir ...
@@ -23,6 +23,8 @@ library("mapview")
 library("rmapshaper")
 library("glue")
 library("stringr")
+
+# No run --------------------------------------------------------
 con <- dbConnect(RPostgres::Postgres(),
     dbname="eda2.3",
     host="localhost",
@@ -81,12 +83,14 @@ save(other_silver, file=str_c("C:/workspace/eda_model/eda_devalpomi/shiny/data/"
 
 
 
+# TODO test dpois(q, lambda)    
+    
 load(file=str_c("C:/workspace/eda_model/eda_devalpomi/shiny/data/", "othersilver.Rdata"))
 load(file=str_c("C:/workspace//eda_model/eda_devalpomi/data/","turb_rios_lb_chunk_turbine_mortality.Rdata")) # this is turb_rios not turb_rios_lb
 turb_rios@tablehppdbeel <- turb_rios@tablehppdbeel[!is.na(turb_rios@tablehppdbeel$idsegment),]
 # turb_rios
 if (any(duplicated(turb_rios@tablehppdbeel$ob_id))) stop( "there is an error")
-tmigration_flow <- readRDS(str_c(datawd,"migration_flow_temp.Rds"))
+
 
 #con=dbConnect(RPostgres::Postgres(),
 #    dbname="eda2.3",
@@ -101,7 +105,7 @@ con <- dbConnect(RPostgres::Postgres(),
     user = decrypt_string(userdistant, mainpass),
     password = decrypt_string(passworddistant, mainpass))
 basins <- dbGetQuery(con, "SELECT * FROM eda_gerem.pilot_basins")
-
+save(basins, file = str_c("C:/workspace/eda_model/eda_devalpomi/shiny/data/", "basins.Rdata"))
 # 2023 ADAPTATION A DES NOUVEAUX BV
 # Loire Vendée comprends la Loire, Loire c'est juste la Loire, Bretagne c'est le reste, pour l'instant
 # il y a un idsegment de la Bretagne qui est sur le bv de la Loire.
@@ -155,17 +159,26 @@ basins <- dbGetQuery(con, "SELECT * FROM eda_gerem.pilot_basins")
 #11 Ter               1
 
 # we save this because it will be changed and restored
+
+# -----------------end not run---------------------------------
+
+# -------------------------- RELAUNCH FROM HERE ----------------------------------------
+load(file = str_c("C:/workspace/eda_model/eda_devalpomi/shiny/data/", "basins.Rdata"))
+load(file=str_c("C:/workspace/eda_model/eda_devalpomi/shiny/data/", "othersilver.Rdata"))
+load(file=str_c("C:/workspace//eda_model/eda_devalpomi/data/","turb_rios_lb_chunk_turbine_mortality.Rdata")) # this is turb_rios not turb_rios_lb
+turb_rios@tablehppdbeel <- turb_rios@tablehppdbeel[!is.na(turb_rios@tablehppdbeel$idsegment),]
 current_nsilver <- turb_rios@data$nsilver 
 prod_mod_actu <-  turb_rios@data$prod_mod_actu 	
-# this is all dams in sudoe 
-
-# basin.<-'Adour'
-# this will create a list of all combinations
-
-
-
-
-
+turb_rios0 <- turb_rios
+tmigration_flow <- readRDS("C:/workspace/EDAdata/report2.3/data/migration_flow_temp.Rds")
+smigration_flow<-data.frame("loc"= "Constant (salmo)", "q_0305_10"=1/9, "q_0305_20"=1/9, "q_0305_30"=1/9, "q_0305_40"=1/9, 
+    "q_0305_50"=1/9, "q_0305_60"=1/9, "q_0305_70"=1/9, "q_0305_80"=1/9, "q_0305_90"=1/9)
+con <- dbConnect(RPostgres::Postgres(),
+    dbname = "eda2.3",
+    host = decrypt_string(hostdistant, mainpass),
+    port = 5432,
+    user = decrypt_string(userdistant, mainpass),
+    password = decrypt_string(passworddistant, mainpass))
 gt2list <- list()
 first_run <- TRUE #
 # Currently I've only done Adour
@@ -173,24 +186,24 @@ first_run <- TRUE #
 for (species. in c("eel","sat")){
   gt2list[[species.]] <- list()
   cat("species :",species.,"\n")
-  for (basin. in c("Loire","Loire-Vendée","Bretagne","Loire-Bretagne")){
+  for (basin. in c("Loire-Vendée","Bretagne","Loire-Bretagne")){ # TODO remets moi ..."Loire",
     seaidsegment. <- subset(basins, name==basin.)$seaidsegment
     gt2list[[species.]][[basin.]] <- list()
-    cat("basin :",basin.,"\n")
+    cat("...basin :",basin.,"\n")
     gt2list[[species.]][[basin.]][["seaidsegment"]] <- seaidsegment.
     # les bassins français ont un débit réservé de 10 % du module
     if (basin. %in% c('Adour',"Loire","Loire-Vendée","Bretagne")) {
-      turb_rios@tablemortalitydam$prop_preserve <- rep(0.1, nrow(turb_rios@tablemortalitydam))
+      turb_rios0@tablemortalitydam$prop_preserve <- rep(0.1, nrow(turb_rios0@tablemortalitydam))
     } else {
-      turb_rios@tablemortalitydam$prop_preserve <- rep(0, nrow(turb_rios@tablemortalitydam))
+      turb_rios0@tablemortalitydam$prop_preserve <- rep(0, nrow(turb_rios0@tablemortalitydam))
     }
-    query <- glue_sql( "SELECT idsegment, geom FROM dbeel_rivers.rn_rna where seaidsegment={seaidsegment.}", .con=con)
+    query <- glue_sql( "SELECT idsegment, geom FROM dbeel_rivers.rn_rna where seaidsegment in ({seaidsegment.*})", .con=con)
     bv_layer <-  read_sf(con, query=query)
     bv_layer <- st_transform(bv_layer,4326)
     #saveRDS(bv_layer, file= file.path("C:/workspace/Shiny_results/GT2_data",str_c(basin.,".rds")))
     gt2list[[species.]][[basin.]][["bv_layer"]] <- bv_layer
     for (repartition. in c("Current", "Transport","Pristine")){
-      cat("...repartition :",repartition.,"\n")
+      cat("......repartition :",repartition.,"\n")
       gt2list[[species.]][[basin.]][[repartition.]] <- list()
       if (repartition. == "Current"){
         if (species. == "eel"){
@@ -200,32 +213,34 @@ for (species. in c("eel","sat")){
         }
       } else if (repartition. == "Transport"){
         if (species. == "eel"){
-          new_silver <- other_silver %>% filter(basin==basin.) %>% pull(nsilver_pmax_tr)
-          indexns = match(other_silver$idsegment, turb_rios@data$idsegment)
+          new_silver <- other_silver %>% filter(basin==basin.) %>% inner_join(turb_rios0@data %>% select(idsegment))
+          indexns = match(new_silver$idsegment, turb_rios0@data$idsegment)
+          
           if (any(is.na(indexns))) stop("Missing values in new_silver")
-          turb_rios@data$nsilver[indexns] <- new_silver		
+          turb_rios0@data$nsilver[indexns] <-  new_silver %>%  pull(nsilver_pmax_tr)
         }	else {
           # TODO do nothing how do we deal with transport scenarios in sat
         }
       } else if (repartition. == "Pristine"){
         if (species. == "eel"){
           # This will replace "nsilver" column by pristine "nsilver_wd" estimates
-          new_nilver <- other_silver %>% filter(basin==basin.) %>% pull(nsilver_wd)
-          indexns = match(other_silver$idsegment, turb_rios@data$idsegment)
+          new_nilver <- other_silver %>% filter(basin==basin.) %>% inner_join(turb_rios0@data%>%select(idsegment))
+          indexns = match(new_nilver$idsegment, turb_rios0@data$idsegment)
           if (any(is.na(indexns))) stop("Missing values in new_silver")
-          turb_rios@data$nsilver[indexns] <- new_silver	
+          turb_rios0@data$nsilver[indexns] <- new_silver	%>% pull(nsilver_wd)
         } else {
-          turb_rios@data$prod_mod_actu <- turb_rios@data$prod_mod_hist
+          turb_rios0@data$prod_mod_actu <- turb_rios0@data$prod_mod_hist
         }
       } else {
         warning("Undefined value ")
       }
-      
-      for (migration. in c("Vilaine","Elorn","Touques")){	
-        cat("......migration :",migration.,"\n")
+      if (species.=="eel") migration.. <- c("Vilaine","Elorn","Touques") else
+        migration.. <- "Constant (salmo)"
+      for (migration. in migration..){	
+        cat(".........migration :",migration.,"\n")
         gt2list[[species.]][[basin.]][[repartition.]][[migration.]] <- list()
         for (model_missing. in c(FALSE, TRUE)){
-          cat("......model missing :",model_missing.,"\n")
+          cat("............model missing :",model_missing.,"\n")
           # this will test missing values for basins, using default...
           # TODO check how to collect default values for all basins
           gt2list[[species.]][[basin.]][[repartition.]][[migration.]][[as.character(model_missing.)]] <- list()
@@ -233,7 +248,7 @@ for (species. in c("eel","sat")){
             default_mortality.=NULL
           } else {
             # on applique les mortalités par défaut de Loire bretagne
-            load(file=str_c(datawd,"default_mortality_",species.,"_",paste(unique(turb_rios@data$emu[turb_rios@data$seaidsegment %in% select_drain_lb_cv$idsegment]),collapse="_"),".Rdata"))
+            load(file=str_c(datawd,"default_mortality_",species.,"_FR_Loir_FR_Bret",".Rdata"))
             default_mortality. <- default_mortality
             # les mortalités par défaut en LB sont supérieures à celles de l'Adour (eel)
 #          mortality_q_1004_10 mortality_q_1004_20 mortality_q_1004_30 mortality_q_1004_40 
@@ -258,14 +273,14 @@ for (species. in c("eel","sat")){
           }
           # Main calculation !!!
           turb_rios <- segment_mortality(
-              object =turb_rios, 
+              object =turb_rios0, 
               seaidsegment = seaidsegment.,
-              migrationflow=tmigration_flow[tmigration_flow$loc==migration.,],
+              migrationflow=switch(species.,"eel"=tmigration_flow[tmigration_flow$loc==migration.,], "sat"=smigration_flow[smigration_flow$loc==migration.,]),
               default_mortality = default_mortality.,
               year=2023,
               species=species.)	
           # list_sauv as saved by S4 method in BaseEdaRiosRiversegmentsDam
-          load(str_c(datawd, "/list_sauv", paste(unique(turb_rios@data$emu[turb_rios@data$seaidsegment %in% seaidsegment.]),collapse="_"), "_", species., ".Rdata"))
+          load(str_c(datawd, "/list_sauv", "FR_Bret_FR_Loir_", species., ".Rdata"))
           
           # this dataset is created by segment_mortality
           if (first_run){
@@ -280,7 +295,7 @@ for (species. in c("eel","sat")){
             hpp_layer <- read_sf(con, query=query)
             hpp_layer <- st_transform(hpp_layer, 4326)
             gt2list[["hpp_layer"]] <- hpp_layer
-          } # end loop model_missing.
+          } # end if first run.
           # Here I add changing parts
           gt2list[[species.]][[basin.]][[repartition.]][[migration.]][[as.character(model_missing.)]][["tablemortalityturbine"]] <-
               turb_rios@tablemortalityturbine	
@@ -292,20 +307,20 @@ for (species. in c("eel","sat")){
               turb_rios@data
           gt2list[[species.]][[basin.]][[repartition.]][[migration.]][[as.character(model_missing.)]][["main_results"]] <-
               list_sauv
-        } # end loop migration ---------
+        } # end loop model missing ---------
         
-      } # end for model missing loop ---------
+      } # end for migration loop ---------
       
-      turb_rios@data$nsilver <- 	current_nsilver
-      turb_rios@data$prod_mod_actu <- 	prod_mod_actu
+      turb_rios0@data$nsilver <- 	current_nsilver
+      turb_rios0@data$prod_mod_actu <- 	prod_mod_actu
       
     } # end for repartition. loop ----------------
     
   } # end for basin. loop ----------------
   
 }# end for species. loop ----------------
-save(gt2list, file = str_c("C:/workspace/eda_model/eda_devalpomi/shiny/data/", "gt2list.Rdata"))
-dbDisconnect(con)
+#save(gt2list, file = str_c("C:/workspace/eda_model/eda_devalpomi/shiny/data/", "gt2list.Rdata"))
+#dbDisconnect(con)
 
 
 
