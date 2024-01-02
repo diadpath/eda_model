@@ -29,23 +29,19 @@ draw_gt2basinmap <- function() {
 
 
 
-
-#basin="Adour"; repartition="Current";	migration="Vilaine";	model_missing="FALSE"
-gt2m_map <- function(
-		basin="Adour",
-		repartition="Current",
-		migration="Vilaine",
-		model_missing="FALSE"	
+m_map <- function(
+    list_deval_layer,
+    dark_mode = "light"
 ){
 	
-	ll <- get_mortouvrage_layer(basin.=basin,
-			repartition.=repartition,
-			migration.=migration,
-			model_missing.=model_missing)	
+#  ll <- get_mortouvrage_layer(basin.=basin,
+#      repartition.=repartition,
+#      migration.=migration,
+#      model_missing.=model_missing)	
 	mortouvrage_layer <- ll$mortouvrage_layer
 	bv_layer <- ll$bv_layer	
 	mortouvrage_layer$mode <- as.factor(mortouvrage_layer$mode)
-	palnum <- colorNumeric("viridis", domain = bv_layer$mort_rate)
+	palnum <- colorNumeric("viridis", domain = bv_layer$mort_rate) # TODO check colors dark and light mode
 	palf <- colorFactor("RdYlBu", domain=mortouvrage_layer$mode) 
 	# previewColors(colorFactor("RdYlBu", domain=mortouvrage_layer$mode), unique(mortouvrage_layer$mode))
 	Encoding(mortouvrage_layer$hpp_name)  <- "UTF-8"
@@ -64,9 +60,9 @@ gt2m_map <- function(
 	)
 	
 	leaflet(bv_layer) %>% 
-			
-			addProviderTiles(providers$CartoDB.DarkMatter, group="fond") %>%
-			
+      # enable dark mode
+			addProviderTiles(switch( dark_mode, "dark",providers$CartoDB.DarkMatter, providers$Esri.NatGeoWorldMap, group="fond")) %>%
+		
 			addPolylines(color=~palnum(mort_rate)) %>%	
 			
 			addCircleMarkers(data=mortouvrage_layer,
@@ -95,6 +91,5 @@ gt2m_map <- function(
 					title = "calculation mode") %>%
 			addLayersControl(overlayGroups = c("circles","colors"), position = c("topright"))
 	
-
 	
 }

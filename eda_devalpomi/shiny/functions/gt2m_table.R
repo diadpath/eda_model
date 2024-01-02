@@ -3,19 +3,21 @@
 # Author: cedricbriandgithub
 ###############################################################################
 
-#' basin.="Adour"; repartition.="Current";	migration.="Vilaine";	model_missing.="FALSE"
+#' shiny_list = shiny_deval_list; espece. = "basin.="Loire"; repartition.="Current";	migration.="Vilaine";	model_missing.="FALSE"
 get_mortouvrage_layer <- function(
+    shiny_list,
+    espece.="eel",
 		basin.="Adour",
 		repartition.="Current",
 		migration.="Vilaine",
 		model_missing.="FALSE"){
 	
 	# get maps and merge with data -----------------
-	bv_layer <- gt2_envir$gt2list[[basin.]]$bv_layer	
-	tablemortalityturbine <- gt2_envir$gt2list[[basin.]][[repartition.]][[migration.]][[model_missing.]][["tablemortalityturbine"]]
-	tablemortalitydam <- gt2_envir$gt2list[[basin.]][[repartition.]][[migration.]][[model_missing.]][["tablemortalitydam"]]
-	data <- gt2_envir$gt2list[[basin.]][[repartition.]][[migration.]][[model_missing.]][["data"]]
-	tablehppdbeel <- gt2_envir$gt2list[["tablehppdbeel"]]
+	bv_layer <- shiny_list[[espece.]][[basin.]]$bv_layer	
+	tablemortalityturbine <- shiny_list[[espece.]][[basin.]][[repartition.]][[migration.]][[model_missing.]][["tablemortalityturbine"]]
+	tablemortalitydam <- shiny_list[[espece.]][[basin.]][[repartition.]][[migration.]][[model_missing.]][["tablemortalitydam"]]
+	data <- shiny_list[[espece.]][[basin.]][[repartition.]][[migration.]][[model_missing.]][["data"]]
+	tablehppdbeel <- shiny_list[["tablehppdbeel"]]
 	stopifnot(nrow(bv_layer)==nrow(data))
 	
 	
@@ -30,7 +32,7 @@ get_mortouvrage_layer <- function(
 	nb_aval_bassin <- sum(bv_layer$nsilver[is.na(bv_layer$nb_mort)],na.rm=TRUE)
 	
 	
-	hpp_layer <-  gt2_envir$gt2list[["hpp_layer"]]
+	hpp_layer <-  shiny_list[["hpp_layer"]]
 	mortouvrage_layer <- 
 			left_join(hpp_layer,tablehppdbeel) %>% 
 			filter(is.na(op_op_id)) %>% 
@@ -73,13 +75,9 @@ get_mortouvrage_layer <- function(
 
 
 # basin= "Adour"; repartition="Current";migration="Vilaine";model_missing="TRUE";selected_dam="62253ba8-fc29-47f2-822c-feae5a5403ca"	
-gt2mortalitytable <- function(basin, repartition, migration, model_missing, selected_dam=NULL){
+fun_tableau_mortalite_ouvrage <- function(ldeval, selected_dam=NULL){
 
-	ll <- get_mortouvrage_layer(basin.=basin,
-			repartition.=repartition,
-			migration.=migration,
-			model_missing.=model_missing)	
-	table_hpp <- ll$mortouvrage_layer%>% st_drop_geometry()
+	table_hpp <- ldeval%>% st_drop_geometry()
 
 	mortalitytable <- table_hpp  %>%	
 			select ("num","op_placename", "id_original","mort_rate","net_nb_killed", 
@@ -89,6 +87,8 @@ gt2mortalitytable <- function(basin, repartition, migration, model_missing, sele
 			DT::datatable(
 					rownames=FALSE,          
 					extensions = "Buttons",
+          fillContainer = TRUE, # to be able to fill containers, DT has its own mechanism
+          style = "bootstrap", #2023 will make the table in dark mode
 					option=list(
 							scroller = TRUE,
 							scrollX = TRUE,
@@ -177,35 +177,14 @@ eel_mortality_size<-function(
 	return(M)
 }
 
-calculation_code_table <- structure(list(`type calculation` = c("Full", "Suplementary assumptions", 
-						"Missing equipment flow per turbine", "Missing number of blades (Kaplan)", 
-						"Missing equipement flow", "Missing diameter Kaplan (N Q)", "Missing diameter Kaplan (Q)", 
-						"Missing height", "Missing diameter Francis", "Mortality calculation used", 
-						"Smolt Kaplan", "Smolt & eel Francis", "Smolt Pelton and VLH", 
-						"Eel Kaplan (QND)", "Eel Kaplan (QN)", "Eel Kaplan (ND)", "Eel Pelton and VLH", 
-						"Average all", "grid"), code = c("1", "2", "2_1", "2_2", "2_3", 
-						"2_4", "2_5", "2_6", "2_7", "3", "3_1", "3_2", "3_3", "3_4", 
-						"3_5", "3_7", "3_8", "4", "5"), description = c("All data required to calculate mortalities are there", 
-						"See category below", "Assumption the turbines have equal flow and turbine flow missing is replaced by hpp max turbine flow", 
-						"If the number of blades is not there suppose it's 4", "Devalpomi, auto consumption mean equiment flow, other dams (connected to grid) 75% of the module. (Not used currently)", 
-						"Calculation of turbine diameter (From Rotation speed and Q) Gomes and Larinier, 2008", 
-						"Calculation of turbine diameter (From Q)  Gomes and Larinier, 2008", 
-						"Dam_height (not present in HPP table => collected at dam level)", 
-						"Diameter francis (See Briand et al., 2015)", NA, "3_1 Bosc_Larinier_2000", 
-						"3_2 Larinier_Dartiguelongue_1989 or \"Larinier_Travade_2002\"", 
-						"3_3 Default for Pelton or VLH", "3_4 =  QND  Eel mortalities Gomes and larinier 2008", 
-						"3_5 =  QN  Eel mortalities Gomes and larinier 2008", "3_7 =  ND  Eel mortalities Gomes and larinier 2008", 
-						"3_8 =  Taux de mortalite pour les Pelton ou Ichtyocompatibles", 
-						"The type of turbine is not known, we use the average mortality of all types of turbines.", 
-						"A grid protects the intake")), row.names = c(NA, -19L), class = c("tbl_df", 
-				"tbl", "data.frame"))
+
 
 
 # basin.="Adour"; repartition.="Current";	migration.="Vilaine";	model_missing.="FALSE"
 # tablemortalityturbine <- gt2list[[basin.]][[repartition.]][[migration.]][[model_missing.]][["tablemortalityturbine"]] 
 # op_id_pere. <- "978fe84f-a337-490e-b674-ad283f9522e8"
 #gt2turbinetable("77246bd8-3e79-452e-89ac-de41ebac2588", tablemortalityturbine)
-gt2turbinetable <-  function(op_id_pere., tablemortalityturbine){
+turbinetable <-  function(op_id_pere., tablemortalityturbine){
 	
 	#cat(nrow(tablemortalityturbine))
 	tutu <- tablemortalityturbine %>% dplyr::filter(op_id_pere==op_id_pere.) %>%
@@ -231,7 +210,8 @@ gt2turbinetable <-  function(op_id_pere., tablemortalityturbine){
 							mcurrent=round(mcurrent,2)
 			) %>% dplyr::select(-QND) %>%
 			DT::datatable(
-					rownames=FALSE)
+					rownames=FALSE,
+          fillContainer = TRUE)
 	tutu
 }
 

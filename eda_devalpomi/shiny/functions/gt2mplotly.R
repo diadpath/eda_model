@@ -1,14 +1,28 @@
 # op_id.="978fe84f-a337-490e-b674-ad283f9522e8"
-getdam <-function(op_id.){
-	tablehppdam <- 	 gt2_envir$gt2list$tablehppdbeel %>% 
-			filter(op_id==op_id.) 
-	return(tablehppdam)		
+getdam <-function(ldeval, op_id.){
+  tablehppdam <- 	 ldeva$tablehppdbeel %>% 
+      filter(op_id==op_id.) 
+  return(tablehppdam)		
 }
 
+plotly_base <- function(..., ggplot = FALSE, color = I(PRIMARY)) {
+  plot_func <- if (ggplot) ggplotly else plot_ly
+  plot_func(..., color = color) %>%
+      plotly::config(displayModeBar = FALSE) %>%
+      plotly::layout(
+          font = list(
+              family = "Open Sans",
+              color = if (input$dark_mode == "dark") "white" else "#1D1F21"
+          ),
+          plot_bgcolor = "transparent",
+          paper_bgcolor = "transparent"
+      )
+}
 
-
-gt2mflow <- function(op_id.){
-	tablehppdam <- getdam(op_id.)
+# this function works on a single dam and extract flows from that dam
+# TODO change color I(PRIMARY)
+gt2mflow <- function(ldeval, op_id.){
+	tablehppdam <- getdam(ldeval, op_id.)
 	tableflow <- tablehppdam %>% dplyr::select(starts_with("segment_q_")) %>%
 			pivot_longer(everything(),names_prefix="segment_q_1004_",names_to="Quantile", values_to="Q") %>%
 			mutate(Q=round(Q))
@@ -23,11 +37,12 @@ gt2mflow <- function(op_id.){
 			geom_col(aes(fill=Path)) +
 			scale_fill_manual(values=c(navysudo_scale[1], navysudo_scale[5]))
 			theme_bw()
-	return(g)
+   p <- plotly_base(g, ggplot=TRUE) 
+   return(p)
 }
-
-gt2msizeeel <- function(op_id.){
-	tablehppdam <- getdam(op_id.)
+# this function works on a single dam and extract size structure from that dam
+gt2msizeeel <- function(ldeval, op_id.){
+	tablehppdam <- getdam(ldeval, op_id.)
 	
 	tablesilver <- bind_rows(
 			tablehppdam %>% dplyr::select(starts_with("cnmale")) %>%
@@ -43,12 +58,13 @@ gt2msizeeel <- function(op_id.){
 			theme_bw() +
 			scale_fill_manual(values=c("male"=bluesudo,"female"=orangesudo))+
 			ggtitle("Size structure of dowstream migrants")
-	return(g)
+	p <-  plotly_base(g,ggplot=TRUE)
+  return(p)
 }
 
-
-gt2msexeel <- function(op_id.){
-	tablehppdam <- getdam(op_id.)
+# this function works on a single dam and extract sex ratio from that dam
+gt2msexeel <- function(ldeval, op_id.){
+	tablehppdam <- getdam(ldeval, op_id.)
 	segment <- tablehppdam$idsegment
 	cumNsilver <- bind_rows(
 					tablehppdam %>% dplyr::select(starts_with("cnmale")) %>%
@@ -61,7 +77,7 @@ gt2msexeel <- function(op_id.){
 			dplyr::summarize(cumNsilver=sum(cumNsilver)) %>%
 			mutate(cumNsilver=round(cumNsilver))
 			colors <- c(orangesudo,bluesudo)
-			fig <- plot_ly(cumNsilver, labels = ~sex, values = ~cumNsilver, type = 'pie',
+			fig <- plotly_base(cumNsilver, labels = ~sex, values = ~cumNsilver, type = 'pie',  # TODO check if using plotly_base instead of plot_ly has worked
 					textposition = 'inside',
 					textinfo = 'label+percent',
 					insidetextfont = list(color = '#FFFFFF'),
@@ -80,8 +96,10 @@ gt2msexeel <- function(op_id.){
 ## tablemortalitydam <- gt2_envir$gt2list[[basin.]][[repartition.]][[migration.]][[model_missing.]][["tablemortalitydam"]] 
 # op_id_pere. <- "978fe84f-a337-490e-b674-ad283f9522e8"
 #
-gt2flowmortality <- function(op_id., tablemortalitydam, loc.="Vilaine"){
-	ouou <- tablemortalitydam %>% dplyr::filter(op_id_pere==op_id.) %>%
+# this function works on a single dam and extract sex ratio from that dam
+gt2flowmortality <- function(ldeval, op_id.){
+  
+	ouou <- ldeval$tablemortalitydam %>% dplyr::filter(op_id_pere==op_id.) %>%
 			dplyr::select(mode , starts_with("mortality_q_1004_")) %>%
 			pivot_longer(starts_with("mortality_q_1004_"),
 					names_prefix="mortality_q_1004_",
@@ -94,7 +112,7 @@ gt2flowmortality <- function(op_id., tablemortalitydam, loc.="Vilaine"){
 	ouou$text <- str_c("quantile flow ", as.numeric(ouou$Quantile)/100, "\n percentage migration ",round(ouou$Percentage*100),"%" )
 	
 	
-	fig <- plot_ly(ouou, x = ~Quantile, y = ~mortality_rate, type = 'bar', text =  ~text,
+	fig <- plotly_base(ouou, x = ~Quantile, y = ~mortality_rate, type = 'bar', text =  ~text,
 			marker = list(color = 'rgb(158,202,225)',
 					line = list(color = 'rgb(8,48,107)',
 							width = 1.5)))
