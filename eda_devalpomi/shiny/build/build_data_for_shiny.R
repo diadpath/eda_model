@@ -163,6 +163,14 @@ save(basins, file = str_c("C:/workspace/eda_model/eda_devalpomi/shiny/data/", "b
 # -----------------end not run---------------------------------
 
 # -------------------------- RELAUNCH FROM HERE ----------------------------------------
+library("sf")
+# library("maptools") deprecated
+library("ggmap")
+library("RPostgres")
+library("mapview")
+library("rmapshaper")
+library("glue")
+library("stringr")
 load(file = str_c("C:/workspace/eda_model/eda_devalpomi/shiny/data/", "basins.Rdata"))
 load(file=str_c("C:/workspace/eda_model/eda_devalpomi/shiny/data/", "othersilver.Rdata"))
 load(file=str_c("C:/workspace//eda_model/eda_devalpomi/data/","turb_rios_lb_chunk_turbine_mortality.Rdata")) # this is turb_rios not turb_rios_lb
@@ -179,18 +187,18 @@ con <- dbConnect(RPostgres::Postgres(),
     port = 5432,
     user = decrypt_string(userdistant, mainpass),
     password = decrypt_string(passworddistant, mainpass))
-gt2list <- list()
+shiny_deval_list <- list()
 first_run <- TRUE #
 # Currently I've only done Adour
 
 for (species. in c("eel","sat")){
-  gt2list[[species.]] <- list()
+  shiny_deval_list[[species.]] <- list()
   cat("species :",species.,"\n")
-  for (basin. in c("Loire-Vendée","Bretagne","Loire-Bretagne")){ # TODO remets moi ..."Loire",
+  for (basin. in c("Loire","Loire-Vendée","Bretagne","Loire-Bretagne")){ # TODO remets moi ..."Loire",
     seaidsegment. <- subset(basins, name==basin.)$seaidsegment
-    gt2list[[species.]][[basin.]] <- list()
+    shiny_deval_list[[species.]][[basin.]] <- list()
     cat("...basin :",basin.,"\n")
-    gt2list[[species.]][[basin.]][["seaidsegment"]] <- seaidsegment.
+    shiny_deval_list[[species.]][[basin.]][["seaidsegment"]] <- seaidsegment.
     # les bassins français ont un débit réservé de 10 % du module
     if (basin. %in% c('Adour',"Loire","Loire-Vendée","Bretagne")) {
       turb_rios0@tablemortalitydam$prop_preserve <- rep(0.1, nrow(turb_rios0@tablemortalitydam))
@@ -201,10 +209,10 @@ for (species. in c("eel","sat")){
     bv_layer <-  read_sf(con, query=query)
     bv_layer <- st_transform(bv_layer,4326)
     #saveRDS(bv_layer, file= file.path("C:/workspace/Shiny_results/GT2_data",str_c(basin.,".rds")))
-    gt2list[[species.]][[basin.]][["bv_layer"]] <- bv_layer
+    shiny_deval_list[[species.]][[basin.]][["bv_layer"]] <- bv_layer
     for (repartition. in c("Current", "Transport","Pristine")){
       cat("......repartition :",repartition.,"\n")
-      gt2list[[species.]][[basin.]][[repartition.]] <- list()
+      shiny_deval_list[[species.]][[basin.]][[repartition.]] <- list()
       if (repartition. == "Current"){
         if (species. == "eel"){
         # do nothing			 
@@ -238,12 +246,12 @@ for (species. in c("eel","sat")){
         migration.. <- "Constant (salmo)"
       for (migration. in migration..){	
         cat(".........migration :",migration.,"\n")
-        gt2list[[species.]][[basin.]][[repartition.]][[migration.]] <- list()
+        shiny_deval_list[[species.]][[basin.]][[repartition.]][[migration.]] <- list()
         for (model_missing. in c(FALSE, TRUE)){
           cat("............model missing :",model_missing.,"\n")
           # this will test missing values for basins, using default...
           # TODO check how to collect default values for all basins
-          gt2list[[species.]][[basin.]][[repartition.]][[migration.]][[as.character(model_missing.)]] <- list()
+          shiny_deval_list[[species.]][[basin.]][[repartition.]][[migration.]][[as.character(model_missing.)]] <- list()
           if (model_missing.==FALSE){
             default_mortality.=NULL
           } else {
@@ -287,25 +295,25 @@ for (species. in c("eel","sat")){
             # I just need to save this once !
             first_run <- FALSE
             # here I add constant parts
-            gt2list[["datadam"]] <- turb_rios@datadam
-            gt2list[["tableflow"]] <- turb_rios@tableflow
-            gt2list[["tableturbinedbeel"]] <- turb_rios@tableturbinedbeel
-            gt2list[["tablehppdbeel"]] <- turb_rios@tablehppdbeel	
+            shiny_deval_list[["datadam"]] <- turb_rios@datadam
+            shiny_deval_list[["tableflow"]] <- turb_rios@tableflow
+            shiny_deval_list[["tableturbinedbeel"]] <- turb_rios@tableturbinedbeel
+            shiny_deval_list[["tablehppdbeel"]] <- turb_rios@tablehppdbeel	
             query <- glue_sql ("SELECT op_id, the_geom FROM sudoang.view_dbeel_hpp ", .con= con)
             hpp_layer <- read_sf(con, query=query)
             hpp_layer <- st_transform(hpp_layer, 4326)
-            gt2list[["hpp_layer"]] <- hpp_layer
+            shiny_deval_list[["hpp_layer"]] <- hpp_layer
           } # end if first run.
           # Here I add changing parts
-          gt2list[[species.]][[basin.]][[repartition.]][[migration.]][[as.character(model_missing.)]][["tablemortalityturbine"]] <-
+          shiny_deval_list[[species.]][[basin.]][[repartition.]][[migration.]][[as.character(model_missing.)]][["tablemortalityturbine"]] <-
               turb_rios@tablemortalityturbine	
-          gt2list[[species.]][[basin.]][[repartition.]][[migration.]][[as.character(model_missing.)]][["tablemortalitydam"]] <-
+          shiny_deval_list[[species.]][[basin.]][[repartition.]][[migration.]][[as.character(model_missing.)]][["tablemortalitydam"]] <-
               turb_rios@tablemortalitydam
-          gt2list[[basin.]][[repartition.]][[migration.]][[as.character(model_missing.)]][["default_mortality"]] <-
+          shiny_deval_list[[species.]][[basin.]][[repartition.]][[migration.]][[as.character(model_missing.)]][["default_mortality"]] <-
               default_mortality.
-          gt2list[[species.]][[basin.]][[repartition.]][[migration.]][[as.character(model_missing.)]][["data"]] <-
+          shiny_deval_list[[species.]][[basin.]][[repartition.]][[migration.]][[as.character(model_missing.)]][["data"]] <-
               turb_rios@data
-          gt2list[[species.]][[basin.]][[repartition.]][[migration.]][[as.character(model_missing.)]][["main_results"]] <-
+          shiny_deval_list[[species.]][[basin.]][[repartition.]][[migration.]][[as.character(model_missing.)]][["main_results"]] <-
               list_sauv
         } # end loop model missing ---------
         
@@ -319,7 +327,7 @@ for (species. in c("eel","sat")){
   } # end for basin. loop ----------------
   
 }# end for species. loop ----------------
-#save(gt2list, file = str_c("C:/workspace/eda_model/eda_devalpomi/shiny/data/", "gt2list.Rdata"))
+save(shiny_deval_list, file = str_c("C:/workspace/eda_model/eda_devalpomi/shiny/data/", "shiny_deval_list.Rdata"))
 #dbDisconnect(con)
 
 
