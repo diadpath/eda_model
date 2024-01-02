@@ -9,18 +9,17 @@ library(rlang)
 
 SLIDER_HEIGHT <- 150
 CHOICES <- list(
-    espece = c(
-        "Choisissez le taxon" = "",
-        "Saumon Atlantique" = "sat",
-        "Anguille Europeenne" = "ang"
+    espece = c(        
+        "Anguille Europeenne" = "ang",
+        "Saumon Atlantique" = "sat"
     ),
     secteur = c(
-        "Choisissez la (les) zone(s)" = "",
+        "Loire",
+        "Loire-Vendée",
         "Bretagne",
-        "Loire"
+        "Loire-Bretagne"
     ),
-    migration = c(
-        "Choisissez la migration" = "",
+    migration = c(        
         "Vilaine",
         "Elorn",
         "Touques",     
@@ -31,9 +30,9 @@ CHOICES <- list(
         "Current",
         "Pristine",
         "Transport"
-        ),
+    ),
     ouvrages_potentiels =
-        c("oui","non")
+        c("TRUE","FALSE")
 )
 
 
@@ -70,15 +69,15 @@ sidebar_acc <- accordion(
             choices = CHOICES$migration,
             multiple = TRUE,
             options = list(plugins = "remove_button", closeAfterSelect = TRUE)
-        )
-    # TODO probablement uiOutput(graphe migration)
+        ),
+        plotlyOutput("plotlyeelmig")
     ),
     accordion_panel(
         "Répartition",
         icon = fontawesome::fa("truck"),
         selectizeInput(
-            "selectize_migration", "Migration",
-            choices = CHOICES$migration,
+            "selectize_repartion", "Migration",
+            choices =CHOICES$repartition, # TODO ADAPT WHEN SALMO OR EEL
             multiple = TRUE,
             options = list(plugins = "remove_button", closeAfterSelect = TRUE)
         )
@@ -89,7 +88,7 @@ sidebar_acc <- accordion(
         icon = fontawesome::fa("question"),
         selectizeInput(
             "selectize_ouvrages_potentiels", "Ouvrages potentiels",
-            choices = CHOICES$ouvrages_potentiels,
+            choices = c("oui"=CHOICES$ouvrages_potentiels[1],"non"=CHOICES$ouvrages_potentiels[2]),# TRUE FALSE 
             multiple = TRUE,
             options = list(plugins = "remove_button", closeAfterSelect = TRUE)
         )
@@ -98,21 +97,21 @@ sidebar_acc <- accordion(
         "Filtres",
         icon = fontawesome::fa("sliders"),
         input_histoslider(
-            "distance_sea", "Distance mer",
+            "histoslider_distance_sea", "Distance mer",
             # TODO check ouvrages c'est probablement une autre variable
             ouvrages$distance_sea,  #
             height = SLIDER_HEIGHT,
             options = list(handleLabelFormat = "0d")
         ),
         input_histoslider(
-            "prod_amont", "Production en amont",
+            "histoslider_prod_amont", "Production en amont",
             # TODO check ouvrages c'est probablement une autre variable
             ouvrages$upstream_production,
             height = SLIDER_HEIGHT,
             options = list(handleLabelFormat = "0d")
         ),
         input_histoslider(
-            "taux_mortalite_ouvrage", "Taux mortalité ouvrage",
+            "histoslider_taux_mortalite_ouvrage", "Taux mortalité ouvrage",
             # TODO check ouvrages c'est probablement une autre variable
             ouvrages$taux_mortalite,
             height = SLIDER_HEIGHT,
@@ -134,14 +133,14 @@ card_carte_mortalite <- card(
         class = "d-flex justify-content-between align-items-center"
     ),
     #plotlyOutput("flight_paths")
-    leafletOutput("gt2mortalitymap") # , height = "600px"  #  TODO ancien nom
+    leafletOutput("carte_mortalite") # , height = "600px"  
 )
 
 card_tableau_mortalite_ouvrage <- card(
     full_screen = TRUE,
     card_header(
         "Mortalité par ouvrage",
-        # TODO check si besoin d'un popover
+        # TODO check si besoin d'un popover, si besoin ajouter un bindcache sur 
 #        popover(
 #            bsicons::bs_icon("gear", title = "Settings"),#            
 #            radioButtons(
@@ -152,45 +151,60 @@ card_tableau_mortalite_ouvrage <- card(
 #        ),
         class = "d-flex justify-content-between align-items-center"
     ),
-    plotlyOutput("gt2mortalitytable") #  TODO ancien nom
+    dataTableOutput("tableau_mortalite_ouvrage")
 )
 
 navset_card_mortalite_ouvrage <- navset_card_underline(
-    title = "Mortalité aux ouvrages",
+    title = "Mortalité à l'ouvrage",
     full_screen = TRUE,
     id = "navset_card_ouvrage",
     # TODO check if sidebar needed (c'est un onglet qui se ferme à droite)
-#    sidebar = sidebar(
-#        position = "right",
-#        open = FALSE,
-#        radioButtons(
-#            "delay_dist_type", "Delay type",
-#            c("Arrival" = "arr_delay", "Departure" = "dep_delay"),
-#            inline = TRUE
-#        ),
-#        conditionalPanel(
-#            "input.delay_dist_nav === 'Overall'",
-#            selectizeInput(
-#                "delay_dist_category", "Split by",
-#                c("Choose a category" = "", "Carrier", "Month", "Weekday"),
-#                options = list(plugins = "remove_button")
-#            )
-#        )
-#    ),
+    sidebar = sidebar(
+        position = "right",
+        open = FALSE,      
+        conditionalPanel(
+            "input.navset_card_ouvrage === 'Debits'",
+            uiOutput('stationhydroreference', as_fill_carrier()) # as_fill_carrier add a fill property to a tab
+        ),
+        conditionalPanel(
+            "input.navset_card_ouvrage === 'Taux de moralite'",
+            dataTableOutput("turbinetable"),
+            dataTableOutput("calculationcodetable")
+        ),
+        conditionalPanel(
+            "input.navset_card_ouvrage === 'Caracteristiques des migrants'",
+            plotlyOutput('plotlysexeel')
+        )
+    ),
     nav_panel(
         "Debits",
-        plotlyOutput('gt2plotlyflow'),
+        plotlyOutput('plotlyflow'),
         tooltip(bsicons::bs_icon("info-circle", title = "A propos des débits"),
             "Proportion du débit passant au niveau des déversoirs de l'ouvrage et dans les turbines pour chaque débit classé.")            
     ),
     nav_panel(
-        "Taux de moralité",
-        plotlyOutput("gt2quantileflowmortality"),
+        "Taux de moralite",
+        plotlyOutput("plotlyquantileflowmortality"),
         tooltip(bsicons::bs_icon("info-circle", title = "A propos des mortalités par débit classés"),
-                "Taux de mortalité à l'ouvrage en fonction des débits classés.")
-        
-        )
-    )
+            "Taux de mortalité à l'ouvrage en fonction des débits classés.")
+    
+    ),
+    nav_panel(
+        "Caracteristiques des migrants",
+        plotlyOutput("plotlysizeeel"),        
+        tooltip(bsicons::bs_icon("info-circle", title = "A propos des données de migration"),
+            "Structure en taille des migrants."),   
+    ),
+    nav_panel(
+        "Caracteristiques de l'ouvrage",
+        # TODO voir si ça mets bien side by side https://rstudio.github.io/bslib/articles/filling/index.html
+        layout_columns(uiOutput("gt2htmltrashrack",  as_fill_carrier()),  
+            uiOutput("gt2htmldam",  as_fill_carrier()))
+    )    
+
+# TODO voir comment ça s'agence ....    
+)
+
 
 PRIMARY <- "#0675DD"
 
@@ -216,15 +230,15 @@ ui <- page_navbar(
         "devalpomi",
         uiOutput("value_boxes"),
         layout_columns(
-            flights_card, avg_delay_by_category
+            card_carte_mortalite, card_tableau_mortalite_ouvrage
         ),
-        delay_dist
+        navset_card_mortalite_ouvrage
     ),
     nav_panel(
         "montepomi",
         card(
-            card_header("super tableau"),
-            DT::dataTableOutput("export")
+            card_header("MONTEPOMI"),            
+            DT::dataTableOutput("table_montepomi")
         )
     ),
 #    nav_item(
@@ -249,14 +263,16 @@ server <- function(input, output, session) {
   
   # Mapping from input id name to updating input function
   input_discrete_vars <- list(
-      origin = updateSelectInput,
+      selectize_espece = updateSelectInput,
+      selectize_secteur = updateSelectInput,
+      selectize_migration = updateSelectInput,
       selectize_caracteristique_ouvrage = updateSelectInput,
-      carrier_name = updateSelectInput
+      selectize_ouvrages_potentiels = updateSelectInput
   )
   input_numeric_vars <- list(
-      sched_dep_time = update_histoslider,
-      sched_arr_time = update_histoslider,
-      date = update_histoslider
+      histoslider_distance_sea = update_histoslider,
+      histoslider_prod_amont = update_histoslider,
+      histoslider_taux_mortalite_ouvrage = update_histoslider
   )
   input_vars <- c(
       input_discrete_vars,
@@ -341,7 +357,7 @@ server <- function(input, output, session) {
         req(c(input$selectize_espece, input$selectize_secteur, input$selectize_migration))
         # c'est le truc bleu qui s'affiche (actionLink est surveillé par un observeEvent)
         actionLink(
-            "devalpomi_reset", "Réinitilise",
+            "devalpomi_reset", "Réinitialise",
             style = htmltools::css(
                 position = "absolute",
                 right = "1rem",
@@ -352,7 +368,7 @@ server <- function(input, output, session) {
         )
       })
   
-  observeEvent(input$flight_path_reset, {
+  observeEvent(input$devalpomi_reset, {
         updateSelectInput(
             inputId = "selectize_espece",
             choices = CHOICES$espece
@@ -365,232 +381,321 @@ server <- function(input, output, session) {
             inputId = "selectize_migration",
             choices = CHOICES$migration
         )
+        updateSelectInput(
+            inputId = "selectize_repartition",
+            choices = CHOICES$repartition
+        )
+        updateSelectInput(
+            inputId = "selectize_ouvrage_potentiel",
+            choices = CHOICES$ouvrage_potentiel
+        )
       })
   
-  # Flights with all filters applied (i.e., data used for value boxes/plots)
-  flight_dat <- reactive({
+  # Load data corresponding to selection
+  
+  list_deval <- reactive({
+        #espece. <-"eel"; basin.<-"Loire";repartion. <-"current"; migration. <- "Vilaine"
+        espece. <- input$selectize_selectize_espece
         basin. <- input$selectize_secteur
-        validate(need(length(basin.)>0, 'Select a basin'))
         repartition.=input$selectize_repartition
-        migration.=input$gt2eelmig
-        model_missing.=as.character(input$checkboxgt2missing)
-        flights[filter_index(flights), ]
+        migration.=input$selectize_migration
+        model_missing.=input$selectize_ouvrage_potentiel
+        shiny_deval_list[[espece.]][[basin.]][[repartition.]][[migration.]][[model_missing.]]
+        #TODO filter here according to histosliders
       })
+  list_deval_layer <- reactive({
+        espece. <- input$selectize_selectize_espece
+        basin. <- input$selectize_secteur
+        repartition.=input$selectize_repartition
+        migration.=input$selectize_migration
+        model_missing.=input$selectize_ouvrage_potentiel
+        get_mortouvrage_layer(
+            shiny_list=shiny_deval_list,
+            espece.,
+            basin.,
+            repartition.,
+            migration.,
+            model_missing.="FALSE")
+        #TODO filter here according to histosliders
+      })
+  
   
   summary_vals <- reactive({
-        d <- flight_dat()
-        
-        list(
-            n = scales::comma(nrow(d)),
-            n_dest = length(unique(d$dest_name)),
-            n_carriers = length(unique(d$carrier_name)),
-            dep_delay = round(mean(d$dep_delay, na.rm = T), 0),
-            dep_delay_perc = round(100 * sum(d$dep_delay > 0, na.rm = T) / nrow(d), 1),
-            arr_delay = round(mean(d$arr_delay, na.rm = T), 0),
-            arr_delay_perc = round(100 * sum(d$arr_delay > 0, na.rm = TRUE) / nrow(d), 1)
-        )
+        summarize_devalpomi(ldeval=list_deval(),species=input$selectize_selectize_espece)
       })
   
   output$value_boxes <- renderUI({
-            vals <- summary_vals()
-            n_flights <- value_box(
-                "A TOTAL OF",
-                paste(vals$n, "flights"),
-                paste("Across", vals$n_dest, "destinations"),
-                tags$p(paste(
-                        "On", vals$n_carriers, "different carriers"
-                    )),
-                showcase = bsicons::bs_icon("airplane")
+            vals <- summary_vals() # a list
+            box_mortalite_bassin <- value_box(
+                title = "MORTALITE BASSIN",
+                value = paste0(vals$Ndagger(sumnbmort), 
+                    switch(input$espece,"eel"="anguilles argentées","sat"="smolts"),
+                    switch(input$espece,"eel"="mortes","sat"="morts")),
+                tags$p(paste("Pourcentage mortalité du bassin", vals$T_dagger)),
+                showcase = bsicons::bs_icon("hypnotise")
+            )                        
+            
+            box_mortalite_ouvrage <- value_box(
+                title = "AU DROIT DES OUVRAGES",
+                paste("Taux de mortalité moyen", vals$mean_tau),
+                sprintf("Parcours aval, taux mortalité %s (%s) pour les parcours en amont du premier ouvrage", vals$mean_tau_zetta, vals$mean_tau_zetta_up),
+                showcase = bsicons::bs_icon("sign-dead-end")
+            )              
+            
+            box_production <- value_box(
+                title="PRODUCTION DU BASSIN",
+                sprintf("Production %s, avec %s % produits en aval des premiers ouvrages",vals$N,vals$Ndown),        
+                showcase = bsicons::bs_icon("water")
             )
             
-            late <- if (vals$dep_delay > 0) "late" else "early"
-            delay_dep <- value_box(
-                "AVERAGE DEPARTURE",
-                paste(vals$dep_delay, "mins", late),
-                paste0(vals$dep_delay_perc, "% of flights depart ", late),
-                showcase = bsicons::bs_icon("hourglass-split")
-            )
-            
-            late <- if (vals$arr_delay > 0) "late" else "early"
-            delay_arr <- value_box(
-                "AVERAGE ARRIVAL",
-                paste(vals$arr_delay, "mins", late),
-                paste0(vals$arr_delay_perc, "% of flights arrive ", late),
-                showcase = bsicons::bs_icon("hourglass-bottom")
-            )
-            
-            layout_columns(class = "mb-0", n_flights, delay_dep, delay_arr)
+            layout_columns(class = "mb-0", box_mortalite_bassin, box_mortalite_ouvrage, box_production)
           }) %>%
-      bindCache(flight_dat())
+# here list_deval will always be the same, there is no side effect of using summary_vals() so this avoid unnecessary computation
+      bindCache(list_deval())
   
-  plotly_base <- function(..., geo = FALSE, color = I(PRIMARY)) {
-    plot_func <- if (geo) plot_geo else plot_ly
-    plot_func(..., color = color) %>%
-        plotly::config(displayModeBar = FALSE) %>%
-        plotly::layout(
-            font = list(
-                family = "Open Sans",
-                color = if (input$dark_mode == "dark") "white" else "#1D1F21"
-            ),
-            plot_bgcolor = "transparent",
-            paper_bgcolor = "transparent"
-        )
-  }
-  
-  output$flight_paths <- renderPlotly({
-            flight_dat() %>%
-                group_by(start_lon, start_lat, end_lon, end_lat, origin, dest) %>%
-                summarise(mean_delay = mean(arr_delay, na.rm = TRUE)) %>%
-                plotly_base(geo = TRUE, showlegend = FALSE) %>%
-                add_segments(
-                    x = ~start_lon, xend = ~end_lon,
-                    y = ~start_lat, yend = ~end_lat,
-                    alpha = 0.5, size = I(1), hoverinfo = "none"
-                ) %>%
-                add_markers(
-                    x = ~end_lon, y = ~end_lat, size = ~mean_delay,
-                    hoverinfo = "text", alpha = 0.1,
-                    text = ~paste0(
-                        origin, " -> ", dest, "<br>",
-                        "Average delay: ", round(mean_delay, 1)
-                    )
-                ) %>%
-                layout(
-                    geo = list(
-                        bgcolor = "transparent",
-                        projection = list(
-                            type = 'orthographic',
-                            rotation = list(lon = -100, lat = 40, roll = 0)
-                        ),
-                        showland = TRUE,
-                        landcolor = toRGB("gray95"),
-                        countrycolor = toRGB("gray80")
-                    )
-                )
-          }) %>%
-      bindCache(flight_dat(), input$dark_mode)
-  
-  output$scatter_delay <- renderPlotly({
-            d <- flight_dat()
-            req(nrow(d) > 0)
-            
-            d <- switch(
-                input$avg_delay_category,
-                Weekday = group_by(d, y = lubridate::wday(date, label = TRUE)),
-                Month = group_by(d, y = lubridate::month(date, label = TRUE)),
-                Carrier = group_by(d, y = carrier_name),
-                stop("Category of ", input$avg_delay_category, "not implemented")
-            )
-            
-            d <- switch(
-                input$avg_delay_type,
-                Arrival = summarise(d, avg = mean(arr_delay, na.rm = TRUE)),
-                Departure = summarise(d, avg = mean(dep_delay, na.rm = TRUE)),
-            )
-            
-            d %>%
-                arrange(avg) %>%
-                mutate(y = factor(y, levels = y)) %>%
-                plotly_base(x = ~avg, y = ~y) %>%
-                add_bars(hoverinfo = "x") %>%
-                layout(
-                    yaxis = list(title = ""),
-                    xaxis = list(
-                        title = paste("Average", tolower(input$avg_delay_type), "delay"),
-                        hoverformat = ".1f",
-                        gridcolor = if (input$dark_mode == "dark") "#303030"
-                    )
-                )
-          }) %>%
-      bindCache(flight_dat(), input$dark_mode, input$avg_delay_category, input$avg_delay_type)
-  
-  
-  output$delay_dist <- renderPlotly({
-            d <- flight_dat()
-            x <- d[[input$delay_dist_type]]
-            req(length(x) > 0)
-            
-            x_mean <- mean(x, na.rm = TRUE)
-            end <- quantile(x, probs = 0.99, na.rm = TRUE)
-            
-            color <- switch(
-                input$delay_dist_category,
-                Carrier = d$carrier_name,
-                Month = lubridate::month(d$date, label = TRUE),
-                Weekday = lubridate::wday(d$date, label = TRUE),
-                I(PRIMARY)
-            )
-            
-            plotly_base(
-                    x = x, color = color,
-                    hovertemplate = "%{y} flights were<br>%{x} min late <extra></extra>"
-                ) %>%
-                rangeslider(start = min(x, na.rm = TRUE), end = as.numeric(end)) %>%
-                add_annotations(
-                    text = paste(
-                        "Average",
-                        switch(
-                            input$delay_dist_type,
-                            arr_delay = "arrival",
-                            dep_delay = "departure"
-                        ),
-                        "<br> delay of",
-                        round(x_mean, 1), "min"
-                    ),
-                    x = x_mean, y = 0.5, yref = "paper",
-                    ax = 80, ay = -50,
-                    font = list(size = 14)
-                ) %>%
-                layout(
-                    barmode = "stack",
-                    yaxis = list(gridcolor = if (input$dark_mode == "dark") "#303030"),
-                    shapes = list(
-                        type = "line",
-                        x0 = x_mean, x1 = x_mean,
-                        y0 = 0, y1 = 1,
-                        yref = "paper",
-                        line = list(color = "lightgray", dash = "dash")
-                    )
-                )
-          }) %>%
-      bindCache(flight_dat(), input$dark_mode, input$delay_dist_type, input$delay_dist_category)
-  
-  output$arr_delay_series <- renderPlotly({
-            d <- flight_dat()
-            req(nrow(d) > 0)
-            
-            d <- group_by(d, date)
-            
-            d <- switch(
-                input$delay_dist_type,
-                arr_delay = summarise(d, y = mean(arr_delay, na.rm = TRUE)),
-                dep_delay = summarise(d, y = mean(dep_delay, na.rm = TRUE))
-            )
-            
-            color <- switch(
-                input$delay_dist_category,
-                Carrier = d$carrier_name,
-                Month = lubridate::month(d$date, label = TRUE),
-                Weekday = lubridate::wday(d$date, label = TRUE),
-                I(PRIMARY)
-            )
-            
-            plotly_base(
-                    x = d$date, y = d$y, color = color,
-                    hovertemplate = "%{y:.1f}<extra></extra>",
-                ) %>%
-                add_lines() %>%
-                layout(
-                    hovermode = "x",
-                    xaxis = list(title = "", tickformat = "%b %e"),
-                    yaxis = list(title = "Average delay", showgrid = FALSE)
-                )
-          }) %>%
-      bindCache(flight_dat(), input$dark_mode, input$delay_dist_type, input$delay_dist_category)
-  
-  output$export <- DT::renderDataTable({
-        DT::datatable(flight_dat(), fillContainer = TRUE)
+  output$ploteelmig <- renderPlotly({
+        req(input$selectize_migration)
+        g <- ggplot(mf, aes(Q, Percentage, fill=loc)) +
+            geom_line(aes(color = loc)) + 
+            geom_point(aes(color=loc)) +
+            geom_col( alpha=0.5, data= subset(mf, loc==input$selectize_migration), show.legend =FALSE)+
+            scale_colour_manual(values=c(greensudo,orangesudo,bluesudo))+
+            scale_fill_manual(values=c(greensudo,orangesudo,bluesudo)) +
+            theme_bw()
+        plotly_base(g, ggplot=TRUE)
       })
+  
+# TODO test me
+  output$carte_mortalite <- renderLeaflet({  
+            gt2m_map(
+                list_deval_layer,
+                dark_mode = input$dark_mode)
+            
+          }) %>%
+      bindCache(list_deval_layer(), input$dark_mode)
+  
+  # reactive part on leaflet 
+  
+  ## reactive values
+  rvdam <-reactiveValues()
+  rvdam$op_id_pere <- vector()
+  
+  observeEvent(input$gt2mortalitytable_rows_selected, {
+        #browser()   	
+        table_hpp <- list_deval_layer()$mortouvrage_layer
+        
+        table_hpp <- table_hpp  %>%	
+            filter(!is.na(mort_rate)) %>%
+            arrange(desc(potential_nb_killed)) 
+        # test : row_selected <- table_hpp[1,]
+        row_selected <- table_hpp[input$gt2mortalitytable_rows_selected,]
+        
+        proxy <- leafletProxy('gt2mortalitymap')
+        if (! is.null(rvgt2mdam$op_id_pere)){
+          # a dam was already selected 
+          proxy %>% removeMarker(layerId = "pulsemarkerlayer") %>% 									       
+              addPulseMarkers( lng = st_coordinates(row_selected)[1], 
+                  lat = st_coordinates(row_selected)[2], 
+                  layerId = "pulsemarkerlayer",          
+                  icon = makePulseIcon(color = greensudo,
+                      iconSize =  10, 
+                      animate = TRUE, 
+                      heartbeat = 3))						
+        } else {				
+          
+          proxy %>%  									       
+              addPulseMarkers( lng = st_coordinates(row_selected)[1], 
+                  lat = st_coordinates(row_selected)[2], 
+                  layerId = "pulsemarkerlayer",          
+                  icon = makePulseIcon(color = greensudo,
+                      iconSize =  10, 
+                      animate = TRUE, 
+                      heartbeat = 3))			}
+        # finally set the reactive value
+        rvgt2mdam$op_id_pere <- row_selected$op_id	
+        
+        
+      })
+  
+# TODO check rvgt2mdam 
+# TODO test me
+  observe (output$tableau_mortalite_ouvrage <- renderDT({
+                
+                if (length(rvgt2mdam$op_id_pere)==0){							
+                  dt <- fun_tableau_mortalite_ouvrage(ldeval=list_deval_layer(), selected_dam=NULL,selected_dam=NULL)
+                } else {
+                  dt <-fun_tableau_mortalite_ouvrage(ldeval=list_deval_layer(), selected_dam=rvgt2mdam$op_id_pere)							
+                }
+                return(dt)						
+              })			 %>%
+          bindCache(list_deval_layer(), input$dark_mode)
+  )
+  # TODO adapt dark mode, this is ggplot not plotly
+  # TODO test me
+  output$plotlyflow <- renderPlotly({   
+            validate(need(length(rvgt2mdam$op_id_pere)>0, "click on a dam"))
+            gt2mflow(ldeval=list_deval(), op_id.=rvgt2mdam$op_id_pere)          
+          }) %>%
+      bindCache(list_deval(), input$dark_mode)
+  # TODO test me
+  output$plotlyquantileflowmortality <- renderPlotly({
+            validate(need(length(rvgt2mdam$op_id_pere)>0, "click on a dam"))
+            gt2flowmortality(ldeval=list_deval(), op_id.=rvgt2mdam$op_id_pere)
+          }) %>%
+      bindCache(list_deval(), input$dark_mode)
+  # TODO adapt dark mode, this is ggplot not plotly
+  # TODO test me
+  output$plotlysizeeel <- renderPlotly({
+            validate(need(length(rvgt2mdam$op_id_pere)>0, "click on a dam"))
+            gt2msizeeel(ldeval=list_deval(), op_id.=rvgt2mdam$op_id_pere)
+            # check because this function returns a ggplot
+          }) %>%
+      bindCache(list_deval(), input$dark_mode) 
+  # TODO test me
+  output$plotlysexeel <- renderPlotly({
+            validate(need(length(rvgt2mdam$op_id_pere)>0, "click on a dam"))
+            gt2msexeel(ldeval=list_deval(), op_id.=rvgt2mdam$op_id_pere)
+            # check because this function returns a ggplot
+          }) %>%
+      bindCache(list_deval(), input$dark_mode) 
+  
+  
+  output$calculationcodetable <-  renderDT({
+        datatable(calculation_code_table,rownames=FALSE)
+      })
+  # TODO je ne pense pas avoir à passer dark_mode dans bind_Cache
+  output$turbinetable <- renderDT({
+            turbinetable(ldeval=list_deval(), selected_dam=rvgt2mdam$op_id_pere)
+          }) %>%
+      bindCache(list_deval()) 
+  
+  output$stationhydroreference <-  renderUI({
+            validate(need(length(rvgt2mdam$op_id_pere)>0, "click on a dam"))
+            tt <- getdam(ldeval=list_deval(), op_id.=rvgt2mdam$op_id_pere)
+            fluidPage(
+                div("Flow extrapolation", style = "color:#92d050;font-size: 32px;", align = "center"), 
+                br(),
+                HTML(
+                    paste(	
+                        "<div style = 'background-color: #EDA479; width: 100%; padding: 8px 12px; border-radius: 3px;'>",
+                        paste("<p align='left'><li>", "Hydro station reference : <strong>",tt$code_hydro_station,"</strong></li><br>",
+                            "<li>","at idsegment<strong>", tt$station_idsegment, "</strong></li><br>",
+                            "<li>","The value has been extrapolated to idsegment<strong>", tt$idsegment, "</strong></li><br>",
+                            "<li>","using",  tt$idsegment_source_flow ,"as flow source :<strong>",tt$idsegment_q50, "</strong></li><br>",
+                            #"Corresponding to a basin surface of ", tt$idsegment_surfacebvm2/10^6, " millions m2 "<br>",
+                            "<li>","The station Q50 (October to April) is <strong>",tt$station_q50,"m<sup>3</sup>/s</strong></li><br>",			
+                            "<li>","The extrapolated Q50 for the idsegment is <strong>" ,round(tt$segment_q_1004_50,2),"m<sup>3</sup>/s</strong></li></p>",
+                            "</div>")
+                    )
+                )
+            )
+          }) %>%
+      bindCache(list_deval()) 
+  
+  
+  output$gt2htmltrashrack <- renderUI({              
+            #browser()
+            validate(need(length(rvgt2mdam$op_id_pere)>0, "click on a dam"))								
+            op_id_pere <- rvgt2mdam$op_id_pere
+            thishpp <- getdam(ldeval=list_deval(), op_id.=rvgt2mdam$op_id_pere)		
+            downstream_mitigation_measure <- thishpp$mitigation_measure_no_id
+            downstream_mitigation_measure <- dplyr::recode(downstream_mitigation_measure,
+                `282`="water intake", 
+                `283`= "Fish friendly turbine",
+                `284`= "Fish adapted Management")
+            
+            fluidPage(
+                div("Downstream migration information", style = "color:#92d050;font-size: 32px;", align = "center"), 
+                br(),
+                fluidRow(
+                    HTML(	
+                        "<div style = 'background-color: #67DBE6; width: 100%; padding: 8px 12px; border-radius: 3px;'>",
+                        paste(
+                            "<p align='left'><li>", "HPP:<strong>", stringi::stri_trans_general(thishpp$hpp_name, "latin-ascii"),"</strong></li><br>",
+                            "<li>","Code:<strong>", thishpp$hpp_id_original, "</strong></li><br>",												
+                            "<li>","Downstream migration presence bypass:<strong>", thishpp$hpp_presence_bypass, "</strong></li><br>",
+                            "<li>","Downstream migration presence bar rack:<strong>",thishpp$hpp_presence_of_bar_rack,  "</strong></li><br>",
+                            "<li>","Bar rack space:<strong>",thishpp$hpp_bar_rack_space,  "</strong></li><br>",
+                            "<li>","Surface bar rack:<strong>",thishpp$hpp_surface_bar_rack,  "</strong></li><br>",
+                            "<li>","Inclination bar rack:<strong>",thishpp$hpp_inclination_bar_rack,  "</strong></li><br>",
+                            "<li>","Presence bypass on bar rack:<strong>",thishpp$hpp_presence_bypass_trashrack,  "</strong></li><br>",
+                            "<li>","Number of bypass on bar rack:<strong>",thishpp$hpp_nb_trashrack_bypass,"</strong></li><br>",
+                            "<li>","Total flow in the bypass:<strong>",thishpp$hpp_total_flow_bypass,"</strong></li><br>")
+                    )
+                ),br(),
+                fluidRow(
+                    div("Downstream migration", style = "color:#92d050;font-size: 32px;", align = "center"), 
+                    br(),
+                    HTML(	
+                        "<div style = 'background-color: #67DBE6; width: 100%; padding: 8px 12px; border-radius: 3px;'>",
+                        paste(
+                            "<li>","Water depth downstream:","<strong>", thishpp$po_downs_water_depth, "</strong></li><br>",
+                            "<li>","Dam Height:","<strong>", thishpp$po_obstruction_height, "m</strong></li><br>",
+                            "<li>","Mitigation measure for downstream migration:","<strong>", downstream_mitigation_measure, "</strong></li><br>",				
+                            "</div>")				
+                    )
+                )
+            )
+          }) %>%
+      bindCache(list_deval()) 
+  
+  output$gt2htmldam <- renderUI({
+            ldeval=list_deval_layer()  
+            datadam <- ldeval$datadam
+            dams <-  datadam %>% 
+                filter(op_id==op_id_pere) 
+            # dam attached to this dam
+            
+            # dam attached to this dam
+            op_list <- op_id_pere
+            l0 <- 0
+            l <-length(op_list)								
+            while (l>l0){
+              l0 <- length(op_list)
+              # we take father dam in dam tables (not only HPP)
+              op_list <- c(op_list,dams[!is.na(dams$op_op_id),"op_op_id"])
+              op_list <- c(op_list,shiny_deval_list$datadam$op_id[shiny_deval_list$datadam$op_op_id%in%op_list & !is.na(shiny_deval_list$datadam$op_op_id)])
+              op_list <- unique(op_list)
+              l <- length(op_list)
+            }
+            
+            ouvrages_fils <- shiny_deval_list$tablehppdbeel %>% 
+                filter(op_op_id==op_id_pere) 
+            op_list <- op_list[op_list!=op_id_pere]
+            op_list <- op_list[op_list!=ouvrages_fils$op_id]
+            autres_ouvrages <- gt2_envir$gt2list$datadam %>% filter(op_id %in% op_list) 
+            Encoding(ouvrages_fils$hpp_name) <- "UTF-8"
+            Encoding(autres_ouvrages$op_placename) <- "UTF-8"
+            Encoding(thishpp$hpp_name)  <- "UTF-8"
+            Encoding(thishpp$op_placename)  <- "UTF-8"
+            Encoding(thishpp$author_last_update) <- "UTF-8"
+            # this has been saved on Cedric Computer so always will be latin1
+            ouvrages_fils$hpp_name <- stringi::stri_trans_general(ouvrages_fils$hpp_name, "latin-ascii")
+            autres_ouvrages$op_placename <- stringi::stri_trans_general(autres_ouvrages$op_placename, "latin-ascii")
+            
+            fluidPage(
+                div("Dam level information", style = "color:#92d050;font-size: 32px;", align = "center"), 
+                br(),
+                HTML(paste(
+                        "<div style = 'background-color: #67DBE6; width: 100%; padding: 8px 12px; border-radius: 3px;'>",
+                        "<p align='left'><li> Dam:<strong>",stringi::stri_trans_general(thishpp$op_placename,"latin-ascii"),"</strong></li><br>",
+                        "<li>","Code:<strong>", thishpp$id_original, "</strong></li><br>",	
+                        "<li>","HPP:<strong>", stringi::stri_trans_general(thishpp$hpp_name, "latin-ascii"),"</strong></li><br>",
+                        "<li>","Code:<strong>", thishpp$hpp_id_original, "</strong></li><br>",												
+                        "<li>","Joined dams (hpp):<strong>", paste(apply(ouvrages_fils[,c("hpp_name","hpp_id_original")], 1, paste, collapse="-"),collapse=""), "</strong></li><br>",
+                        "<li>","Other joined dams:<strong>", paste(apply(autres_ouvrages[,c("op_placename", "id_original")], 1, paste, collapse="-"), collapse=""), "</strong></li><br>",
+                        "<li>","Dam height:<strong>", thishpp$po_obstruction_height, "m</strong></li><br>",
+                        "<li>","Comment on height:<strong>", paste(stringi::stri_trans_general(thishpp$author_last_update,"latin-ascii")," : ",thishpp$comment_update), "</strong></li><br>",
+                        "</div>")
+                )
+            )
+          }) %>%
+      bindCache(list_deval()) 
+  
+# TODO develop montepomi 
+  output$table_montepomi <- DT::renderDataTable({
+        datatable(mtcars)
+      }) 
   
 }
 
