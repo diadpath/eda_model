@@ -21,7 +21,7 @@ plotly_base <- function(..., ggplot = FALSE, color = I(PRIMARY)) {
 
 # this function works on a single dam and extract flows from that dam
 # TODO change color I(PRIMARY)
-gt2mflow <- function(ldeval, op_id.){
+funplotly_flow <- function(ldeval, op_id.){
 	tablehppdam <- getdam(ldeval, op_id.)
 	tableflow <- tablehppdam %>% dplyr::select(starts_with("segment_q_")) %>%
 			pivot_longer(everything(),names_prefix="segment_q_1004_",names_to="Quantile", values_to="Q") %>%
@@ -41,7 +41,7 @@ gt2mflow <- function(ldeval, op_id.){
    return(p)
 }
 # this function works on a single dam and extract size structure from that dam
-gt2msizeeel <- function(ldeval, op_id.){
+funplotly_sizeeel <- function(ldeval, op_id.){
 	tablehppdam <- getdam(ldeval, op_id.)
 	
 	tablesilver <- bind_rows(
@@ -63,7 +63,7 @@ gt2msizeeel <- function(ldeval, op_id.){
 }
 
 # this function works on a single dam and extract sex ratio from that dam
-gt2msexeel <- function(ldeval, op_id.){
+funplotly_sexeel <- function(ldeval, op_id.){
 	tablehppdam <- getdam(ldeval, op_id.)
 	segment <- tablehppdam$idsegment
 	cumNsilver <- bind_rows(
@@ -97,7 +97,7 @@ gt2msexeel <- function(ldeval, op_id.){
 # op_id_pere. <- "978fe84f-a337-490e-b674-ad283f9522e8"
 #
 # this function works on a single dam and extract sex ratio from that dam
-gt2flowmortality <- function(ldeval, op_id.){
+funplotly_flowmortality <- function(ldeval, op_id.){
   
 	ouou <- ldeval$tablemortalitydam %>% dplyr::filter(op_id_pere==op_id.) %>%
 			dplyr::select(mode , starts_with("mortality_q_1004_")) %>%

@@ -198,8 +198,8 @@ navset_card_mortalite_ouvrage <- navset_card_underline(
     nav_panel(
         "Caracteristiques de l'ouvrage",
         # TODO voir si ça mets bien side by side https://rstudio.github.io/bslib/articles/filling/index.html
-        layout_columns(uiOutput("gt2htmltrashrack",  as_fill_carrier()),  
-            uiOutput("gt2htmldam",  as_fill_carrier()))
+        layout_columns(uiOutput("htmltrashrack",  as_fill_carrier()),  
+            uiOutput("htmldam",  as_fill_carrier()))
     )    
 
 # TODO voir comment ça s'agence ....    
@@ -467,7 +467,7 @@ server <- function(input, output, session) {
   
 # TODO test me
   output$carte_mortalite <- renderLeaflet({  
-            gt2m_map(
+            m_map(
                 list_deval_layer,
                 dark_mode = input$dark_mode)
             
@@ -480,7 +480,7 @@ server <- function(input, output, session) {
   rvdam <-reactiveValues()
   rvdam$op_id_pere <- vector()
   
-  observeEvent(input$gt2mortalitytable_rows_selected, {
+  observeEvent(input$tableau_mortalite_ouvrage_rows_selected, {
         #browser()   	
         table_hpp <- list_deval_layer()$mortouvrage_layer
         
@@ -488,10 +488,10 @@ server <- function(input, output, session) {
             filter(!is.na(mort_rate)) %>%
             arrange(desc(potential_nb_killed)) 
         # test : row_selected <- table_hpp[1,]
-        row_selected <- table_hpp[input$gt2mortalitytable_rows_selected,]
+        row_selected <- table_hpp[input$tableau_mortalite_ouvrage_rows_selected,]
         
-        proxy <- leafletProxy('gt2mortalitymap')
-        if (! is.null(rvgt2mdam$op_id_pere)){
+        proxy <- leafletProxy('carte_mortalite')
+        if (! is.null(rvdam$op_id_pere)){
           # a dam was already selected 
           proxy %>% removeMarker(layerId = "pulsemarkerlayer") %>% 									       
               addPulseMarkers( lng = st_coordinates(row_selected)[1], 
@@ -512,49 +512,85 @@ server <- function(input, output, session) {
                       animate = TRUE, 
                       heartbeat = 3))			}
         # finally set the reactive value
-        rvgt2mdam$op_id_pere <- row_selected$op_id	
+        rvdam$op_id_pere <- row_selected$op_id       
+      }) %>% bindCache(list_deval_layer(), input$dark_mode)
+
+  observeEvent(input$carte_mortalite_marker_click,  {			
+            
+        # set the id in reactive value -------------------------
+        rvdam$op_id_pere <- input$carte_mortalite_marker_click$id	
+                
+        table_hpp <- list_deval_layer()$mortouvrage_layer
         
+        table_hpp <- table_hpp  %>%	
+            filter(!is.na(mort_rate)) %>%
+            arrange(desc(potential_nb_killed)) 
+        # test : row_selected <- table_hpp[1,]
+        row_selected <- table_hpp[table_hpp$op_id==rvdam$op_id_pere,]
         
-      })
+        # this is the same process as for datatable, remove and add marker
+        proxy <- leafletProxy('carte_mortalite')
+        if (! is.null(rvdam$op_id_pere)){
+          # a dam was already selected 
+          proxy %>% removeMarker(layerId = "pulsemarkerlayer") %>% 									       
+              addPulseMarkers( lng = st_coordinates(row_selected)[1], 
+                  lat = st_coordinates(row_selected)[2], 
+                  layerId = "pulsemarkerlayer",          
+                  icon = makePulseIcon(color = greensudo,
+                      iconSize =  10, 
+                      animate = TRUE, 
+                      heartbeat = 1))						
+        } else {				
+          
+          proxy %>%  									       
+              addPulseMarkers( lng = st_coordinates(row_selected)[1], 
+                  lat = st_coordinates(row_selected)[2], 
+                  layerId = "pulsemarkerlayer",          
+                  icon = makePulseIcon(color = greensudo,
+                      iconSize =  10, 
+                      animate = TRUE, 
+                      heartbeat = 1))			}
+        
+      }) %>% bindCache(list_deval_layer(), input$dark_mode)
   
-# TODO check rvgt2mdam 
+  
 # TODO test me
   observe (output$tableau_mortalite_ouvrage <- renderDT({
                 
-                if (length(rvgt2mdam$op_id_pere)==0){							
+                if (length(rvdam$op_id_pere)==0){							
                   dt <- fun_tableau_mortalite_ouvrage(ldeval=list_deval_layer(), selected_dam=NULL,selected_dam=NULL)
                 } else {
-                  dt <-fun_tableau_mortalite_ouvrage(ldeval=list_deval_layer(), selected_dam=rvgt2mdam$op_id_pere)							
+                  dt <-fun_tableau_mortalite_ouvrage(ldeval=list_deval_layer(), selected_dam=rvdam$op_id_pere)							
                 }
                 return(dt)						
               })			 %>%
           bindCache(list_deval_layer(), input$dark_mode)
   )
-  # TODO adapt dark mode, this is ggplot not plotly
+  # TODO adapt dark mode
   # TODO test me
   output$plotlyflow <- renderPlotly({   
-            validate(need(length(rvgt2mdam$op_id_pere)>0, "click on a dam"))
-            gt2mflow(ldeval=list_deval(), op_id.=rvgt2mdam$op_id_pere)          
+            validate(need(length(rvdam$op_id_pere)>0, "click on a dam"))
+            funplotly_flow(ldeval = list_deval(), op_id. = rvdam$op_id_pere)          
           }) %>%
       bindCache(list_deval(), input$dark_mode)
   # TODO test me
   output$plotlyquantileflowmortality <- renderPlotly({
-            validate(need(length(rvgt2mdam$op_id_pere)>0, "click on a dam"))
-            gt2flowmortality(ldeval=list_deval(), op_id.=rvgt2mdam$op_id_pere)
+            validate(need(length(rvdam$op_id_pere)>0, "click on a dam"))
+            funplotly_flowmortality(ldeval = list_deval(), op_id.= rvdam$op_id_pere)
           }) %>%
       bindCache(list_deval(), input$dark_mode)
   # TODO adapt dark mode, this is ggplot not plotly
   # TODO test me
   output$plotlysizeeel <- renderPlotly({
-            validate(need(length(rvgt2mdam$op_id_pere)>0, "click on a dam"))
-            gt2msizeeel(ldeval=list_deval(), op_id.=rvgt2mdam$op_id_pere)
+            validate(need(length(rvdam$op_id_pere)>0, "click on a dam"))
+            funplotly_sizeeel(ldeval = list_deval(), op_id. = rvdam$op_id_pere)
             # check because this function returns a ggplot
           }) %>%
       bindCache(list_deval(), input$dark_mode) 
   # TODO test me
   output$plotlysexeel <- renderPlotly({
-            validate(need(length(rvgt2mdam$op_id_pere)>0, "click on a dam"))
-            gt2msexeel(ldeval=list_deval(), op_id.=rvgt2mdam$op_id_pere)
+            validate(need(length(rvdam$op_id_pere)>0, "click on a dam"))
+            funplotly_sexeel(ldeval=list_deval(), op_id.=rvdam$op_id_pere)
             # check because this function returns a ggplot
           }) %>%
       bindCache(list_deval(), input$dark_mode) 
@@ -565,13 +601,13 @@ server <- function(input, output, session) {
       })
   # TODO je ne pense pas avoir à passer dark_mode dans bind_Cache
   output$turbinetable <- renderDT({
-            turbinetable(ldeval=list_deval(), selected_dam=rvgt2mdam$op_id_pere)
+            turbinetable(ldeval=list_deval(), selected_dam=rvdam$op_id_pere)
           }) %>%
       bindCache(list_deval()) 
   
   output$stationhydroreference <-  renderUI({
-            validate(need(length(rvgt2mdam$op_id_pere)>0, "click on a dam"))
-            tt <- getdam(ldeval=list_deval(), op_id.=rvgt2mdam$op_id_pere)
+            validate(need(length(rvdam$op_id_pere)>0, "click on a dam"))
+            tt <- getdam(ldeval=list_deval(), op_id.=rvdam$op_id_pere)
             fluidPage(
                 div("Flow extrapolation", style = "color:#92d050;font-size: 32px;", align = "center"), 
                 br(),
@@ -593,11 +629,11 @@ server <- function(input, output, session) {
       bindCache(list_deval()) 
   
   
-  output$gt2htmltrashrack <- renderUI({              
+  output$htmltrashrack <- renderUI({              
             #browser()
-            validate(need(length(rvgt2mdam$op_id_pere)>0, "click on a dam"))								
-            op_id_pere <- rvgt2mdam$op_id_pere
-            thishpp <- getdam(ldeval=list_deval(), op_id.=rvgt2mdam$op_id_pere)		
+            validate(need(length(rvdam$op_id_pere)>0, "click on a dam"))								
+            op_id_pere <- rvdam$op_id_pere
+            thishpp <- getdam(ldeval=list_deval(), op_id.=rvdam$op_id_pere)		
             downstream_mitigation_measure <- thishpp$mitigation_measure_no_id
             downstream_mitigation_measure <- dplyr::recode(downstream_mitigation_measure,
                 `282`="water intake", 
@@ -639,7 +675,7 @@ server <- function(input, output, session) {
           }) %>%
       bindCache(list_deval()) 
   
-  output$gt2htmldam <- renderUI({
+  output$htmldam <- renderUI({
             ldeval=list_deval_layer()  
             datadam <- ldeval$datadam
             dams <-  datadam %>% 
@@ -663,7 +699,8 @@ server <- function(input, output, session) {
                 filter(op_op_id==op_id_pere) 
             op_list <- op_list[op_list!=op_id_pere]
             op_list <- op_list[op_list!=ouvrages_fils$op_id]
-            autres_ouvrages <- gt2_envir$gt2list$datadam %>% filter(op_id %in% op_list) 
+            # list loaded from global.R
+            autres_ouvrages <- shiny_deval_list$datadam %>% filter(op_id %in% op_list) 
             Encoding(ouvrages_fils$hpp_name) <- "UTF-8"
             Encoding(autres_ouvrages$op_placename) <- "UTF-8"
             Encoding(thishpp$hpp_name)  <- "UTF-8"
