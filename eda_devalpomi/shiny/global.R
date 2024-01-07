@@ -13,24 +13,25 @@ library(histoslider)
 library(rlang)
 #library(shinyjs)
 #library(shinythemes) 
-#library(leaflet)
-#library(ggplot2)
+library(leaflet)
+library(ggplot2)
 #library(shinyWidgets) 
 #library(shinycssloaders)
 #library(rhandsontable)
 #library(plotly)
-#library(sf)
+library(sf) # st_join
 #library(tidyverse)
 #library(shinyalert)
 #library(xlsx)
-#library(DT)
-#library(stringi)
-#library(leaflet.extras)
+library(DT)
+library(stringi) # stri_trans_general 
+library(stringr)
+library(leaflet.extras)
 #library(leaflet.extras2)
 #library(XML)
 #library(RCurl)
 #library(leafem)
-#library(tidyr)
+library(tidyr) # pivot_longer
 #library(RPostgreSQL)
 #library(png)
 #library(purrr)
@@ -41,37 +42,39 @@ library(rlang)
 #library(pool)
 
 # ---------------------
-# TODO colors sudoang (probably remove but keep for the moment)
+# colors 
 # ---------------------
 
-bluesudo <- "#00B8CD"
-bluesudolight <- "#67DBE6"
-orangesudo <- "#DB6118"
-orangesudolight <-"#EDA479"
-navysudo <- "#164193"
-navysudo_scale <- c("#6B8BC9","#4974C9","#164093","#28406E","#072560")
-greensudo <- "#95C300"
+bleu_EV <- "#00218f"
+turquoise_EV <- "#00C9C4"
+orange_EV <- "#ff7557"
+jaune_EV <- "#ffb428"
+bleu_EVf <- "#001350"
+jaune_EVf <- "#AD7000"
+orange_EVf <- "#b2513c"
+bleu_clair_EV <- "#33b5ff"
+turquoise_EVf <- "#007873"
 
-
+PRIMARY <- bleu_EV
+SECONDARY <- jaune_EV
+SUCCESS <- turquoise_EV
+DANGER <- orange_EV
+WARNING <- orange_EVf
 # ---------------------
 # R scripts
 # ---------------------
 
 #source("appParts.R")
 #source("startupMessage.R")
-source("functions/gt2m_map.R")
-source("functions/gt2m_table.R")
-source("functions/gt2mplotly.R")
+source("functions/m_map.R")
+source("functions/m_table.R")
+source("functions/m_plotly.R")
+source("functions/m_filter.R")
 source("functions/summarize_devalpomi.R")
-load("data/shiny_deval_list.Rdata")
+if (! exists("shiny_deval_list")) load("data/shiny_deval_list.Rdata") # shiny_deval_list
+table_hpp <- shiny_deval_list[["eel"]][["Loire"]][["tablehppdbeel"]]
 
-js_code <- "
-		shinyjs.browseURL = function(url) {
-		window.open(url,'_blank');
-		}
-		"
 
-gt4_envir <- new.env()
 
 
 # ---------------------

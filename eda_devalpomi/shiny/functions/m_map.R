@@ -26,11 +26,18 @@ draw_gt2basinmap <- function() {
 	return(mymapgt2basinmap)
 }
 
+#espece. <- "eel" ; basin.= "Loire"; repartition.="Current";migration.="Vilaine";model_missing.="TRUE"
 
-
+#ldeval_layer <-get_mortouvrage_layer(
+#    shiny_list=shiny_deval_list,
+#    espece.,
+#    basin.,
+#    repartition.,
+#    migration.,
+#    model_missing.)
 
 m_map <- function(
-    list_deval_layer,
+    ldeval_layer,
     dark_mode = "light"
 ){
 	
@@ -38,8 +45,8 @@ m_map <- function(
 #      repartition.=repartition,
 #      migration.=migration,
 #      model_missing.=model_missing)	
-	mortouvrage_layer <- ll$mortouvrage_layer
-	bv_layer <- ll$bv_layer	
+	mortouvrage_layer <- ldeval_layer$mortouvrage_layer
+	bv_layer <- ldeval_layer$bv_layer	
 	mortouvrage_layer$mode <- as.factor(mortouvrage_layer$mode)
 	palnum <- colorNumeric("viridis", domain = bv_layer$mort_rate) # TODO check colors dark and light mode
 	palf <- colorFactor("RdYlBu", domain=mortouvrage_layer$mode) 
@@ -61,7 +68,7 @@ m_map <- function(
 	
 	leaflet(bv_layer) %>% 
       # enable dark mode
-			addProviderTiles(switch( dark_mode, "dark",providers$CartoDB.DarkMatter, providers$Esri.NatGeoWorldMap, group="fond")) %>%
+			addProviderTiles(switch(dark_mode, "dark"=providers$CartoDB.DarkMatter, "light"=providers$Esri.NatGeoWorldMap, group="fond")) %>%
 		
 			addPolylines(color=~palnum(mort_rate)) %>%	
 			

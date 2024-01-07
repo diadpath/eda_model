@@ -299,7 +299,7 @@ for (species. in c("eel","sat")){
             shiny_deval_list[["tableflow"]] <- turb_rios@tableflow
             shiny_deval_list[["tableturbinedbeel"]] <- turb_rios@tableturbinedbeel
             shiny_deval_list[["tablehppdbeel"]] <- turb_rios@tablehppdbeel	
-            query <- glue_sql ("SELECT op_id, the_geom FROM sudoang.view_dbeel_hpp ", .con= con)
+            query <- glue_sql ("SELECT op_id, the_geom FROM montepomi.view_dbeel_hpp ", .con= con)
             hpp_layer <- read_sf(con, query=query)
             hpp_layer <- st_transform(hpp_layer, 4326)
             shiny_deval_list[["hpp_layer"]] <- hpp_layer
