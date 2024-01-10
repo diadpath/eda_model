@@ -5,7 +5,7 @@
 
 
 input <- list()
-input$selectize_espece <- "eel"
+input$selectize_espece <- "sat"
 input$selectize_secteur <- "Loire"
 input$selectize_repartition <- "Current"
 input$selectize_migration <- "Vilaine"
@@ -39,6 +39,7 @@ list_deval_layer <- {
 
 vals <- summarize_devalpomi(ldeval,species="eel")
 ldeval_origin <- shiny_deval_list  
+ldeval_layer <- list_deval_layer
 
 rvdam <-list()
 espece.= "eel"; basin.="Loire"; repartition.="Current";	migration.="Vilaine";	model_missing.="FALSE"

@@ -143,7 +143,9 @@ card_migration <- card(
         ),
         class = "d-flex justify-content-between align-items-center"
     ),
-    plotlyOutput("plotlyeelmig"))
+    plotlyOutput("plotlyeelmig"),
+    max_height = 400,
+    min_height = 50)
 
 card_carte_mortalite <- card(
     full_screen = TRUE,
@@ -156,7 +158,9 @@ card_carte_mortalite <- card(
         class = "d-flex justify-content-between align-items-center"
     ),
     #plotlyOutput("flight_paths")
-    leafletOutput("carte_mortalite") # , height = "600px"  
+    leafletOutput("carte_mortalite"), # , height = "600px"  
+    max_height = 400,
+    min_height = 50
 )
 
 card_tableau_mortalite_ouvrage <- card(
@@ -174,6 +178,8 @@ card_tableau_mortalite_ouvrage <- card(
 #        ),
         class = "d-flex justify-content-between align-items-center"
     ),
+    max_height = 400,
+    min_height = 50,
     div(dataTableOutput("tableau_mortalite_ouvrage"), style = "font-size:80%") # sinon caractères trop gros
 )
 
@@ -181,40 +187,51 @@ navset_card_mortalite_ouvrage <- navset_card_underline(
     title = "Mortalité à l'ouvrage",
     full_screen = TRUE,
     id = "navset_card_ouvrage",
-    # TODO check if sidebar needed (c'est un onglet qui se ferme à droite)
     sidebar = sidebar(
         position = "right",
         width = "30%",        
         open = TRUE,      
         conditionalPanel(
             "input.navset_card_ouvrage === 'Debits'",
-            uiOutput('stationhydroreference') %>% as_fill_carrier() # as_fill_carrier add a fill property to a tab
+            card(uiOutput('stationhydroreference'), 
+                max_height = 400, 
+                min_height = 50) # as_fill_carrier add a fill property to a tab
         ),
         conditionalPanel(
-            "input.navset_card_ouvrage === 'Taux de moralite'",
-            div(dataTableOutput("turbinetable"),  style = "font-size:60%"),
-            div(dataTableOutput("calculationcodetable"),  style = "font-size:60%")
+            "input.navset_card_ouvrage === 'Taux de mortalité'",
+            card(
+                dataTableOutput("turbinetable")),
+            dataTableOutput("calculationcodetable"),           # div(,  style = "font-size:60%)
+            max_height = 400, 
+            min_height = 50)
         ),
         conditionalPanel(
             "input.navset_card_ouvrage === 'Population' && input.selectize_espece === 'eel'",
-            plotlyOutput('plotlysexeel')
+            card(plotlyOutput('plotlysexeel'), , 
+                max_height = 400, 
+                min_height = 50)
         ),
         conditionalPanel(
-          "input.navset_card_ouvrage === 'Ouvrage'",
-          uiOutput("htmltrashrack")
-        )
+            "input.navset_card_ouvrage === 'Ouvrage'",
+            card(uiOutput("htmltrashrack"), 
+                max_height = 400, 
+                min_height = 50)        
     ),
     nav_panel(
         "Debits",
-        plotlyOutput('plotlyflow'),
+        card(plotlyOutput('plotlyflow'), 
         tooltip(bsicons::bs_icon("info-circle", title = "A propos des débits"),
-            "Proportion du débit passant au niveau des déversoirs de l'ouvrage et dans les turbines pour chaque débit classé.")            
+            "Proportion du débit passant au niveau des déversoirs de l'ouvrage et dans les turbines pour chaque débit classé."),
+        max_height = 400, 
+        min_height = 50)            
     ),
     nav_panel(
-        "Taux de moralite",
-        plotlyOutput("plotlyquantileflowmortality"),
+        "Taux de mortalité",
+        card(plotlyOutput("plotlyquantileflowmortality"),
         tooltip(bsicons::bs_icon("info-circle", title = "A propos des mortalités par débit classés"),
-            "Taux de mortalité à l'ouvrage en fonction des débits classés.")
+            "Taux de mortalité à l'ouvrage en fonction des débits classés."),
+        max_height = 400, 
+        min_height = 50)
     
     ),
     # TODO test if conditional panel works there
@@ -222,14 +239,18 @@ navset_card_mortalite_ouvrage <- navset_card_underline(
         "Population",
         #titlePanel("Population"),
         #condition = "input.selectize_espece === 'eel'",        
-        plotlyOutput("plotlysizeeel"),        
+        card(plotlyOutput("plotlysizeeel"),        
         tooltip(bsicons::bs_icon("info-circle", title = "A propos des données de migration"),
-            "Structure en taille des migrants.")   
+            "Structure en taille des migrants."),
+        max_height = 400, 
+        min_height = 50)
     ),
     nav_panel(
         "Ouvrage",
-        # TODO voir si ça mets bien side by side https://rstudio.github.io/bslib/articles/filling/index.html %>% as_fill_carrier()
-        uiOutput("htmldam")
+        card(
+        uiOutput("htmldam"),
+        max_height = 400, 
+        min_height = 50)
     )    
 
 # TODO voir comment ça s'agence ....    
@@ -238,13 +259,19 @@ navset_card_mortalite_ouvrage <- navset_card_underline(
 # --------------------------- UI ----------------------------------------------------------
 
 ui <- page_navbar(
+    fillable = TRUE,
+    fillable_mobile = TRUE,    
     theme = bs_theme(
         preset = "shiny",
         primary = PRIMARY,
         secondary=SECONDARY,
         success = SUCCESS,
         warning = WARNING,
-        danger = DANGER#,        
+        danger = DANGER, 
+        font_scale = 0.8,
+        base_font = c("Grandstander", "sans-serif"),
+        code_font = c("Courier", "monospace"),
+        heading_font = "'Helvetica Neue', Helvetica, sans-serif"
 #        base_font = font_google("Fira Sans"),
 #        code_font = font_google("Fira Code"),
 #        heading_font = font_google("Fredoka One")
@@ -260,17 +287,28 @@ ui <- page_navbar(
         ),
         "MONTEPOMI - DEVALPOMI"
     ),
-    tags$head(tags$style(HTML('.bslib-value-box  .value-box-value {font-size:18px;}'))), #.value-box-title {font-size:16px;}
+    #tags$head(tags$style(HTML('.bslib-value-box  .value-box-value {font-size:18px;}'))), #.value-box-title {font-size:16px;}
     sidebar = sidebar(width = 275, sidebar_acc),
     nav_spacer(),
     nav_panel(
         "devalpomi",
-        uiOutput("value_boxes"),
-        layout_columns(
-            card_carte_mortalite, card_tableau_mortalite_ouvrage
-        ),
-        layout_columns(card_migration,navset_card_mortalite_ouvrage,col_widths=c(4,8))
-    ),
+        accordion(  
+            open = c("Résumé","Bassin"),
+            accordion_panel(
+                "Résumé",
+                uiOutput("value_boxes"),
+                open=TRUE),
+            accordion_panel(
+                "Bassin",
+                layout_columns(
+                    card_carte_mortalite, card_tableau_mortalite_ouvrage
+                ),
+                open=TRUE),
+            accordion_panel(
+                "ouvrage",
+                layout_columns(card_migration,navset_card_mortalite_ouvrage,col_widths=c(4,8)),
+                open =FALSE
+            ))),
     nav_panel(
         "montepomi",
         card(
@@ -306,7 +344,10 @@ server <- function(input, output, session) {
       histoslider_taux_mortalite_ouvrage = update_histoslider
   )
   
-  
+  observeEvent(input$selectize_espece, ignoreInit = TRUE, ignoreNULL = FALSE, {
+        if (input$selectize_espece == "sat")
+        updateSelectInput(inputId="selectize_migration", selected ="Constant (salmo)")
+      })
   
   # Set up a listener for each discrete that will filter the values to the right list
   # and update the sliders with update_histoslider
@@ -319,7 +360,8 @@ server <- function(input, output, session) {
               
               if (!do_update()) return()
               do_update(FALSE)
-              on.exit(do_update(TRUE), add = TRUE)            
+              on.exit(do_update(TRUE), add = TRUE) 
+              rvdam$op_id_pere <- vector()
               ldeval <- filter_select_input(input,ldeval_origin = shiny_deval_list)
               # restrict dataset d
               d <- ldeval$tablemortalitydam[filter_index(ldeval$tablemortalitydam, input), ]
@@ -420,6 +462,7 @@ server <- function(input, output, session) {
         ldeval <- filter_select_input(input,ldeval_origin = shiny_deval_list)
         # restrict dataset according to histosilders
         ldeval$tablemortalitydam <- ldeval$tablemortalitydam[filter_index(ldeval$tablemortalitydam, input), ]
+        validate(need(!is.null(ldeval), message = "combinaison impossible"))
         ldeval
         
       })  
@@ -436,10 +479,10 @@ server <- function(input, output, session) {
         ldevallayer
       }) 
   
-  summary_vals <- reactive({
-        summarize_devalpomi(ldeval=list_deval(),species=input$selectize_espece)
+  summary_vals <- reactive({   
+        summarize_devalpomi(list_deval(),species=input$selectize_espece)
       })
-
+  
   output$value_boxes <- renderUI({
         vals <- summary_vals() # a list
         box_mortalite_bassin <- value_box(
@@ -464,40 +507,40 @@ server <- function(input, output, session) {
                 fill = TRUE
             ) %>% 
             tooltip(bsicons::bs_icon("info-circle", title = "Pourcentage mortalite du bassin"),
-                  "Pourcentage de mortalité du bassin",
-                  withMathJax(paste("$$T\\dagger~",vals$T_dagger,"$$")))
-                
+                "Pourcentage de mortalité du bassin",
+                withMathJax(paste("$$T\\dagger~",vals$T_dagger,"$$")))
+        
         
         box_mortalite_ouvrage <- value_box(
-            title = withMathJax("TAUX MORTALITE MOYEN"),
-            value=withMathJax(paste("$$\\tau~", vals$mean_tau,"$$")),
-            tags$p("Au droit des ouvrages"),
-            showcase = bsicons::bs_icon("hypnotize"),
-            fill = TRUE #,
+                title = withMathJax("TAUX MORTALITE MOYEN"),
+                value=withMathJax(paste("$$\\tau~", vals$mean_tau,"$$")),
+                tags$p("Au droit des ouvrages"),
+                showcase = bsicons::bs_icon("hypnotize"),
+                fill = TRUE #,
             #theme = "bg-gradient-teal-blue"         
-        ) %>% 
-        tooltip(bsicons::bs_icon("info-circle", title = "Taux de mortalite moyen"),
-            "Taux de mortalité moyen",
-            "Sur les parcours aval :",
-            withMathJax(sprintf("$$\\text{Parcours aval }\\bar{\\tau_{\\zeta}}~%s$$",vals$mean_tau_zetta)),
-            "Idem mais en amont des premiers ouvrages : ",
-            withMathJax(sprintf("$$\\bar{\\tau_{\\zeta_{up}}}~%s $$", vals$mean_tau_zetta_up)))             
+            ) %>% 
+            tooltip(bsicons::bs_icon("info-circle", title = "Taux de mortalite moyen"),
+                "Taux de mortalité moyen",
+                "Sur les parcours aval :",
+                withMathJax(sprintf("$$\\text{Parcours aval }\\bar{\\tau_{\\zeta}}~%s$$",vals$mean_tau_zetta)),
+                "Idem mais en amont des premiers ouvrages : ",
+                withMathJax(sprintf("$$\\bar{\\tau_{\\zeta_{up}}}~%s $$", vals$mean_tau_zetta_up)))             
         
         box_production <- value_box(
-            title="PRODUCTION DU BASSIN",
-            value =withMathJax(paste0("$$N~",format(vals$N, big.mark = "~"),"$$")),
-            tags$p(switch(input$selectize_espece,"eel"="Anguilles argentées ","sat"="Smolts ")),        
-            showcase = bsicons::bs_icon("water"),
-            fill = TRUE #,
+                title="PRODUCTION DU BASSIN",
+                value =withMathJax(paste0("$$N~",format(vals$N, big.mark = "~"),"$$")),
+                tags$p(switch(input$selectize_espece,"eel"="Anguilles argentées ","sat"="Smolts ")),        
+                showcase = bsicons::bs_icon("water"),
+                fill = TRUE #,
             #theme = "bg-gradient-teal-orange"  
-        ) %>% 
-        tooltip(bsicons::bs_icon("info-circle", title = "Production aval"),
+            ) %>% 
+            tooltip(bsicons::bs_icon("info-circle", title = "Production aval"),
                 sprintf("Avec %.0f%% produits en aval des premiers ouvrages",vals$Ndown))        
         layout_columns(class = "mb-0", box_mortalite_bassin, box_mortalite_ouvrage, box_production) #
       }) #%>%
 # here list_deval will always be the same, there is no side effect of using summary_vals() so this avoid unnecessary computation
   #bindCache(list_deval(), input$dark_mode)
-
+  
   output$plotlyeelmig <- renderPlotly({
         req(input$selectize_migration)
         g <- ggplot(mf, aes(Q, Percentage, fill=loc)) +
@@ -510,7 +553,7 @@ server <- function(input, output, session) {
         plotly_base(g, ggplot=TRUE, dark_mode=input$dark_mode)
       })
   
-
+  
   output$carte_mortalite <- renderLeaflet({
         shinybusy::show_modal_spinner(spin="flower", text="loading map")
         m <- m_map(
@@ -528,13 +571,13 @@ server <- function(input, output, session) {
   rvdam$op_id_pere <- vector()
   
   observeEvent(input$tableau_mortalite_ouvrage_rows_selected, { 	
-        table_hpp <- list_deval_layer()$mortouvrage_layer
+        mortouvrage_layer <- list_deval_layer()$mortouvrage_layer
         
-        table_hpp <- table_hpp  %>%	
+        mortouvrage_layer <- mortouvrage_layer  %>%	
             filter(!is.na(mort_rate)) %>%
             arrange(desc(potential_nb_killed)) 
-        # test : row_selected <- table_hpp[1,]
-        row_selected <- table_hpp[input$tableau_mortalite_ouvrage_rows_selected,]
+        # test : row_selected <- mortouvrage_layer[1,]
+        row_selected <- mortouvrage_layer[input$tableau_mortalite_ouvrage_rows_selected,]
         
         proxy <- leafletProxy('carte_mortalite')
         if (! is.null(rvdam$op_id_pere)){
@@ -562,18 +605,18 @@ server <- function(input, output, session) {
       }) # no bindCache for an observer
   
   observeEvent(input$carte_mortalite_marker_click,  {			
-       
+        
         # set the id in reactive value -------------------------
         rvdam$op_id_pere <- input$carte_mortalite_marker_click$id	
         
-        table_hpp <- list_deval_layer()$mortouvrage_layer
+        mortouvrage_layer <- list_deval_layer()$mortouvrage_layer
         
-        table_hpp <- table_hpp  %>%	
-          
+        mortouvrage_layer <- mortouvrage_layer  %>%	
+            
             filter(!is.na(mort_rate)) %>%
             arrange(desc(potential_nb_killed)) 
-        # test : row_selected <- table_hpp[1,]
-        row_selected <- table_hpp[table_hpp$op_id==rvdam$op_id_pere,]
+        # test : row_selected <- mortouvrage_layer[1,]
+        row_selected <- mortouvrage_layer[mortouvrage_layer$op_id==rvdam$op_id_pere,]
         
         # this is the same process as for datatable, remove and add marker
         proxy <- leafletProxy('carte_mortalite')
@@ -601,7 +644,7 @@ server <- function(input, output, session) {
       }) 
   
   
-
+  
   observe (output$tableau_mortalite_ouvrage <- renderDT({
             shinybusy::show_modal_spinner(spin="flower", text="loading table")
             if (length(rvdam$op_id_pere)==0){							
@@ -624,19 +667,19 @@ server <- function(input, output, session) {
             shinybusy::remove_modal_spinner() 
             return(dt)						
           })			 
-   
+  
   ) #%>% bindCache(list_deval_layer(), input$dark_mode)
-
+  
   output$plotlyflow <- renderPlotly({   
-    #browser()
+        #browser()
         validate(need(length(rvdam$op_id_pere)>0, "click on a dam"))
-        funplotly_flow(ldeval = list_deval(),
+        funplotly_flow(input = input,
+            ldeval = list_deval(),
             ldeval_origin=shiny_deval_list,
-            op_id. = rvdam$op_id_pere, 
-            espece. = input$selectize_espece, 
+            op_id. = rvdam$op_id_pere,             
             dark_mode=input$dark_mode)          
       }) #%>%    bindCache(list_deval(), input$dark_mode, rvdam)
-
+  
   output$plotlyquantileflowmortality <- renderPlotly({
         validate(need(length(rvdam$op_id_pere)>0, "click on a dam"))
         funplotly_flowmortality(ldeval = list_deval(), 
@@ -647,28 +690,32 @@ server <- function(input, output, session) {
             mf=mf)
       })# %>%   bindCache(list_deval(), input$dark_mode, rvdam)
   
- 
+  
   output$plotlysizeeel <- renderPlotly({
         validate(need(length(rvdam$op_id_pere)>0, "click on a dam"))
-        funplotly_sizeeel(ldeval_origin = shiny_deval_list,
+        funplotly_sizeeel(input, 
+            ldeval_origin = shiny_deval_list,
             op_id. = rvdam$op_id_pere,
             dark_mode=input$dark_mode)
         # check because this function returns a ggplot
       }) #%>%  bindCache(input$dark_mode, rvdam) 
-
+  
   output$plotlysexeel <- renderPlotly({
         validate(need(length(rvdam$op_id_pere)>0, "click on a dam"))
-        funplotly_sexeel(ldeval_origin=shiny_deval_list, 
+        funplotly_sexeel(input,
+            ldeval_origin=shiny_deval_list, 
             op_id.=rvdam$op_id_pere,
             dark_mode=input$dark_mode)
         # check because this function returns a ggplot
       }) #%>%   bindCache(input$dark_mode, rvdam) 
   
- 
+  
   output$calculationcodetable <-  renderDT({
-        DT::datatable(calculation_code_table, rownames=FALSE)
+        dark_mode=input$dark_mode # to trigger change in color
+        DT::datatable(calculation_code_table, rownames=FALSE,
+            fillContainer = TRUE)
       })
-
+  
   output$turbinetable <- renderDT({
         validate(need(length(rvdam$op_id_pere)>0, "click on a dam"))
         turbinetable(ldeval=list_deval(), selected_dam=rvdam$op_id_pere)
@@ -676,13 +723,13 @@ server <- function(input, output, session) {
   
   output$stationhydroreference <-  renderUI({
         validate(need(length(rvdam$op_id_pere)>0, "click on a dam"))
-        tt <- getdamorigin(ldeval_origin=shiny_deval_list, op_id.=rvdam$op_id_pere)
+        tt <- getdamorigin(input, ldeval_origin=shiny_deval_list, op_id.=rvdam$op_id_pere)
         fluidPage(
-            div("Flow extrapolation", style = paste("color:",I(PRIMARY),";font-size: 32px;"), align = "center"), 
+            div("Flow extrapolation", style = paste("color:",I(PRIMARY),";font-size: 28px;"), align = "center"), 
             br(),
             HTML(
                 paste(	
-                    "<div style = 'background-color: ",I(SECONDARY),"; width: 100%; padding: 8px 12px; border-radius: 3px;'>",
+                    "<div style = 'background-color: ",switch(input$dark_mode, "light" = "#e5e5e5","dark"="#1a1a1a"), "; width: 100%; padding: 8px 12px; border-radius: 3px;'>",
                     paste("<p align='left'><li>", "Hydro station reference : <strong>",tt$code_hydro_station,"</strong></li><br>",
                         "<li>","at idsegment<strong>", tt$station_idsegment, "</strong></li><br>",
                         "<li>","The value has been extrapolated to idsegment<strong>", tt$idsegment, "</strong></li><br>",
@@ -701,7 +748,7 @@ server <- function(input, output, session) {
   output$htmltrashrack <- renderUI({              
         validate(need(length(rvdam$op_id_pere)>0, "click on a dam"))								
         op_id_pere <- rvdam$op_id_pere
-        thishpp <- getdamorigin(ldeval_origin=shiny_deval_list, op_id.=rvdam$op_id_pere)		
+        thishpp <- getdamorigin(input, ldeval_origin=shiny_deval_list, op_id.=rvdam$op_id_pere)		
         downstream_mitigation_measure <- thishpp$mitigation_measure_no_id
         downstream_mitigation_measure <- dplyr::recode(downstream_mitigation_measure,
             `282`="water intake", 
@@ -709,11 +756,11 @@ server <- function(input, output, session) {
             `284`= "Fish adapted Management")
         
         fluidPage(
-            div("Downstream migration information", style = paste("color:",I(PRIMARY),";font-size: 32px;"), align = "center"), 
+            div("Downstream migration information", style = paste("color:",I(PRIMARY),";font-size: 28px;"), align = "center"), 
             br(),
             fluidRow(
                 HTML(	
-                    "<div style = 'background-color: ",I(SECONDARY),"; width: 100%; padding: 8px 12px; border-radius: 3px;'>",
+                    "<div style = 'background-color: ",switch(input$dark_mode, "light" = "#e5e5e5","dark"="#1a1a1a"), "; width: 100%; padding: 8px 12px; border-radius: 3px;'>",
                     paste(
                         "<p align='left'><li>", "HPP:<strong>", stringi::stri_trans_general(thishpp$hpp_name, "latin-ascii"),"</strong></li><br>",
                         "<li>","Code:<strong>", thishpp$hpp_id_original, "</strong></li><br>",												
@@ -728,10 +775,10 @@ server <- function(input, output, session) {
                 )
             ),br(),
             fluidRow(
-                div("Downstream migration", style = "color:#92d050;font-size: 32px;", align = "center"), 
+                div("Downstream migration", style = "color:", style = paste("color:",I(PRIMARY),";font-size: 28px;"), align = "center"), 
                 br(),
                 HTML(	
-                    "<div style = 'background-color: #67DBE6; width: 100%; padding: 8px 12px; border-radius: 3px;'>",
+                    "<div style = 'background-color: ",switch(input$dark_mode, "light" = "#e5e5e5","dark"="#1a1a1a"), "; width: 100%; padding: 8px 12px; border-radius: 3px;'>",
                     paste(
                         "<li>","Water depth downstream:","<strong>", thishpp$po_downs_water_depth, "</strong></li><br>",
                         "<li>","Dam Height:","<strong>", thishpp$po_obstruction_height, "m</strong></li><br>",
@@ -741,14 +788,14 @@ server <- function(input, output, session) {
             )
         )
       })  #%>%
-    #bindCache(list_deval(), rvdam) 
+  #bindCache(list_deval(), rvdam) 
   
   output$htmldam <- renderUI({
         op_id_pere <- rvdam$op_id_pere
-        thishpp <- getdamorigin(ldeval_origin = shiny_deval_list, op_id.=op_id_pere)
+        thishpp <- getdamorigin(input, ldeval_origin = shiny_deval_list, op_id.=op_id_pere)
         # barrages attachés à cet ouvrage, il peut y en avoir plusieurs
-        dams <- shiny_deval_list$datadam 
-     
+        dams <- shiny_deval_list[[input$selectize_espece]][[input$selectize_secteur]][["datadam"]]
+        
         # dam attached to this dam
         op_list <- op_id_pere
         l0 <- 0
@@ -762,12 +809,13 @@ server <- function(input, output, session) {
           l <- length(op_list)
         }
         
-        ouvrages_fils <- shiny_deval_list$tablehppdbeel %>% 
+        ouvrages_fils <- shiny_deval_list[[input$selectize_espece]][[input$selectize_secteur]][["tablehppdbeel"]] %>% 
             filter(op_op_id==op_id_pere) 
         op_list <- op_list[op_list!=op_id_pere]
         op_list <- op_list[op_list!=ouvrages_fils$op_id]
         # list loaded from global.R
-        autres_ouvrages <- shiny_deval_list$datadam %>% filter(op_id %in% op_list) 
+        autres_ouvrages <-  shiny_deval_list[[input$selectize_espece]][[input$selectize_secteur]][["datadam"]] %>%
+            filter(op_id %in% op_list) 
         Encoding(ouvrages_fils$hpp_name) <- "UTF-8"
         Encoding(autres_ouvrages$op_placename) <- "UTF-8"
         Encoding(thishpp$hpp_name)  <- "UTF-8"
@@ -778,10 +826,10 @@ server <- function(input, output, session) {
         autres_ouvrages$op_placename <- stringi::stri_trans_general(autres_ouvrages$op_placename, "latin-ascii")
         
         fluidPage(
-            div("Dam level information", style = "color:#92d050;font-size: 32px;", align = "center"), 
+            div("Dam level information", style = "color:", style = paste("color:",I(PRIMARY),";font-size: 32px;"), align = "center"), 
             br(),
             HTML(paste(
-                    "<div style = 'background-color: #67DBE6; width: 100%; padding: 8px 12px; border-radius: 3px;'>",
+                    "<div style = 'background-color: ",switch(input$dark_mode, "light" = "#e5e5e5","dark"="#1a1a1a"), "; width: 100%; padding: 8px 12px; border-radius: 3px;'>",
                     "<p align='left'><li> Dam:<strong>",stringi::stri_trans_general(thishpp$op_placename,"latin-ascii"),"</strong></li><br>",
                     "<li>","Code:<strong>", thishpp$id_original, "</strong></li><br>",	
                     "<li>","HPP:<strong>", stringi::stri_trans_general(thishpp$hpp_name, "latin-ascii"),"</strong></li><br>",

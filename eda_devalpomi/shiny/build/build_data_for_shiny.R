@@ -163,6 +163,7 @@ save(basins, file = str_c("C:/workspace/eda_model/eda_devalpomi/shiny/data/", "b
 # -----------------end not run---------------------------------
 
 # -------------------------- RELAUNCH FROM HERE ----------------------------------------
+datawd <- "C:/workspace/eda_model/eda_devalpomi/data/"
 library("sf")
 # library("maptools") deprecated
 library("ggmap")
@@ -195,6 +196,7 @@ for (species. in c("eel","sat")){
   shiny_deval_list[[species.]] <- list()
   cat("species :",species.,"\n")
   for (basin. in c("Loire","Loire-Vendée","Bretagne","Loire-Bretagne")){ # TODO remets moi ..."Loire",
+    first_run_species_basin <- TRUE
     seaidsegment. <- subset(basins, name==basin.)$seaidsegment
     shiny_deval_list[[species.]][[basin.]] <- list()
     cat("...basin :",basin.,"\n")
@@ -294,16 +296,21 @@ for (species. in c("eel","sat")){
           if (first_run){
             # I just need to save this once !
             first_run <- FALSE
-            # here I add constant parts
-            shiny_deval_list[["datadam"]] <- turb_rios@datadam
-            shiny_deval_list[["tableflow"]] <- turb_rios@tableflow
-            shiny_deval_list[["tableturbinedbeel"]] <- turb_rios@tableturbinedbeel
-            shiny_deval_list[["tablehppdbeel"]] <- turb_rios@tablehppdbeel	
+            # here I add constant parts	
             query <- glue_sql ("SELECT op_id, the_geom FROM montepomi.view_dbeel_hpp ", .con= con)
             hpp_layer <- read_sf(con, query=query)
             hpp_layer <- st_transform(hpp_layer, 4326)
             shiny_deval_list[["hpp_layer"]] <- hpp_layer
+            
           } # end if first run.
+          
+          if (first_run_species_basin){
+            first_run_species_basin <- FALSE
+            shiny_deval_list[[species.]][[basin.]][["datadam"]] <- turb_rios@datadam
+            #shiny_deval_list[[species.]][[basin.]][["tableflow"]] <- turb_rios@tableflow ## not used
+            #shiny_deval_list[[species.]][[basin.]][["tableturbinedbeel"]] <- turb_rios@tableturbinedbeel # not used
+            shiny_deval_list[[species.]][[basin.]][["tablehppdbeel"]] <- turb_rios@tablehppdbeel
+          }
           # Here I add changing parts
           shiny_deval_list[[species.]][[basin.]][[repartition.]][[migration.]][[as.character(model_missing.)]][["tablemortalityturbine"]] <-
               turb_rios@tablemortalityturbine	

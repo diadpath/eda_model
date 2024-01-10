@@ -1,23 +1,12 @@
-# op_id.="978fe84f-a337-490e-b674-ad283f9522e8"
-getdam <-function(ldeval, op_id.){
-  tablehppdam <- 	 ldeval$tablemortalitydam %>% 
-      filter(op_id_pere==op_id.) 
-  return(tablehppdam)		
-}
 
-getdamorigin <-function(ldeval_origin, op_id.){
-  tablehppdamorigin <- 	 ldeval_origin$tablehppdbeel %>% filter(op_id==op_id.) %>%
-    filter(is.na(op_op_id)) 
-   return(tablehppdamorigin)		
-}
 
 plotly_base <- function(..., ggplot = FALSE, color = I(PRIMARY), dark_mode) {
   if (! dark_mode %in% c("light","dark")) stop("Dark mode should be light or dark")
   plot_func <- if (ggplot) ggplotly else plot_ly
-  options(warn = -1)
-  browser()
-  plot_func(..., color = color) %>%
-      plotly::config(displayModeBar = FALSE) %>%
+  options(warn = -1) # there is a FALSE warning message.
+  #browser()
+  p <-plot_func(..., color = color) %>%
+       plotly::config(displayModeBar = FALSE) %>%
       plotly::layout(
           font = list(
               family = "Open Sans",
@@ -26,16 +15,18 @@ plotly_base <- function(..., ggplot = FALSE, color = I(PRIMARY), dark_mode) {
           plot_bgcolor = "transparent",
           paper_bgcolor = "transparent"
       )
-  options(warn = -1)
+  options(warn = 0)
+  p
 }
 
 # this function works on a single dam and extract flows from that dam
 # TODO change color I(PRIMARY)
 # TODO adapt to sat
-funplotly_flow <- function(ldeval, ldeval_origin, op_id., espece.,dark_mode){
+funplotly_flow <- function(input, ldeval, ldeval_origin, op_id.,dark_mode){
+  espece.=input$selectize_espece
   tablehppdam <- getdam(ldeval, op_id.) # 1 line
-  tablehppdamorigin <- getdamorigin(ldeval_origin, op_id.) # 1 line ... more columns
-  if (nrow(tablehppdamorigin)!=1) stop ("check funplotly_flow, tablehppdamorigin should be 1 line")
+  tablehppdamorigin <- getdamorigin(input, ldeval_origin, op_id.) # 1 line ... more columns
+  if (nrow(tablehppdamorigin)!=1) warning("check funplotly_flow, tablehppdamorigin should be 1 line")
   if (espece. == "eel") nameQ <- "segment_q_10" else  nameQ <- "segment_q_03"
   if (espece. == "eel") name_prefixQ <- "segment_q_1004_" else  name_prefixQ <- "segment_q_0305_"
   tableflow <- tablehppdam %>% dplyr::select(starts_with(nameQ)) %>%
@@ -57,8 +48,8 @@ funplotly_flow <- function(ldeval, ldeval_origin, op_id., espece.,dark_mode){
 }
 # this function works on a single dam and extract size structure from that dam
 # this is not called for sat
-funplotly_sizeeel <- function(ldeval_origin, op_id., dark_mode){
-  tablehppdam <- getdamorigin(ldeval_origin, op_id.)
+funplotly_sizeeel <- function(input, ldeval_origin, op_id., dark_mode){
+  tablehppdam <- getdamorigin(input, ldeval_origin, op_id.)
   
   tablesilver <- bind_rows(
           tablehppdam %>% dplyr::select(starts_with("cnmale")) %>%
@@ -80,8 +71,8 @@ funplotly_sizeeel <- function(ldeval_origin, op_id., dark_mode){
 
 # this function works on a single dam and extract sex ratio from that dam
 # this is not called for sat
-funplotly_sexeel <- function(ldeval_origin, op_id.,dark_mode){
-  tablehppdam <- getdamorigin(ldeval_origin, op_id.)
+funplotly_sexeel <- function(input, ldeval_origin, op_id.,dark_mode){
+  tablehppdam <- getdamorigin(input, ldeval_origin, op_id.)
   segment <- tablehppdam$idsegment
   cumNsilver <- bind_rows(
           tablehppdam %>% dplyr::select(starts_with("cnmale")) %>%
