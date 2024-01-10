@@ -1923,13 +1923,13 @@ corrections dans le script.
 #    schema = "montepomi",
 #    table = "dbeel_obstruction_place")
 load(file=str_c(ddatawd,"dam_rios_p_shp.Rdata"))
-load(str_c(ddatawd,"dam_rios_p.Rdata"))
+load(str_c(ddatawd,"dam_rios_p_sp.Rdata"))
 # i don't remember when I loaded the shp but it's only the idsegment
-dam_rios_p@shp <- dam_rios_p_shp@shp
-dam_rios_p@shpdam <- dam_rios_p_shp@shpdam
-last <- levels(dam_rios_p@data$interval)[length(levels(dam_rios_p@data$interval))]
-first <- levels(dam_rios_p@data$interval)[1]
-rm(dam_rios_p_shp)
+dam_rios_p_sp@shp <- dam_rios_p_shp@shp
+dam_rios_p_sp@shpdam <- dam_rios_p_shp@shpdam
+last <- levels(dam_rios_p_sp@data$interval)[length(levels(dam_rios_p_sp@data$interval))]
+first <- levels(dam_rios_p_sp@data$interval)[1]
+rm(dam_rios_p_sp_shp)
 
 # Un graphique de cumuls pour voir.
 #x11()
@@ -1942,7 +1942,7 @@ rm(dam_rios_p_shp)
 #    geom_point(aes(x=distanceseam/1000,y=cs_height,color=type, size=0.8))
 
 # Pour sortir un graphique leaflet
-leaf <- map(dam_rios_p, column = "cs_height_10_n",interval="[1970,1980]", output ="leaflet")
+p <- map(dam_rios_p_sp, column = "cs_height_10_pco0",interval="[2019,2022]", output ="ggplot2")
 # A lancer à la main ici
 # print(leaf)  # prend 2 minutes sur mon ordi
 
@@ -2264,4 +2264,24 @@ print(g)
 ```
 
 
+```{r ecriture_base, echo=FALSE, eval=FALSE}
+colnames(dam_rios_p_sp@data)
+
+
+
+con <- dbConnect(RPostgres::Postgres(),
+    dbname=getOption("eda.dbname"),
+    host = decrypt_string(hostdistant, mainpass),
+    port = 5432,
+    user = decrypt_string(userdistant, mainpass),
+    password = decrypt_string(passworddistant, mainpass))
+
+dbWriteTable(con, DBI::Id(
+        schema="montepomi",
+        table="temp_dam_rios_p_sp"), 
+    value = dam_rios_p_sp@data
+    )
+
+
+```
 
