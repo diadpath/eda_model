@@ -26,6 +26,7 @@
 DROP TABLE IF EXISTS rawdata.eel_dens CASCADE; 
 CREATE TABLE rawdata.eel_dens AS(
 SELECT ed.elfisk_nyckel id,
+	   eld.elflok_nyckel id_local,
 	   eld.elflok_xkoorlok x_coord_RT90,
 	   eld.elflok_ykoorlok y_coord_RT90,
 	   ST_POINT(eld.elflok_ykoorlok,eld.elflok_xkoorlok,3021) geom,
@@ -77,14 +78,14 @@ LEFT JOIN
 ON ed.ELFISK_NYCKEL = eel_dens.ELFISK_NYCKEL
 LEFT JOIN 
 		(SELECT DISTINCT ON (elflok_nyckel,elfisk_nyckel, vattendrag_nr) elflok_nyckel, elfisk_nyckel, vattendrag_nr  
-		 FROM elfiske_fangst_fact eff) 
+		 FROM sers.elfiske_fangst_fact eff) 
 		 AS keys -- keys for location and distinct electrofishing operation
 ON ed.elfisk_nyckel=keys.elfisk_nyckel
 LEFT JOIN 
-	    elfiske_lokal_dim eld 
+	    sers.elfiske_lokal_dim eld 
 ON keys.elflok_nyckel=eld.elflok_nyckel
 LEFT JOIN 
-		vattendrag_dim vd 
+		sers.vattendrag_dim vd 
 ON keys.vattendrag_nr=vd.vattendrag_nr 
 );
 
@@ -790,3 +791,28 @@ FROM AquaDW_prod.mart.ELFISKE_FANGST_FACT eff
 EXCEPT
 SELECT DISTINCT ELFISK_NYCKEL
 FROM AquaDW_prod.mart.ELFISKE_UTFISKE_FACT eff
+
+*/
+
+SELECT COUNT(*)
+FROM
+(SELECT DISTINCT ON(elfisk_nyckel) *
+		  FROM
+		  sers.ELFISKE_UTFISKE_FACT 
+		  WHERE sers.ELFISKE_UTFISKE_FACT.arter_nyckel =153 
+		  ORDER BY elfisk_nyckel) A
+		  
+SELECT COUNT(*)
+FROM (SELECT DISTINCT *
+		  FROM
+		  sers.ELFISKE_UTFISKE_FACT 
+		  WHERE sers.ELFISKE_UTFISKE_FACT.arter_nyckel =153 
+		  ORDER BY elfisk_nyckel) A
+		  
+SELECT COUNT(*)
+FROM (SELECT DISTINCT ON (elflok_nyckel,elfisk_nyckel, vattendrag_nr) elflok_nyckel, elfisk_nyckel, vattendrag_nr  
+		 FROM sers.elfiske_fangst_fact eff) A		  
+		 
+SELECT COUNT(*)
+FROM (SELECT DISTINCT elflok_nyckel, elfisk_nyckel, vattendrag_nr  
+		 FROM sers.elfiske_fangst_fact eff) A		  		 

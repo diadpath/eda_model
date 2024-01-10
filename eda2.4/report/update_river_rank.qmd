@@ -36,37 +36,63 @@ system.time(rios_dist  <- loaddb(rios_dist))
 
 ```
 
+# Create a small sub-network
+
+```{r}
+
+# Connect to EDA database
+EDA_con <- dbConnect(drv = Postgres(), 
+                     dbname = "eda2.4",
+                     user="postgres",
+                     password="postgres")
+```
+
+```{sql, connection="EDA_con"}
+
+CREATE TABLE rawdata.test_stream AS
+SELECT 
+srn.*, srna.shreeve, srna.strahler 
+FROM 
+sweden.rn srn
+LEFT JOIN 
+sweden.rna srna
+ON 
+srn.idsegment=srna.idsegment
+WHERE
+srn.idsegment IN ('SW1207124' ,'SW1207126','SW1208073','SW1208075','SW1209050','SW1209051',
+  'SW1209062','SW1209930','SW1209932','SW1209933','SW1209940','SW1210908',
+  'SW1210909','SW1210910','SW1210911','SW1210912','SW1210913','SW1211852',
+  'SW1211853','SW1211855','SW1211856','SW1212770','SW1212774','SW1212775',
+  'SW1213742','SW1213745','SW1213746','SW1213753')
+;
+```
+
+
 # Extract a a small portion of the river network
 ```{r calculate_stream_order}
 
+test_stream <- rios_dist
+
 # select a few segments and investigate this further
-rios_dist@data <- rios_dist@data[rios_dist@data$idsegment %in% c("SW1207124","SW1207126","SW1208073","SW1208075","SW1209050","SW1209051",
+test_stream@data <- test_stream@data[test_stream@data$idsegment %in% c("SW1207124","SW1207126","SW1208073","SW1208075","SW1209050","SW1209051",
   "SW1209062","SW1209930","SW1209932","SW1209933","SW1209940","SW1210908",
   "SW1210909","SW1210910","SW1210911","SW1210912","SW1210913","SW1211852",
   "SW1211853","SW1211855","SW1211856","SW1212770","SW1212774","SW1212775",
   "SW1213742","SW1213745","SW1213746","SW1213753"),]
 
-datarios <- rios_dist_temp@data
+# 
+# 
+# con <- DBI::dbConnect(drv=RPostgres::Postgres(), 
+#                dbname=  getOption("sqldf.RPostgreSQL.dbname"),
+#                host=  getOption("sqldf.RPostgreSQL.host"),
+#                user=  getOption("sqldf.RPostgreSQL.user"),
+#                port=  getOption("sqldf.RPostgreSQL.port"),
+#                password=  getOption("sqldf.RPostgreSQL.password"))
+# table <- DBI::Id(
+#           schema = "rawdata",
+#           table="test_stream"
+#         )
 
-con <- DBI::dbConnect(drv=RPostgres::Postgres(), 
-               dbname=  getOption("sqldf.RPostgreSQL.dbname"),
-               host=  getOption("sqldf.RPostgreSQL.host"),
-               user=  getOption("sqldf.RPostgreSQL.user"),
-               port=  getOption("sqldf.RPostgreSQL.port"),
-               password=  getOption("sqldf.RPostgreSQL.password"))
-table <- DBI::Id(
-          schema = "rawdata",
-          table="test_stream"
-        )
-
-DBI::dbExecute(con, "DROP TABLE IF EXISTS rawdata.test_stream")
-DBI::dbExecute(con, "DROP TABLE IF EXISTS rawdata.test_stream_order")
-test_stream <- datarios[,c("idsegment","shreeve","strahler")]
-DBI::dbWriteTable(con, name= table,  test_stream)
-DBI::dbExecute(con,"CREATE TABLE rawdata.test_stream_order AS
-                    SELECT rtso.idsegment, srn.geom, rtso.shreeve, rtso.strahler FROM rawdata.test_stream rtso
-                    LEFT JOIN sweden.rn srn ON rtso.idsegment=srn.idsegment")
-DBI::dbExecute(con, "")
 
 
 ```
@@ -77,7 +103,7 @@ DBI::dbExecute(con, "")
 ```{r calculate_stream_order}
 #|eval: TRUE
 #|results: hide
-rios_dist_temp<-stream_order(rios_dist,silent=TRUE)
+test_stream_temp<-stream_order(test_stream,silent=TRUE)
 
 
 
