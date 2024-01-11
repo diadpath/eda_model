@@ -27,9 +27,8 @@ funplotly_flow <- function(input, ldeval, ldeval_origin, op_id.,dark_mode){
   tablehppdam <- getdam(ldeval, op_id.) # 1 line
   tablehppdamorigin <- getdamorigin(input, ldeval_origin, op_id.) # 1 line ... more columns
   if (nrow(tablehppdamorigin)!=1) warning("check funplotly_flow, tablehppdamorigin should be 1 line")
-  if (espece. == "eel") nameQ <- "segment_q_10" else  nameQ <- "segment_q_03"
   if (espece. == "eel") name_prefixQ <- "segment_q_1004_" else  name_prefixQ <- "segment_q_0305_"
-  tableflow <- tablehppdam %>% dplyr::select(starts_with(nameQ)) %>%
+  tableflow <- tablehppdam %>% dplyr::select(starts_with(name_prefixQ)) %>%
       pivot_longer(everything(),names_prefix=name_prefixQ,names_to="Quantile", values_to="Q") %>%
       mutate(Q=round(Q))
   tableflow$Qpreserved <- tablehppdam$prop_preserve
@@ -109,13 +108,13 @@ funplotly_sexeel <- function(input, ldeval_origin, op_id.,dark_mode){
 # op_id_pere. <- "978fe84f-a337-490e-b674-ad283f9522e8"
 #
 # this function works on a single dam and extract sex ratio from that dam
-funplotly_flowmortality <- function(ldeval, op_id., migration., espece., dark_mode, mf){
-  if (espece. == "eel") nameQ <- "segment_q_10" else  nameQ <- "segment_q_03"
-  if (espece. == "eel") name_prefixQ <- "segment_q_1004_" else  name_prefixQ <- "segment_q_0305_"
+funplotly_flowmortality <- function(ldeval, op_id., migration., espece., dark_mode, mf){ 
+  if (espece. == "eel") name_prefixQ <- "mortality_q_1004_" else  name_prefixQ <- "mortality_q_0305_"
+
   ouou <- ldeval$tablemortalitydam %>% dplyr::filter(op_id_pere==op_id.) %>%
-      dplyr::select(mode , starts_with("mortality_q_1004_")) %>%
-      pivot_longer(starts_with("mortality_q_1004_"),
-          names_prefix="mortality_q_1004_",
+      dplyr::select(mode , starts_with(name_prefixQ)) %>%
+      pivot_longer(starts_with(name_prefixQ),
+          names_prefix=name_prefixQ,
           names_to="Quantile", 
           values_to="mortality_rate") %>%
       mutate(Quantile=as.numeric(Quantile))	

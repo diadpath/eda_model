@@ -560,8 +560,8 @@ server <- function(input, output, session) {
             geom_line(aes(color = loc)) + 
             geom_point(aes(color=loc)) +
             geom_col( alpha=0.5, data= subset(mf, loc==input$selectize_migration), show.legend =FALSE)+
-            scale_colour_manual(values=c(I(PRIMARY),I(SECONDARY),I(DANGER)))+
-            scale_fill_manual(values=c(I(PRIMARY),I(SECONDARY),I(DANGER))) 
+            scale_colour_manual(values=c(I(PRIMARY),I(SECONDARY),I(DANGER),I(WARNING)))+
+            scale_fill_manual(values=c(I(PRIMARY),I(SECONDARY),I(DANGER),I(WARNING))) 
         if (input$dark_mode=="light") g <- g + theme_light() else g <- g+ dark_theme_gray()
         plotly_base(g, ggplot=TRUE, dark_mode=input$dark_mode)
       })

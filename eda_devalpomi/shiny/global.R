@@ -85,25 +85,24 @@ if (! exists("shiny_deval_list")) load("data/shiny_deval_list.Rdata") # shiny_de
 # These are scenario for migration flow (mf), using a calcareous river with constant flow, 
 # one of intermediate size and a large river (where the eel migrate at high flow)
 # the Q 10 ...99 are quantile flows
-mf <- structure(list(loc = c("Elorn", "Elorn", "Elorn", "Elorn", "Elorn", 
-						"Elorn", "Elorn", "Elorn", "Elorn", "Elorn", "Elorn", "Touques", 
-						"Touques", "Touques", "Touques", "Touques", "Touques", "Touques", 
-						"Touques", "Touques", "Touques", "Touques", "Vilaine", "Vilaine", 
-						"Vilaine", "Vilaine", "Vilaine", "Vilaine", "Vilaine", "Vilaine", 
-						"Vilaine", "Vilaine", "Vilaine"), Q = c(10, 20, 30, 40, 50, 60, 
-						70, 80, 90, 95, 99, 10, 20, 30, 40, 50, 60, 70, 80, 90, 95, 99, 
-						10, 20, 30, 40, 50, 60, 70, 80, 90, 95, 99), Percentage = c(0.00430443958139162, 
-						0.00604734932716778, 0.0143397750535371, 0.0330837169441116, 
-						0.0717291278873158, 0.13653549320256, 0.205510846281183, 0.221218818805633, 
-						0.166668494927207, 0.0949111731920005, 0.045650764797893, 0.0472768512202986, 
-						0.0599200062539462, 0.117970851980464, 0.187925740464757, 0.217588441154148, 
-						0.175545840710954, 0.10482612534716, 0.0517480566922542, 0.0231500017781991, 
-						0.00989813408458688, 0.00414995031323107, 0.00153382436453426, 
-						0.00216936170739087, 0.00521279872676893, 0.0124084989066049, 
-						0.0288863484835555, 0.0638951299985637, 0.126642305991572, 0.204086689576227, 
-						0.239975744609087, 0.196546722127855, 0.118642575507842)), row.names = c(NA, 
-				-33L), class = c("tbl_df", "tbl", "data.frame"))
-			
+mf <- structure(list(
+        loc = c(rep("Elorn", 11), rep("Touques",11),
+            rep("Vilaine",11),    rep("Constant (salmo)", 11)), 
+        Q = rep(c(10, 20, 30, 40, 50, 60, 
+                70, 80, 90, 95, 99),4), 
+        Percentage = c(0.00430443958139162, 
+            0.00604734932716778, 0.0143397750535371, 0.0330837169441116, 
+            0.0717291278873158, 0.13653549320256, 0.205510846281183, 0.221218818805633, 
+            0.166668494927207, 0.0949111731920005, 0.045650764797893, 0.0472768512202986, 
+            0.0599200062539462, 0.117970851980464, 0.187925740464757, 0.217588441154148, 
+            0.175545840710954, 0.10482612534716, 0.0517480566922542, 0.0231500017781991, 
+            0.00989813408458688, 0.00414995031323107, 0.00153382436453426, 
+            0.00216936170739087, 0.00521279872676893, 0.0124084989066049, 
+            0.0288863484835555, 0.0638951299985637, 0.126642305991572, 0.204086689576227, 
+            0.239975744609087, 0.196546722127855, 0.118642575507842,
+            rep(1/11,11))), row.names = c(NA, 
+        -44L), class = c("tbl_df", "tbl", "data.frame"))
+
 calculation_code_table <- structure(list(`type calculation` = c("Full", "Suplementary assumptions", 
             "Missing equipment flow per turbine", "Missing number of blades (Kaplan)", 
             "Missing equipement flow", "Missing diameter Kaplan (N Q)", "Missing diameter Kaplan (Q)", 
