@@ -3,7 +3,7 @@ library(bslib)
 library(dplyr)
 library(lubridate)
 library(plotly)
-library(chiflights22)
+#library(chiflights22)
 library(histoslider)
 library(rlang)
 library(ggdark) # devtools::install_github("nsgrantham/ggdark")
@@ -97,14 +97,17 @@ sidebar_acc <- accordion(
         )   
     ),
     accordion_panel(
-        "Ouvrages potentiels",
+        "Données manquantes",
         icon = fontawesome::fa("question"),
         selectizeInput(
-            "selectize_ouvrages_potentiels", "Ouvrages potentiels",
+            "selectize_ouvrages_potentiels", "Extrapolation",
             choices = c("oui"=CHOICES$ouvrages_potentiels[2],"non"=CHOICES$ouvrages_potentiels[1]),# FALSE TRUE 
             selected = CHOICES$ouvrages_potentiels[1],
-            multiple = TRUE,
-            options = list(plugins = "remove_button", closeAfterSelect = TRUE)
+            multiple = FALSE,
+            options = list(plugins = "remove_button", closeAfterSelect = TRUE)            
+        )%>% tooltip(
+            bsicons::bs_icon("info-circle", title = ""),
+            tooltip_ouvrages_potentiels
         )
     ),
     accordion_panel(
@@ -189,7 +192,7 @@ navset_card_mortalite_ouvrage <- navset_card_underline(
     id = "navset_card_ouvrage",
     sidebar = sidebar(
         position = "right",
-        width = "30%",        
+        width = "50%",        
         open = TRUE,      
         conditionalPanel(
             "input.navset_card_ouvrage === 'Debits'",
@@ -200,14 +203,14 @@ navset_card_mortalite_ouvrage <- navset_card_underline(
         conditionalPanel(
             "input.navset_card_ouvrage === 'Taux de mortalité'",
             card(
-                dataTableOutput("turbinetable")),
-            dataTableOutput("calculationcodetable"),           # div(,  style = "font-size:60%)
-            max_height = 400, 
-            min_height = 50)
+                div(dataTableOutput("turbinetable"), style = "font-size:80%"),
+                div(dataTableOutput("calculationcodetable"), style = "font-size:80%"),           # 
+                max_height = 400, 
+                min_height = 50)
         ),
         conditionalPanel(
             "input.navset_card_ouvrage === 'Population' && input.selectize_espece === 'eel'",
-            card(plotlyOutput('plotlysexeel'), , 
+            card(plotlyOutput('plotlysexeel'), 
                 max_height = 400, 
                 min_height = 50)
         ),
@@ -216,22 +219,23 @@ navset_card_mortalite_ouvrage <- navset_card_underline(
             card(uiOutput("htmltrashrack"), 
                 max_height = 400, 
                 min_height = 50)        
+        )
     ),
     nav_panel(
         "Debits",
         card(plotlyOutput('plotlyflow'), 
-        tooltip(bsicons::bs_icon("info-circle", title = "A propos des débits"),
-            "Proportion du débit passant au niveau des déversoirs de l'ouvrage et dans les turbines pour chaque débit classé."),
-        max_height = 400, 
-        min_height = 50)            
+            tooltip(bsicons::bs_icon("info-circle", title = "A propos des débits"),
+                "Proportion du débit passant au niveau des déversoirs de l'ouvrage et dans les turbines pour chaque débit classé."),
+            max_height = 400, 
+            min_height = 50)            
     ),
     nav_panel(
         "Taux de mortalité",
         card(plotlyOutput("plotlyquantileflowmortality"),
-        tooltip(bsicons::bs_icon("info-circle", title = "A propos des mortalités par débit classés"),
-            "Taux de mortalité à l'ouvrage en fonction des débits classés."),
-        max_height = 400, 
-        min_height = 50)
+            tooltip(bsicons::bs_icon("info-circle", title = "A propos des mortalités par débit classés"),
+                "Taux de mortalité à l'ouvrage en fonction des débits classés."),
+            max_height = 400, 
+            min_height = 50)
     
     ),
     # TODO test if conditional panel works there
@@ -240,18 +244,19 @@ navset_card_mortalite_ouvrage <- navset_card_underline(
         #titlePanel("Population"),
         #condition = "input.selectize_espece === 'eel'",        
         card(plotlyOutput("plotlysizeeel"),        
-        tooltip(bsicons::bs_icon("info-circle", title = "A propos des données de migration"),
-            "Structure en taille des migrants."),
-        max_height = 400, 
-        min_height = 50)
+            tooltip(bsicons::bs_icon("info-circle", title = "A propos des données de migration"),
+                "Structure en taille des migrants."),
+            max_height = 400, 
+            min_height = 50)
     ),
     nav_panel(
         "Ouvrage",
         card(
-        uiOutput("htmldam"),
-        max_height = 400, 
-        min_height = 50)
-    )    
+            uiOutput("htmldam"),
+            max_height = 400, 
+            min_height = 50)
+    ) 
+
 
 # TODO voir comment ça s'agence ....    
 )
@@ -346,7 +351,7 @@ server <- function(input, output, session) {
   
   observeEvent(input$selectize_espece, ignoreInit = TRUE, ignoreNULL = FALSE, {
         if (input$selectize_espece == "sat")
-        updateSelectInput(inputId="selectize_migration", selected ="Constant (salmo)")
+          updateSelectInput(inputId="selectize_migration", selected ="Constant (salmo)")
       })
   
   # Set up a listener for each discrete that will filter the values to the right list
@@ -357,7 +362,7 @@ server <- function(input, output, session) {
         do_update <- reactiveVal(TRUE)
         # e.g observeEvent(selectize_espece, ...)
         observeEvent(input[[var]], ignoreInit = TRUE, ignoreNULL = FALSE, {
-              
+              if (input$selectize_espece=="sat" & input$selectize_migration != "Constant (salmo)") return()
               if (!do_update()) return()
               do_update(FALSE)
               on.exit(do_update(TRUE), add = TRUE) 
@@ -391,7 +396,7 @@ server <- function(input, output, session) {
         do_update <- reactiveVal(TRUE)
         
         observeEvent(input[[var]], ignoreInit = TRUE, ignoreNULL = FALSE, {
-              
+              if (input$selectize_espece=="sat" & input$selectize_migration != "Constant (salmo)") return()
               if (!do_update()) return()
               do_update(FALSE)
               on.exit(do_update(TRUE), add = TRUE)
@@ -459,6 +464,10 @@ server <- function(input, output, session) {
   # Load data corresponding to selection
   
   list_deval <- reactive({
+        if (input$selectize_espece=="sat" ) {
+          validate(need(input$selectize_espece=="sat" & input$selectize_migration == "Constant (salmo)", 
+                  message = "wait"))
+        }
         ldeval <- filter_select_input(input,ldeval_origin = shiny_deval_list)
         # restrict dataset according to histosilders
         ldeval$tablemortalitydam <- ldeval$tablemortalitydam[filter_index(ldeval$tablemortalitydam, input), ]
@@ -468,6 +477,10 @@ server <- function(input, output, session) {
       })  
   
   list_deval_layer <- reactive({
+        if (input$selectize_espece=="sat" ) {
+          validate(need(input$selectize_espece=="sat" & input$selectize_migration == "Constant (salmo)", 
+                  message = "wait"))
+        }
         ldevallayer <- get_mortouvrage_layer(
             ldeval_origin = shiny_deval_list,
             espece. = input$selectize_espece,
@@ -713,7 +726,7 @@ server <- function(input, output, session) {
   output$calculationcodetable <-  renderDT({
         dark_mode=input$dark_mode # to trigger change in color
         DT::datatable(calculation_code_table, rownames=FALSE,
-            fillContainer = TRUE)
+            extensions = 'AutoFill')
       })
   
   output$turbinetable <- renderDT({

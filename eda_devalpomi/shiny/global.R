@@ -1,7 +1,6 @@
 # ---------------------
 # load packages
 # ---------------------
-setwd("C:\\workspace\\eda_model\\eda_devalpomi\\shiny")
 library(shiny)
 #options(shiny.trace=TRUE)
 library(shiny)
@@ -70,6 +69,7 @@ source("functions/m_map.R")
 source("functions/m_table.R")
 source("functions/m_plotly.R")
 source("functions/m_filter.R")
+source("functions/tooltip_content.R")
 source("functions/summarize_devalpomi.R")
 if (! exists("shiny_deval_list")) load("data/shiny_deval_list.Rdata") # shiny_deval_list
 

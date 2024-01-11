@@ -47,16 +47,17 @@ m_map <- function(
 #      model_missing.=model_missing)	
 	mortouvrage_layer <- ldeval_layer$mortouvrage_layer
 	bv_layer <- ldeval_layer$bv_layer	
-	mortouvrage_layer$mode <- as.factor(mortouvrage_layer$mode)
-	palnum <- colorNumeric("viridis", domain = bv_layer$mort_rate) # TODO check colors dark and light mode
+  mortouvrage_layer <- mortouvrage_layer %>% mutate(mode=recode(mode,calculated = "calcul", imputed = "moyenne", .default = NA_character_)) 
+  mortouvrage_layer$mode <- as.factor(mortouvrage_layer$mode)
+  palnum <- colorNumeric("viridis", domain = bv_layer$mort_rate) # TODO check colors dark and light mode
 	palf <- colorFactor("RdYlBu", domain=mortouvrage_layer$mode) 
 	# previewColors(colorFactor("RdYlBu", domain=mortouvrage_layer$mode), unique(mortouvrage_layer$mode))
 	Encoding(mortouvrage_layer$hpp_name)  <- "UTF-8"
 	mortouvrage_layer$label <- sprintf('%s <br> 
 					code: %s source: %s <a href="%s" target="_blank">google</a> <br>
-					net nb killed: %1.0f,<br> 
-					potential nb killed:%1.0f,<br> 
-					mort rate: %1.2f',
+					nb mort net: %1.0f,<br> 
+					nb mort potentiel:%1.0f,<br> 
+					taux mort.: %1.2f',
 			stringi::stri_trans_general(mortouvrage_layer$hpp_name,"latin-ascii"), 
 			mortouvrage_layer$hpp_id_original, 
 			mortouvrage_layer$hpp_source,
@@ -87,7 +88,7 @@ m_map <- function(
 					pal = palnum, 
 					position="bottomright", 
 					values = bv_layer$mort_rate, 
-					title = "Mortality rate", 
+					title = "Taux mort.", 
 					group="colors")%>%	
 			
 			addLegend(data=mortouvrage_layer,
@@ -95,7 +96,7 @@ m_map <- function(
 					position="bottomleft", 
 					group = "circles",
 					values = mortouvrage_layer$mode, 
-					title = "calculation mode") %>%
+					title = "Mode calcul") %>%
 			addLayersControl(overlayGroups = c("circles","colors"), position = c("topright"))
 	
 	

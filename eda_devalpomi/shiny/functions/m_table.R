@@ -5,23 +5,30 @@
 fun_tableau_mortalite_ouvrage <- function(ldeval_layer, selected_dam=NULL, espece, basin,repartition,migration,model_missing){
   table_hpp <- ldeval_layer$mortouvrage_layer %>% st_drop_geometry()
   mortalitytable <- table_hpp  %>%	
+      filter(!is.na(mort_rate)) %>%
+      mutate(mode=recode(mode,calculated = "calcul", imputed = "moyenne", .default = NA_character_)) %>%
+      arrange(desc(potential_nb_killed)) %>%
       select ("num","op_placename", "id_original","mort_rate","net_nb_killed", 
           "potential_nb_killed","mode") %>%
-      filter(!is.na(mort_rate)) %>%
-      arrange(desc(potential_nb_killed)) %>%
+      rename("Ouvrage"="op_placename",
+          "Code ROE" ="id_original",
+          "Taux mort."= "mort_rate",
+          "Nb mort net" ="net_nb_killed", 
+          "Nb mort potentiel"="potential_nb_killed",
+          "Mode"="mode") %>%
       DT::datatable(
           rownames=FALSE, 
           extensions = 'AutoFill',
           #extensions = "Buttons",
           #fillContainer = TRUE, # to be able to fill containers, DT has its own mechanism
           style = "bootstrap", #2023 will make the table in dark mode
-          option=list(
+          options=list(
               #scroller = TRUE,
               #scrollX = TRUE,
               #							scrollY = "500px",
               #							#lengthMenu=list(c(-1,5,20,50),c("All","5","20","50")),
               selection = "single", # for click event in table
-              options=list(stateSave = TRUE), # for click event in table
+              stateSave = TRUE, # for click event in table
               "pagelength"=-1,
               dom= "Blfrtip"#,
           #							buttons=list(
@@ -29,16 +36,16 @@ fun_tableau_mortalite_ouvrage <- function(ldeval_layer, selected_dam=NULL, espec
           #											filename = paste0(espece,"_",basin,"_",repartition,"_", migration,"_", model_missing,"_",Sys.Date())))
           ) 
       ) %>%
-      DT::formatRound(columns=c('mort_rate', 'net_nb_killed','potential_nb_killed'), digits=c(2,0,0)) %>%
-      formatStyle('net_nb_killed', 
+      DT::formatRound(columns=c('Taux mort.', 'Nb mort net','Nb mort potentiel'), digits=c(2,0,0)) %>%
+      formatStyle('Nb mort net', 
           target='cell', 
-          background = styleColorBar(range(table_hpp$potential_nb_killed, na.rm=T), I(PRIMARY)),
+          background = styleColorBar(range(table_hpp$"Nb mort potentiel", na.rm=T), I(PRIMARY)),
           backgroundSize = '98% 88%',
           backgroundRepeat = 'no-repeat',
           backgroundPosition = 'center') %>%
-      formatStyle('potential_nb_killed', 
+      formatStyle('Nb mort potentiel', 
           target='cell', 
-          background = styleColorBar(range(table_hpp$potential_nb_killed, na.rm=T), I(SECONDARY)),
+          background = styleColorBar(range(table_hpp$"Nb mort net", na.rm=T), I(SECONDARY)),
           backgroundSize = '98% 88%',
           backgroundRepeat = 'no-repeat',
           backgroundPosition = 'center')       
@@ -46,7 +53,7 @@ fun_tableau_mortalite_ouvrage <- function(ldeval_layer, selected_dam=NULL, espec
   if (!is.null(selected_dam)){
     selected_id_original <- table_hpp[table_hpp$op_id==selected_dam,"id_original"]%>%pull()
     mortalitytable <- mortalitytable %>%
-        formatStyle('id_original', target = 'row', 
+        formatStyle('Code ROE', target = 'row', 
             backgroundColor = styleEqual(table_hpp$id_original,
                 ifelse(table_hpp$id_original==selected_id_original,I(DANGER),' ')))	 
 
