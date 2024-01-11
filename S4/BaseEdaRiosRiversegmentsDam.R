@@ -1025,12 +1025,12 @@ setMethod(
       # sans ne fait rien
       coeff_none <- data.frame("score"= c(4,3,2,1), 
           "coeff"= c(1, 1, 1, 1))
-      
+      #browser()
       # I use a left join but will have some missing values
       dams <- dplyr::left_join(object@datadam, predicted_height, by = "ob_id") #27265
-      
-      
-      
+      # belleville : op_id=3ebf4db1-3a67-4191-ae6d-4185259c967d
+      #object@datadam[object@datadam$op_id=='3ebf4db1-3a67-4191-ae6d-4185259c967d',]
+      #dam <- dams[dams$op_id=='3ebf4db1-3a67-4191-ae6d-4185259c967d',]
       # selecting dams for a given year
       # within prend les valeurs comprises dans l'intervalle.
       # on ajoute une clause different ob_ending_data pour avoir un
@@ -1040,7 +1040,7 @@ setMethod(
           filter(strptime(str_c(year, "-01-01"), format = "%Y-%m-%d")
                   %within%interval(start = as.POSIXlt(ob_starting_date), end = as.POSIXlt(ob_ending_date))
                   & (strptime(str_c(year, "-01-01"), format = "%Y-%m-%d") != as.POSIXlt(ob_ending_date))) #26226
-      
+
       # change 21/03
       # I don't want no linked dams
       dams <- dams %>% filter(is.na(op_op_id)) # 24641
@@ -1054,7 +1054,7 @@ setMethod(
       # view -> object@dbeel_view_pass
       pass <- object@dbeel_view_pass%>% filter(species == sps)%>%
           select(ob_id, species, gre_id, fpi_id, po_presence_pass, date_passe)
-      
+      #pass[pass$op_id=='3ebf4db1-3a67-4191-ae6d-4185259c967d',]
       
       
       dams <-

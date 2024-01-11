@@ -39,13 +39,13 @@ fun_tableau_mortalite_ouvrage <- function(ldeval_layer, selected_dam=NULL, espec
       DT::formatRound(columns=c('Taux mort.', 'Nb mort net','Nb mort potentiel'), digits=c(2,0,0)) %>%
       formatStyle('Nb mort net', 
           target='cell', 
-          background = styleColorBar(range(table_hpp$"Nb mort potentiel", na.rm=T), I(PRIMARY)),
+          background = styleColorBar(range(table_hpp$potential_nb_killed, na.rm=T), I(PRIMARY)),
           backgroundSize = '98% 88%',
           backgroundRepeat = 'no-repeat',
           backgroundPosition = 'center') %>%
       formatStyle('Nb mort potentiel', 
           target='cell', 
-          background = styleColorBar(range(table_hpp$"Nb mort net", na.rm=T), I(SECONDARY)),
+          background = styleColorBar(range(table_hpp$potential_nb_killed, na.rm=T), I(SECONDARY)),
           backgroundSize = '98% 88%',
           backgroundRepeat = 'no-repeat',
           backgroundPosition = 'center')       
