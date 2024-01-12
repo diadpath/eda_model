@@ -254,7 +254,7 @@ setMethod("distance_sea",signature=signature("BaseEdaRiosRiversegments"),definit
 		})
 
 
-#' Method to calculate the Shreve order and strahler cumulated water surface
+#' Method to calculate the Shreeve order and strahler cumulated water surface
 #' @note the function will select upstream segments and process from the source to the sea
 #' the column to fill in are called strahler, shreeve and surfacebvm2
 #' the surface of the unit bv is stored in surfavebvunitm2
