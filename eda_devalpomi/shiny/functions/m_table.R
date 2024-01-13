@@ -40,6 +40,7 @@ fun_tableau_mortalite_ouvrage <- function(ldeval_layer, selected_dam=NULL, espec
       formatStyle('Nb mort net', 
           target='cell', 
           background = styleColorBar(range(table_hpp$potential_nb_killed, na.rm=T), I(PRIMARY)),
+		  color =styleInterval(300, c("black", "white")),
           backgroundSize = '98% 88%',
           backgroundRepeat = 'no-repeat',
           backgroundPosition = 'center') %>%
