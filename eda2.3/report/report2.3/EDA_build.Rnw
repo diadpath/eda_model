@@ -7554,12 +7554,6 @@ save(table_silv, file=str_c(ddatawd,"table_silv3.Rdata"))
 save(vvv,file=paste0(ddatawd,"vvv.Rdata"))
 @
 
-
-
-
-
-
-
 <<silver_eye, echo = FALSE, eval = FALSE>>=
 
 load(file=str_c(ddatawd,"table_silv3.Rdata"))
@@ -8362,8 +8356,6 @@ vvv$silver$number_of_basin_after <- length(unique(table_silv_after$seaidsegment)
 save(table_silv, selection_stat, file = str_c(ddatawd,"table_silv_final.Rdata"))
 save(vvv,file=paste0(ddatawd,"vvv.Rdata"))
 @
-
-
 
 
 <<silver_get_delta_gamma_predictions, echo = FALSE, eval = FALSE>>=

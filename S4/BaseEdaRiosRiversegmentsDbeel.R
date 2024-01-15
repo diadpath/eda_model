@@ -175,10 +175,11 @@ setMethod(
     ele$ef_nbpas[!is.na(ele$nbp3) &
                    ((ele$ef_nbpas == 1 |
                        ele$ef_nbpas == 2) & !is.na(ele$ef_nbpas))] <-
-      2
+      3#correction 21/11/2023, avant "2"
     ele$nbp2[ele$ef_nbpas == 1] <- NA
     ele$nbp3[ele$ef_nbpas == 1] <- NA
     ele$nbp3[ele$ef_nbpas == 2] <- NA
+    #density when no capture
     ele[rowSums(ele[, c("nbp1", "nbp2", "nbp3")], na.rm = TRUE) == 0, "NCS"] <-
       0
     ele[rowSums(ele[, c("nbp1", "nbp2", "nbp3")], na.rm = TRUE) == 0, "densCS"] <-
@@ -244,7 +245,7 @@ setMethod(
         glm(p ~ data_provider,
             data = model_data,
             contrasts = list(data_provider = contr))
-      average_eff <- coefficients(g0)[1]
+      average_eff <- coefficients(g0)[1]#the first coefficient is indeed the mean of all levels within factor data_provider due to the use of contr.helmert
       levels(model_data$data_provider)
       ele_noncalc$data_provider <-
         as.factor(ele_noncalc$data_provider)
