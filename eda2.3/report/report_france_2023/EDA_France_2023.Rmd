@@ -64,9 +64,8 @@ ddatawd <- str_c(getwd(),datawd)
 imgwd <- str_c(getwd(),"/images/")
 modelwd <- str_c(getwd(),"/model/")
 tablewd <- str_c(getwd(),"/table/")
-# choix du serveur 
-server <- "distant"# sinon  "localhost" 
 rel_path <- "../../../"
+
 setGeneric("loaddb",def=function(object,...) standardGeneric("loaddb"))
 setGeneric("loaddb2",def=function(object,...) standardGeneric("loaddb2"))
 setGeneric("loadrdata",def=function(object,...) standardGeneric("loadrdata"))
@@ -101,6 +100,8 @@ setGeneric("save_to_maria",def=function(object,...) standardGeneric("save_to_mar
 setGeneric("silvering_stages",def=function(object,...) standardGeneric("silvering_stages"))
 setGeneric("plot_categorical",def=function(object,...) standardGeneric("plot_categorical"))
 setGeneric("loaddbflow",def=function(object,...) standardGeneric("loaddbflow"))
+
+
 
 source(file.path(rel_path,"S4/BaseEda.R"))
 
@@ -1252,11 +1253,13 @@ frsppt[frsppt$ef_fishingmethod == 'com',]$ef_fishingmethod <- ifelse(
                         frsppt[frsppt$ef_fishingmethod == 'com',]$ef_nbpas == 1, 'com1',
                         ifelse(frsppt[frsppt$ef_fishingmethod == 'com',]$ef_nbpas == 2, 'com2',
                         'com3'))
+table(frsppt$ef_fishingmethod)
 #then remove fishing operation with more than 3 passes
 frsppt <- frsppt %>%
   filter(ef_nbpas<=3 | is.na(ef_nbpas))
+
 #!!! : 15/01/2024 : 187 operations (in SP and PT) that have no nbp1, nbp2 and nbp3 (all NA's)
-#need to correct that
+#need to correct that (below, no more NA after)
 frsppt[is.na(frsppt$nbp1),] <- frsppt[is.na(frsppt$nbp1),] %>%
   mutate(nbp1 = case_when(totalnumber==0 ~ 0,
                           TRUE ~ NA)) %>% #default value
@@ -1264,18 +1267,26 @@ frsppt[is.na(frsppt$nbp1),] <- frsppt[is.na(frsppt$nbp1),] %>%
                           TRUE ~ NA)) %>% #default value
   mutate(nbp3 = case_when(totalnumber==0 & ef_nbpas == 3 ~ 0,
                           TRUE ~ NA))#default value
-
+summary(frsppt$nbp1)#no NA --> OK
+summary(frsppt$nbp2)
+summary(frsppt$nbp3)
 #JRT, 12/01/2023, new calculation of density and abundance
 #if com2,com3, no change Carle Strub
 #if com1 -> density became abundance indice (nb_captured/area)
-#beware for com1, if ef_wetted_area is missing, we cannot calculate abundance indice -> so keep as calculated before (mean area)
-frsppt[frsppt$ef_fishingmethod=="com1",]$densCS <- frsppt[frsppt$ef_fishingmethod=="com1",]$totalnumber/frsppt[frsppt$ef_fishingmethod=="com1",]$ef_wetted_area
-
-#pour les indices d'abondance, plutôt que de diviser par le nb_points on va divisier par la surface de pêche (qui ets proportionnel au nb de points) car plus simple pour les traitements suivants. # NCS devient totalnumber (nb_capture)
+#pour les indices d'abondance, plutôt que de diviser par le nb_points on va diviser par la surface de pêche (qui est directement proportionnel au nb de points) car plus simple pour les traitements suivants --> NCS devient totalnumber ( = nb_capture)
 #if deep habitat (gm) -> denisty became abundance indic (nb_capture/area)
 #if other ? (nb_capture/area)#vérifier quel type de pêche on a ?
 #if partial1bank (bg) -> abundance indice (nb_capture/area)
 #if point sampling eel (iaa) -> abundance indice (nb_capture/area)
+frsppt <- frsppt %>%
+          mutate(old_densCS = densCS) %>%
+          mutate(old_NCS = NCS) %>%
+          mutate(densCS = case_when(frsppt$ef_fishingmethod=="com1" ~ totalnumber/ef_wetted_area,
+                                    frsppt$ef_fishingmethod %in% c("gm","oth","bg", "iaa") ~ totalnumber/ef_wetted_area,
+                          TRUE ~ densCS)) %>% #default value
+          mutate(NCS = case_when(frsppt$ef_fishingmethod=="com1" ~ totalnumber,
+                                    frsppt$ef_fishingmethod %in% c("gm","oth","bg", "iaa") ~ totalnumber,
+                          TRUE ~ NCS)) #default value
 
 
 
