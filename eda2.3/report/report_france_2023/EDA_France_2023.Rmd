@@ -195,8 +195,8 @@ open_in_excel <- function(some_df){
   write.table(some_df, tFile, row.names = F, sep = ";", quote = F)
   system(paste('open -a \"/ProgramData/Microsoft/Windows/Start Menu/Programs/Microsoft Office/Microsoft Excel 2010\"', tFile))
 }
-# vvv <- list()
-# #save(vvv, file=paste0(ddatawd,"vvv_2023.Rdata"))
+vvv <- list()
+save(vvv, file=paste0(ddatawd,"vvv_2023.Rdata"))
 
 # colors for loire
 
@@ -1287,8 +1287,6 @@ frsppt <- frsppt %>%
           mutate(NCS = case_when(frsppt$ef_fishingmethod=="com1" ~ totalnumber,
                                     frsppt$ef_fishingmethod %in% c("gm","oth","bg", "iaa") ~ totalnumber,
                           TRUE ~ NCS)) #default value
-
-
 
 #str(frsppt) # 54792 obs. of  113 variables
 save(frsppt, file=str_c(ddatawd, "frsppt_france_2023.Rdata"))
