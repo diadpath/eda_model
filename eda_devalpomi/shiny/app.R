@@ -1,3 +1,5 @@
+#pour tester ctrl F3
+options(shiny.reactlog = TRUE)
 library(shiny)
 library(bslib)
 library(dplyr)
@@ -470,7 +472,8 @@ server <- function(input, output, session) {
         }
         ldeval <- filter_select_input(input,ldeval_origin = shiny_deval_list)
         # restrict dataset according to histosilders
-        ldeval$tablemortalitydam <- ldeval$tablemortalitydam[filter_index(ldeval$tablemortalitydam, input), ]
+    # TODO
+        #ldeval$tablemortalitydam <- ldeval$tablemortalitydam[filter_index(ldeval$tablemortalitydam, names(input_numeric_vars)), ]
         validate(need(!is.null(ldeval), message = "combinaison impossible"))
         ldeval
         
