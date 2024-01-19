@@ -540,7 +540,7 @@ setMethod(
       
       object@dbeel_view_pass <- dbGetQuery(con, requete)
       # Restricting the number of data to the loaded dam
-      object@dbeel_view_pass <- object@dbeel_view_pass[object@datadam$ob_id %in% object@dbeel_view_pass$ob_id,]
+      object@dbeel_view_pass <- object@dbeel_view_pass[object@dbeel_view_pass$ob_id %in% object@datadam$ob_id,]
       
       
       cat(paste("time for query on pass (mins) =", round(
@@ -557,7 +557,7 @@ setMethod(
       
       object@dbeel_view_score <- dbGetQuery(con, requete)
       # Restricting the number of data to the loaded dam
-      object@dbeel_view_score <- object@dbeel_view_score[object@datadam$ob_id %in% object@dbeel_view_score$ob_id,]
+      object@dbeel_view_score <- object@dbeel_view_score[ object@dbeel_view_score$ob_id %in% object@datadam$ob_id,]
       
       cat(paste("time for query on score (mins) =", round(
                   difftime(Sys.time(), t4, units = "mins"), 2
