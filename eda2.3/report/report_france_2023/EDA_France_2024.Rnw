@@ -13,10 +13,12 @@
 %# TODO tables ANOVA delta gamma multinom silver
 %# TODO correct table variables + change names
 \documentclass[12pt,a4paper,svgnames,twoside]{report}
+
+% -----------Police---------------------------------------------- %
 \usepackage{amsmath} % equation numbering
 \usepackage{wasysym} % sign male and female
 %The fontspec package must also be loaded after any maths font packages
-\RequirePackage{fontspec}
+\usepackage{fontspec}
 \setmainfont{Marianne}[
     Extension =.otf,
     UprightFont=*-Regular,
@@ -34,13 +36,14 @@
  %Note that fontspec will not change the font for general mathematics; only the
  % upright and bold shapes will be affected. To change the font used for the mathematical symbols, see
 % either the mathspec package or the unicode-math package.
-   
 \setmathrm{Marianne-Regular}
 \setmathsf{Marianne-Regular}
+
 \usepackage[french]{babel}
-\usepackage[pdftex]{graphicx}
+
+% Mise en page -----------------------------------------------------
+%\usepackage{graphicx} will be loaded by knitr
 \usepackage{pdflscape}
-%\addto\captionsfrench{\def\tablename{Tableau}}
 \usepackage{float}
 %h	Place the float here, i.e., approximately at the same point it occurs in the source text (however, not exactly at the spot)
 %t	Position at the top of the page.
@@ -51,13 +54,19 @@
 %\renewcommand{\headrulewidth}{0pt}
 % http://texblog.org/2011/01/27/add-your-logo-to-the-title-page/ Specifier	Permission
 \usepackage[section]{placeins} %The placeins package provides the command \FloatBarrier
+
+% Tableaux et figures -------------------------------------------------------
+
 \usepackage{rotating}
-\usepackage[table,usenames,dvipsnames]{xcolor}
+\usepackage[table,dvipsnames]{xcolor}
 \usepackage{color}
 \usepackage[font={it}]{caption} % pour des legendes en italique
 \usepackage{tcolorbox} % for title page
-% -----------Police----------- %
-%% Colors
+\usepackage[abs]{overpic}
+\usepackage{relsize} % pour pouvoir utiliser \\relsize{-2} pour des subscripts dans les captions
+\setkeys{Gin}{width=0.8\textwidth}{}
+
+%% Colors ------------------------------------------------------
 
 \definecolor{VertOFB}{RGB}{125,189,89}
 \definecolor{bluesudo}{RGB}{0,184,205} %#00B8CD
@@ -75,8 +84,53 @@
 \definecolor{grayblue}{RGB}{62,59,132}
 \definecolor{lightgray}{gray}{0.95}
 \definecolor{mauvefonce}{RGB}{95,26,73}
-\usepackage[a4paper]{geometry}
+
+\usepackage[a4paper]{geometry} will be loaded
 \geometry{dvips,a4paper,hmargin=2.5cm,vmargin=2.5cm}
+
+
+
+%% Derniere page -------------------------------------
+
+\newcommand{\PageDerniere}{%
+  \newpage\loadgeometry{DernierePage}%
+  \fontsize{12pt}{15pt}\selectfont 
+% Logo RF
+      \begin{tikzpicture}[remember picture, overlay]%
+        \node [shift={(1cm, -1cm)}] at (current page.north west)% permet de
+        % fixer les logos sur la page
+          [anchor=north west]{
+            \includegraphics[height=4cm]{template/img/Republique_Francaise_RVB.png}
+            };      
+      \end{tikzpicture}
+ 
+ \vspace{12cm}
+  Avec le soutien financier de
+
+  %% 4 logos
+      \begin{tikzpicture}[remember picture, overlay]%
+        \node [shift={(0.50cm, 3.1cm)}] at (current page.south west)% permet de
+        % fixer les logos sur la page
+          [anchor=south west]{
+            \includegraphics[height=2.60cm]{template/img/bandeau_4logos.png}
+            };      
+      \end{tikzpicture}
+      
+  \vfill 
+  {
+  \fontsize{12}{15}\selectfont
+  \urlstyle{same}
+  \noindent
+  \hspace{-0.9cm}\url{www.ofb.gouv.fr}
+  \hspace{0.3cm}\url{www.inrae.fr}
+  \hspace{0.6cm}\url{www.institut-agro-rennes-angers.fr}
+  \hspace{0.3cm}\url{www.univ-pau.fr} 
+  }
+}
+
+%% Espacement entre paragraphes --------------------------%
+\setlength{\parskip}{1ex plus 0.5ex minus 0.2ex}
+
 
 
 \setcounter{secnumdepth}{10}
@@ -86,7 +140,7 @@
 \renewcommand*{\glstextformat}[1]{\textcolor{grayblue}{#1}}
 \newcommand{\HRule}{\rule{\linewidth}{0.5mm}} % cette commande est pour creer un ligne il faut la prï¿½cï¿½der de noident
 % recommended,[toc]=> glossary in the table of contents
-%\hypersetup{pdfstartview <- XYZ} %zoom par dï¿½faut
+%\hypersetup{pdfstartview <- XYZ} %zoom par defaut
 \hypersetup{
      backref =  true,    %permet d'ajouter des liens dans...
      pagebackref = true,%...les bibliographies
@@ -109,7 +163,12 @@
      pdfsubject =  {},          %sous Acrobat
      pdfkeywords =  {eel, model, silver eel, yellow eel ,density, EDA model}
 }
-%\usepackage[usenames,dvipsnames]{xcolor}
+
+
+% -------Figure et Table------------- %
+
+
+
 \usepackage{wrapfig}
 \usepackage{longtable}
 \usepackage{tabularx}
@@ -124,11 +183,13 @@
 \usepackage[lofdepth,lotdepth]{subfig}
 \usepackage{lscape}
 \usepackage{enumitem}
-\usepackage{blindtext} %dummty text
+
+
+
+% -------Bibliographie------------- %
 \usepackage[round]{natbib}
 
-%\usepackage{amssymb}
-%\usepackage{MnSymbol} % filledmediumsquare pour legendes
+% -------Unites de mesure------------- %
 \usepackage{siunitx}
 \sisetup{
 round-mode = places, % number of digits
@@ -138,41 +199,99 @@ round-pad = false}%
 \DeclareSIUnit{\eel}{eel}
 \DeclareSIUnit{\silver}{silver eel}
 
-\graphicspath{{./images/}}
-%essai pour le chapitre
-%\makeatletter
-%\renewcommand{\@makechapterhead}[1]{%
-%  \vspace*{50\p@}%
-%  {\parindent \z@ \raggedright \normalfont
-%  \hrule                                        % horizontal line
-%  \vspace{10pt}%                                 % add vertical space
-%  \interlinepenalty\@M
-%  \Huge \scshape #1\par                         % chapter title
-%  \vspace{10pt}%                                 % add vertical space
-%  \hrule                                        % horizontal rule
-%  \nobreak
-%  \vskip 40\p@
-%  }%
-%}
-\makeatother
 
-\usepackage[abs]{overpic}
-\usepackage{relsize} % pour pouvoir utiliser \\relsize{-2} pour des subscripts dans les captions
+
+
+
 \usepackage{verbatim}
 %\usepackage{kpfonts}
 %\usepackage{blindtext}
 \usepackage[babel =  true]{csquotes}
+
+
 \usepackage[explicit]{titlesec}
-\usepackage{enumitem}
 \usepackage{tikz}
+
+
+% chapitre
+\newcommand*\chapterlabel{}
+\titleformat{\chapter}
+  {\gdef\chapterlabel{}
+   \normalfont\sffamily\huge\bfseries\scshape}
+  {\gdef\chapterlabel{\thechapter\ }}{0pt}
+  {\begin{tikzpicture}[remember picture,overlay]
+    \node[yshift =  -6cm] at (current page.north west)
+      {\begin{tikzpicture}[remember picture, overlay]
+        \draw[fill=white] (0,0) rectangle
+          (\paperwidth,6cm);
+        \node[inner sep=0pt] at ($(current page.north) +
+      (0cm,-2.5cm)$) {\includegraphics[width=12cm]{logo_sudoang}};
+         \draw[navysudo, round cap-round cap, ultra thick, line width =1.8mm](0,0)
+         to (\paperwidth,0); 
+         \draw[white, round cap-round cap, ultra thick, line width
+         =0.3mm](\paperwidth-0.03,-0.02) to (0.03,-0.02);          
+         \node[anchor=east,xshift=.9\paperwidth,rectangle, rounded corners=20pt,inner sep=11pt, fill=bluesudo]
+              {\color{white}\chapterlabel#1};
+       \end{tikzpicture}
+      };
+   \end{tikzpicture}
+  }
+  %\titlespacing{command}{left spacing}{before spacing}{after spacing}[right]
+  % spacing: how to read {12pt plus 4pt minus 2pt}
+%           12pt is what we would like the spacing to be
+%           plus 4pt means that TeX can stretch it by at most 4pt
+%           minus 2pt means that TeX can shrink it by at most 2pt
+%       This is one example of the concept of, 'glue', in TeX
+% need to be a bit more than spacing above (6cm)
+\titlespacing*{\chapter}{0pt}{6.0cm}{8pt plus 4pt minus 4pt}
+
+
+% parametres de titre du chapitre de Laurent
+\renewcommand{\thechapter}{\Roman{chapter}}
+\titleformat{\chapter}%
+  [hang]% style du titre (hang, display, runin, leftmargin, drop, wrap)
+  {\bfseries\color{VertOFB}}% changement de fonte commun
+  % au numero et au titre
+  {\huge\thechapter.}% specification du numero
+  {1em}% espace entre le numero et le titre
+  {\Huge}% changement de fonte du titre
+
+\titlespacing{\chapter}{0em}{0em}{2em}
+\titleclass{\chapter}{top} % permet de changer le positionnement du titre (page, top, straight)
+
+%% section
+\titleformat{\section}%
+  [hang]% style du titre (hang, display, runin, leftmargin,
+% drop, wrap)
+  {\Large\itshape}% changement de fonte commun au numero et au titre
+  {\thesection.}% specification du numero
+  {1em}% espace entre le numero et le titre
+  {}% changement de fonte du titre
+  
+\titlespacing{\section}{3em}{2em}{1em}  
+
+%% subsection
+\titleformat{\subsection}%
+  [hang]% style du titre (hang, display, runin, leftmargin,
+% drop, wrap)
+  {\Large}% changement de fonte commun au numero et au titre
+  {\thesubsection.}% specification du numero
+  {1em}% espace entre le numero et le titre
+  {}% changement de fonte du titre
+
+\titlespacing{\subsection}{6em}{1em}{1em}
+
+
+
 \usetikzlibrary{calc}
 \usetikzlibrary{arrows}
 
 
 
 
-\setkeys{Gin}{width=0.8\textwidth}{}
 
+
+% Gestion des en tetes et pieds de page ----------------------------------------------------------
 
 \usepackage{fancyhdr} % Required for header and footer configuration
 \pagestyle{fancy}
@@ -206,41 +325,15 @@ round-pad = false}%
 \fancypagestyle{plain}{\fancyhead{}\renewcommand{\headrulewidth}{0pt}} % Style for when a plain pagestyle is specified
 
 
-\newcommand*\chapterlabel{}
-\titleformat{\chapter}
-  {\gdef\chapterlabel{}
-   \normalfont\sffamily\huge\bfseries\scshape}
-  {\gdef\chapterlabel{\thechapter\ }}{0pt}
-  {\begin{tikzpicture}[remember picture,overlay]
-    \node[yshift =  -6cm] at (current page.north west)
-      {\begin{tikzpicture}[remember picture, overlay]
-        \draw[fill=white] (0,0) rectangle
-          (\paperwidth,6cm);
-        \node[inner sep=0pt] at ($(current page.north) +
-      (0cm,-2.5cm)$) {\includegraphics[width=12cm]{logo_sudoang}};
-         \draw[navysudo, round cap-round cap, ultra thick, line width =1.8mm](0,0)
-         to (\paperwidth,0); 
-         \draw[white, round cap-round cap, ultra thick, line width
-         =0.3mm](\paperwidth-0.03,-0.02) to (0.03,-0.02);          
-         \node[anchor=east,xshift=.9\paperwidth,rectangle, rounded corners=20pt,inner sep=11pt, fill=bluesudo]
-              {\color{white}\chapterlabel#1};
-       \end{tikzpicture}
-      };
-   \end{tikzpicture}
-  }
-  %\titlespacing{command}{left spacing}{before spacing}{after spacing}[right]
-  % spacing: how to read {12pt plus 4pt minus 2pt}
-%           12pt is what we would like the spacing to be
-%           plus 4pt means that TeX can stretch it by at most 4pt
-%           minus 2pt means that TeX can shrink it by at most 2pt
-%       This is one example of the concept of, 'glue', in TeX
-% need to be a bit more than spacing above (6cm)
-\titlespacing*{\chapter}{0pt}{6.0cm}{8pt plus 4pt minus 4pt}
+
+
+% Francisation des titres ------------------------------------------------------------
+
 %\addto{\captionsfrench}{\renewcommand{\bibname}{References bibliographiques}}
 %\addto{\captionsfrench}{\renewcommand{\abstractname}{Resume}}
 %\addto{\captionsfrench}{\renewcommand{\glossaryname}{Glossaire}}
 %\addto{\captionsfrench}{\renewcommand{\tablename}{Tableau}}
-% Cette ligne permet d'ajuster les sorties et de regler le probleme dans subfigure
+
 
 % ======================commandes perso===================================
 \newcommand{\TODO}[2][mauvefonce]{\textcolor{#1}{TODO : #2}}
@@ -248,7 +341,7 @@ round-pad = false}%
 %[2] nombre de parametres par defaut
 %[mauvefonce] valeur par defaut du premier parametre, si il n'est pas donne,
 % (un seul parametre est passe) c'est cette valeurs qui sera choisie
-
+% exemple TODO{Finir le paragraphe}
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -257,6 +350,8 @@ round-pad = false}%
 %\usepackage{fancyhdr}
 %\renewcommand{\headrulewidth}{0.4pt}
 %\thispagestyle{fancyplain}
+
+\graphicspath{{./images/}}
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % FIN DU CHARGEMENT DES PACKAGE
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
