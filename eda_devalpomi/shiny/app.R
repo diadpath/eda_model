@@ -536,10 +536,11 @@ server <- function(input, output, session) {
             #theme = "bg-gradient-teal-blue"         
             ) %>% 
             tooltip(bsicons::bs_icon("info-circle", title = "Taux de mortalite moyen"),
-                "Taux de mortalité moyen",
+                "Taux de mortalité moyen \n",
                 "Sur les parcours aval :",
-                withMathJax(sprintf("$$\\text{Parcours aval }\\bar{\\tau_{\\zeta}}~%s$$",vals$mean_tau_zetta)),
-                "Idem mais en amont des premiers ouvrages : ",
+                #withMathJax(sprintf("$$\\text{Parcours aval }\\bar{\\tau_{\\zeta}}~%s$$",vals$mean_tau_zetta)),
+				withMathJax(sprintf("$$\\bar{\\tau_{\\zeta}}~%s$$",vals$mean_tau_zetta)),
+                "En amont des premiers ouvrages : ",
                 withMathJax(sprintf("$$\\bar{\\tau_{\\zeta_{up}}}~%s $$", vals$mean_tau_zetta_up)))             
         
         box_production <- value_box(
