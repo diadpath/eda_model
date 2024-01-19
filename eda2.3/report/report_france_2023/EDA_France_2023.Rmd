@@ -7930,9 +7930,9 @@ tdd$sector <- as.factor(tdd$sector)
 # transport_model_delta <- glmer(densCS>0 ~ ef_wetted_area + ef_fishingmethod + (1| sector) , data=tdd, family="binomial")
 tdd <- tdd %>% 
   mutate(ef_wetted_area_std = std(ef_wetted_area))
-# transport_model_delta <- glmer(densCS>0 ~ ef_wetted_area + (1| sector) , data=tdd, family="binomial")
+transport_model_delta <- glmer(densCS>0 ~ ef_wetted_area + (1| sector) , data=tdd, family="binomial")
 # transport_model_delta <- glmer(densCS>0 ~ ef_wetted_area_std + ef_fishingmethod + (1| sector) , data=tdd, family="binomial")
-transport_model_delta <- glmer(densCS>0 ~ ef_wetted_area_std + (1| sector) , data=tdd, family="binomial")
+# transport_model_delta <- glmer(densCS>0 ~ ef_wetted_area_std + (1| sector) , data=tdd, family="binomial")
 #transport_model_delta <- gam(densCS>0 ~ ef_wetted_area + ef_fishingmethod + s(sector,bs='re') , data=tdd, family="binomial",
 #		method="REML")
 summary(transport_model_delta)
@@ -7940,7 +7940,7 @@ summary(transport_model_delta)
 #JRT, to change with com2
 # gr <- expand.grid(ef_wetted_area=600,ef_fishingmethod='com2',sector=levels(tdd$sector))
 ef_std_value <- unique(tdd[tdd$ef_wetted_area==600,]$ef_wetted_area_std)
-gr <- expand.grid(ef_wetted_area_std=ef_std_value,sector=levels(tdd$sector))
+gr <- expand.grid(ef_wetted_area=600,sector=levels(tdd$sector))
 gr$order <- 1 :nrow(gr)
 gr <- left_join(gr, tdd %>% select(country,sector) %>% group_by(sector) %>% summarize(country=first(country)))
 gr <- gr[gr$order,]
@@ -7970,18 +7970,18 @@ tdg$sector <- as.factor(tdg$sector)
 tdg$ldensCS <- log(tdg$densCS)
 tdg <- tdg %>% 
   mutate(ef_wetted_area_std = std(ef_wetted_area))
-# transport_model_gamma <- glmer(densCS ~ ef_wetted_area + (1| sector),
-# 		data=tdg, 
-# 		family=Gamma(link=log))
-transport_model_gamma <- glmer(densCS ~ ef_wetted_area_std + (1| sector),
+transport_model_gamma <- glmer(densCS ~ ef_wetted_area + (1| sector),
 		data=tdg,
 		family=Gamma(link=log))
+# transport_model_gamma <- glmer(densCS ~ ef_wetted_area_std + (1| sector),
+# 		data=tdg,
+# 		family=Gamma(link=log))
 #transport_model_gamma <- gam(densCS ~ ef_wetted_area+s(sector, bs='re') , 
 #		data=tdg,	
 #		family=Gamma(link=log),
 #		method = 'REML')
 ef_std_value <- unique(tdg[tdg$ef_wetted_area==600,]$ef_wetted_area_std)
-gr <- expand.grid(ef_wetted_area_std=ef_std_value,sector=levels(tdg$sector))
+gr <- expand.grid(ef_wetted_area=600,sector=levels(tdg$sector))
 gr$order <-1 :nrow(gr)
 gr <- left_join(gr, tdd %>% select(country,sector)%>%group_by(sector) %>% summarize(country=first(country)))
 gr$country <- as.character(gr$country)
@@ -8014,6 +8014,7 @@ saveRDS(transport_model_gamma, file = str_c(modelwd,"transport_model_gamma_2023.
 ``` {r modeltransportpredictions, echo=FALSE, eval=FALSE }
 #JRT 18/01 : prendre en comte modif sur modele transport (method à disparu + area std)
 load_library("lme4")
+library(sjmisc)
 load(file=file.path(ddatawd,"rn_rna_predict.Rdata")) 
 load(file= str_c(modelwd,"calibration_dataset_delta_gamma_2023.Rdata"))
 

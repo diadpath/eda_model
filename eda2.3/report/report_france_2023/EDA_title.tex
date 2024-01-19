@@ -9,103 +9,74 @@
 %\noindent
 
 \thispagestyle{empty}
-\pagecolor{graysudo}
+%\pagecolor{graysudo}
 \newgeometry{margin=0cm}
+%% Bandeau à gauche
+\begin{tikzpicture}[remember picture, overlay] %
+   \node [shift={(2.25cm, -2.85cm)}] at (current page.north west) % permet de fixer le bandeau sur la page
+          [anchor=north
+          west]{\includegraphics[width=2.491cm,height=24.599cm]{img/bandeau_gauche.png}};
+\end{tikzpicture}
+%% Bandeau des logos
+\begin{tikzpicture}[remember picture, overlay]%
+   \node [shift={(0.80cm, -0.8cm)}] at (current page.north west)% permet de
+        % fixer les logos sur la page
+          [anchor=north west]{
+   \hspace*{+1.25cm}\includegraphics[height=2.50cm]{img/4logos+RF.png}
+            };      
+\end{tikzpicture}
 
-%\addtolength{\oddsidemargin}{0cm}
-%\addtolength{\evensidemargin}{0cm}
-% EEL PICTURE -----------------------
-\hspace*{-0.7cm}
-\includegraphics[width=\paperwidth]{rn2.jpg};
+%% Titre
 
-% TITLE  ----------------------------
+    \vspace{2.7cm}{
+      \hspace{5.5cm}{
+        \begin{minipage}{100mm}%
+          \color{VertOFB}{\textbf{\huge\textsc{Eel Density Analysis (EDA 2.3)}\\
+}}%
+        \end{minipage}\unskip\strut\par
+      }
+    }
 
-\begin{center}
-\begin{minipage}{0.8\textwidth}
-\begin{tcolorbox}[arc=1ex, colback=bluesudodeep, colframe=greensudo,
-left=2pt,right=2pt, top=2pt, bottom=2pt]
-\begin{center}
- \vspace{2mm}
-\textcolor{graysudo}{
-\Huge \bfseries Eel Density Analysis (EDA 2.3)\\
-\LARGE Escapement of silver eels (\textit{Anguilla anguilla})\\
-\LARGE from French, Spanish and Portuguese rivers\\
-}
-\vspace{2mm}
-\textcolor{greensudo}{\large GT4 - deliverable E4.1.1}
-\vspace{2mm}
-\end{center}
-\end{tcolorbox}
-\end{minipage}
-\end{center}
-\vspace{2cm}
-\begin{center}
-{\begin{tikzpicture}[remember picture, overlay]
-      \node[inner sep=0,opacity=0.9] (image) at (1cm,0cm) % X Y from center (as we are in centered env)
-      % node here on the left first letter
-      {\includegraphics[width=10cm]{mondego.png}}; 
-      \end{tikzpicture}} 
-{\begin{tikzpicture}[remember picture, overlay]
-      \node[anchor=south west,inner sep=0,opacity=1] (image) at (-6cm,-3cm) % -2cm (to the left of center)
-      {\includegraphics[width=12cm]{logo_sudoang.png}}; 
-      \end{tikzpicture}}
- \end{center}
- \vspace{4cm}
-\begin{center}
-\large{
-\color{bluesudolight}{\itshape{C\'edric Briand (1), Mar\'ia Mateo (2), Hilaire
-Drouineau(3), Mar\'ia Korta (2), \\ Estibaliz D\'iaz
-(2), Laurent Beaulaton (4)}}} \\
-\color{bluesudolight}{(1) EPTB-Vilaine, (2)
-AZTI, (3) INRAE, (4) OFB}\\
-\vfill
-\large{\color{orangesudo}{\textit{version 2.3 final, february 2022\\}}
- \vspace{1cm}
- \end{center}
+%% Sous-titre
+    \vspace{3.6cm}{
+      \hspace{5.5cm}{
+        \begin{minipage}{100mm}%
+          \color{VertOFB}\textbf{\LARGE\itshape{Escapement of silver eels (\textit{Anguilla
+                 anguilla \\ from French, Spanish and Portuguese rivers}}}%
+        \end{minipage}\unskip\strut\par
+      }
+    }
+
+%% Type de rapport
+    \vfill
+      \hspace{5.5cm}{
+        \begin{minipage}{100mm}%
+          \textbf{\large\itshape Rapport vraiment chouette}%
+        \end{minipage}\unskip\strut\par
+      }
+
+%% Auteurs
+    \vfill
+      \hspace{5.5cm}{
+        \begin{minipage}{100mm}%
+          A faire ...%
+        \end{minipage}\unskip\strut\par
+      }
+    \vfill
+
+%% Date
+      \hspace{5.5cm}{
+        \begin{minipage}{100mm}%
+          \color{VertOFB}\bfseries\large  La date%
+        \end{minipage}\unskip\strut\par
+      }
+    \vspace{3.6cm}
+
+%% fin page
 
 \end{titlepage}
 
 \restoregeometry
-
-\newpage
-\pagecolor{white}
-\pagestyle{standard_style}
-
-\begin{minipage}{0.25\textwidth} 
-\begin{center}
-\includegraphics[height=1.5cm,keepaspectratio=true]{logoEPTB}
-\end{center}
-\end{minipage}
-\begin{minipage}{0.25\textwidth} 
-\begin{center}
-\includegraphics[height=1.5cm,keepaspectratio=true]{logoOFB}
-\end{center}
-\end{minipage}
-\begin{minipage}{0.25\textwidth} 
-\begin{center}
-\includegraphics[height=1.5cm,keepaspectratio=true]{logoINRAE}
-\end{center}
-\end{minipage}
-\begin{minipage}{0.25\textwidth} 
-\begin{center}
-\includegraphics[height=1.5cm,keepaspectratio=true]{logoAZTI}
-\end{center}
-\end{minipage}
-\vspace*{2cm}
-
-
-\begin{center}
-
-\\[0.5cm]
-{ \LARGE  \bfseries{Eel Density Analysis (EDA
-2.3)}}} \\[0.3cm] 
-{ \LARGE Escapement of silver eels (\textit{Anguilla anguilla})}\\[0.3cm]
-{ \LARGE from French, Spanish and Portugese rivers}\\[0.5cm]
-
-\end{center}
-
-\vfill
-
 
 %\HRule 
 
