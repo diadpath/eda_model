@@ -13,17 +13,30 @@
 %# TODO tables ANOVA delta gamma multinom silver
 %# TODO correct table variables + change names
 \documentclass[12pt,a4paper,svgnames,twoside]{report}
+\usepackage{amsmath} % equation numbering
+\usepackage{wasysym} % sign male and female
+%The fontspec package must also be loaded after any maths font packages
 \RequirePackage{fontspec}
-\setmainfont{Marianne-Regular.otf}[
-  Ligatures=TeX,
-   Extension      = .otf ,
-   BoldItalicFont=Marianne-BoldItalic.otf,
-   BoldFont      =Marianne-Bold.otf,
-   ItalicFont    =Marianne-RegularItalic.otf,
-   SlantedFont = Marianne-RegularItalic.otf,
-   BoldSlantedFont = Marianne-BoldItalic.otf,
-   SmallCapsFont = Marianne-Regular.otf]
-%\setsansfont[Ligatures=TeX]{Marianne-Regular.otf}
+\setmainfont{Marianne}[
+    Extension =.otf,
+    UprightFont=*-Regular,
+    BoldFont=*-Bold,
+    ItalicFont=*-RegularItalic,
+    BoldItalicFont=*-BoldItalic,
+    Ligatures=TeX] 
+\setsansfont{Marianne}[    
+    Extension =.otf,
+    UprightFont=*-Regular,
+    BoldFont=*-Bold,
+    ItalicFont=*-RegularItalic,
+    BoldItalicFont=*-BoldItalic,
+    Ligatures=TeX] 
+ %Note that fontspec will not change the font for general mathematics; only the
+ % upright and bold shapes will be affected. To change the font used for the mathematical symbols, see
+% either the mathspec package or the unicode-math package.
+   
+\setmathrm{Marianne-Regular}
+\setmathsf{Marianne-Regular}
 \usepackage[french]{babel}
 \usepackage[pdftex]{graphicx}
 \usepackage{pdflscape}
@@ -113,8 +126,7 @@
 \usepackage{enumitem}
 \usepackage{blindtext} %dummty text
 \usepackage[round]{natbib}
-\usepackage{amsmath} % equation numbering
-\usepackage{wasysym} % sign male and female
+
 %\usepackage{amssymb}
 %\usepackage{MnSymbol} % filledmediumsquare pour legendes
 \usepackage{siunitx}
@@ -249,6 +261,7 @@ round-pad = false}%
 % FIN DU CHARGEMENT DES PACKAGE
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \begin{document}
+
 %\SweaveOpts{concordance=TRUE}
 \bibliographystyle{cjfas}
 \input{EDA_title.tex}
