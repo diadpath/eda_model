@@ -1506,7 +1506,7 @@ dam_rios@emu <- c("FR_Bret","FR_Loir")
 dam_rios <- loaddb2(dam_rios) 
 #Calling loadb2 method for zonegeo :France, emu:FR_Bret,FR_Loir, basin:
 #    Attention use loaddb() with cumulated_dam_impact (the version using routing from downstream) and loaddb2() with cumulated_dam_impact2  (the version using the join_obstruction_rn_downstream big big table)
-#join_obstruction_rn_downstream  loaded 1784362 lines
+#join_obstruction_rn_downstream  loaded 1784364 lines
 #time for query on downstream path (mins) = 1.77  
 #dam data loaded (@datadam): 27232 lines 
 #time for query on dams (mins) = 0.11  
@@ -1515,9 +1515,9 @@ dam_rios <- loaddb2(dam_rios)
 #time for query on rivers (mins) = 1.93  
 #Final join_downstream_obstruction_rn size 1784362 
 #time for query on pass (mins) = 0.35  
-#number of rows for dbeel_view_pass :167747 
+#number of rows for dbeel_view_pass :167747 => 82950  
 #time for query on score (mins) = 0.05  
-#number of rows for dbeel_view_score :8350 
+#number of rows for dbeel_view_score :8350 => 11743 
 
 summary(dam_rios@datadam$po_obstruction_height)
 #View(dam_rios@datadam %>%
@@ -1874,15 +1874,15 @@ dam_rios@datadam$is_latest_period <- dam_rios@datadam$ob_ending_date=='2035-01-0
 dam_with_pass_not_functional <- dam_rios@dbeel_view_pass %>% 
     inner_join(dam_rios@datadam %>% select(ob_id, ouv_avis_tech_global_id, )) %>%
     filter(ouv_avis_tech_global_id ==3  ) %>% pull(ob_id) %>% unique()
-length(dam_with_pass_not_functional) # 929
+length(dam_with_pass_not_functional) # 985
 dam_with_pass_not_functional_due_downstream_migration <- dam_rios@dbeel_view_pass %>% 
     inner_join(dam_rios@datadam %>% select(ob_id, ouv_avis_tech_global_id, is_latest_period,ouv_conformite_montaison )) %>%
     filter(ouv_avis_tech_global_id ==3 & is_latest_period & ouv_conformite_montaison ) %>% pull(ob_id) %>% unique()
-length(dam_with_pass_not_functional_due_downstream_migration) # 711
+length(dam_with_pass_not_functional_due_downstream_migration) # 750
 # elements dans dam_with_pass_not_functional mais pas dans dam_with_pass_not_functional_due_downstream_migration
 dam_with_pass_not_functional <- setdiff(dam_with_pass_not_functional,dam_with_pass_not_functional_due_downstream_migration)
-length(dam_with_pass_not_functional) # 218
-sum(dam_rios@dbeel_view_pass[dam_rios@dbeel_view_pass$ob_id %in% dam_with_pass_not_functional, "po_presence_pass"], na.rm=TRUE) # 78 passes pour lesquelles l'avis technique global est négatif
+length(dam_with_pass_not_functional) # 235
+sum(dam_rios@dbeel_view_pass[dam_rios@dbeel_view_pass$ob_id %in% dam_with_pass_not_functional, "po_presence_pass"], na.rm=TRUE) # 138 passes pour lesquelles l'avis technique global est négatif
 dam_rios@dbeel_view_pass[dam_rios@dbeel_view_pass$ob_id %in% dam_with_pass_not_functional, "po_presence_pass"] <- FALSE
 
 
@@ -1896,6 +1896,7 @@ dam_rios_p <- dam_rios
 df_interval <- data.frame(year = 1970:2022, interval = cut(1970:2022, years,include.lowest = TRUE ))
 dam_rios_p@data <-  bind_rows(lapply(ll, function(X)X@data))
 dam_rios_p@data <- left_join(dam_rios_p@data, df_interval, by= c("year"="year"))
+stopifnot("year"%in%colnames(dam_rios_p@data))
 dam_rios_p_sp <- dam_rios_p
 save(dam_rios_p_sp, file=str_c(ddatawd,"dam_rios_p_sp.Rdata"))
 
@@ -1908,7 +1909,16 @@ dam_rios_p <- dam_rios
 df_interval <- data.frame(year = 1970:2022, interval = cut(1970:2022, years,include.lowest = TRUE ))
 dam_rios_p@data <-  bind_rows(lapply(lla, function(X)X@data))
 dam_rios_p@data <- left_join(dam_rios_p@data, df_interval, by= c("year"="year"))
-save(dam_rios_p,file=str_c(ddatawd,"dam_rios_p_ang.Rdata"))
+dam_rios_p_ang <- dam_rios_p
+save(dam_rios_p_ang,file=str_c(ddatawd,"dam_rios_p_ang.Rdata"))
+#dam_rios_p_sp@datadam[dam_rios_p_sp@datadam$op_id=='3ebf4db1-3a67-4191-ae6d-4185259c967d',]
+#dam_rios_p_sp@datadam[dam_rios_p_sp@datadam$ob_id=='ae6f5921-a191-4a0a-90ad-fdc12b756767',]
+#
+#dam_rios_p_sp@dbeel_view_pass%>% filter(op_id=='3ebf4db1-3a67-4191-ae6d-4185259c967d')
+#dam_rios_p_sp@dbeel_view_pass%>% filter(ob_id=='ae6f5921-a191-4a0a-90ad-fdc12b756767')
+#
+#dam_rios@dbeel_view_pass%>% filter(op_id=='3ebf4db1-3a67-4191-ae6d-4185259c967d')
+
 ```
 
 TODO certaines valeurs de hauteur sont biaisées, les virer à la main avec des
