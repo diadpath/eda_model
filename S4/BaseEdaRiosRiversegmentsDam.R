@@ -1027,7 +1027,7 @@ setMethod(
           "coeff"= c(1, 1, 1, 1))
       #browser()
       # I use a left join but will have some missing values
-      dams <- dplyr::left_join(object@datadam, predicted_height, by = "ob_id") #27265
+      dams <- dplyr::left_join(object@datadam, predicted_height %>% select(-id_original), by = "ob_id") #27265
       # belleville : op_id=3ebf4db1-3a67-4191-ae6d-4185259c967d
       #object@datadam[object@datadam$op_id=='3ebf4db1-3a67-4191-ae6d-4185259c967d',]
       #dam <- dams[dams$op_id=='3ebf4db1-3a67-4191-ae6d-4185259c967d',]
@@ -1049,7 +1049,8 @@ setMethod(
           dams %>% filter(dams$obstruction_type_code != 'PP') #  24641
       
       
-      
+      browser()
+      dams %>% filter(dams$id_original.x == 'ROE58432')
       
       # view -> object@dbeel_view_pass
       pass <- object@dbeel_view_pass%>% filter(species == sps)%>%
