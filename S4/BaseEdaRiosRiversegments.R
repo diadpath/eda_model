@@ -170,7 +170,7 @@ setMethod(
     cat(paste("time for query (mins)", round(
       difftime(Sys.time(), t1, units = "mins"), 1
     )))
-    object@data <- getquery(object)
+    object@data <- getquery(requete)
     return(object)
   }
 )
