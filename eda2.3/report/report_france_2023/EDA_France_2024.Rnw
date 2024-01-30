@@ -892,12 +892,12 @@ Strahler 1 in Portugal to only keep the width calculated in reservoirs in the
 main streams \footnote{When joining the polygon of a reservoir and a stream,
 the downstream part of the tributaries connected to the river network may be
 attributed the width of the reservoir.}.
-A manual verification of width collected using electrofishing sampling has
-confirmed the right order of magnitude of the \gls{MERIT_hydro} dataset projection,
+A manual verification of width collected using electrofishing sampling has
+confirmed the right order of magnitude of the \gls{MERIT_hydro} dataset projection,
 except in places with islands in the middle of the stream. For other segments,
 the width has been calculated using a model based on drainage area, basins
 grouped by runoff categories, and calibrated on data comprising both randomly
-collected width and electrofishing data
+collected width and electrofishing data
 \footnote{\href{http://185.135.126.250/traceda/browser/eda/EDAcommun/sql/sudoang/river_width_MERIT.sql}{Script
 to join the MERIT Hydro.}}.
 
