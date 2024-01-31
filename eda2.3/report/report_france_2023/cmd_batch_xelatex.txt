@@ -1,0 +1,1 @@
+xelatex EDA_France_2024.Rnw --interaction=nonstopmode
