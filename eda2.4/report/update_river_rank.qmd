@@ -80,8 +80,49 @@ test_stream@data <- test_stream@data[test_stream@data$idsegment %in% c("SW120712
   "SW1211853","SW1211855","SW1211856","SW1212770","SW1212774","SW1212775",
   "SW1213742","SW1213745","SW1213746","SW1213753"),]
 
+# add a new column to the data table for forks
+test_stream@data$isfork <- FALSE
+test_stream@data$isfork[test_stream@data$idsegment=="SW1211856"] <- TRUE
+test_stream@data$ismainpath <- TRUE
+test_stream@data$ismainpath[test_stream@data$idsegment %in% c("SW1213746","SW1211855")]
 
 ```
+
+# 
+```{r}
+
+# make it into geometry object
+temp_rn <- temp_rn %>% mutate(geom=st_as_sfc(geom))
+temp_rn <- st_as_sf(temp_rn)
+
+
+
+A <- c(idsegment="id",lengthm="lengthm")
+hydroloom_names(A,clear=FALSE)
+temp_rn <- hy(temp_rn)
+
+flow_net <- temp_rn |>
+             sf::st_transform(5070)        
+
+flow_net <- flow_net |>
+  make_attribute_topology(min_distance = 5) |>
+  make_node_topology(add_div = TRUE) |>
+  left_join(sf::st_drop_geometry(flow_net), by = "id")
+
+outlets <- filter(flow_net, issea)
+
+A <- add_divergence(flow_net, 
+               coastal_outlet_ids = outlets$id, 
+               inland_outlet_ids = c(), 
+               name_attr = "country", 
+               type_attr = "fictitious", 
+               major_types = unique(flow_net$fictitious)) |>
+  add_toids() |>
+  add_streamorder() |>
+  add_return_divergence(status = FALSE)
+
+```
+
 
 # Calculate stream order
 
@@ -93,9 +134,6 @@ test_stream_temp<-stream_order(test_stream,silent=TRUE)
 # add river rank
 temp_rn <- temp_rn %>% left_join(test_stream_temp@data[,c("idsegment","shreeve","strahler")])
 
-# make it into geometry object
-temp_rn <- temp_rn %>% mutate(geom=st_as_sfc(geom))
-temp_rn <- st_as_sf(temp_rn)
 
 ```
 

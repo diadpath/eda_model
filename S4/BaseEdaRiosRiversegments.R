@@ -406,7 +406,7 @@ setMethod("stream_order",signature=signature("BaseEdaRiosRiversegments"),definit
 			nb <- length(current_segments)
 			countforbreakfinal <- 0
 			print("sum of upstream segments")
-			while (length(current_segments)>0){
+			while (length(current_segments)>0){ # loop until no more segments in current_segments
 				
 				level <- level+1
 				i <- length(traveled_segments)
@@ -438,6 +438,17 @@ setMethod("stream_order",signature=signature("BaseEdaRiosRiversegments"),definit
 				#test <- 'SP298445'%in%rios$nextdownidsegment[activeidx]| 'PT76749'%in%rios$nextdownidsegment[activeidx]
 				#	if (test) browser()
 				
+				### TO DO ###
+				# Add isfork to SWEDEN.rn
+				# if(any(rios$isfork[activeidx])){
+				#   sum_shreeve_rank_fork <- tapply(rios$shreeve[activeidx][rios$isfork[activeidx]],
+				#                              rios$nextdownidsegment[activeidx][rios$isfork[activeidx]],
+				#                              sum/2,na.rm=TRUE) # sum shreeves based on grouping on nextdownidsegments
+				#   
+				#   
+				# 
+				# }
+				# 
 				sum_shreeve_rank <- tapply(rios$shreeve[activeidx],rios$nextdownidsegment[activeidx],sum,na.rm=TRUE) # sum shreeves based on grouping on nextdownidsegments
 				sum_strahler_rank <- tapply(rios$strahler[activeidx],rios$nextdownidsegment[activeidx],sumstrahler)
 				sum_surfacebvm2 <- tapply(rios$surfacebvm2[activeidx],rios$nextdownidsegment[activeidx],sum,na.rm=TRUE)
@@ -535,6 +546,7 @@ setMethod("stream_order",signature=signature("BaseEdaRiosRiversegments"),definit
 				if (oldnb==nb & identical(old_current_segments,current_segments)) countforbreakfinal=countforbreakfinal+1
 				if (countforbreakfinal==2) break()
 				print(nb)
+				print(paste0("level=",level,"; current_segments=",paste0(current_segments,sep=",")))
 			} # end of stream order calculation
 			close(progres)
 			if (!is.null(checksegment)){
