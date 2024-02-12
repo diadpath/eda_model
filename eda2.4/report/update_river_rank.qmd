@@ -89,6 +89,7 @@ test_stream@data$ismainpath[test_stream@data$idsegment %in% c("SW1213746","SW121
 ```
 
 # 
+
 ```{r}
 
 # make it into geometry object
@@ -117,11 +118,183 @@ A <- add_divergence(flow_net,
                name_attr = "country", 
                type_attr = "fictitious", 
                major_types = unique(flow_net$fictitious)) |>
-  add_toids() |>
-  add_streamorder() |>
-  add_return_divergence(status = FALSE)
+  add_toids(return_dendritic = FALSE) |>
+  add_return_divergence(status = TRUE)
 
 ```
+
+# Test larger network
+
+```{sql, connection="EDA_con", output.var = "kavl_rn"}
+#| engine: knitr
+
+--CREATE TABLE
+--rawdata.test_stream
+--AS 
+SELECT
+* 
+FROM 
+test.watercourselink wcl
+WHERE
+maincatchment=92000
+;
+
+```
+
+```{r}
+# make it into geometry object
+kavl_rn <- kavl_rn %>% mutate(geom=st_as_sfc(wkb_geometry)) %>% select(-c("wkb_geometry"))
+kavl_rn <- st_as_sf(kavl_rn)
+
+A <- c(localid="id",lengthm="lengthm")
+hydroloom_names(A,clear=FALSE)
+temp_rn <- hy(kavl_rn)
+
+flow_net <- temp_rn |>
+             sf::st_transform(5070)        
+
+flow_net <- flow_net |>
+  make_attribute_topology(min_distance = 5) |>
+  make_node_topology(add_div = TRUE) |>
+  left_join(sf::st_drop_geometry(flow_net), by = "id")
+
+outlets <- flow_net %>% filter(id=="6c61dfe5-d8b6-4bad-ba3b-0198d688e8e3")
+
+flow_net <- flow_net %>% filter(!endnode %in% c("SE.LM.HY.03661a41-fef4-1e5a-c2fc-760b1f2673b9","SE.LM.HY.424bf497-bba5-2e17-2cfc-bc03bf62dc94","SE.LM.HY.f92c3baf-af75-e1a4-24dd-b1941117ee17"))
+
+A <- add_divergence(flow_net, 
+               coastal_outlet_ids = outlets$id, 
+               inland_outlet_ids = c(), 
+               name_attr = "fk_gml_id_wcls", 
+               type_attr = "fictitious", 
+               major_types = unique(flow_net$fictitious)) |>
+  add_toids(return_dendritic = FALSE) |>
+  add_return_divergence(status = TRUE)
+
+
+```
+
+```{r}
+A$divergence <- as.character(A$divergence)
+A$return_divergence <- as.character(A$return_divergence)
+B <- kavl_rn %>% select(gml_id,geom) 
+A_join_B <- left_join(A,B)
+A_join_B <- st_as_sf(A_join_B)
+
+tmap_mode("view") 
+tm_basemap(server='https://tile.openstreetmap.org/{z}/{x}/{y}.png') +
+tm_shape(A_join_B) +
+    tm_lines(col="return_divergence",
+               palette = c("white","black"),
+           lwd=3) +
+  tm_shape(A_join_B) +
+    tm_lines(col="divergence", 
+           style="fixed",
+           lwd=3,
+           palette=c(palette = c("white","green", "red")),
+           alpha=0.5)
+
+
+
+
+
+```
+
+
+```{sql, connection="EDA_con", output.var = "dalalv_rn"}
+#| engine: knitr
+
+--CREATE TABLE
+--rawdata.test_stream
+--AS 
+SELECT
+* 
+FROM 
+test.watercourselink wcl
+WHERE
+maincatchment=53000
+;
+
+```
+
+```{r}
+# make it into geometry object
+dalalv_rn <- dalalv_rn %>% mutate(geom=st_as_sfc(wkb_geometry)) %>% select(-c("wkb_geometry"))
+dalalv_rn <- st_as_sf(dalalv_rn)
+
+A <- c(localid="id",lengthm="lengthm")
+hydroloom_names(A,clear=FALSE)
+temp_rn <- hy(dalalv_rn)
+
+flow_net <- temp_rn |>
+             sf::st_transform(5070)        
+
+flow_net <- flow_net |>
+  make_attribute_topology(min_distance = 5) |>
+  make_node_topology(add_div = TRUE) |>
+  left_join(sf::st_drop_geometry(flow_net), by = "id")
+
+outlets <- flow_net %>% filter(id %in% c("c004866d-5b5b-478e-9dda-e7ba5e2a519a","3f049e92-cde3-446b-9ebb-482422d01f94"))
+
+flow_net <- flow_net %>% filter(!id %in% 
+c('16d251f9-3836-41ee-9837-d2888f8c11d0',
+'68a4cd78-99e9-4d06-8811-ee91ab9fa701',
+'5a241f70-f92b-4e82-b9b4-1975dd83c534',
+'0ad93b38-317c-44e6-acc0-0b9075e43523',
+'57834b9c-3f88-4b6b-9845-1f4ebbe94b1e',
+'e8c6bdbb-7381-4908-86db-a1c2203e37d6',
+'3eb2f113-9fb5-4246-ba0d-f181a66a9a92',
+'bc29a4bd-e371-42db-9e2f-d489e7f53b1a',
+'5a2a2c1d-c3d2-45da-b99c-373d0950aa52',
+'5620c8dd-0d9f-4461-b62e-c1cd00335944',
+'69b5dee9-ceb9-46a9-a219-1b33414cc47c',
+'78f3f8c5-223a-4247-9ecc-51790a6e4ee6',
+'71018a9b-957c-41c7-9591-9f49aeaeb77d',
+'cf90cd36-feda-4a89-ab18-64987e07cc48',
+'6eabb73e-061d-425e-9cc5-3d484950d19a',
+'24f55f82-c1ab-4e74-9d5b-1c806d550e54',
+'2ae94179-8f46-4bd5-bc3b-3a390b715afc',
+'6681f171-3c7f-49a0-9eb7-8c5d22f6eb68',
+'552accec-4269-412e-a8e6-238cad3ffd4f',
+'bac20fb9-9b57-4d93-95a2-a23dccc6a146'))
+
+A <- add_divergence(flow_net, 
+               coastal_outlet_ids = outlets$id, 
+               inland_outlet_ids = c(), 
+               name_attr = "fk_gml_id_wcls", 
+               type_attr = "fictitious", 
+               major_types = unique(flow_net$fictitious)) |>
+  add_toids(return_dendritic = FALSE) |>
+  add_return_divergence(status = TRUE)
+
+
+```
+
+```{r}
+A$divergence <- as.character(A$divergence)
+A$return_divergence <- as.character(A$return_divergence)
+B <- kavl_rn %>% select(gml_id,geom) 
+A_join_B <- left_join(A,B)
+A_join_B <- st_as_sf(A_join_B)
+
+tmap_mode("view") 
+tm_basemap(server='https://tile.openstreetmap.org/{z}/{x}/{y}.png') +
+tm_shape(A_join_B) +
+    tm_lines(col="return_divergence",
+               palette = c("white","black"),
+           lwd=3) +
+  tm_shape(A_join_B) +
+    tm_lines(col="divergence", 
+           style="fixed",
+           lwd=3,
+           palette=c(palette = c("white","green", "red")),
+           alpha=0.5)
+
+
+
+
+
+
 
 
 # Calculate stream order
