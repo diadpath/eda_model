@@ -483,10 +483,9 @@ discussed and detailed in summary table per country or \glspl{EMU}.
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-
 << knitropt, echo=FALSE, include=FALSE >>=
 require(knitr)
-opts_knit$set(base.dir="C:/workspace/EDAdata/report2.3/images/")
+opts_knit$set(base.dir="C:/Users/jraitif/Documents/GIT/eda_model/eda2.3/report/report_france_2023")
 opts_knit$set(eval=FALSE, message=FALSE, warnings=FALSE, error=FALSE)
 # this will cause R to stop on errors
 # include = FALSE nothing will be produced from chunks

@@ -301,7 +301,6 @@ dbeel@data <- rios@data
 # could have used Hmisc::imput(loire$ef_wetted_area,random)
 dbeel@datadbeel$ef_wetted_area[dbeel@datadbeel$ef_wetted_area > 3000 & !is.na(dbeel@datadbeel$ef_wetted_area)] <- NA
 dbeel@datadbeel$ef_wetted_area[dbeel@datadbeel$ef_wetted_area < 20 & !is.na(dbeel@datadbeel$ef_wetted_area)] <- NA
-#JRT, à faire par type de pêches
 dbeel@datadbeel$ef_wetted_area <- Hmisc::impute(dbeel@datadbeel$ef_wetted_area, mean) # 1433 values imputed to  735.4569 
 summary(dbeel@datadbeel$ef_wetted_area) # 18% values imputed 18/12 imputed to 735 
 table(dbeel@datadbeel$ob_dp_name)
@@ -1370,13 +1369,17 @@ frsppt <- frsppt %>%
                           TRUE ~ NCS)) #default value
 
 
-#remove outliers foun in delta/gamma models with high residuals
-load( file=str_c(ddatawd, "ddd_delta_gamma_2023_ouliers.Rdata"))
-if (length(ob_id_to_remove) > 0)
-{
+# #remove outliers found in delta/gamma models with high residuals
+#08/02/2024 : only one outlier : with very high residual for gamma model (>10 ind/m2)
+#ob_id = "C5EE1F43-0443-4EE8-99BC-D5B30737A67A"
+#09/02 : # outlier SUDOE 'MED', ob_id = '284B35EE-E3E8-49F9-9E5E-08748FE4A56D' to far upstream in the central (north) spain
+#09/02 : decision : remove only SUDOE 'MED' far upstream outlier
+# load( file=str_c(ddatawd, "ddd_delta_gamma_2023_ouliers.Rdata"))
+# ob_id_to_remove <- c(ifelse(length(ob_id_to_remove)>0,ob_id_to_remove,''),'284B35EE-E3E8-49F9-9E5E-08748FE4A56D')
+ob_id_to_remove <- '284B35EE-E3E8-49F9-9E5E-08748FE4A56D'
 frsppt <- frsppt %>%
-  filter(! ob_id %in% tolower(ob_id_to_remove))  
-}
+  filter(! ob_id %in% tolower(ob_id_to_remove))
+
 
 #str(frsppt) # 54792 obs. of  113 variables
 save(frsppt, file=str_c(ddatawd, "frsppt_france_2023.Rdata"))
@@ -1961,14 +1964,13 @@ system.time(dddd <- fnmodel(var =  c(
 #13/11 : 9mn
 save(dddd, file=str_c(modelwd,"dddd_2023.Rdata"))
 
-# dd <- dddd%>%
-# 	dplyr::arrange(AIC)%>%
-# 	dplyr::select(1,2,3,5,6)%>%
-# 	unnest('cols'=c(gla))
-# mm <- (dd%>%dplyr::select(gammodel)%>%slice(1)%>%pull())[[1]]
-# 
-# 
-# summary(mm) # 59.8
+dd <- dddd%>%
+	dplyr::arrange(AIC)%>%
+	dplyr::select(1,2,3,5,6)%>%
+	unnest('cols'=c(gla))
+mm <- (dd%>%dplyr::select(gammodel)%>%slice(1)%>%pull())[[1]]
+
+summary(mm) # 59.8
 # .data <- as.data.frame(ddd)
 # mm$data <- as.data.frame(ddd)
 # gam.check(mm)
@@ -1980,9 +1982,10 @@ save(dddd, file=str_c(modelwd,"dddd_2023.Rdata"))
 # visreg(fit=mm,  "cs_height_15_p.", by="area_sudo",type="contrast")
 #
 
+write.csv(ddd,file="ddd.csv")
 ```
 
-
+#### Delta model : diags
 ```{r deltamodel_diag}
 
 load_library("mgcv")
@@ -2198,7 +2201,7 @@ dev.off()
 
 png(filename=str_c(imgwd,"response_delta_gibraltar_full_predict.png"),7,7,units="in",res=300)
 
-dat <- expand.grid(year=2022,#2015
+dat <- expand.grid(year=2021,#2015
 		ef_wetted_area=600,
 		altitudem.=50,
 		dist_from_gibraltar_km=seq(-2130,4500,by=50),
@@ -2247,6 +2250,7 @@ ggplot(dat) +
 		geom_ribbon(data=dat, aes(x=dist_from_gibraltar_km,ymin=pmin,ymax=pmax,fill=area_sudo),alpha=0.5) +
 		scale_color_manual(values=color) +
 		scale_fill_manual(values=color) +
+    # ylim(0, 1) +
 		theme_bw()		
 
 dev.off()
@@ -2560,7 +2564,7 @@ visreg2d(fit=model_gamma,  vardist,
 				plot.type="gg",
 				scale="response",
 				cond=list("cs_height_10_p."=0,"ef_fishingmethod"="com2","area_sudo"="ATL_F",
-						"dist_from_gibraltar_km"=3000,"country2"="FR",year=2022)) +
+						"dist_from_gibraltar_km"=3000,"country2"="FR",year=2021)) +
 		geom_contour(aes(z=z), color="white") +	
 		scale_fill_viridis_c()
 dev.off()
@@ -2570,7 +2574,7 @@ visreg(fit=model_gamma,  	vardist,
 		type="conditional",
 		scale="response",
 		cond=list("cs_height_10_p."=0,"altitudem."=0,"ef_fishingmethod"="com2",
-				"area_sudo"="ATL_F","dist_from_gibraltar_km"=3000,"country2"="FR",year=2022),
+				"area_sudo"="ATL_F","dist_from_gibraltar_km"=3000,"country2"="FR",year=2021),
 		points=list(cex=0.2, pch=20),
 		line=list(col="royalblue"),
 		fill=list(col=bluesudo),
@@ -2582,7 +2586,7 @@ visreg(fit=model_gamma,  	vardam,
 		type="conditional",
 		scale="response",
 		cond=list("distanceseakm."=0,"altitudem."=0,"ef_fishingmethod"="com2","area_sudo"="ATL_F",
-				"dist_from_gibraltar_km"=3000,"country2"="FR",year=2022),
+				"dist_from_gibraltar_km"=3000,"country2"="FR",year=2021),
 		points=list(cex=0.2, pch=20),
 		line=list(col="royalblue"),
 		fill=list(col=bluesudo),
@@ -2597,7 +2601,7 @@ visreg(fit=model_gamma,  "altitudem.",
 		type="conditional",
 		scale="response",
 		cond=list("distanceseakm."=0,"cs_height_10_p."=0,"ef_fishingmethod"="com2",
-				"area_sudo"="ATL_F","dist_from_gibraltar_km"=3000,"country2"="FR",year=2022),		
+				"area_sudo"="ATL_F","dist_from_gibraltar_km"=3000,"country2"="FR",year=2021),		
 		points=list(cex=0.2, pch=20),
 		line=list(col="royalblue"),
 		fill=list(col=bluesudo),		
@@ -2628,7 +2632,7 @@ visreg(fit=model_gamma,
 		type="conditional",
 		scale="response",
 		cond=list("distanceseakm."=0,"cs_height_10_p."=0,"altitudem."=0,
-				"area_sudo"="ATL_F","dist_from_gibraltar_km"=3000,"country2"="FR",year=2022),		
+				"area_sudo"="ATL_F","dist_from_gibraltar_km"=3000,"country2"="FR",year=2021),		
 		points=list(cex=0.2, pch=20),
 		line=list(col="royalblue"),
 		fill=list(col=bluesudo),		
@@ -2644,7 +2648,7 @@ visreg(fit=model_gamma,
 		type="conditional",
 		scale="response",
 		cond=list("distanceseakm."=0,"cs_height_10_p."=0,"altitudem."=0,
-				"dist_from_gibraltar_km"=3000,"country2"="FR",year=2022, "ef_fishingmethod"="com2"),
+				"dist_from_gibraltar_km"=3000,"country2"="FR",year=2021, "ef_fishingmethod"="com2"),
 		points=list(cex=0.2, pch=20),
 		line=list(col="royalblue"),
 		fill=list(col=bluesudo),		
@@ -2661,7 +2665,7 @@ visreg(fit=model_gamma,
 		type="conditional",
 		scale="response",
 		cond=list("distanceseakm."=0,"cs_height_10_p."=0,"altitudem."=0,
-				"dist_from_gibraltar_km"=3000,"country2"="FR",year=2022, "ef_fishingmethod"="com2"),		
+				"dist_from_gibraltar_km"=3000,"country2"="FR",year=2021, "ef_fishingmethod"="com2"),		
 		points=list(cex=0.2, pch=20),
 		line=list(col="royalblue"),
 		fill=list(col=bluesudo),		
@@ -2676,7 +2680,7 @@ dev.off()
 
 png(filename=str_c(imgwd,"response_gamma_gibraltar_full_predict.png"),7,7,units="in",res=300)
 
-dat <- expand.grid(year=2022,
+dat <- expand.grid(year=2021,
 		ef_wetted_area=600,
 		altitudem.=50,
 		dist_from_gibraltar_km=seq(-2130,4500,by=50),
@@ -2903,6 +2907,7 @@ dbExecute(con,"Alter TABLE temp_ers_full_residuals_deltagamma set schema france"
 
 #### Residus du deltagamma
 ```{r  model_deltagamma_residuals}
+load( file =str_c(ddatawd,"ddd_delta_gamma_2023.Rdata")) # table_ind
 # run delta gamma delta_gamma before 
 #JRT, 14/11 : utiliser ers_full
 
@@ -2913,20 +2918,28 @@ ers_full$ob_id <- toupper(ers_full$ob_id)
 ddd_delta_gamma$ob_id <- toupper(ddd_delta_gamma$ob_id)
 ddd_delta_gamma1 <- merge(ers_full, ddd_delta_gamma, by="ob_id") # 18599
 
-# outliers
-#rgamma >4
-#rN > 1000
-ob_id_to_remove <- ddd_delta_gamma1[ddd_delta_gamma1$rgamma>=4 | ddd_delta_gamma1$rN >= 1000,]$ob_id
-save(ob_id_to_remove,file=str_c(ddatawd,"ddd_delta_gamma_2023_ouliers.Rdata"))
+# # outliers
+# outlier SUDOE 'MED', ob_id = '284B35EE-E3E8-49F9-9E5E-08748FE4A56D' to far in the central (north) spain
+# #rgamma >4 + rN > 1000
+# ob_id_to_remove <- ddd_delta_gamma1[ddd_delta_gamma1$rgamma>=4 | ddd_delta_gamma1$rN >= 1000,]$ob_id
+# #rgamma >10 (1 seul résultat)
+# ob_id_to_remove <- ddd_delta_gamma1[ddd_delta_gamma1$rgamma>=10,]$ob_id
+# save(ob_id_to_remove,file=str_c(ddatawd,"ddd_delta_gamma_2023_ouliers.Rdata"))
+
+
 
 # Plot with sf the fast way
 x11()
 plot(ddd_delta_gamma1["rdelta"],col=c("blue","red"))
 
+# outlier SUDOE 'MED', ob_id = '284B35EE-E3E8-49F9-9E5E-08748FE4A56D' to far in the central (north) spain
+temp <- as(ddd_delta_gamma1[!ddd_delta_gamma1$ob_id == tolower('284B35EE-E3E8-49F9-9E5E-08748FE4A56D'),],"Spatial")
+
 # Old graph using sp and bubble function (best so far)
 library(sp)
 png(file=str_c(imgwd,"/map_resid_delta.png"),8,8,units="in", res=300)	
-bubble(as(ddd_delta_gamma1,"Spatial"), "rdelta",col=c(orangesudo,greensudo),maxsize = 1,main="",xlab="",ylab="") 
+# outlier SUDOE 'MED', ob_id = '284B35EE-E3E8-49F9-9E5E-08748FE4A56D' to far in the central (north) spain
+bubble(temp, "rdelta",col=c(orangesudo,greensudo),maxsize = 1,main="",xlab="",ylab="") 
 dev.off()
 
 #require(cartography)
@@ -2939,23 +2952,20 @@ dev.off()
 #fr_sp_pt.sf<-st_transform(fr_sp_pt.sf,3035)
 #st_crs(fr_sp_pt.sf)<-3035
 
-save(ddd_delta_gamma1,file=str_c(ddatawd,"ddd_delta_gamma1.Rdata"))
-
 # GAMMA residuals ----------------------------------------------------------------------
 # to join a sf class, use the merge method from sf
 
+# for gamma residuals, we hide rgamma>10 residuals to ease map viewing
 png(file = str_c(imgwd,"/map_resid_gamma.png"), width = 7, height = 7, units="in", res=300)	
-bubble(as(ddd_delta_gamma1, "Spatial"), "rgamma",col = c(orangesudo,greensudo), main="", xlab="", ylab="") 
+bubble(temp[temp$rgamma<10,], "rgamma",col = c(orangesudo,greensudo), main="", xlab="", ylab="") 
 dev.off()
 
-
-
 png(file = str_c(imgwd,"map_resid_delta_gamma.png"), width = 7, height = 7, units="in", res=300)	
-bubble(as(ddd_delta_gamma1, "Spatial"), "rdeltagamma",col = c(orangesudo,greensudo), main="", xlab="", ylab="") 
+bubble(temp, "rdeltagamma",col = c(orangesudo,greensudo), main="", xlab="", ylab="") 
 dev.off()
 
 png(file = str_c(imgwd,"/map_resid_delta_gamma_N.png"), width = 7, height = 7, units="in", res=300)	
-bubble(as(ddd_delta_gamma1[!is.na(ddd_delta_gamma1$rN),], "Spatial"), "rN",col = c(orangesudo,bluesudo), main="", xlab="", ylab="") 
+bubble(temp, "rN",col = c(orangesudo,bluesudo), main="", xlab="", ylab="") 
 dev.off()
 
 save(ddd_delta_gamma1, file=str_c(ddatawd,"ddd_delta_gamma1.Rdata"))
@@ -3310,7 +3320,9 @@ save(table_ind, file =str_c(ddatawd,"table_ind_2023.Rdata"))
 ```{r diagnostic_plots_multinom, echo = FALSE, eval = FALSE}
 # Plots of the number of data available per EMUs -----------------------------------
 #JRT, 16/11/2023, pas possible, je n'ai pas emu_cou.Rdata
-
+library(ggspatial)
+load(file=str_c(ddatawd,"emu_cou.Rdata"))
+load(file =str_c(ddatawd,"table_ind_2023.Rdata"))
 
 
 # table_ind[table_ind$emu=='PT_Port'& table_ind$country=='SP',"emu"] <- "ES_Minh"
@@ -3403,6 +3415,7 @@ dev.off()
 # 		select(es,n) %>%ex() # exported to excel, pasted into powerpoint
 # rm(ob_id_c, ob_id_n, ob_id_sfn, emu_c, cou, emu)
 ```
+
 ###Model
 ```{r multinom, echo = FALSE, eval = FALSE}
 # library("hrbrthemes")
@@ -3453,16 +3466,16 @@ model_taille2 = vgam(size~s(pdeltagamma),
 cat(paste("time for the model (mins)",round(difftime(Sys.time(),t1,units="mins"),1),"\n")) # 1.2
 
 AIC(model_taille2) # 1672290
-
-t1<-Sys.time()
-model_taille3 = vgam(size~s(year, df = 3)  +
-				s(cs_height_10_n., df=3) +
-				s(distanceseakm., df = 3) +
-				ef_fishingmethod,
-		data=table_ind, family=multinomial(refLevel = "3 - [300-450["))
-cat(paste("time for the model (mins)",round(difftime(Sys.time(),t1,units="mins"),1),"\n")) #
-
-AIC(model_taille3) # 1224193
+# 
+# t1<-Sys.time()
+# model_taille3 = vgam(size~s(year, df = 3)  +
+# 				s(cs_height_10_n., df=3) +
+# 				s(distanceseakm., df = 3) +
+# 				ef_fishingmethod,
+# 		data=table_ind, family=multinomial(refLevel = "3 - [300-450["))
+# cat(paste("time for the model (mins)",round(difftime(Sys.time(),t1,units="mins"),1),"\n")) #
+# 
+# AIC(model_taille3) # 1224193
 
 t1<-Sys.time()
 model_taille4 = vgam(size ~ s(year, df = 3) + 
@@ -3502,7 +3515,7 @@ AIC(model_taille6) #1519511
 save(model_taille_nulle,
 		model_taille1,
 		model_taille2,
-		model_taille3,
+		# model_taille3,
 		model_taille4,
 		model_taille5,
 		model_taille6,
@@ -3530,32 +3543,32 @@ save(best_model_multinom, file=file.path(modelwd,"best_model_multinom_2023.Rdata
 # 
 # AIC(model_taille7) # 1170928 not better... should keep riverwidthm
 
-model_taille8 = vgam(size ~ s(year, df = 3) + 
-				s(pdeltagamma , df = 3) + 
-				s(distanceseakm., df=3) +
-				ef_fishingmethod +
-				lriverwidthm.  +
-				s(dist_from_gibraltar_km,k=6),
-		data=table_ind, 
-		family=multinomial(refLevel = "3 - [300-450[")) #time for the model (mins) 44.2
-cat(paste("time for the model (mins)",round(difftime(Sys.time(),t1,units="mins"),1),"\n"))#41.6
-
-
-AIC(model_taille8) #  1524903
-
-#load(file=file.path(modelwd,"all_model_taille.Rdata")) 
-save(model_taille_nulle,
-		model_taille1,
-		model_taille2,
-		model_taille3,
-		model_taille4,
-		model_taille5,
-		model_taille6,
-		model_taille8,
-		file=file.path(modelwd,"all_model_taille_2023.Rdata")) 
+# model_taille8 = vgam(size ~ s(year, df = 3) + 
+# 				s(pdeltagamma , df = 3) + 
+# 				s(distanceseakm., df=3) +
+# 				ef_fishingmethod +
+# 				lriverwidthm.  +
+# 				s(dist_from_gibraltar_km,k=6),
+# 		data=table_ind, 
+# 		family=multinomial(refLevel = "3 - [300-450[")) #time for the model (mins) 44.2
+# cat(paste("time for the model (mins)",round(difftime(Sys.time(),t1,units="mins"),1),"\n"))#41.6
+# 
+# 
+# AIC(model_taille8) #  1524903
+# 
+# #load(file=file.path(modelwd,"all_model_taille.Rdata")) 
+# save(model_taille_nulle,
+# 		model_taille1,
+# 		model_taille2,
+# 		model_taille3,
+# 		model_taille4,
+# 		model_taille5,
+# 		model_taille6,
+# 		model_taille8,
+# 		file=file.path(modelwd,"all_model_taille_2023.Rdata")) 
 
 #JRT, 20/11 l'AIC est légèrement plus élevé
-best_model_multinom_2 <- model_taille8
+# best_model_multinom_2 <- model_taille8
 
 # ####################
 # # model summary
@@ -3645,7 +3658,7 @@ dev.off()
 
 
 gr = tidyr::expand_grid(
-		year = 2022, 	
+		year = 2021, 	
 		pdeltagamma=0.1,
 		distanceseakm.=200,
 		lriverwidthm.=log(10),
@@ -3662,7 +3675,7 @@ grl = tidyr::pivot_longer(gr,
 grl<- grl %>% arrange(size,p)
 legend <- "CHAN= Channel(FR), MED=Mediterranean(SP+FR), ATL_F=Atlantic (FR), 
 		CANT=Cantabria (SP+FR), ALT_IB= Atlantic IBERIA (SP+PT), 
-		predictions for year = 2022, pdeltagamma=0.1, distancesea=200, 
+		predictions for year = 2021, pdeltagamma=0.1, distancesea=200, 
 		riverwidth=10, fishing method=com"
 grl$area_sudo <- factor(grl$area_sudo,levels=grl$area_sudo[grl$size=="pr_1 - <150"])
 color <- colorRampPalette(c(orangesudo,bluesudo, navysudo,greensudo),space = "rgb")(length(unique(table_ind$area_sudo)))
@@ -3684,7 +3697,7 @@ dev.off()
 
 
 gr = tidyr::expand_grid(
-		year = 2022, 	
+		year = 2021, 	
 		pdeltagamma=0.1,
 		distanceseakm.=200,
 		lriverwidthm.=log(10),
@@ -3704,7 +3717,7 @@ grl$ef_fishingmethod <- factor(grl$ef_fishingmethod,levels=grl$ef_fishingmethod[
 
 legend <- "com=Full two pass fishery, coa=Full two pass eel specific fishery, 
 		iaa=Point sampling for eel,	ber=Bank fishing, gm=Point sampling (large streams),
-		oth=Other type or unspecified, predictions for year = 2022, pdeltagamma=0.1, 
+		oth=Other type or unspecified, predictions for year = 2021, pdeltagamma=0.1, 
 		distancesea=200, riverwidth=10, fishing method=com"
 grl$size <- gsub("pr_","",grl$size)
 png(filename=str_c(imgwd,"multinom_ef_fishingmethod.png"),10,7,units="in",res=300)
@@ -3769,7 +3782,7 @@ dev.off()
 # --------- Explore distance -------------------------------------------------
 
 gr = tidyr::expand_grid(
-		year=2022,
+		year=2021,
 		distanceseakm. = seq(0,500,by=50),
 		pdeltagamma=0.5,
 		ef_fishingmethod="com2",
@@ -3784,7 +3797,7 @@ grl = tidyr::pivot_longer(gr,
 		names_to="size",
 		values_to = "p",
 		values_drop_na = TRUE)
-legend <- "predictions for year = 2022, pdeltagamma=0.5, area_sudo= ATL_F, riverwidth=10, fishing method=com"
+legend <- "predictions for year = 2021, pdeltagamma=0.5, area_sudo= ATL_F, riverwidth=10, fishing method=com"
 png(filename=str_c(imgwd,"multinom_distanceseakm.png"), 7, 7, units="in",res=300)
 ggplot(grl) + 
 		geom_line(aes(x=distanceseakm.,y=p, color=size),size=1.5)+		
@@ -3800,7 +3813,7 @@ dev.off()
 # --------- Explore pdeltagamma -------------------------------------------------
 
 gr = tidyr::expand_grid(
-		year=2022,
+		year=2021,
 		distanceseakm. = 50,
 		pdeltagamma=seq(0,0.8,by=0.01),
 		ef_fishingmethod="com2",
@@ -3815,7 +3828,7 @@ grl = tidyr::pivot_longer(gr,
 		names_to="size",
 		values_to = "p",
 		values_drop_na = TRUE)
-legend <- "predictions for year = 2022, distanceseakm=50, area_sudo= ATL_F, 
+legend <- "predictions for year = 2021, distanceseakm=50, area_sudo= ATL_F, 
 		riverwidth=10, fishing method=com2"
 png(filename=str_c(imgwd,"multinom_pdeltagamma.png"),7,7,units="in",res=300)
 ggplot(grl) + 
@@ -3834,7 +3847,7 @@ dev.off()
 # --------- Explore riverwidthm -------------------------------------------------
 
 gr = tidyr::expand_grid(
-		year=2022,
+		year=2021,
 		distanceseakm. = 50,
 		pdeltagamma=0.1,
 		ef_fishingmethod="com2",
@@ -3850,7 +3863,7 @@ grl = tidyr::pivot_longer(gr,
 		names_to="size",
 		values_to = "p",
 		values_drop_na = TRUE)
-legend <- "predictions for year = 2022, distanceseakm=50, area_sudo= ATL_F, 
+legend <- "predictions for year = 2021, distanceseakm=50, area_sudo= ATL_F, 
 		pdeltagamma=0.1, fishing method=com2"
 png(filename=str_c(imgwd,"multinom_riverwidthm.png"),7,7,units="in",res=300)
 ggplot(grl) + 
@@ -5855,7 +5868,7 @@ save(vvv,file=paste0(ddatawd,"vvv_2023.Rdata"))
 
 ### DeltaGamma predictions
 #### First RN_RNA predictions
-```{r <<predictions_rn_rna, echo=FALSE, eval=FALSE}
+```{r predictions_rn_rna, echo=FALSE, eval=FALSE}
 
 load_library("mgcv")
 load(file = paste(modelwd,"model_delta_2023.RData",sep = "")) 
@@ -6094,7 +6107,7 @@ rn_rna[rn_rna$wettedsurfacem2<0 & !is.na(rn_rna$wettedsurfacem2),"wettedsurfacem
 
 rn_rna$ef_fishingmethod <- "com2"
 rn_rna$ef_wetted_area <- 600
-rn_rna$year <- 2022
+rn_rna$year <- 2021
 
 set_to_obs_max <- function(predict_data, calib_data, var){
 	#browser()
@@ -6389,7 +6402,7 @@ save(vvv,file=paste0(ddatawd,"vvv_2023.Rdata"))
 
 ```
 ### Silvering model
-```{r <<model_silver, echo=FALSE, eval=FALSE }
+```{r model_silver, echo=FALSE, eval=FALSE }
 require(VGAM)
 require(reshape2)
 load(file=file.path(ddatawd, "silver_eel.Rdata"))
@@ -6953,7 +6966,7 @@ load(file=file.path(modelwd,"best_model_multinom_2023.Rdata"))
 
 rn_rna_mu = data.frame(
 		idsegment=rn_rna$idsegment,
-		year=2022,
+		year=2021,
 		pdeltagamma=rn_rna$density,
 		ef_fishingmethod="com2",
 		lriverwidthm.=rn_rna$lriverwidthm, 
@@ -7084,6 +7097,9 @@ rn_rna_predict$density[rn_rna_predict$delta<0.01] <-0
 #############################
 #load(file=str_c(ddatawd, "rn_rna_predict.Rdata")) # 512711
 # productivity coefficient... if all set to 1 then the productivity is 1
+
+## JRT : if necessary, coeff could be rescaled using the chunk "Calibration of waterbody productivity"
+
 co=c(
 		"large_river"=0.55,
 		"lake"=0.18,
@@ -7159,7 +7175,7 @@ save(rn_rna_predict, file=str_c(ddatawd, "rn_rna_predict.Rdata")) # 512711
 # chargement des predictions au niveau de deux idsegments en Fance
 # load(file=str_c(ddatawd, "rn_rna_predict.Rdata"))
 segments_predict <- rn_rna[rn_rna$idsegment%in%c('PT32157','SP171468','PT951'),]
-segments_predict$year <- 2022
+segments_predict$year <- 2021
 segments_predict$ef_fishingmethod = "com2"
 segments_predict$pdeltagamma <- segments_predict$density
 segments_predict$pdeltagamma[2] <- 0.1
@@ -7510,7 +7526,537 @@ yellow_eel_weight_summary %>%
 				include.rownames = FALSE)
 ```
 
-### Bootstrap predicition of silvering and multinomial models
+## Calibration of waterbody productivity
+<!--> Not Done for 2023/2024 eel report <-->
+<!-->
+```{r compare_with_existing_prod, echo=FALSE, eval=FALSE}
+
+# #Retrieve old (wettedsurfaceotherm2, coeffwettedsurfaceother) from prod server
+# con2 = dbConnect(RPostgres::Postgres(), 
+#     dbname='eda2.3',
+#     host='185.135.126.250',
+#     port=5432,
+#     user='postgres', 
+#     password='petr0myzon_marinus_***')
+# 
+# exp <- dbGetQuery(con2, 'select idsegment, wettedsurfaceotherm2, coeffwettedsurfaceother from dbeel_rivers.rna')
+# 
+# system.time(dbSendQuery(con,"DROP TABLE if exists dbeel_rivers.exp_temp"))#33
+# res <- dbWriteTable(con,"exp_temp",exp)
+# res <- dbSendQuery(con,"ALTER TABLE exp_temp set schema dbeel_rivers")
+# system.time(dbSendQuery(con,"ALTER TABLE dbeel_rivers.rna DROP COLUMN if exists coeffwettedsurfaceother"))#33
+# system.time(dbSendQuery(con,"ALTER TABLE dbeel_rivers.rna ADD COLUMN coeffwettedsurfaceother NUMERIC"))#33
+# system.time(dbExecute(con,"update spain.rna set (wettedsurfaceotherm2, coeffwettedsurfaceother)=
+#                                                   (m.wettedsurfaceotherm2, m.coeffwettedsurfaceother::numeric)
+#                                                 FROM dbeel_rivers.exp_temp m
+#                                                 WHERE rna.idsegment = m.idsegment"))#51
+# system.time(dbExecute (con,"update france.rna set (wettedsurfaceotherm2, coeffwettedsurfaceother)=
+#                                                     (m.wettedsurfaceotherm2, m.coeffwettedsurfaceother::numeric)
+#                                                   FROM dbeel_rivers.exp_temp m
+#                                                 WHERE rna.idsegment = m.idsegment"))#10.5
+# system.time(dbExecute (con,"update portugal.rna set (wettedsurfaceotherm2, coeffwettedsurfaceother)=
+#                                                 (m.wettedsurfaceotherm2, m.coeffwettedsurfaceother::numeric)
+#                                                 FROM dbeel_rivers.exp_temp m
+#                                                 WHERE rna.idsegment = m.idsegment"))#7.19
+# res <- dbSendQuery(con,"DROP TABLE if exists dbeel_rivers.exp_temp ")
+# 
+# dbDisconnect(con2)
+####################################
+## This is only done for France, we didn't use the waterbodies type
+## when first running, so the format is a bit different than the solution (the coefficient)
+## putting a different productivity per type of waterbody is done at the end of the chunk
+####################################
+
+######################################
+######################################
+# IMPORTANT : 
+# Prior to This chunk you should execute the sql script located in eda_rivers git project, named surface_water_france.sql
+# Execute lines 708 to 762
+# Starting with DROP TABLE IF EXISTS france.temp_waterbody_unitbv_rn_rna_rne;
+# Ending with ALTER TABLE france.temp_waterbody_unitbv_rn_rna_rne ADD PRIMARY KEY (_uid_);
+######################################
+######################################
+
+library(ggmap)
+library(sp)
+library(rpostgis)
+library(ggrepel)#pour mieux positionner les labels des stations sur la carte (avec fonction geom_label_repel)
+library(rgdal) # transform data
+sudoang_basins <- dbGetQuery(con,"select gerem_zone_4 as area_sudo, emu_name_short, country, name_basin, geom FROM eda_gerem.assoc_dbeel_rivers")
+#JRT, 11/01/24
+load(file=str_c(ddatawd, "deval2.Rdata"))
+#upstream_segments<-sqldf("select rht.upstream_segments(200870)")
+#upstream_segments<-upstream_segments$upstream_segments
+#upstream_segments<-c(200870,upstream_segments)
+#load(file=str_c(datawd,"/dataEDArht/predictions/",secteur,rapport,"modelyears.Rdata"))
+#Nsilver<-colSums(aperm(asub(x=modelyears,idx=(rht$id_drain%in%upstream_segments)[-1],dims=2),c(2,1,3)),dims=1,na.rm=TRUE)
+#colnames(Nsilver)<-years
+#sumNsilver=colSums(Nsilver)
+#sumNsilver<-sumNsilver*59.5/7.873141
+#psilver<-100*apply(Nsilver,1,function(X)X/sumNsilver)
+#plot(psilver[,1])
+#for (i in 1:length(1997:2015)){
+#  year<-(1997:2015)[i]
+#  deval2[grepl('mur',deval2$site)&deval2$annee==year,c("p300-450","p450-600","p600-750","p750")]<-psilver[as.character(year),]
+#  deval2[grepl('mur',deval2$site)&deval2$annee==year,"estim_eda"]<-sumNsilver[as.character(year)]
+#}
+#deval2[grepl('mur',deval2$site)&deval2$annee==year,10:13]
+devalsup <- deval2%>%filter(grepl('mur',deval2$site)|site=="Soustons")
+devalsup$estim.<-"corr."
+
+# lm(log(estim_eda)~log(effectif_estime)+0,data=deval2)
+
+
+######################
+# Adding mediterranean lagoons
+#####################
+
+#View(deval2)
+#Bages-Sigean : 3800 ha , 97% de males, stock argentees: 1 120 112 - 1 259 509 argentees (30-34 kg/ha ou 294-331 anguilles/ha) : 80% s'echapperaient en mer
+#		
+#		Or , 3170 ha, 67% de males, stock argentees: 180 290 (156 298 - 204 281) argentees (13.19 kg/ha ou 56 anguilles/ha): 77% sÃ¢Â€Â™echappent en mer
+#		
+#c("site", "id_drain", "annee", "effectif_compte", "estim_eda", "surface_reelle_ha", "surface_rht_ha", "nb_eda_corr", "id", "effectif_estime", "idsegment", "estim.", "p300-450", "p450-600", "p600-750", "p750" )
+suppl.<-data.frame(
+		"site"=c("Bages_sigean","Etang de l'Or","Mejean-Palavas-Or"),
+		"id_drain"=c('23750','21029','21204'),
+		"annee"=c(2007,2009,NA),
+		"effectif_compte"=c(1120000,180000,NA),
+		"estim_eda"=c(NA,NA,NA),
+		"surface_reelle_ha"=c(3800,3170,NA),
+		"surface_rht_ha"=c(NA,NA,NA),
+		"nb_eda_corr"=c(NA,NA,NA),
+		"id"=c(100,101,NA),
+		"effectif_estime"=c(1120000,180000,NA),
+		"estim."=c(NA,NA,NA),
+		"p300-450"=c(NA,NA,NA),
+		"p450-600"=c(NA,NA,NA),
+		"p600-750"=c(NA,NA,NA),
+		"p750"=c(NA,NA,NA),
+		"idsegment"=c('FR23750','FR20749','FR21035')
+)
+
+#JRT : 18/01/24
+# il manque le champs idsegment dans deval2...
+deval2$idsegment <- paste("FR", deval2$id_drain,sep='')
+colnames(suppl.) <- colnames(deval2)
+# on supprime les accents car cela pose probleme
+deval2$site <- chartr("éè","ee",deval2$site)
+
+deval3<- rbind(deval2,suppl.)
+
+deval3[deval3$idsegment=='FR116871',"idsegment"] <- 'FR116868'		
+
+save(deval3, file=str_c(ddatawd, "temp_deval3.Rdata"))
+########################
+# EDA 2.3 data
+########################
+load(file=str_c(ddatawd, "temp_deval3.Rdata"))
+
+
+
+
+# idsegment <- 'FR213929'
+upstream_production_per_waterbody <- function(idsegment,...){
+	
+	upstream_nb_waterbody <- dbGetQuery(con, paste0(
+					"WITH upstream AS (SELECT france.upstream_segments_rn('",idsegment,"')),
+							joined AS (
+							SELECT 
+							idsegment
+							, ubv_idwu
+							, id_c_eau
+							, nature
+							, persistance
+							, salinite
+							, surface
+							, perc_surface_with_unitbv
+							, wettedsurfacem2
+							, wettedsurfaceotherm2
+							, neel
+							, nsilver
+							, bsilver
+							, pmale
+							FROM upstream JOIN
+							france.temp_waterbody_unitbv_rn_rna_rne w ON w.idsegment=upstream.upstream_segments_rn)
+							
+							SELECT 
+							nature,
+							persistance,
+							salinite,
+							sum(neel*wettedsurfaceotherm2*perc_surface_with_unitbv/(COALESCE(wettedsurfacem2,0)+COALESCE(wettedsurfaceotherm2,0))) AS neel,
+							sum(nsilver*wettedsurfaceotherm2*perc_surface_with_unitbv/(COALESCE(wettedsurfacem2,0)+COALESCE(wettedsurfaceotherm2,0))) AS nsilver,
+							sum(nsilver*wettedsurfaceotherm2*pmale*perc_surface_with_unitbv/(COALESCE(wettedsurfacem2,0)+COALESCE(wettedsurfaceotherm2,0))) AS nmale
+							FROM joined
+							GROUP BY (
+							nature,
+							persistance,
+							salinite
+							)")) 
+	cat(paste(nrow(upstream_nb_waterbody), "row collected\n"))
+	
+	upstream_nb_river <- dbGetQuery(con, paste0(
+					"WITH upstream AS (SELECT france.upstream_segments_rn('",idsegment,"')),",
+					" joined AS (
+							SELECT * FROM upstream 
+							JOIN france.rne ON rne.idsegment = upstream.upstream_segments_rn 
+							JOIN france.rna ON rna.idsegment = rne.idsegment)
+							SELECT 
+							'Riviere' AS nature,
+							'Permanent' AS persistance,
+							'Non' AS salinite,
+							sum(density*wettedsurfacem2) AS neel,
+							sum(psilver*density*wettedsurfacem2) AS nsilver,
+							sum(psilver*density*wettedsurfacem2*pmale) AS nmale
+							FROM joined"))
+	
+	upstream <- rbind(upstream_nb_river, upstream_nb_waterbody)
+	return(upstream)
+}
+
+deval3. <- deval3 %>% as_tibble() %>%
+		select(site,idsegment)%>%
+		distinct()%>%
+		mutate(upstream=purrr::pmap(.,upstream_production_per_waterbody)) 
+
+lagoon_production_per_waterbody <- function(w_lag_id,idsegment,...){
+	
+	nb_waterbody <- dbGetQuery(con, paste0(
+					" WITH lag AS(SELECT * FROM 
+							france.temp_waterbody_unitbv_rn_rna_rne w 
+							where w.lag_id=",w_lag_id,")							
+							SELECT 
+							nature,
+							persistance,
+							salinite,
+							sum(neel*wettedsurfaceotherm2*perc_surface_with_unitbv/(COALESCE(wettedsurfacem2,0)+COALESCE(wettedsurfaceotherm2,0))) AS neel,
+							sum(nsilver*wettedsurfaceotherm2*perc_surface_with_unitbv/(COALESCE(wettedsurfacem2,0)+COALESCE(wettedsurfaceotherm2,0))) AS nsilver,
+							sum(nsilver*wettedsurfaceotherm2*pmale*perc_surface_with_unitbv/(COALESCE(wettedsurfacem2,0)+COALESCE(wettedsurfaceotherm2,0))) AS nmale
+							FROM lag
+							GROUP BY (
+							nature,
+							persistance,
+							salinite
+							)")) 
+	cat(paste(nrow(nb_waterbody), "row collected\n"))
+	
+	upstream_nb_river <- dbGetQuery(con, paste0(
+					"WITH upstream AS (SELECT france.upstream_segments_rn('",idsegment,"')),",
+					" joined AS (
+							SELECT * FROM upstream 
+							JOIN france.rne ON rne.idsegment = upstream.upstream_segments_rn 
+							JOIN france.rna ON rna.idsegment = rne.idsegment)
+							SELECT 
+							'Riviere' AS nature,
+							'Permanent' AS persistance,
+							'Non' AS salinite,
+							sum(density*wettedsurfacem2) AS neel,
+							sum(psilver*density*wettedsurfacem2) AS nsilver,
+							sum(psilver*density*wettedsurfacem2*pmale) AS nmale
+							FROM joined"))
+	
+	upstream <- rbind(upstream_nb_river, nb_waterbody)
+	return(upstream)
+}
+
+deval3.. <- cbind(deval3 %>% as_tibble() %>%
+						select(site,idsegment)%>%
+						distinct()%>%
+						filter(site%in%c("Bages_sigean","Etang de l'Or")),"w_lag_id"=c(6,27)) %>%
+		mutate(upstream=purrr::pmap(.,lagoon_production_per_waterbody)) 
+
+#con=dbConnect(PostgreSQL(),
+#		dbname="eda2.3",
+#		host="localhost",
+#		port=5432,
+#		user= userlocal,
+#		password= passwordlocal)
+#deval3. <- deval2 %>% as_tibble() %>%
+#		select(site,idsegment)%>%
+#		distinct()%>%
+#		filter(idsegment=='FR21035') %>%
+#		mutate(upstream=purrr::pmap(.,upstream_production_per_waterbody)) 
+#dbDisconnect(con)
+#deval3 <-rbind(deval3, deval3.)
+#deval3[is.na(deval3$site),"site"]<-"Mejean-Palavas"
+
+deval4 <- bind_rows(deval3. %>% unnest(upstream),
+		deval3..%>%unnest(upstream))
+save(deval4, file=str_c(ddatawd, "temp_deval4.Rdata"))
+#load(file=str_c(ddatawd, "temp_deval4.Rdata"))
+ggplot(deval4)+ geom_col(aes(x=nature, y=nsilver, fill=salinite)) + 
+		coord_flip() + 
+		facet_wrap(~site+w_lag_id, scales="free_x")
+
+# salinity is nonsense
+# temporary waters are sometimes shaky
+unique(deval4$nature)
+deval4$nature2 <- deval4$nature
+Encoding(deval4$nature2) <- "UTF-8"
+deval4$nature2 <-  stringi::stri_trans_general(deval4$nature2, "Latin-ASCII")
+Encoding(deval4$site) <- "WIN1252"
+deval4$site <-  stringi::stri_trans_general(deval4$site, "Latin-ASCII")
+deval4$nature2[grep("Retenue",deval4$nature2)] <- "Retenue"
+deval4$nature2[grepl("Reservoir-bassin",deval4$nature2) & deval4$site=="Soustons"] <- "Lac"
+deval4$nature2[grep("Reservoir-bassin",deval4$nature2)] <- "Retenue"
+# quasi inexistant
+deval4$nature2[grep("Marais",deval4$nature2)] <- "Lagune"
+deval4$nature2[grep("Estuaire",deval4$nature2)] <- "Ecoulement naturel"
+deval4$nature2[grep("Ecoulement naturel",deval4$nature2)] <- "Fleuve"
+deval4$nature2[grep("Canal",deval4$nature2)] <- "Fleuve"
+co<- c(	"Fleuve"=1,
+		"Lac"=0.3, 
+		"Lagune" =1.3,
+		"Retenue"=0.3, 
+		"Riviere"=1)
+deval4$nature2 <- as.factor(tolower(deval4$nature2))
+deval4$w_lag_id[is.na(deval4$w_lag_id)]<-"no"
+# plan d'eau aval (20%)
+deval4<- deval4 %>%
+		anti_join(deval4[grepl("mur",deval4$site) & deval4$nature=="Estuaire",])
+
+deval5 <- deval4 %>% 
+		anti_join(deval4[deval4$site=="Bages_sigean" & deval4$w_lag_id=="no",]) %>%
+		anti_join(deval4[deval4$site=="Etang de l'Or" & deval4$w_lag_id=="no",]) %>%		
+		group_by(idsegment, site, nature2, w_lag_id) %>% 		
+		summarize(nsilver=sum(nsilver),.groups="drop") %>%
+		pivot_wider(names_from=nature2,values_from=nsilver)
+deval5[grepl("mur",deval5$site) ,"retenue"]=0.8*deval5[grep("mur",deval5$site) ,"retenue"]
+deval6. <- tibble(site=
+				c("Dronne Renamon",
+						"Dronne Poltrot",
+						"Dronne Monfourat",
+						"Soustons",
+						"Fremur",
+						"Etang de l'Or",
+						"Vilaine",         
+						"Loire",
+						"Sevre Niortaise",
+						"Bages_sigean",
+						"Somme"),
+		effectif_estime=c(
+				383,
+				1082,
+				5504,
+				10000,  # Probablement sous estime
+				300,
+				180000, # 2007
+				115000, # ok Vilaine
+				130000,
+				15000, # entre 10 et 17000
+				1120000, # less than 1 200 000 (2007)
+				1800
+		))
+
+deval6 <- inner_join(deval5,deval6.)
+# remove lagoons from Loire
+deval6[deval6$site=="Loire","lagune"]<-NA
+# this function predicts according to a vector of coeff, 
+# pulled out from next function to do the calculation once coeff are set
+
+fnpr <- 	 function(co, 
+		adj_ri=FALSE, 
+		dat=deval6){
+	c_fl <- co[1]
+	c_lac <- co[2]
+	c_lag <-co[3]
+	c_ret <- co[4]
+	# Adjusting or not rivers
+	if (adj_ri) c_ri  <- co[5] else c_ri=1
+	mat<- as.matrix(dat[,c("fleuve","lac","retenue","riviere","lagune")])
+	comat<- matrix(rep(c(c_fl,c_lac,c_ret,c_ri,c_lag),nrow(mat)),nrow(mat),ncol(mat),byrow=TRUE)
+	dat$pr <-rowSums(mat * comat,na.rm=TRUE)
+	return(dat)
+}
+# this function is for optim, takes a vector of coeff (co) and returns square of diff
+fnd <- function(co, w=1,...){	
+	dat <- fnpr(co,...)
+	dat$diff <- dat$pr-dat$effectif_estime
+	dat$diffc <- (dat$pr-dat$effectif_estime)/dat$effectif_estime
+	dat$diffc2 <- (dat$diffc)^2*w
+	on.exit(dat<<-dat)
+	return(sum(dat$diffc2))
+}
+# adjust rivers 
+w1=c("Dronne"=1,
+		"Dronne"=1,
+		"Dronne"=1,
+		"Soustons"=1,
+		"Fremur"= 1,
+		"Etang de l'Or"=1,
+		"Vilaine"=1,
+		"Loire"=1,
+		"Sevre Niortaise"=1,
+		"Bages_sigean"=1,
+		"Somme"=1) # transport
+(res <-optim(par=co, fn=fnd, adj_ri=FALSE, method="L-BFGS",w=w1,lower=rep(0.05,length(co))))
+round(res$par,2)
+# round(res$par,2)
+#Fleuve     Lac  Lagune Retenue Riviere 
+# 0.55    0.18    1.29    0.05    1.00 
+optim(par=co, fn=fnd,  method="L-BFGS",w=w1)
+#$par
+#   Fleuve       Lac    Lagune   Retenue   Riviere 
+#  0.6062783 0.2109069 1.2928456 0.1000000 1.0000000 
+# 0.5		0.1		  1.3       0.1		  1
+optim(par=co, fn=fnd, lower=rep(0.1,length(co)),adj_ri=FALSE, method="L-BFGS-B")
+#$par
+#Fleuve       Lac    Lagune   Retenue   Riviere 
+#0.5088428 0.2000000 1.2918204 0.2000000 1.0000000 
+
+dat <- fnpr(co=c(0.55,0.18,1.29,0.05,1),
+		adj_ri=TRUE, 
+		dat=deval6) 
+dat0 <- fnpr(co=c(1,1,1,1,1),
+		adj_ri=TRUE, 
+		dat=deval6) 
+
+dat <- dat %>% select (site, effectif_estime, pr) %>%
+		pivot_longer(cols=c(2,3), names_to="type", values_to ="Nsilver")
+ggplot(dat) + geom_col(aes(x=site,y=Nsilver, fill=type), position="dodge") 
+ggplot(dat) + geom_col(aes(x=site,y=diffc))
+
+########################
+# plots
+########################
+# data for index sites in 2015 except lagoons
+# Dronne et Loire
+# site_index <-
+#		 union(
+#				 union(
+#						 latlon%>%filter(!is.na(effectif_estime))%>%filter(annee==2015),
+#						 latlon%>%filter(!is.na(effectif_estime))%>%filter(grepl("Dronne",site)&annee==2014)),
+#				 latlon%>%filter(!is.na(effectif_estime))%>%filter(site=="Loire"&annee==2012))
+# reshape2::dcast(latlon,annee~site)
+# 
+#site_index$label=sprintf("%s\n %s N=%1.0f",site_index$site,site_index$annee,site_index$effectif_estime)
+#
+#ggplot(sudoang_basins) + 
+#		geom_sf(alpha=0.6, colour=NA) +
+#		geom_sf(data=sitewg84, color="blue", pch=19)+
+#		ggrepel::geom_label_repel(data=site_index, aes(x=X, y=Y, label=label), 
+#				label.size=0.08,size=3, 
+#				fontface = "bold.italic", label.r=unit(0.20, "lines"))+
+#		scale_size("Effectif estime",breaks=c(100,1000,10000,100000,500000))+
+#		theme(axis.line = element_blank(),
+#				axis.text = element_blank(),
+#				axis.ticks = element_blank(),
+#				plot.margin = unit(c(0, 0, -1, -1), 'lines')) +
+#		theme(panel.background = element_blank()) +
+#		theme(legend.key=element_blank()) +		
+#		xlab('') +
+#		ylab('') 
+
+require(scales)
+arrows<-data.frame(
+		devalsup%>%group_by(site)%>%dplyr::summarize(m=mean(effectif_estime))%>%dplyr::select(m),
+		devalsup%>%group_by(site)%>%dplyr::summarize(m=mean(estim_eda))%>%dplyr::select(m),
+		devalsup%>%group_by(site)%>%dplyr::summarize(m=mean(effectif_estime))%>%dplyr::select(m),
+		devalsup%>%group_by(site)%>%dplyr::summarize(m=mean(nb_eda_corr))%>%dplyr::select(m))
+# note ggplot2 does not support transformation of linear trend if they our not 0,1
+# coord_trans(y="log10",x="log10") does not work at all, despite what is said on git
+png(file=paste(imgwd,"fig_comp_eda2.3.png",sep=""), width = 7, height = 7,units="in",res=300)
+ggplot(dat)+
+		geom_point(aes(x=effectif_estime,y=pr,color=site, size=effectif_estime))+
+		#geom_smooth(aes(x=effectif_estime,y=estim_eda),method = "lm", se = TRUE,data=deval2)+
+		#annotate("segment",x=9, xend = 124, y = 39, yend = 39)+
+		
+		#geom_abline(intercept=0, slope=0.64)+# does not work !!! see git
+		scale_x_log10(breaks=c(10,100,1000,10000,100000),minor_breaks=NULL,labels=c("10","100",expression(10^3),expression(10^4),expression(10^5)))+
+		scale_y_log10(breaks=c(10,100,1000,10000,100000),labels=c("10","100",expression(10^3),expression(10^4),expression(10^5)))+
+		geom_abline(intercept=0, slope=1, lty=2)+
+		xlab( expression(paste("Obs ",italic(Ns)[BV~t])))+
+		ylab( expression(paste("Pred (EDA) ",Ns[BV~t])))+
+		scale_colour_hue(iconv("River","UTF8"))+
+		scale_size_continuous("Obs ",range=c(1,10))+
+		ggrepel::geom_label_repel(aes(x=effectif_estime,y=pr,label=site)) +
+		theme_bw()
+
+dev.off()
+png(file=paste(imgwd,"fig_comp_eda2.3_no_opim.png",sep=""), 7,7,units="in",res=300)
+ggplot(dat0)+
+		geom_point(aes(x=effectif_estime,y=pr,color=site, size=effectif_estime))+
+		#geom_smooth(aes(x=effectif_estime,y=estim_eda),method = "lm", se = TRUE,data=deval2)+
+		#annotate("segment",x=9, xend = 124, y = 39, yend = 39)+
+		
+		#geom_abline(intercept=0, slope=0.64)+# does not work !!! see git
+		scale_x_log10(breaks=c(10,100,1000,10000,100000),minor_breaks=NULL,labels=c("10","100",expression(10^3),expression(10^4),expression(10^5)))+
+		scale_y_log10(breaks=c(10,100,1000,10000,100000),labels=c("10","100",expression(10^3),expression(10^4),expression(10^5)))+
+		geom_abline(intercept=0, slope=1, lty=2)+
+		xlab( expression(paste("Obs ",italic(Ns)[BV~t])))+
+		ylab( expression(paste("Pred (EDA) ",Ns[BV~t])))+
+		scale_colour_hue(iconv("River","UTF8"))+
+		scale_size_continuous("Obs ",range=c(1,10))+
+		ggrepel::geom_label_repel(aes(x=effectif_estime,y=pr,label=site)) +
+		theme_bw()
+
+dev.off()
+
+###############################
+# coefficient of productivity (MARIA A LANCER)
+#############################
+load(file=str_c(ddatawd, "rn_rna_predict.Rdata")) # 512711
+# productivity coefficient... if all set to 1 then the productivity is 1
+co=c(
+		"large_river"=0.55,
+		"lake"=0.18,
+		"lagoon"=1.29,
+		"reservoir"=0.05,
+		"river"=1,
+		"temp_lake"=0)
+
+mat <-
+		rn_rna_predict %>%
+		select(wettedasurface_estuarym2,
+				wettedasurface_lagoonm2,
+				wettedasurface_lakem2,
+				wettedasurface_reservoirm2,
+				wettedasurface_riverm2,#fleuve
+				wettedasurface_temp_lakem2) %>%
+		as.matrix() 
+mat[is.na(mat)]<-0
+mat2 <- matrix(co[c("lagoon","lagoon","lake","reservoir","large_river","temp_lake")], 
+		,nrow=6,ncol=1)
+
+rn_rna_predict$coeffwettedsurfaceother<-as.vector((mat%*%mat2)/rowSums(mat,na.rm=TRUE))
+rn_rna_predict$coeffwettedsurfaceother[is.na(rn_rna_predict$coeffwettedsurfaceother)]<-NA
+#plot(log(rowSums(mat)),log(rn_rna_predict$wettedsurfaceotherm2))
+#hist(rn_rna_predict$coefficient)
+rn_rna_predict$wettedsurfaceotherm2 <- rowSums(mat,na.rm=TRUE) #correction
+exp <- rn_rna_predict[,c("idsegment","wettedsurfaceotherm2","coeffwettedsurfaceother")]
+#RUNONCE
+system.time(dbSendQuery(con,"ALTER TABLE dbeel_rivers.rna DROP COLUMN if exists coeffwettedsurfaceother"))#33
+system.time(dbSendQuery(con,"ALTER TABLE dbeel_rivers.rna ADD COLUMN coeffwettedsurfaceother NUMERIC"))#33
+system.time(dbSendQuery(con,"DROP TABLE if exists dbeel_rivers.exp_temp"))#33
+res <- dbWriteTable(con,"exp_temp",exp)
+res <- dbSendQuery(con,"ALTER TABLE exp_temp set schema dbeel_rivers")
+system.time(dbSendQuery(con,"update spain.rna set (wettedsurfaceotherm2, coeffwettedsurfaceother)=
+						(m.wettedsurfaceotherm2, m.coeffwettedsurfaceother::numeric)
+						FROM dbeel_rivers.exp_temp m
+						WHERE rna.idsegment = m.idsegment"))#51
+system.time(dbSendQuery(con,"update france.rna set (wettedsurfaceotherm2, coeffwettedsurfaceother)=
+						(m.wettedsurfaceotherm2, m.coeffwettedsurfaceother::numeric)
+						FROM dbeel_rivers.exp_temp m
+						WHERE rna.idsegment = m.idsegment"))#10.5
+system.time(dbSendQuery(con,"update portugal.rna set (wettedsurfaceotherm2, coeffwettedsurfaceother)=
+						(m.wettedsurfaceotherm2, m.coeffwettedsurfaceother::numeric)
+						FROM dbeel_rivers.exp_temp m
+						WHERE rna.idsegment = m.idsegment"))#7.19
+save()
+
+system.time(dbSendQuery(con,"DROP TABLE if exists dbeel_rivers.exp_temp"))#33
+# to check
+View(rn_rna_predict[rn_rna_predict$coeffwettedsurfaceother>1,c("idsegment","wettedsurfaceotherm2","wettedsurfacem2",
+				"wettedasurface_riverm2", 
+				"wettedasurface_estuarym2", 
+				"wettedasurface_lagoonm2", 
+				"wettedasurface_reservoirm2", 
+				"wettedasurface_lakem2",
+				"wettedasurface_temp_lakem2",
+				"coefficient")])
+```
+<-->
+## Bootstrap predicition of silvering and multinomial models
 ```{r predictions_rn_rna_ci, echo=FALSE, eval=FALSE }
 # ATTENTION THIS PREDICTION IS SLIGHTLY DIFFERENT FROM THE CHUNKs
 # PREDICTION rn_rna and PREDICTION rn_rna_ci
@@ -7556,7 +8102,7 @@ load(file = paste(modelwd,"model_gamma_2023.RData",sep = ""))
 load(file = paste(ddatawd,"ddd_delta_gamma1.Rdata",sep = "")) 
 #load(str_c(modelwd,"calibration_dataset_delta_gamma2020.Rdata"))
 
-years <- 1985#:2022#JRT : que faut il mettre ici comme année ?
+years <- 1985:2021
 load(file=file.path(ddatawd,"rn_rna.Rdata")) #rn_rna, rn_rnag
 # this chunk uses the dataset generated befor
 
@@ -7641,7 +8187,7 @@ save(modelyear, file= str_c(ddatawd, "modelyear1_2023.Rdata"))
 ################################
 
 # this must be run after the first part which takes 5 hours after purging the R (stop and restart)
-years <- 1985#:2022#1985:2022
+years <- 1985:2021#1985:2021
 if("mgcv" %in% (.packages())){
   detach("package:mgcv", unload=TRUE) 
 }
@@ -7941,7 +8487,7 @@ load(file= str_c(ddatawd, "modelyear_2023.Rdata"))
 
 # ATTENTION perc_female is female / yellow + male + female 
 # ATTENTION weights are in g
-nnn <- match("2022",dimnames(modelyear)[3][[1]])
+nnn <- match("2021",dimnames(modelyear)[3][[1]])
 
 
 nsilver<- colSums(modelyear["nsilver",,], na.rm=TRUE)/10^6 
@@ -8000,7 +8546,7 @@ save(table_fecundity_silver, file = str_c(ddatawd,"table_fecundity_silver.Rdata"
 # So we will predict for those segments and they will have a different pdelta
 # but it will not change the overall picture.
 load(file= str_c(modelwd,"calibration_dataset_delta_gamma_2023.Rdata"))
-missing <- tdd[is.na(tdd$sector),]#20/12/2023 : 3 lignes
+missing <- tdd[is.na(tdd$sector),]#20/12/2023 : 3 lignes, 31/01 : 0 ligne
 missing <- missing[,c("idsegment","transport")]#11/01 : idsegment column is missing
 
 res <- dbSendQuery(con, "DROP TABLE if exists dbeel_rivers.missing_transport_sector")
@@ -8121,7 +8667,7 @@ saveRDS(transport_model_gamma, file = str_c(modelwd,"transport_model_gamma_2023.
 ### Predictions
 
 ``` {r modeltransportpredictions, echo=FALSE, eval=FALSE }
-#JRT 18/01 : prendre en comte modif sur modele transport (method à disparu + area std)
+#JRT 18/01 : prendre en compte modif sur modele transport (method à disparu + area std)
 load_library("lme4")
 library(sjmisc)
 load(file=file.path(ddatawd,"rn_rna_predict.Rdata")) 
@@ -8235,7 +8781,7 @@ load(file=file.path(modelwd,"best_model_multinom_2023.Rdata"))
 
 rn_rna_mu = data.frame(
 		idsegment=rn_rna$idsegment,
-		year=2022,
+		year=2021,
 		pdeltagamma=rn_rna$density2,
 		ef_fishingmethod="com2",
 		lriverwidthm.=rn_rna$lriverwidthm, 
@@ -8442,485 +8988,7 @@ res <- dbSendQuery(con,"ALTER TABLE rn_rna_model_transport2 set schema dbeel_riv
 # psql -U postgres -f "dbeel_rivers.rn_rna_model_transport2.sql" -h 185.135.126.250  eda2.3
 ```
 
-## Calibration of waterbody productivity
-```{r compare_with_existing_prod, echo=FALSE, eval=FALSE}
 
-####################################
-## This is only done for France, we didn't use the waterbodies type
-## when first running, so the format is a bit different than the solution (the coefficient)
-## putting a different productivity per type of waterbody is done at the end of the chunk
-####################################
-
-library(ggmap)
-library(sp)
-library(rpostgis)
-library(ggrepel)#pour mieux positionner les labels des stations sur la carte (avec fonction geom_label_repel)
-library(rgdal) # transform data
-sudoang_basins <- dbGetQuery(con,"select gerem_zone_4 as area_sudo, emu_name_short, country, name_basin, geom FROM eda_gerem.assoc_dbeel_rivers")
-#JRT, 11/01/24
-load(file=str_c(ddatawd, "deval2.Rdata"))
-#upstream_segments<-sqldf("select rht.upstream_segments(200870)")
-#upstream_segments<-upstream_segments$upstream_segments
-#upstream_segments<-c(200870,upstream_segments)
-#load(file=str_c(datawd,"/dataEDArht/predictions/",secteur,rapport,"modelyears.Rdata"))
-#Nsilver<-colSums(aperm(asub(x=modelyears,idx=(rht$id_drain%in%upstream_segments)[-1],dims=2),c(2,1,3)),dims=1,na.rm=TRUE)
-#colnames(Nsilver)<-years
-#sumNsilver=colSums(Nsilver)
-#sumNsilver<-sumNsilver*59.5/7.873141
-#psilver<-100*apply(Nsilver,1,function(X)X/sumNsilver)
-#plot(psilver[,1])
-#for (i in 1:length(1997:2015)){
-#  year<-(1997:2015)[i]
-#  deval2[grepl('mur',deval2$site)&deval2$annee==year,c("p300-450","p450-600","p600-750","p750")]<-psilver[as.character(year),]
-#  deval2[grepl('mur',deval2$site)&deval2$annee==year,"estim_eda"]<-sumNsilver[as.character(year)]
-#}
-#deval2[grepl('mur',deval2$site)&deval2$annee==year,10:13]
-devalsup <- deval2%>%filter(grepl('mur',deval2$site)|site=="Soustons")
-devalsup$estim.<-"corr."
-
-# lm(log(estim_eda)~log(effectif_estime)+0,data=deval2)
-
-
-######################
-# Adding mediterranean lagoons
-#####################
-
-#View(deval2)
-#Bages-Sigean : 3800 ha , 97% de males, stock argentees: 1 120 112 - 1 259 509 argentees (30-34 kg/ha ou 294-331 anguilles/ha) : 80% s'echapperaient en mer
-#		
-#		Or , 3170 ha, 67% de males, stock argentees: 180 290 (156 298 - 204 281) argentees (13.19 kg/ha ou 56 anguilles/ha): 77% sÃ¢Â€Â™echappent en mer
-#		
-#c("site", "id_drain", "annee", "effectif_compte", "estim_eda", "surface_reelle_ha", "surface_rht_ha", "nb_eda_corr", "id", "effectif_estime", "idsegment", "estim.", "p300-450", "p450-600", "p600-750", "p750" )
-suppl.<-data.frame(
-		"site"=c("Bages_sigean","Etang de l'Or","Mejean-Palavas-Or"),
-		"id_drain"=c('23750','21029','21204'),
-		"annee"=c(2007,2009,NA),
-		"effectif_compte"=c(1120000,180000,NA),
-		"estim_eda"=c(NA,NA,NA),
-		"surface_reelle_ha"=c(3800,3170,NA),
-		"surface_rht_ha"=c(NA,NA,NA),
-		"nb_eda_corr"=c(NA,NA,NA),
-		"id"=c(100,101,NA),
-		"effectif_estime"=c(1120000,180000,NA),
-		"idsegment"=c('FR23750','FR20749','FR21035'),
-		"estim."=c(NA,NA,NA),
-		"p300-450"=c(NA,NA,NA),
-		"p450-600"=c(NA,NA,NA),
-		"p600-750"=c(NA,NA,NA),
-		"p750"=c(NA,NA,NA)				
-)
-
-#JRT : 18/01/24
-# il manque le champs idsegment dans deval2...
-colnames(suppl.) <- colnames(deval2)
-deval3<- rbind(deval2,suppl.)
-
-deval3[deval3$idsegment=='FR116871',"idsegment"] <- 'FR116868'		
-
-save(deval3, file=str_c(ddatawd, "temp_deval3.Rdata"))
-########################
-# EDA 2.3 data
-########################
-load(deval3, file=str_c(ddatawd, "temp_deval3.Rdata"))
-
-
-
-
-# idsegment <- 'FR213929'
-upstream_production_per_waterbody <- function(idsegment,...){
-	
-	upstream_nb_waterbody <- dbGetQuery(con, paste0(
-					"WITH upstream AS (SELECT france.upstream_segments_rn('",idsegment,"')),
-							joined AS (
-							SELECT 
-							idsegment
-							, id
-							,code_hydro
-							, nature
-							, persistance
-							, salinite
-							, surface
-							, perc_surface_with_unitbv
-							, wettedsurfacem2
-							, wettedsurfaceotherm2
-							, neel
-							, nsilver
-							, bsilver
-							, pmale
-							FROM upstream JOIN
-							france.temp_waterbody_unitbv_rn_rna_rne w ON w.idsegment=upstream.upstream_segments_rn)
-							
-							SELECT 
-							nature,
-							persistance,
-							salinite,
-							sum(neel*wettedsurfaceotherm2*perc_surface_with_unitbv/(COALESCE(wettedsurfacem2,0)+COALESCE(wettedsurfaceotherm2,0))) AS neel,
-							sum(nsilver*wettedsurfaceotherm2*perc_surface_with_unitbv/(COALESCE(wettedsurfacem2,0)+COALESCE(wettedsurfaceotherm2,0))) AS nsilver,
-							sum(nsilver*wettedsurfaceotherm2*pmale*perc_surface_with_unitbv/(COALESCE(wettedsurfacem2,0)+COALESCE(wettedsurfaceotherm2,0))) AS nmale
-							FROM joined
-							GROUP BY (
-							nature,
-							persistance,
-							salinite
-							)")) 
-	cat(paste(nrow(upstream_nb_waterbody), "row collected\n"))
-	
-	upstream_nb_river <- dbGetQuery(con, paste0(
-					"WITH upstream AS (SELECT france.upstream_segments_rn('",idsegment,"')),",
-					" joined AS (
-							SELECT * FROM upstream 
-							JOIN france.rne ON rne.idsegment = upstream.upstream_segments_rn 
-							JOIN france.rna ON rna.idsegment = rne.idsegment)
-							SELECT 
-							'Riviere' AS nature,
-							'Permanent' AS persistance,
-							'Non' AS salinite,
-							sum(density*wettedsurfacem2) AS neel,
-							sum(psilver*density*wettedsurfacem2) AS nsilver,
-							sum(psilver*density*wettedsurfacem2*pmale) AS nmale
-							FROM joined"))
-	
-	upstream <- rbind(upstream_nb_river, upstream_nb_waterbody)
-	return(upstream)
-}
-
-deval3. <- deval3 %>% as_tibble() %>%
-		select(site,idsegment)%>%
-		distinct()%>%
-		mutate(upstream=purrr::pmap(.,upstream_production_per_waterbody)) 
-
-lagoon_production_per_waterbody <- function(w_lag_id,idsegment,...){
-	
-	nb_waterbody <- dbGetQuery(con, paste0(
-					" WITH lag AS(SELECT * FROM 
-							france.temp_waterbody_unitbv_rn_rna_rne w 
-							where w_lag_id=",w_lag_id,")							
-							SELECT 
-							nature,
-							persistance,
-							salinite,
-							sum(neel*wettedsurfaceotherm2*perc_surface_with_unitbv/(COALESCE(wettedsurfacem2,0)+COALESCE(wettedsurfaceotherm2,0))) AS neel,
-							sum(nsilver*wettedsurfaceotherm2*perc_surface_with_unitbv/(COALESCE(wettedsurfacem2,0)+COALESCE(wettedsurfaceotherm2,0))) AS nsilver,
-							sum(nsilver*wettedsurfaceotherm2*pmale*perc_surface_with_unitbv/(COALESCE(wettedsurfacem2,0)+COALESCE(wettedsurfaceotherm2,0))) AS nmale
-							FROM lag
-							GROUP BY (
-							nature,
-							persistance,
-							salinite
-							)")) 
-	cat(paste(nrow(nb_waterbody), "row collected\n"))
-	
-	upstream_nb_river <- dbGetQuery(con, paste0(
-					"WITH upstream AS (SELECT france.upstream_segments_rn('",idsegment,"')),",
-					" joined AS (
-							SELECT * FROM upstream 
-							JOIN france.rne ON rne.idsegment = upstream.upstream_segments_rn 
-							JOIN france.rna ON rna.idsegment = rne.idsegment)
-							SELECT 
-							'Riviere' AS nature,
-							'Permanent' AS persistance,
-							'Non' AS salinite,
-							sum(density*wettedsurfacem2) AS neel,
-							sum(psilver*density*wettedsurfacem2) AS nsilver,
-							sum(psilver*density*wettedsurfacem2*pmale) AS nmale
-							FROM joined"))
-	
-	upstream <- rbind(upstream_nb_river, nb_waterbody)
-	return(upstream)
-}
-
-deval3.. <- cbind(deval3 %>% as_tibble() %>%
-						select(site,idsegment)%>%
-						distinct()%>%
-						filter(site%in%c("Bages_sigean","Etang de l'Or")),"w_lag_id"=c(6,27)) %>%
-		mutate(upstream=purrr::pmap(.,lagoon_production_per_waterbody)) 
-
-#con=dbConnect(PostgreSQL(),
-#		dbname="eda2.3",
-#		host="localhost",
-#		port=5432,
-#		user= userlocal,
-#		password= passwordlocal)
-#deval3. <- deval2 %>% as_tibble() %>%
-#		select(site,idsegment)%>%
-#		distinct()%>%
-#		filter(idsegment=='FR21035') %>%
-#		mutate(upstream=purrr::pmap(.,upstream_production_per_waterbody)) 
-#dbDisconnect(con)
-#deval3 <-rbind(deval3, deval3.)
-#deval3[is.na(deval3$site),"site"]<-"Mejean-Palavas"
-
-deval4 <- bind_rows(deval3. %>% unnest(upstream),
-		deval3..%>%unnest(upstream))
-save(deval4, file=str_c(ddatawd, "temp_deval4.Rdata"))
-#load(file=str_c(ddatawd, "temp_deval4.Rdata"))
-ggplot(deval4)+ geom_col(aes(x=nature, y=nsilver, fill=salinite)) + 
-		coord_flip() + 
-		facet_wrap(~site+w_lag_id, scales="free_x")
-
-# salinity is nonsense
-# temporary waters are sometimes shaky
-unique(deval4$nature)
-deval4$nature2 <- deval4$nature
-Encoding(deval4$nature2) <- "UTF-8"
-deval4$nature2 <-  stringi::stri_trans_general(deval4$nature2, "Latin-ASCII")
-Encoding(deval4$site) <- "WIN1252"
-deval4$site <-  stringi::stri_trans_general(deval4$site, "Latin-ASCII")
-deval4$nature2[grep("Retenue",deval4$nature2)] <- "Retenue"
-deval4$nature2[grepl("Reservoir-bassin",deval4$nature2) & deval4$site=="Soustons"] <- "Lac"
-deval4$nature2[grep("Reservoir-bassin",deval4$nature2)] <- "Retenue"
-# quasi inexistant
-deval4$nature2[grep("Marais",deval4$nature2)] <- "Lagune"
-deval4$nature2[grep("Estuaire",deval4$nature2)] <- "Ecoulement naturel"
-deval4$nature2[grep("Ecoulement naturel",deval4$nature2)] <- "Fleuve"
-deval4$nature2[grep("Canal",deval4$nature2)] <- "Fleuve"
-co<- c(	"Fleuve"=1,
-		"Lac"=0.3, 
-		"Lagune" =1.3,
-		"Retenue"=0.3, 
-		"Riviere"=1)
-deval4$nature2 <- as.factor(tolower(deval4$nature2))
-deval4$w_lag_id[is.na(deval4$w_lag_id)]<-"no"
-# plan d'eau aval (20%)
-deval4<- deval4 %>%
-		anti_join(deval4[grepl("mur",deval4$site) & deval4$nature=="Estuaire",])
-
-deval5 <- deval4 %>% 
-		anti_join(deval4[deval4$site=="Bages_sigean" & deval4$w_lag_id=="no",]) %>%
-		anti_join(deval4[deval4$site=="Etang de l'Or" & deval4$w_lag_id=="no",]) %>%		
-		group_by(idsegment, site, nature2, w_lag_id) %>% 		
-		summarize(nsilver=sum(nsilver),.groups="drop") %>%
-		pivot_wider(names_from=nature2,values_from=nsilver)
-deval5[grepl("mur",deval5$site) ,"retenue"]=0.8*deval5[grep("mur",deval5$site) ,"retenue"]
-deval6. <- tibble(site=
-				c("Dronne Renamon",
-						"Dronne Poltrot",
-						"Dronne Monfourat",
-						"Soustons",
-						"Fremur",
-						"Etang de l'Or",
-						"Vilaine",         
-						"Loire",
-						"Sevre Niortaise",
-						"Bages_sigean",
-						"Somme"),
-		effectif_estime=c(
-				383,
-				1082,
-				5504,
-				10000,  # Probablement sous estime
-				300,
-				180000, # 2007
-				115000, # ok Vilaine
-				130000,
-				15000, # entre 10 et 17000
-				1120000, # less than 1 200 000 (2007)
-				1800
-		))
-
-deval6 <- inner_join(deval5,deval6.)
-# remove lagoons from Loire
-deval6[deval6$site=="Loire","lagune"]<-NA
-# this function predicts according to a vector of coeff, 
-# pulled out from next function to do the calculation once coeff are set
-
-fnpr <- 	 function(co, 
-		adj_ri=FALSE, 
-		dat=deval6){
-	c_fl <- co[1]
-	c_lac <- co[2]
-	c_lag <-co[3]
-	c_ret <- co[4]
-	# Adjusting or not rivers
-	if (adj_ri) c_ri  <- co[5] else c_ri=1
-	mat<- as.matrix(dat[,c("fleuve","lac","retenue","riviere","lagune")])
-	comat<- matrix(rep(c(c_fl,c_lac,c_ret,c_ri,c_lag),nrow(mat)),nrow(mat),ncol(mat),byrow=TRUE)
-	dat$pr <-rowSums(mat * comat,na.rm=TRUE)
-	return(dat)
-}
-# this function is for optim, takes a vector of coeff (co) and returns square of diff
-fnd <- function(co, w=1,...){	
-	dat <- fnpr(co,...)
-	dat$diff <- dat$pr-dat$effectif_estime
-	dat$diffc <- (dat$pr-dat$effectif_estime)/dat$effectif_estime
-	dat$diffc2 <- (dat$diffc)^2*w
-	on.exit(dat<<-dat)
-	return(sum(dat$diffc2))
-}
-# adjust rivers 
-w1=c("Dronne"=1,
-		"Dronne"=1,
-		"Dronne"=1,
-		"Soustons"=1,
-		"Fremur"= 1,
-		"Etang de l'Or"=1,
-		"Vilaine"=1,
-		"Loire"=1,
-		"Sevre Niortaise"=1,
-		"Bages_sigean"=1,
-		"Somme"=1) # transport
-(res <-optim(par=co, fn=fnd, adj_ri=FALSE, method="L-BFGS",w=w1,lower=rep(0.05,length(co))))
-round(res$par,2)
-# round(res$par,2)
-#Fleuve     Lac  Lagune Retenue Riviere 
-# 0.55    0.18    1.29    0.05    1.00 
-optim(par=co, fn=fnd,  method="L-BFGS",w=w1)
-#$par
-#   Fleuve       Lac    Lagune   Retenue   Riviere 
-#  0.6062783 0.2109069 1.2928456 0.1000000 1.0000000 
-# 0.5		0.1		  1.3       0.1		  1
-optim(par=co, fn=fnd, lower=rep(0.1,length(co)),adj_ri=FALSE, method="L-BFGS-B")
-#$par
-#Fleuve       Lac    Lagune   Retenue   Riviere 
-#0.5088428 0.2000000 1.2918204 0.2000000 1.0000000 
-
-dat <- fnpr(co=c(0.55,0.18,1.29,0.05,1),
-		adj_ri=TRUE, 
-		dat=deval6) 
-dat0 <- fnpr(co=c(1,1,1,1,1),
-		adj_ri=TRUE, 
-		dat=deval6) 
-
-dat <- dat %>% select (site, effectif_estime, pr) %>%
-		pivot_longer(cols=c(2,3), names_to="type", values_to ="Nsilver")
-ggplot(dat) + geom_col(aes(x=site,y=Nsilver, fill=type), position="dodge") 
-ggplot(dat) + geom_col(aes(x=site,y=diffc))
-
-########################
-# plots
-########################
-# data for index sites in 2015 except lagoons
-# Dronne et Loire
-# site_index <-
-#		 union(
-#				 union(
-#						 latlon%>%filter(!is.na(effectif_estime))%>%filter(annee==2015),
-#						 latlon%>%filter(!is.na(effectif_estime))%>%filter(grepl("Dronne",site)&annee==2014)),
-#				 latlon%>%filter(!is.na(effectif_estime))%>%filter(site=="Loire"&annee==2012))
-# reshape2::dcast(latlon,annee~site)
-# 
-#site_index$label=sprintf("%s\n %s N=%1.0f",site_index$site,site_index$annee,site_index$effectif_estime)
-#
-#ggplot(sudoang_basins) + 
-#		geom_sf(alpha=0.6, colour=NA) +
-#		geom_sf(data=sitewg84, color="blue", pch=19)+
-#		ggrepel::geom_label_repel(data=site_index, aes(x=X, y=Y, label=label), 
-#				label.size=0.08,size=3, 
-#				fontface = "bold.italic", label.r=unit(0.20, "lines"))+
-#		scale_size("Effectif estime",breaks=c(100,1000,10000,100000,500000))+
-#		theme(axis.line = element_blank(),
-#				axis.text = element_blank(),
-#				axis.ticks = element_blank(),
-#				plot.margin = unit(c(0, 0, -1, -1), 'lines')) +
-#		theme(panel.background = element_blank()) +
-#		theme(legend.key=element_blank()) +		
-#		xlab('') +
-#		ylab('') 
-
-require(scales)
-arrows<-data.frame(
-		devalsup%>%group_by(site)%>%dplyr::summarize(m=mean(effectif_estime))%>%dplyr::select(m),
-		devalsup%>%group_by(site)%>%dplyr::summarize(m=mean(estim_eda))%>%dplyr::select(m),
-		devalsup%>%group_by(site)%>%dplyr::summarize(m=mean(effectif_estime))%>%dplyr::select(m),
-		devalsup%>%group_by(site)%>%dplyr::summarize(m=mean(nb_eda_corr))%>%dplyr::select(m))
-# note ggplot2 does not support transformation of linear trend if they our not 0,1
-# coord_trans(y="log10",x="log10") does not work at all, despite what is said on git
-png(file=paste(imgwd,"fig_comp_eda2.3.png",sep=""), width = 7, height = 7,units="in",res=300)
-ggplot(dat)+
-		geom_point(aes(x=effectif_estime,y=pr,color=site, size=effectif_estime))+
-		#geom_smooth(aes(x=effectif_estime,y=estim_eda),method = "lm", se = TRUE,data=deval2)+
-		#annotate("segment",x=9, xend = 124, y = 39, yend = 39)+
-		
-		#geom_abline(intercept=0, slope=0.64)+# does not work !!! see git
-		scale_x_log10(breaks=c(10,100,1000,10000,100000),minor_breaks=NULL,labels=c("10","100",expression(10^3),expression(10^4),expression(10^5)))+
-		scale_y_log10(breaks=c(10,100,1000,10000,100000),labels=c("10","100",expression(10^3),expression(10^4),expression(10^5)))+
-		geom_abline(intercept=0, slope=1, lty=2)+
-		xlab( expression(paste("Obs ",italic(Ns)[BV~t])))+
-		ylab( expression(paste("Pred (EDA) ",Ns[BV~t])))+
-		scale_colour_hue(iconv("River","UTF8"))+
-		scale_size_continuous("Obs ",range=c(1,10))+
-		ggrepel::geom_label_repel(aes(x=effectif_estime,y=pr,label=site)) +
-		theme_bw()
-
-dev.off()
-png(file=paste(imgwd,"fig_comp_eda2.3_no_opim.png",sep=""), 7,7,units="in",res=300)
-ggplot(dat0)+
-		geom_point(aes(x=effectif_estime,y=pr,color=site, size=effectif_estime))+
-		#geom_smooth(aes(x=effectif_estime,y=estim_eda),method = "lm", se = TRUE,data=deval2)+
-		#annotate("segment",x=9, xend = 124, y = 39, yend = 39)+
-		
-		#geom_abline(intercept=0, slope=0.64)+# does not work !!! see git
-		scale_x_log10(breaks=c(10,100,1000,10000,100000),minor_breaks=NULL,labels=c("10","100",expression(10^3),expression(10^4),expression(10^5)))+
-		scale_y_log10(breaks=c(10,100,1000,10000,100000),labels=c("10","100",expression(10^3),expression(10^4),expression(10^5)))+
-		geom_abline(intercept=0, slope=1, lty=2)+
-		xlab( expression(paste("Obs ",italic(Ns)[BV~t])))+
-		ylab( expression(paste("Pred (EDA) ",Ns[BV~t])))+
-		scale_colour_hue(iconv("River","UTF8"))+
-		scale_size_continuous("Obs ",range=c(1,10))+
-		ggrepel::geom_label_repel(aes(x=effectif_estime,y=pr,label=site)) +
-		theme_bw()
-
-dev.off()
-
-###############################
-# coefficient of productivity (MARIA A LANCER)
-#############################
-load(file=str_c(ddatawd, "rn_rna_predict.Rdata")) # 512711
-# productivity coefficient... if all set to 1 then the productivity is 1
-co=c(
-		"large_river"=0.55,
-		"lake"=0.18,
-		"lagoon"=1.29,
-		"reservoir"=0.05,
-		"river"=1,
-		"temp_lake"=0)
-
-mat <-
-		rn_rna_predict %>%
-		select(wettedasurface_estuarym2,
-				wettedasurface_lagoonm2,
-				wettedasurface_lakem2,
-				wettedasurface_reservoirm2,
-				wettedasurface_riverm2,#fleuve
-				wettedasurface_temp_lakem2) %>%
-		as.matrix() 
-mat[is.na(mat)]<-0
-mat2 <- matrix(co[c("lagoon","lagoon","lake","reservoir","large_river","temp_lake")], 
-		,nrow=6,ncol=1)
-
-# Currently the riverSurface is wrong .... change that
-
-rn_rna_predict$coeffwettedsurfaceother<-as.vector((mat%*%mat2)/rowSums(mat,na.rm=TRUE))
-rn_rna_predict$coeffwettedsurfaceother[is.na(rn_rna_predict$coeffwettedsurfaceother)]<-NA
-#plot(log(rowSums(mat)),log(rn_rna_predict$wettedsurfaceotherm2))
-#hist(rn_rna_predict$coefficient)
-rn_rna_predict$wettedsurfaceotherm2 <- rowSums(mat,na.rm=TRUE) #correction
-exp <- rn_rna_predict[,c("idsegment","wettedsurfaceotherm2","coeffwettedsurfaceother")]
-#RUNONCE
-system.time(dbSendQuery(con,"ALTER TABLE dbeel_rivers.rna ADD COLUMN coeffwettedsurfaceother NUMERIC"))#33
-system.time(dbSendQuery(con,"update spain.rna set (wettedsurfaceotherm2, coeffwettedsurfaceother)=
-						(m.wettedsurfaceotherm2, m.coeffwettedsurfaceother::numeric)
-						FROM exp m
-						WHERE rna.idsegment = m.idsegment"))#51
-system.time(dbSendQuery(con,"update france.rna set (wettedsurfaceotherm2, coeffwettedsurfaceother)=
-						(m.wettedsurfaceotherm2, m.coeffwettedsurfaceother::numeric)
-						FROM exp m
-						WHERE rna.idsegment = m.idsegment"))#10.5
-system.time(dbSendQuery(con,"update portugal.rna set (wettedsurfaceotherm2, coeffwettedsurfaceother)=
-						(m.wettedsurfaceotherm2, m.coeffwettedsurfaceother::numeric)
-						FROM exp m
-						WHERE rna.idsegment = m.idsegment"))#7.19
-save()
-# to check
-rn_rna_predict[rn_rna_predict$coefficient>1,c("idsegment","wettedsurfaceotherm2","wettedsurfacem2",
-				"wettedasurface_riverm2", 
-				"wettedasurface_estuarym2", 
-				"wettedasurface_lagoonm2", 
-				"wettedasurface_reservoirm2", 
-				"wettedasurface_lakem2",
-				"wettedasurface_temp_lakem2",
-				"coefficient")]
-```
 
 ## Insert EDA results data in dbeel
 ### France
@@ -9010,6 +9078,7 @@ res <- dbSendQuery(con, "update portugal.rne set (delta, gamma, density, neel,
 						WHERE rne.idsegment = m.idsegment")
 ```
 
+
 ## Others 
 ### Calculate cumulated silver eel and store in dbeel
 ```{r silver_cum, echo=FALSE, eval=FALSE}
@@ -9035,17 +9104,17 @@ save(silver_upstream, file=str_c(ddatawd,"silver_upstream.Rdata"))
 # corrections
 # load(file=str_c(ddatawd,"silver_upstream.Rdata"))
 res <- dbSendQuery(con,"drop table if exists dbeel_rivers.rn_rna_cumul_silver")
-system.time(sqldf("create table dbeel_rivers.rn_rna_cumul_silver as 
-						SELECT 	idsegment, cnfemale300450,cnfemale450600, cnfemale600750, cnfemale750, 
-						cnmale150300, cnmale300450, cnmale450600, 
-						cnsilver150300, cnsilver300450, cnsilver450600, cnsilver600750, cnsilver750, 
-						cnsilver FROM silver_upstream
-						")) #72 s
-sqldf("SELECT AddGeometryColumn ('dbeel_rivers','rn_rna_cumul_silver','geom',3035,'MULTILINESTRING',2, false);
-				UPDATE  dbeel_rivers.rn_rna_cumul_silver set geom=rn.geom FROM
+res <- dbWriteTable(con, "rn_rna_cumul_silver",silver_upstream[,c("idsegment", "cnfemale300450","cnfemale450600", "cnfemale600750", "cnfemale750", 
+						"cnmale150300", "cnmale300450", "cnmale450600", 
+						"cnsilver150300", "cnsilver300450", "cnsilver450600", "cnsilver600750", "cnsilver750", 
+						"cnsilver")])
+res <- dbSendQuery(con,"ALTER TABLE rn_rna_cumul_silver set schema dbeel_rivers") 
+
+res <- dbSendQuery(con,"SELECT AddGeometryColumn ('dbeel_rivers','rn_rna_cumul_silver','geom',3035,'MULTILINESTRING',2, true)")
+res <- dbSendQuery(con,"UPDATE  dbeel_rivers.rn_rna_cumul_silver set geom=rn.geom FROM
 				dbeel_rivers.rn   WHERE rn.idsegment=rn_rna_cumul_silver.idsegment;")
 ##launch lines after-- Updates from dbeel_rivers.rn_rna_cumul_silver in create_rivers.sql
-sqldf("
+res <- dbSendQuery(con,"
 				UPDATE spain.rne SET 
 				(
 				cnfemale300450
@@ -9076,9 +9145,8 @@ sqldf("
 				,	c.cnsilver750
 				,	c.cnsilver) 
 				FROM  dbeel_rivers.rn_rna_cumul_silver c 
-				WHERE  c.idsegment=rne.idsegment; --325399
-				
-				UPDATE portugal.rne SET 
+				WHERE  c.idsegment=rne.idsegment;") 
+res <- dbSendQuery(con,"UPDATE portugal.rne SET 
 				(
 				cnfemale300450
 				,	cnfemale450600
@@ -9108,9 +9176,9 @@ sqldf("
 				,	c.cnsilver750
 				,	c.cnsilver) 
 				FROM  dbeel_rivers.rn_rna_cumul_silver c 
-				WHERE  c.idsegment=rne.idsegment; --75056
+				WHERE  c.idsegment=rne.idsegment; --75056")
 				
-				UPDATE france.rne SET 
+res <- dbSendQuery(con,"UPDATE france.rne SET 
 				(
 				cnfemale300450
 				,	cnfemale450600
@@ -9144,14 +9212,14 @@ sqldf("
 ```
 ### Calculate annual silver eel abundance
 ```{r extract_for_database_rn_rna_ci, echo=FALSE, eval=FALSE}
-invisible(utils::memory.limit(64000))
+# invisible(utils::memory.limit(64000))
 load(file=file.path(ddatawd,"rn_rna.Rdata"))
 rnloc <- rn_rna %>%
 		select(idsegment, country, emu, area_sudo, seaidsegment) %>%
 		rename(zone=area_sudo) 
 rm(rn_rna)
 
-load(file= str_c(ddatawd, "modelyear22.Rdata"))
+load(file= str_c(ddatawd, "modelyear_2023.Rdata"))
 
 
 
@@ -9195,30 +9263,31 @@ save(eda_data_long, file = file.path(ddatawd,"eda_data_long.Rdata"))
 rm(modelyear)
 #eda_data_long[grep("PT",eda_data_long$idsegment), "bsilver"]
 #load(file = file.path(ddatawd,"eda_data_long.Rdata"))
-con=dbConnect(PostgreSQL(), 		
-		dbname="eda2.3", 		
-		host="localhost",
-		port=5432, 		
-		user= userlocal, 		
-		password= passwordlocal)
+# con=dbConnect(PostgreSQL(), 		
+# 		dbname="eda2.3", 		
+# 		host="localhost",
+# 		port=5432, 		
+# 		user= userlocal, 		
+# 		password= passwordlocal)
 DBI::dbExecute(con, "DROP TABLE IF EXISTS rne_annual")
+DBI::dbExecute(con, "DROP TABLE if exists dbeel_rivers.rne_annual")
 DBI::dbWriteTable(con, "rne_annual", eda_data_long)
-DBI::dbExecute(con, "DROP TABLE dbeel_rivers.rne_annual")
 DBI::dbExecute(con, "ALTER TABLE rne_annual set schema dbeel_rivers")
 DBI::dbExecute(con, "ALTER TABLE dbeel_rivers.rne_annual ADD CONSTRAINT c_pk_year_idsegment PRIMARY KEY(idsegment, year)") 
-DBI::dbExecute(con, "COMMENT ON TABLE dbeel_rivers.rne_annual is 'Predictions delta gamma multinomial yellow multinomial silver, january 2021'")
+DBI::dbExecute(con, "COMMENT ON TABLE dbeel_rivers.rne_annual is 'Predictions delta gamma multinomial yellow multinomial silver, january 2024'")
 DBI::dbExecute(con,"UPDATE spain.rne SET 
 				(bsilver, beel) = (aa.bsilver/1000, aa.byellow/1000)
-				FROM  dbeel_rivers.rne_annual aa WHERE year = '2022'
-				AND aa.idsegment=rne.idsegment; 
+				FROM  dbeel_rivers.rne_annual aa WHERE year = '2021'
+				AND aa.idsegment=rne.idsegment;") 
 				
-				UPDATE portugal.rne SET 
+DBI::dbExecute(con,"UPDATE portugal.rne SET 
 				(bsilver, beel) = (aa.bsilver/1000, aa.byellow/1000)
-				FROM  dbeel_rivers.rne_annual aa WHERE year = '2022'
-				AND aa.idsegment=rne.idsegment; 
-				UPDATE france.rne SET 
+				FROM  dbeel_rivers.rne_annual aa WHERE year = '2021'
+				AND aa.idsegment=rne.idsegment;")
+
+DBI::dbExecute(con,"UPDATE france.rne SET 
 				(bsilver, beel, sex_ratio) = (aa.bsilver/1000, aa.byellow/1000, aa.sex_ratio)
-				FROM  dbeel_rivers.rne_annual aa WHERE year = '2022'
+				FROM  dbeel_rivers.rne_annual aa WHERE year = '2021'
 				AND aa.idsegment=rne.idsegment;")
 ```
 
@@ -9231,14 +9300,14 @@ DBI::dbExecute(con,"UPDATE spain.rne SET
 # note this is based on "density" not density2 so it does not include the transport
 ###########################
 
-invisible(utils::memory.limit(64000))
+# invisible(utils::memory.limit(64000))
 
 load_library("mgcv")
-load(file = paste(modelwd,"model_delta.RData",sep = "")) 
-load(file = paste(modelwd,"model_gamma.RData",sep = "")) 
+load(file = paste(modelwd,"model_delta_2023.RData",sep = "")) 
+load(file = paste(modelwd,"model_gamma_2023.RData",sep = "")) 
 #load(str_c(modelwd,"calibration_dataset_delta_gamma2020.Rdata"))
 
-years <- c(1985, 2022)
+years <- c(1985, 2021)
 load(file=file.path(ddatawd,"rn_rna.Rdata")) #rn_rna, rn_rnag
 # this chunk uses the dataset generated befor
 
@@ -9315,13 +9384,13 @@ save(modelyear, file= str_c(ddatawd, "modelyear1nodams.Rdata"))
 ################################
 
 
-years <- c(1985,2022)
+years <- c(1985,2021)
 if("mgcv" %in% (.packages())){
   detach("package:mgcv", unload=TRUE) 
 }
 load(file= str_c(ddatawd, "modelyear1nodams.Rdata"))
 load(file=file.path(ddatawd,"rn_rna_mu.Rdata")) # rn_rna_mu
-load(file=file.path(modelwd,"best_model_multinom.Rdata")) 
+load(file=file.path(modelwd,"best_model_multinom_2023.Rdata")) 
 load(file=file.path(modelwd,"silver_mod_size.Rdata"))
 load(file=str_c(ddatawd, "rn_rna_predict.Rdata"))
 load(file = str_c(ddatawd, "table_weight_yellow.Rdata"))
@@ -9601,11 +9670,11 @@ pred_multinom <- function(years, rn_rna_mu, rn_rna, modelyear){
 system.time(modelyear <- pred_multinom(years, rn_rna_mu, rn_rna, modelyear))/60
 #utilisateur     systeme      ecoule 
 #1.8375000   0.1458333   1.9995000 
-save(modelyear, file= str_c(ddatawd, "modelyear22nodam.Rdata"))
-load(file= str_c(ddatawd, "modelyear22nodam.Rdata"))
+save(modelyear, file= str_c(ddatawd, "modelyear23nodam.Rdata"))
+load(file= str_c(ddatawd, "modelyear23nodam.Rdata"))
 
 # ATTENTION perc_female is female / yellow + male + female 
-nnn <- match("2022",dimnames(modelyear)[3][[1]])
+nnn <- match("2021",dimnames(modelyear)[3][[1]])
 
 nsilver<- colSums(modelyear["nsilver",,], na.rm=TRUE)/10^6
 colMeans(modelyear["density",,], na.rm=TRUE)
@@ -9613,6 +9682,10 @@ plot(dimnames(modelyear)[3][[1]], nsilver )
 ```
 ### Create excel tabs for report
 ```{r extract_for_nat_report, echo=FALSE, eval=FALSE}
+# require('xlsx')
+# require('rJava')
+#JRT 12/02 : If R 64b is running, Java 64bits needed
+#JRT 13/02 : These files are for L. Beaulaton, csv files would do ok !
 #load(file=file.path(ddatawd,"rn_rna.Rdata"))
 load( file=str_c(ddatawd, "rn_rna_predict.Rdata"))
 rnloc <- rn_rna_predict %>%
@@ -9630,7 +9703,7 @@ rnloc <- rn_rna_predict %>%
 		rename(zone=area_sudo) 
 rm(rn_rna_predict)
 
-load(file= str_c(ddatawd, "modelyear22.Rdata"))
+load(file= str_c(ddatawd, "modelyear_2023.Rdata"))
 
 
 
@@ -9709,16 +9782,19 @@ surf_per_emu_watertype <- surf_per_emu_watertype %>% 		inner_join(
 						summarize(wettedsurfacekm2=sum(wettedsurfacem2,na.rm=TRUE)/10^6,
 						wettedsurfaceotherm2=sum(wettedsurfaceotherm2,na.rm=TRUE)/10^6)
 )		
-eda_data_nat[eda_data_nat$var%in%c("byellow","bsilver"),"value"]<-eda_data_nat[eda_data_nat$var%in%c("byellow","bsilver"),"value"]/1000						
-saveRDS(eda_data_nat, file = file.path("C:/workspace/rapportage-pga/data","eda_data_nat.Rds"))
-saveRDS(surf_per_emu_watertype, file = file.path("C:/workspace/rapportage-pga/data","surf_per_emu_watertype.Rds"))
+#JRT, 12/02 : pas de colonne value à ce stade...
+# eda_data_nat[eda_data_nat$var%in%c("byellow","bsilver"),"value"]<-eda_data_nat[eda_data_nat$var%in%c("byellow","bsilver"),"value"]/1000						
+saveRDS(eda_data_nat, file = str_c(ddatawd,"eda_data_nat.Rds"))
+saveRDS(surf_per_emu_watertype, str_c(ddatawd,"surf_per_emu_watertype.Rds"))
 #eda_data_nat <- readRDS(file.path("C:/workspace/rapportage-pga/data","eda_data_nat.Rds"))
 #surf_per_emu_watertype <- readRDS(file.path("C:/workspace/rapportage-pga/data","surf_per_emu_watertype.Rds"))
 
-xlsx::write.xlsx(eda_data_nat, file = file.path("C:/workspace/rapportage-pga/data","eda_data_nat.xlsx"))
-xlsx::write.xlsx(surf_per_emu_watertype, file = file.path("C:/workspace/rapportage-pga/data","surf_per_emu_watertype0.xlsx"))	
+# xlsx::write.xlsx(eda_data_nat, file = str_c(tablewd,"eda_data_nat.xlsx"))
+# xlsx::write.xlsx(surf_per_emu_watertype,  str_c(tablewd,"surf_per_emu_watertype0.xlsx"))	
+write.csv(eda_data_nat, file = str_c(tablewd,"eda_data_nat.csv"))
+write.csv(surf_per_emu_watertype,  str_c(tablewd,"surf_per_emu_watertype0.csv"))
 
-load(file= str_c(ddatawd, "modelyear22nodam.Rdata"))
+load(file= str_c(ddatawd, "modelyear23nodam.Rdata"))
 eda_data_nat_no_dam <- mapply(fun_modelyear,
 		var=c("nsilver","nyellow","nsilver_r","nsilver_o","byellow","bsilver",
 				"delta","density","density025","density0975","sex_ratio"),
@@ -9728,7 +9804,8 @@ eda_data_nat_no_dam <- mapply(fun_modelyear,
 eda_data_nat_no_dam <-do.call(rbind, eda_data_nat_no_dam)
 eda_data_nat_no_dam <- eda_data_nat_no_dam %>% pivot_wider(id_cols=c("emu","year"), names_from=var, values_from=value)
 save(eda_data_nat_no_dam, file= str_c(ddatawd,"eda_data_nat_no_dam.Rdata"))
-xlsx::write.xlsx(eda_data_nat_no_dam, file = file.path("C:/workspace/rapportage-pga/data","eda_data_nat_no_dam.xlsx"))
+# xlsx::write.xlsx(eda_data_nat_no_dam, file =  str_c(tablewd,"eda_data_nat_no_dam.xlsx"))
+write.csv(eda_data_nat_no_dam, file =  str_c(tablewd,"eda_data_nat_no_dam.csv"))
 
 #save(eda_data_sudo_only, file = file.path("C:/workspace/Shiny_results/EDA_data","eda_data_sudo_only.Rdata"))
 # eda_data_all[eda_data_all$geo_level=="basin"&eda_data_all$geo_label=='FR212340'&eda_data_all$year==2015,]
@@ -9738,18 +9815,18 @@ xlsx::write.xlsx(eda_data_nat_no_dam, file = file.path("C:/workspace/rapportage-
 ### Plots
 ```{r habitat_loss, echo=FALSE, eval=FALSE}
 load(file= str_c(ddatawd,"eda_data_nat_no_dam.Rdata"))
-eda_data_nat<- readRDS(file = file.path("C:/workspace/rapportage-pga/data","eda_data_nat.Rds"))
-surf_per_emu_watertype <- readRDS(file.path("C:/workspace/rapportage-pga/data","surf_per_emu_watertype.Rds"))
+eda_data_nat<- readRDS(file = str_c(ddatawd,"eda_data_nat.Rds"))
+surf_per_emu_watertype <- readRDS(file=str_c(ddatawd,"surf_per_emu_watertype.Rds"))
 
 nrow(eda_data_nat)
 nrow(eda_data_nat_no_dam)
 ex(
 perc_hab_emuDT <- inner_join(
 eda_data_nat %>%
-		filter(year=='2022')%>% 
+		filter(year=='2021')%>% 
 		select(emu, nsilver, bsilver),
 eda_data_nat_no_dam %>%
-		filter(year=='2022') %>%
+		filter(year=='2021') %>%
 		select(emu, nsilver, bsilver)%>%
 		rename_at(vars(-emu),function(x) paste0(x,"_nodams")),
 by="emu") %>%
@@ -9778,7 +9855,7 @@ dev.off()
 ### Save no dam results in dbeel
 ```{r extract_for_databasenodam, echo=FALSE, eval=FALSE}
 load(file=str_c(ddatawd, "rn_rna.Rdata")) # 512711
-load(file= str_c(ddatawd, "modelyear22nodam.Rdata"))
+load(file= str_c(ddatawd, "modelyear23nodam.Rdata"))
 rnloc <- rn_rna %>%
 		select(idsegment, country, emu, area_sudo, seaidsegment) %>%
 		rename(zone=area_sudo) 
@@ -9826,17 +9903,17 @@ eda_data_long <- cbind(eda_data_long,"density0975"=eda_data_long_list[["density0
 eda_data_long <- cbind(eda_data_long,"sex_ratio"=eda_data_long_list[["sex_ratio"]]$the_var)
 save(eda_data_long, file = file.path(ddatawd,"eda_data_long_nodam.Rdata"))
 #load(file = file.path(ddatawd,"eda_data_long_nodam.Rdata"))
-con=dbConnect(PostgreSQL(), 		
-		dbname="eda2.3", 		
-		host="localhost",
-		port=5432, 		
-		user= userlocal, 		
-		password= passwordlocal)
+# con=dbConnect(PostgreSQL(), 		
+# 		dbname="eda2.3", 		
+# 		host="localhost",
+# 		port=5432, 		
+# 		user= userlocal, 		
+# 		password= passwordlocal)
+DBI::dbExecute(con, "DROP TABLE if exists dbeel_rivers.rne_annual_nodam")
 DBI::dbWriteTable(con, "rne_annual_nodam", eda_data_long)
-DBI::dbExecute(con, "DROP TABLE dbeel_rivers.rne_annual")
 DBI::dbExecute(con, "ALTER TABLE rne_annual_nodam set schema dbeel_rivers")
 DBI::dbExecute(con, "ALTER TABLE dbeel_rivers.rne_annual_nodam ADD CONSTRAINT c_pk_year_idsegment_nodam PRIMARY KEY(idsegment, year)") 
-DBI::dbExecute(con, "COMMENT ON TABLE dbeel_rivers.rne_annual_nodam is 'Predictions delta gamma multinomial yellow  silver without dam 1985 2005, january 2021'")
+DBI::dbExecute(con, "COMMENT ON TABLE dbeel_rivers.rne_annual_nodam is 'Predictions delta gamma multinomial yellow  silver without dam 1985 2021, january 2024'")
 ```
 ### Cumulative data on silver eels
 ```{r silver_cum_nodam, echo=FALSE, eval=FALSE}
@@ -10040,19 +10117,19 @@ silver_upstream_nodam <- rios_surf@data[,c("cnsilver","idsegment")]
 silver_upstream_nodam$is_pristine_distribution_area <- silver_upstream_nodam$cnsilver>1
 
 #########################
-# Same calculation for 2022
+# Same calculation for 2021
 #########################
 rios_surf@data <- inner_join(rios_surf@data[,-match("nsilver",colnames(rios_surf@data))], 
-		eda_data_long[eda_data_long$year==2022,c("idsegment","nsilver")])
+		eda_data_long[eda_data_long$year==2021,c("idsegment","nsilver")])
 rios_surf <- silver_eel_production(rios_surf)
 # verify that rows have not been shuffled
 stopifnot(all.equal(silver_upstream_nodam$idsegment[1:100],rios_surf@data[1:100,c("idsegment")]))
-# replace with value 2022
+# replace with value 2021
 silver_upstream_nodam$"cnsilver" <- rios_surf@data[,"cnsilver"]
 silver_upstream_nodam$is_current_distribution_area <- silver_upstream_nodam$cnsilver>1
 silver_upstream_nodam <- silver_upstream_nodam[,c(2,1,4,3)]
 silver_upstream_nodam <- rename(silver_upstream_nodam, 
-		is_pristine_distribution_area_2022=is_current_distribution_area,
+		is_pristine_distribution_area_2021=is_current_distribution_area,
 		is_pristine_distribution_area_1985=is_pristine_distribution_area)
 silver_upstream_nodam <- 		
 		inner_join(silver_upstream_nodam, eda_data_long[eda_data_long$year==1985,c("idsegment","delta")])
@@ -10060,18 +10137,18 @@ silver_upstream_nodam <- rename(silver_upstream_nodam, delta_nodam_1985 = delta)
 save(silver_upstream_nodam, file=str_c(ddatawd,"silver_upstream_nodam.Rdata"))
 # load(file=str_c(ddatawd,"silver_upstream_nodam.Rdata"))
 
-con=dbConnect(PostgreSQL(), 		
-		dbname="eda2.3", 		
-		host="localhost",
-		port=5432, 		
-		user= userlocal, 		
-		password= passwordlocal)
+# con=dbConnect(PostgreSQL(), 		
+# 		dbname="eda2.3", 		
+# 		host="localhost",
+# 		port=5432, 		
+# 		user= userlocal, 		
+# 		password= passwordlocal)
 DBI::dbExecute(con, "DROP TABLE if exists dbeel_rivers.silver_upstream_nodam")
 DBI::dbWriteTable(con, "silver_upstream_nodam",silver_upstream_nodam)
 DBI::dbExecute(con, "ALTER TABLE silver_upstream_nodam SET SCHEMA dbeel_rivers")
-DBI::dbExecute(con,"SELECT AddGeometryColumn ('dbeel_rivers','silver_upstream_nodam','geom',3035,'MULTILINESTRING',2, false);
-				UPDATE  dbeel_rivers.silver_upstream_nodam set geom=rn.geom FROM
-				dbeel_rivers.rn   WHERE rn.idsegment=silver_upstream_nodam.idsegment;")# 512711
+DBI::dbExecute(con,"SELECT AddGeometryColumn ('dbeel_rivers','silver_upstream_nodam','geom',3035,'MULTILINESTRING',2, false);")
+DBI::dbExecute(con,"UPDATE  dbeel_rivers.silver_upstream_nodam set geom=rn.geom FROM
+				dbeel_rivers.rn   WHERE rn.idsegment=silver_upstream_nodam.idsegment;")
 ```
 
 ## Additional results or data for annexes
@@ -10092,9 +10169,14 @@ table_weight_silver[2,5]<- table_weight_silver[3,5]
 
 table(rn_rna_predict$isnotdry, rn_rna_predict$country)
 #FINAL
-#FR     PT     SP
+#         FR     PT     SP
 #FALSE      0  60346 243857
 #TRUE  114384  14487  79637
+
+#2023
+  #           FR     PT     SP
+  # FALSE      0  60322 243828
+  # TRUE  114304  13860  79467
 
 
 (vvv$result$wettedsurfacem2_country <-
@@ -10103,7 +10185,10 @@ table(rn_rna_predict$isnotdry, rn_rna_predict$country)
 					sum, 
 					na.rm=TRUE)/10^6)
 #FR        PT        SP 
-#1122.1770  222.9486  727.3974 					
+#1122.1770  222.9486  727.3974
+#2023
+#        FR        PT        SP 
+# 1118.5099  213.0538  727.3566 
 
 (vvv$result$wettedsurfacem2lost_country <-
 			tapply(rn_rna_predict$wettedsurfacem2 * !rn_rna_predict$isnotdry,
@@ -10113,6 +10198,9 @@ table(rn_rna_predict$isnotdry, rn_rna_predict$country)
 # FINAL
 # FR       PT       SP 
 # 0.0000 285.8887 771.0731 
+# 2023
+  #     FR       PT       SP 
+  # 0.0000 284.1127 771.0429 
 
 (vvv$result$wettedsurfacem2lostother_country <-
 			tapply(rn_rna_predict$wettedsurfaceotherm2 * !rn_rna_predict$isnotdry,
@@ -10123,6 +10211,11 @@ table(rn_rna_predict$isnotdry, rn_rna_predict$country)
 # FINAL
 #FR        PT        SP 
 # 0.0000  360.9988 1887.9219 
+
+# 2023
+   #     FR        PT        SP 
+   # 0.0000  359.3955 1887.8946
+
 (vvv$result$wettedsurfacem2other_country <-
 tapply(rn_rna_predict$wettedsurfaceotherm2 * rn_rna_predict$isnotdry,
 		rn_rna_predict$country, 
@@ -10130,6 +10223,10 @@ tapply(rn_rna_predict$wettedsurfaceotherm2 * rn_rna_predict$isnotdry,
 		na.rm=TRUE)/10^6)
 #FR       PT       SP 
 #6009.650 1124.737 2646.544 
+
+# #2023
+#        FR        PT        SP 
+# 5763.1515  544.1119 2529.0998 
 
 #beta
 #FR        PT        SP 
@@ -10169,6 +10266,10 @@ tapply(rn_rna_predict$wettedsurfaceotherm2 * rn_rna_predict$isnotdry,
 #FR       PT       SP 
 #6001.269 1112.048 2632.454 
 
+#2023
+#        FR        PT        SP 
+# 5763.1515  544.1119 2529.0998 
+
 
 
 (vvv$result$wettedsurfacem2_emu <-
@@ -10178,6 +10279,12 @@ tapply(rn_rna_predict$wettedsurfaceotherm2 * rn_rna_predict$isnotdry,
 #277493886  33545887  21839812  14556338 112097629  77734097 613028762   6739168  43539966   1219610 298724958  52700926  32722013  53933828 196593980 
 #FR_Loir   FR_Meus   FR_Rhin   FR_Rhon   FR_Sein   PT_Port 
 #241403110  20700751  53680699 292238545 179282207 506942115 
+
+#2023
+# BE_Meus BE_Sche BE_Sein DE_Rhei ES_Anda ES_Astu ES_Basq ES_Cant ES_Cata ES_Gali ES_Inne ES_Minh ES_Nava ES_Vale FR_Adou FR_Arto FR_Bret FR_Garo FR_Loir FR_Meus 
+#    0.25    0.00    0.07    0.04  277.49   33.54   21.84   14.55  112.09   77.71  614.21    6.74   43.54  298.72   52.70   32.48   53.93  196.59  241.40   20.36 
+# FR_Rhin FR_Rhon FR_Sein LU_Luxe PT_Port 
+#   52.76  288.53  179.21    0.04  495.27 
 
 #Final
 (vvv$result$wettedsurfacem2_emu <-
@@ -10199,6 +10306,10 @@ rn_rna_predict$nsilver_r <-
 # version final (increase production to fix in estuary)
 #FR        PT        SP 
 #0.85 1.69 0.76 
+
+#2023
+#      FR      PT      SP 
+# 1.27806 9.96420 3.55157 
 
 
 # 1.63 (2015) briand et al. 2018 
@@ -10231,6 +10342,10 @@ rn_rna_predict$nsilver_w <- rn_rna_predict$density *
 vvv$result$nsilver_w_country <-
 		round(tapply(rn_rna_predict$nsilver_w,rn_rna_predict$country, sum, na.rm=TRUE)/10^6,3)
 
+#2023
+ #     FR      PT      SP 
+ # 13.191  61.246 322.429 
+
 # dry rivers production -----------------------
 
 
@@ -10238,8 +10353,17 @@ rn_rna_predict$nsilver_r_dry <-
 		rn_rna_predict$density * rn_rna_predict$wettedsurfacem2 * rn_rna_predict$psilver * !rn_rna_predict$isnotdry
 (vvv$result$nsilver_r_dry_country <-
 			tapply(rn_rna_predict$nsilver_r_dry,rn_rna_predict$country, sum, na.rm=TRUE)/10^6)
+      
+# 2023
+# FR       PT       SP 
+# 0.000000 6.064218 1.572561 
+
+
 # proportion of eel that would have been produced in dry rivers
 vvv$result$nsilver_r_dry_country/(vvv$result$nsilver_r_dry_country+vvv$result$nsilver_r_country)
+# 2023       
+# FR        PT        SP 
+# 0.0000000 0.3783416 0.3068931 
 
 rn_rna_predict$nsilver_w_dry <- rn_rna_predict$density * 
 		rn_rna_predict$wettedsurfaceotherm2 * 
@@ -10248,16 +10372,26 @@ rn_rna_predict$nsilver_w_dry <- rn_rna_predict$density *
 		rn_rna_predict$coeffwettedsurfaceother
 (vvv$result$nsilver_w_dry_country <-
 		round(tapply(rn_rna_predict$nsilver_w_dry,rn_rna_predict$country, sum, na.rm=TRUE)/10^6,3))
+# 2023
+#     FR     PT     SP 
+#  0.000  1.741 23.324 
 
 # proportion of eel that would have been produced in dry other waterbodies
 vvv$result$nsilver_w_dry_country/(vvv$result$nsilver_w_dry_country+vvv$result$nsilver_w_country)
 #FR         PT         SP 
 #0.00000000 0.04819508 0.12806715 
+# 2023
+#         FR         PT         SP 
+# 0.00000000 0.02764062 0.06745856 
 (vvv$result$nsilver_w_dry_country+vvv$result$nsilver_r_dry_country)/
 		(vvv$result$nsilver_w_dry_country+vvv$result$nsilver_w_country+
 			vvv$result$nsilver_r_dry_country+vvv$result$nsilver_r_country)
 #FR        PT        SP 
 #0.0000000 0.1497194 0.1454710 
+
+# 2023
+#         FR         PT         SP 
+# 0.00000000 0.09878095 0.07095521 
 
 # BETA
 #FR        PT        SP 
@@ -10273,7 +10407,8 @@ vvv$result$nsilver_w_dry_country/(vvv$result$nsilver_w_dry_country+vvv$result$ns
 #    7.28  4.95  12.15 
 #Ebro
 sum(rn_rna_predict[rn_rna_predict$seaidsegment=='SP322526',c("nsilver_w","nsilver_r")], na.rm=TRUE)
-
+# 2023
+# 697072.1
 
 #> tapply(rn_rna_predict$nsilverw,rn_rna_predict$country, sum, na.rm=TRUE)/10^6
 
@@ -10310,6 +10445,9 @@ vvv$result$nyellow_r_country <- tapply(rn_rna_predict$nyellow_r, rn_rna_predict$
 # FINAL
 #FR       PT       SP 
 #17.54930 22.08653  8.19165 
+#2023
+#       FR       PT       SP 
+# 32.04105 54.32817 22.32547 
 
 # the downstream part of the largest rivers is in Portugal
 
@@ -10334,6 +10472,10 @@ vvv$result$nyellow_w_country <- tapply(rn_rna_predict$nyellow_w, rn_rna_predict$
 #FINAL COEFF
 #FR        PT        SP 
 #125.32318  78.09744 170.88455 
+#2023
+#       FR       PT       SP 
+# 264.4876 173.3939 773.9940
+
 # BIOMASS
 load(file=file.path(ddatawd, "silver_eel.Rdata"))
 silver_eel$country <- as.factor(silver_eel$country)
@@ -10450,7 +10592,7 @@ bind_rows(
 								"$\\sum{W_o}$"=sum(wettedsurfaceotherm2notdry, na.rm=TRUE)/10^6,
 								"$\\sum{N}$"=round(sum(nyellow_r+nyellow_w, na.rm=TRUE)/10^6,3))
 		) %>%
-		xtable(caption="Eel number and wetted area per country in 2022, $\\bar{d}$ density 
+		xtable(caption="Eel number and wetted area per country in 2021, $\\bar{d}$ density 
 						\\si{eel\\per\\squared\\metre},
 						$\\sum{N_r}$ number of eel in the rivers in millions, 
 						$\\sum{W_r}$ wetted surface in \\si{\\squared\\kilo\\metre}, 
@@ -10493,7 +10635,7 @@ bind_rows(
 								"$\\sum{W_o}$"=sum(wettedsurfaceotherm2notdry, na.rm=TRUE)/10^6,
 								"$\\sum{N}$"=round(sum(nyellow_r+nyellow_w, na.rm=TRUE)/10^6,3)) 
 		) %>%
-		xtable(caption="Eel number and wetted area per emu in 2022, \\bar{d_y} density 
+		xtable(caption="Eel number and wetted area per emu in 2021, \\bar{d_y} density 
 						\\si{eel\\per\\squared\\metre},
 						$\\sum{N_r}$ number of eel in the rivers in millions, 
 						$\\sum{W_r}$ wetted surface in \\si{\\squared\\kilo\\metre}, 
@@ -10538,7 +10680,7 @@ bind_rows(
 								"$\\sum{W_o}$"=sum(wettedsurfaceotherm2notdry, na.rm=TRUE)/10^6,
 								"$\\sum{N}$"=round(sum(nyellow_r+nyellow_w, na.rm=TRUE)/10^6,3)) 
 		) %>%
-		xtable(caption="Eel number and wetted area per sudoe zone in 2022, $\\bar{d}$  
+		xtable(caption="Eel number and wetted area per sudoe zone in 2021, $\\bar{d}$  
 						\\si{eel\\per\\squared\\metre},
 						$\\sum{N_r}$ number of eel in the rivers in millions, 
 						$\\sum{W_r}$ wetted surface in \\si{\\squared\\kilo\\metre}, 
@@ -10588,7 +10730,7 @@ bind_rows(
 		
 		
 		) %>%
-		xtable(caption="Silver eel number and wetted area per country in 2022, 
+		xtable(caption="Silver eel number and wetted area per country in 2021, 
 						$\\sum{Ns_r}$ (million) number of silver eel produced on the river network,
 						$\\sum{Ns_o}$ (million) number of silver eel produced on additional waterbodies,
 						$\\sum{Ns}$ (million) number of silver,
@@ -10637,7 +10779,7 @@ bind_rows(
 		
 		
 		) %>%
-		xtable(caption="Silver eel number and wetted area per emu in 2022, 
+		xtable(caption="Silver eel number and wetted area per emu in 2021, 
 						$\\sum{Ns_r}$ (million) number of silver eel produced on the river network,
 						$\\sum{Ns_o}$ (million) number of silver eel produced on additional waterbodies,
 						$\\sum{Ns}$ (million) number of silver,
@@ -10687,7 +10829,7 @@ bind_rows(
 		
 		
 		) %>%
-		xtable(caption="Silver eel number and wetted area per sudoe zone in 2022, 
+		xtable(caption="Silver eel number and wetted area per sudoe zone in 2021, 
 						$\\sum{Ns_r}$ (million) number of silver eel produced on the river network,
 						$\\sum{Ns_o}$ (million) number of silver eel produced on additional waterbodies,
 						$\\sum{Ns}$ (million) number of silver,
@@ -10736,7 +10878,7 @@ bind_rows(
 		
 		
 		) %>%
-		xtable(caption="Silver eel number and wetted area per country in 2022, 
+		xtable(caption="Silver eel number and wetted area per country in 2021, 
 						$\\sum{Ns_r}$ (million) number of silver eel produced on the river network,
 						$\\sum{Ns_o}$ (million) number of silver eel produced on additional waterbodies,
 						$\\sum{Ns}$ (million) number of silver,
@@ -10918,7 +11060,7 @@ big_table_biom <- left_join(rn_rna_predict_transport,
 				"b" = br+bw			
 		
 		)%>%
-		select(density2, nyellow_r, nsilver_r, wettedsurfacem2, nyellow_w, nsilver_w, wettedsurfaceotherm2, country, emu, area_sudo,
+		select(density, nyellow_r, nsilver_r, wettedsurfacem2, nyellow_w, nsilver_w, wettedsurfaceotherm2, country, emu, area_sudo,
 				nr, br, nw, bw, n, b, bmale, bfemale, nmale, nfemale, isnotdry) 
 
 
@@ -11004,7 +11146,7 @@ bind_rows(
 # By sudoearea --------------------------------
 
 bind_rows(
-				big_table_biom %>%
+			  big_table_biom %>%
 						group_by(area_sudo) %>%
 						mutate (wettedsurfacem2notdry = wettedsurfacem2 * isnotdry,
 								wettedsurfaceotherm2notdry = wettedsurfaceotherm2 * isnotdry)  %>%
@@ -11021,7 +11163,7 @@ bind_rows(
 								wettedsurfaceotherm2notdry = wettedsurfaceotherm2 * isnotdry)  %>%
 						summarize(
 								"Sudoe area" = "All",
-								"$\\bar{d}$"=mean(density, na.rm=TRUE),
+								"$\\bar{d_y}$"=mean(density, na.rm=TRUE),
 								"$\\sum{N_r}$"=round(sum(nyellow_r, na.rm=TRUE)/10^6, 3),				
 								"$\\sum{W_r}$"=sum(wettedsurfacem2notdry, na.rm=TRUE)/10^6,
 								"$\\sum{N_o}$"=round(sum(nyellow_w, na.rm=TRUE)/10^6,3),				
@@ -11075,9 +11217,9 @@ bind_rows(
 		
 		
 		) %>%
-		xtable(caption="Silver eel number and wetted area per country in 2022 (with transport model).",
+		xtable(caption="Silver eel number and wetted area per country in 2021 (with transport model).",
 				label="table_result_silver",
-				align="llrrrrrrrrrr") %>%
+				align="llrrrrrrrr") %>%
 		print.xtable(type="latex",
 				file=file.path(tablewd,"table_result_silver_per_country_transport.tex"),
 				table.placement='htpb',
@@ -11116,7 +11258,7 @@ bind_rows(
 		
 		
 		) %>%
-		xtable(caption="Silver eel number and wetted area per emu in 2022 (with transport model).",
+		xtable(caption="Silver eel number and wetted area per emu in 2021 (with transport model).",
 				label="table_result_silver",
 				align="llrrrrrrrr") %>%
 		print.xtable(type="latex",
@@ -11158,7 +11300,7 @@ bind_rows(
 		
 		
 		) %>%
-		xtable(caption="Silver eel number and wetted area per sudoe area in 2022 (with transport model)",
+		xtable(caption="Silver eel number and wetted area per sudoe area in 2021 (with transport model)",
 				label="table_result_silver",
 				align="llrrrrrrrr") %>%
 		print.xtable(type="latex",
@@ -11176,6 +11318,7 @@ save(vvv, file=paste0(ddatawd,"vvv.Rdata"))
 ```
 ### Habitat synthesis
 ```{r habitat, echo=FALSE, eval=FALSE}
+require(openxlsx)
 load(file=str_c(ddatawd,"silver_upstream_nodam.Rdata"))
 load(file=str_c(ddatawd, "rn_rna_predict.Rdata")) # 512711
 
@@ -11195,7 +11338,7 @@ summarize_per_country <- rn_rna_predict %>%
 				"sumW_o_current"=sum(wettedsurfaceotherm2notdry*(delta>0.01), na.rm=TRUE)/10^6,
 				"sumW_r_nodam"=sum(wettedsurfacem2notdry*(delta_nodam_1985>0.01), na.rm=TRUE)/10^6,
 				"sumW_o_nodam"=sum(wettedsurfaceotherm2notdry*(delta_nodam_1985>0.01), na.rm=TRUE)/10^6)
-openxlsx::write.xlsx(summarize_per_country, file = str_c(ddatawd,"habitat_per_country.xlsx"))
+openxlsx::write.xlsx(summarize_per_country, file = str_c(tablewd,"habitat_per_country.xlsx"))
 
 
 # By EMU --------------------------------
@@ -11212,7 +11355,7 @@ summarize_per_emu <- rn_rna_predict %>%
 				"sumW_o_current"=sum(wettedsurfaceotherm2notdry*(delta>0.01), na.rm=TRUE)/10^6,
 				"sumW_r_nodam"=sum(wettedsurfacem2notdry*(delta_nodam_1985>0.01), na.rm=TRUE)/10^6,
 				"sumW_o_nodam"=sum(wettedsurfaceotherm2notdry*(delta_nodam_1985>0.01), na.rm=TRUE)/10^6)
-openxlsx::write.xlsx(summarize_per_emu, file = str_c(ddatawd,"habitat_per_emu_all.xlsx"))
+openxlsx::write.xlsx(summarize_per_emu, file = str_c(tablewd,"habitat_per_emu_all.xlsx"))
 
 # By basin --------------------------------
 summarize_per_basin <- rn_rna_predict %>%
@@ -11228,5 +11371,257 @@ summarize_per_basin <- rn_rna_predict %>%
 				"sumW_o_current"=sum(wettedsurfaceotherm2notdry*(delta>0.01), na.rm=TRUE)/10^6,
 				"sumW_r_nodam"=sum(wettedsurfacem2notdry*(delta_nodam_1985>0.01), na.rm=TRUE)/10^6,
 				"sumW_o_nodam"=sum(wettedsurfaceotherm2notdry*(delta_nodam_1985>0.01), na.rm=TRUE)/10^6)
-openxlsx::write.xlsx(summarize_per_basin, file = str_c(ddatawd,"habitat_per_basin.xlsx"))
+openxlsx::write.xlsx(summarize_per_basin, file = str_c(tablewd,"habitat_per_basin.xlsx"))
+```
+
+## Extract for final plot
+``` {r extract_for_shiny, echo=FALSE, eval=FALSE}
+
+require(ggplot2)
+load(file=file.path(ddatawd,"rn_rna.Rdata"))
+rnloc <- rn_rna %>%
+		select(idsegment, country, emu, area_sudo, seaidsegment) %>%
+		rename(zone=area_sudo) 
+rm(rn_rna)
+
+load(file= str_c(ddatawd, "modelyear_2023.Rdata"))
+
+
+
+#' this function produces a table with the following columns
+
+#' var         Name of the quantity eg . "nsilver", "nmale"....
+#' year        "1985" "1986" "1987" "1988" ...
+#' geo_level   One of  "all" "emu" "country" "zone" "basin"
+#' geo_label   the values corresponding to one label, eg. seaidsegment for basin, zone name for zone...
+#' value       the sum of var (don't know yet if I do average)
+#' of France if is_sudo_only = TRUE but only the area up to ATL_F if is_sudo_only = FALSE so
+#' only select one in the final dataset (TRUE OR FALSE) otherwise there will be duplicates.
+#' Maybe for the map we can extract is_sudo_only=TRUE and for the comparison with GEREM use
+
+
+
+fun_modelyear <- function(var="nsilver", 
+		summary_func=c("sum","mean","median"),
+		modelyear.=modelyear, rnloc.=rnloc,  is_sudo_only=TRUE, ...){
+	summary_func <- match.arg(summary_func)  # can use s, or sum, but will fail with m (partial matching)	
+	if (!var %in% dimnames(modelyear.)[[1]]) stop("var not in dataset check")
+	the_years <- dimnames(modelyear.)[[3]]
+	# prepare matrix
+	mat <- modelyear.[var,,]
+	mat <- cbind(rnloc.,mat)
+	# move to long format
+	matl <- mat %>% pivot_longer(cols=all_of(the_years),names_to="year",values_to="the_var")
+	# the variable is now named the_var
+	if (is_sudo_only) {
+		matl <- matl %>% filter(zone != 'RhinMeu')
+	}
+	
+	# summarize
+	#browser()
+	tabf <- bind_rows(
+			matl %>% 
+					group_by(year)%>%
+					summarise_at(vars('the_var'), .funs = summary_func,  ...) %>%
+					mutate(geo_level = "all", geo_label= "all"),			
+			matl %>% 
+					group_by(country,year) %>%
+					summarise_at(vars('the_var'), .funs = summary_func,  ...) %>%
+					rename(geo_label=country) %>%
+					mutate(geo_level = "country"),
+			matl %>% 
+					group_by(emu,year) %>%
+					summarise_at(vars('the_var'), .funs = summary_func,  ...) %>%
+					rename(geo_label=emu) %>%
+					mutate(geo_level = "emu"),
+			matl %>% 					
+					group_by(zone,year) %>%
+					summarise_at(vars('the_var'), .funs = summary_func,  ...) %>%
+					rename(geo_label=zone) %>%
+					mutate(geo_level = "zone"),			
+			matl %>% 
+					group_by(seaidsegment,year) %>%
+					summarise_at(vars('the_var'), .funs = summary_func,  ...) %>%
+					rename(geo_label = seaidsegment) %>%
+					mutate(geo_level = "basin")
+	)	
+	tabf$var <- var
+	tabf <- tabf %>% rename(value = the_var)
+	tabf <- tabf[,c("var","year","geo_level","geo_label","value")]
+	return(tabf)
+}
+
+eda_data_all <- mapply(fun_modelyear,
+		var=c("nsilver","nyellow","nsilver_r","nsilver_o","byellow","bsilver",
+				"delta","density","density025","density0975","sex_ratio"),
+		summary_func=c(rep("sum",6), rep("mean",5)),
+		is_sudo_only=FALSE,
+		na.rm=TRUE,
+		SIMPLIFY = FALSE)
+eda_data_all <-do.call(rbind, eda_data_all)
+eda_data_sudo_only <- mapply(fun_modelyear,
+		var=c("nsilver",#nsilver = nsilver_o + nsilver_r
+		      "nyellow",
+		      "nsilver_r",#for river (without other water surfaces)
+		      "nsilver_o",#for other water surfaces
+		      "byellow",
+		      "bsilver",
+				"delta","density","density025","density0975","sex_ratio"),
+		summary_func=c(rep("sum",6), rep("mean",5)),
+		is_sudo_only=TRUE,
+		na.rm=TRUE,
+		SIMPLIFY = FALSE)
+eda_data_sudo_only = do.call(rbind,eda_data_sudo_only)
+save(eda_data_all, file = file.path(ddatawd,"eda_data_all.Rdata"))
+save(eda_data_sudo_only, file = file.path(ddatawd,"eda_data_sudo_only.Rdata"))
+# calculation for Esti
+eda_data_sudo_only %>%filter(geo_level=="emu" & year %in% (2015) & var=="bsilver") %>%
+		group_by(geo_label) %>%
+		summarize(sum(value)/10^6)
+
+
+
+# eda_data_all[eda_data_all$geo_level=="basin"&eda_data_all$geo_label=='FR212340'&eda_data_all$year==2015,]
+#load( file = file.path("C:/workspace/Shiny_results/EDA_data","eda_data_all.Rdata"))
+
+eda_data_all[eda_data_all$var%in%c("byellow","bsilver"),"value"]<-eda_data_all[eda_data_all$var%in%c("byellow","bsilver"),"value"]/1000
+#eda_data_all[eda_data_all$var%in%c("byellow","bsilver")&eda_data_all$year==2015&eda_data_all$geo_label=='FR212340',]
+
+##PLOTS
+#2023 data
+load(file = file.path(ddatawd,"eda_data_all.Rdata"))
+eda_data_all_2023 <- eda_data_all
+eda_data_all_2023$run_eda <- '2023'
+#2021 data
+load(file = file.path(ddatawd,"eda_data_all_2021.Rdata"))
+eda_data_all_2021 <- eda_data_all
+eda_data_all_2021$run_eda <- '2021'
+
+
+##FR ONLY
+#abundance
+eda_data_all_FR_n <- bind_rows(
+                        eda_data_all_2023 %>%
+                          filter(geo_level=="country" & geo_label=="FR" & var %in% c("nyellow","nsilver")) ,
+                        eda_data_all_2021 %>%
+                          filter(geo_level=="country" & geo_label=="FR" & var %in% c("nyellow","nsilver")))
+
+png(file=paste(imgwd,"eels_abundance_1985_2023.png",sep=""), 10,10,units="in",res=300)
+#nsilver & nyellow 1985 --> 2001
+p <- ggplot(data=eda_data_all_FR_n,aes(x=year,y = value/1E6, group=interaction(var,run_eda), color= interaction(var,run_eda))) +
+  # geom_point(aes(y=med_theta),shape=18,size=3,color="chocolate") +
+  # geom_line(data=eda_data_all_FR[eda_data_all_FR$var=="nsilver",],aes(y=value),size=1,color="chocolate") +
+  geom_point(size=2) +
+  geom_line() +
+  # geom_point(data=eda_data_all_FR[eda_data_all_FR$var=="nyellow",],aes(y=value),size=1,color="darkblue")+
+  labs(x="Year",y="Abundance in millions ",color="Eels abundance (for each EDA run)") +
+  # scale_color_manual(labels = c("2017","2019"), 
+  #                    values=c("grey45","chocolate4")) +
+  # scale_x_continuous(breaks = seq(1985,2021, by = 5),limits = c(1985,2021)) +
+  scale_y_continuous(breaks = seq(5,500, by = 50),limits = c(5,500)) +
+  theme(panel.grid.minor=element_blank(),panel.grid.major = element_line(size = 0, colour = "gray",linetype=3),
+        axis.text.x = element_text(angle=90,hjust = 1,size=7),
+        axis.text.y = element_text(angle=0,hjust = 1,size=7),
+        plot.title = element_text(size=8),
+        panel.background = element_rect(fill="white",colour = "grey"))
+
+print(p)
+dev.off()
+
+table(eda_data_all_2023$var)
+#density
+eda_data_all_FR_d <- bind_rows(
+                        eda_data_all_2023 %>%
+                          filter(geo_level=="country" & geo_label=="FR" & var %in% c("density","density025","density0975")) ,
+                        eda_data_all_2021 %>%
+                          filter(geo_level=="country" & geo_label=="FR" & var %in% c("density","density025","density0975"))) %>%
+                  pivot_wider(names_from="var",values_from="value")
+
+# summary(eda_data_all_FR_d$density0975)
+
+png(file=paste(imgwd,"eels_density_1985_2023.png",sep=""), 10,10,units="in",res=300)
+#nsilver & nyellow 1985 --> 2001
+p <- ggplot(data=eda_data_all_FR_d,aes(x=year,y = density, group=run_eda, fill=run_eda)) +
+  geom_point(size=1) +
+  geom_line() +
+  geom_ribbon(aes(ymin=density025, ymax=density0975),alpha=0.2) +
+  # geom_point(data=eda_data_all_FR[eda_data_all_FR$var=="nyellow",],aes(y=value),size=1,color="darkblue")+
+  labs(x="Year",y="Density",fill="EDA run") +
+  # scale_color_manual(labels = c("2017","2019"), 
+  #                    values=c("grey45","chocolate4")) +
+  # scale_x_continuous(breaks = seq(1985,2021, by = 5),limits = c(1985,2021)) +
+  scale_y_continuous(breaks = seq(0,0.07, by = .01),limits = c(0,0.07)) +
+  theme(panel.grid.minor=element_blank(),panel.grid.major = element_line(size = 0, colour = "gray",linetype=3),
+        axis.text.x = element_text(angle=90,hjust = 1,size=8),
+        axis.text.y = element_text(angle=0,hjust = 1,size=8),
+        plot.title = element_text(size=8),
+        panel.background = element_rect(fill="white",colour = "grey"))
+
+print(p)
+dev.off()
+
+#n_silver river + other
+eda_data_all_FR_silver <- bind_rows(
+                        eda_data_all_2023 %>%
+                          filter(geo_level=="country" & geo_label=="FR" & var %in% c("nsilver_r","nsilver_o")) ,
+                        eda_data_all_2021 %>%
+                          filter(geo_level=="country" & geo_label=="FR" & var %in% c("nsilver_r","nsilver_o"))) 
+
+# summary(eda_data_all_FR_silver$nsilver)
+
+png(file=paste(imgwd,"eels_nsilver_1985_2023.png",sep=""), 10,10,units="in",res=300)
+#nsilver & nyellow 1985 --> 2001
+p <- ggplot(data=eda_data_all_FR_silver,aes(x=year,y = value/1E6, group=interaction(var,run_eda), color= interaction(var,run_eda))) +
+  # geom_point(aes(y=med_theta),shape=18,size=3,color="chocolate") +
+  # geom_line(data=eda_data_all_FR[eda_data_all_FR$var=="nsilver",],aes(y=value),size=1,color="chocolate") +
+  geom_point(size=2) +
+  geom_line() +
+  # geom_point(data=eda_data_all_FR[eda_data_all_FR$var=="nyellow",],aes(y=value),size=1,color="darkblue")+
+  labs(x="Year",y="Abundance in millions ",color="Silver eels abundance (for each source/EDA run)") +
+  # scale_color_manual(labels = c("2017","2019"), 
+  #                    values=c("grey45","chocolate4")) +
+  # scale_x_continuous(breaks = seq(1985,2021, by = 5),limits = c(1985,2021)) +
+  scale_y_continuous(breaks = seq(0,100, by = 50),limits = c(0,100)) +
+  theme(panel.grid.minor=element_blank(),panel.grid.major = element_line(size = 0, colour = "gray",linetype=3),
+        axis.text.x = element_text(angle=90,hjust = 1,size=7),
+        axis.text.y = element_text(angle=0,hjust = 1,size=7),
+        plot.title = element_text(size=8),
+        panel.background = element_rect(fill="white",colour = "grey"))
+
+print(p)
+dev.off()
+
+#b_silver
+eda_data_all_FR_bsilver <- bind_rows(
+                        eda_data_all_2023 %>%
+                          filter(geo_level=="country" & geo_label=="FR" & var %in% c("bsilver")) ,
+                        eda_data_all_2021 %>%
+                          filter(geo_level=="country" & geo_label=="FR" & var %in% c("bsilver"))) #%>%
+                        # pivot_wider(names_from='run_eda', values_from='value')
+
+write.csv(eda_data_all_FR_bsilver, file="eda_data_all_FR_bsilver.csv")
+# summary(eda_data_all_FR_silver$nsilver)
+
+png(file=paste(imgwd,"eels_bsilver_1985_2023.png",sep=""), 10,10,units="in",res=300)
+#nsilver & nyellow 1985 --> 2001
+p <- ggplot(data=eda_data_all_FR_bsilver,aes(x=year,y = value/1E9, group=run_eda, color= run_eda)) +
+  # geom_point(aes(y=med_theta),shape=18,size=3,color="chocolate") +
+  # geom_line(data=eda_data_all_FR[eda_data_all_FR$var=="nsilver",],aes(y=value),size=1,color="chocolate") +
+  geom_point(size=2) +
+  geom_line() +
+  # geom_point(data=eda_data_all_FR[eda_data_all_FR$var=="nyellow",],aes(y=value),size=1,color="darkblue")+
+  labs(x="Year",y="Biomass (10^3) ",color="Silver eels abundance (for EDA run)") +
+  # scale_color_manual(labels = c("2017","2019"), 
+  #                    values=c("grey45","chocolate4")) +
+  # scale_x_continuous(breaks = seq(1985,2021, by = 5),limits = c(1985,2021)) +
+  scale_y_continuous(breaks = seq(0,10, by = 1),limits = c(0,10)) +
+  theme(panel.grid.minor=element_blank(),panel.grid.major = element_line(size = 0, colour = "gray",linetype=3),
+        axis.text.x = element_text(angle=90,hjust = 1,size=7),
+        axis.text.y = element_text(angle=0,hjust = 1,size=7),
+        plot.title = element_text(size=8),
+        panel.background = element_rect(fill="white",colour = "grey"))
+
+print(p)
+dev.off()
+#
 ```

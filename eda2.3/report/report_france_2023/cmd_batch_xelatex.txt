@@ -1,1 +1,3 @@
-xelatex EDA_France_2024.Rnw --interaction=nonstopmode
+xelatex EDA_France_2024 --interaction=nonstopmode
+BibTeX  EDA_France_2024
+xelatex EDA_France_2024 --interaction=nonstopmode
