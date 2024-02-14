@@ -1516,9 +1516,9 @@ dam_rios <- loaddb2(dam_rios)
 #Calling loadb2 method for zonegeo :France, emu:FR_Bret,FR_Loir, basin:
 #    Attention use loaddb() with cumulated_dam_impact (the version using routing from downstream) and loaddb2() with cumulated_dam_impact2  (the version using the join_obstruction_rn_downstream big big table)
 #join_obstruction_rn_downstream  loaded 1784364 lines
-#time for query on downstream path (mins) = 1.77  
+#time for query on downstream path (mins) = 1.02  
 #dam data loaded (@datadam): 27795 lines 
-#time for query on dams (mins) = 0.11  
+#time for query on dams (mins) = 0.09  
 #time for query (mins) 1.9riversegment data loaded (@data): 34196 lines 
 #data from the riversegments loaded: 34196 lines 
 #time for query on rivers (mins) = 1.93  

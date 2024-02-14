@@ -42,14 +42,14 @@ setMethod("initialize", "BaseEdaRiosRiversegmentsDam",
         joinschema = "sudoang",
         join_obstruction_rn_downstream = "france.join_obstruction_rn_downstream",
         ...) {
-      # browser()
+
       .Object <-
           callNextMethod(.Object, ...)  # ... passes other arguments to BaseEdaRios Initialize method
       .Object@join_obstruction_rn_downstream <-
           join_obstruction_rn_downstream
       .Object@jointable <- jointable
       .Object@joinschema <- joinschema
-      #browser()
+
       #			.Object@zonegeo <- Object@zonegeo
       #			.Object@emu <- Object@emu
       #			.Object@basin <- Object@basin
@@ -1025,7 +1025,7 @@ setMethod(
       # sans ne fait rien
       coeff_none <- data.frame("score"= c(4,3,2,1), 
           "coeff"= c(1, 1, 1, 1))
-      #browser()
+
       # I use a left join but will have some missing values
       dams <- dplyr::left_join(object@datadam, predicted_height %>% select(-id_original), by = "ob_id") #27265
       # belleville : op_id=3ebf4db1-3a67-4191-ae6d-4185259c967d
@@ -1043,14 +1043,15 @@ setMethod(
 
       # change 21/03
       # I don't want no linked dams
+      browser()
       dams <- dams %>% filter(is.na(op_op_id)) # 24641
       # remove penstock pipes from dataset
       dams <-
-          dams %>% filter(dams$obstruction_type_code != 'PP') #  24641
+          dams %>% filter(dams$obstruction_type_code != 'PP' | is.na(dams$obstruction_type_code)) #  24641
       
       
-      browser()
-      dams %>% filter(dams$id_original.x == 'ROE58432')
+ 
+      #dams %>% filter(dams$id_original == 'ROE58432')
       
       # view -> object@dbeel_view_pass
       pass <- object@dbeel_view_pass%>% filter(species == sps)%>%
@@ -1241,7 +1242,7 @@ setMethod(
         
         # h <- fntrans(h=h,pass_=pass,score_=score,power=1)
         h <- fntrans(...)
-        #browser()
+
         dat <- tibble(h, id)
         sumdat <-
             dat %>% group_by(id) %>%  summarize(sh = sum(h, na.rm = TRUE))
@@ -2844,7 +2845,7 @@ setMethod(
         interval="(2019,2022]",
         output ="leaflet"
         ) {
-         # browser()
+  
       #plot(st_geometry(object@shp),col="blue")
       #plot(st_geometry(object@shpdam),col="black",add=TRUE)
       if (!is.character(column))
@@ -2914,7 +2915,6 @@ setMethod(
 
 #setMethod("import_column",signature=signature("BaseEdaRiosRiversegmentsDam"),
 #		definition=function(object, columns, columnsbase, ask=TRUE,...) {
-#			#browser()
 #			if (any(class(columns)!="character")) stop ("columns must be a character")
 #			if (any(class(columnsbase)!="character")) stop ("columnsbase must be a character")
 #			if (nrow(object@data)==0) stop ("No data in object@data, did you run the calculations ?")
