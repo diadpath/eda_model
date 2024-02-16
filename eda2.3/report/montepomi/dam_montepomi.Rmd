@@ -1524,7 +1524,7 @@ dam_rios <- loaddb2(dam_rios)
 #time for query on rivers (mins) = 1.93  
 #Final join_downstream_obstruction_rn size 1784364 
 #time for query on pass (mins) = 0.35  
-#number of rows for dbeel_view_pass :167747 => 83773
+#number of rows for dbeel_view_pass :167747 => 83285
 #time for query on score (mins) = 0.05  
 #number of rows for dbeel_view_score :8350 => 11835 
 
@@ -2331,7 +2331,7 @@ rna.strahler,
 temp_dam_rios_p_sp.*
 FROM montepomi.temp_dam_rios_p_sp JOIN
 france.rn ON rn.idsegment = temp_dam_rios_p_sp.idsegment
-JOIN france.rna on rna.idsegment = rn.idsegment") # 34193
+JOIN france.rna on rna.idsegment = rn.idsegment") # 34196
 
 ```
 

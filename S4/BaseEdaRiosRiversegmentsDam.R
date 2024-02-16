@@ -1041,9 +1041,7 @@ setMethod(
                   %within%interval(start = as.POSIXlt(ob_starting_date), end = as.POSIXlt(ob_ending_date))
                   & (strptime(str_c(year, "-01-01"), format = "%Y-%m-%d") != as.POSIXlt(ob_ending_date))) #26226
 
-      # change 21/03
-      # I don't want no linked dams
-      browser()
+
       dams <- dams %>% filter(is.na(op_op_id)) # 24641
       # remove penstock pipes from dataset
       dams <-
