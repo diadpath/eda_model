@@ -1252,7 +1252,7 @@ columns <- c(tidyselect::vars_select(colnames(dam_rios_frsppt_data),starts_with(
 		"idsegment")
 
 datadam <- dam_rios_frsppt_data[,columns]
-
+save(datadam, file=str_c(ddatawd, "cumulated_dam_impact_SUDOANG.Rdata"))
 
 
 # Assign a country
@@ -7407,9 +7407,6 @@ save(vvv,file=paste0(ddatawd,"vvv.Rdata"))
 @
 
 
-
-
-
 <<silver_pectoral, echo = FALSE, eval = FALSE>>=
 
 
@@ -7556,12 +7553,6 @@ vvv$silver$nb_pecto_final <- sum(!table_silv$a_exclure_pecto, na.rm = TRUE) # 24
 save(table_silv, file=str_c(ddatawd,"table_silv3.Rdata"))
 save(vvv,file=paste0(ddatawd,"vvv.Rdata"))
 @
-
-
-
-
-
-
 
 <<silver_eye, echo = FALSE, eval = FALSE>>=
 
@@ -8367,8 +8358,6 @@ save(vvv,file=paste0(ddatawd,"vvv.Rdata"))
 @
 
 
-
-
 <<silver_get_delta_gamma_predictions, echo = FALSE, eval = FALSE>>=
 # run rn_rna_predictions chunk first !!!!
 # Chargement des donnees du modele
@@ -9134,9 +9123,9 @@ save(vvv,file=paste0(ddatawd,"vvv.Rdata"))
 <<predictions_rn_rna, echo=FALSE, eval=FALSE >>=
 
 load_library("mgcv")
-load(file = paste(modelwd,"model_delta.RData",sep = "")) 
-load(file = paste(modelwd,"model_gamma.RData",sep = "")) 
-load(str_c(modelwd,"calibration_dataset_delta_gamma_2020.Rdata"))
+load(file = paste(modelwd,"model_delta_2023.RData",sep = "")) 
+load(file = paste(modelwd,"model_gamma_2023.RData",sep = "")) 
+load(str_c(modelwd,"calibration_dataset_delta_gamma_2023.Rdata"))
 
 
 #######################################
@@ -9440,8 +9429,6 @@ rn_rna$density <- rn_rna$gamma*rn_rna$delta
 save(rn_rna, rn_rnag, file=file.path(ddatawd,"rn_rna.Rdata")) # 512711
 
 @
-
-
 
 <<predictions_rn_rna2, echo=FALSE, eval=FALSE >>=
 # this chunk is separated from prediction_rn_rna as we have to run the predictions first on 
@@ -9957,6 +9944,7 @@ yellow_eel_weight_summary %>%
 
 
 @
+
 <<predictions_rn_rna_ci, echo=FALSE, eval=FALSE >>=
 
 # ATTENTION THIS PREDICTION IS SLIGHTLY DIFFERENT FROM THE CHUNKs

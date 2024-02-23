@@ -1,0 +1,2147 @@
+---
+title: "dam_montepomi"
+output: html_document
+date: "2023-04-12"
+---
+
+```{r setup, include=FALSE}
+# si lancement sur Eclipse et données dans C:\workspace
+getUsername <- function(){
+	name <- Sys.info()[["user"]]
+	return(name)
+}
+
+if (!grepl("montepomi", getwd())) {
+	if(getUsername() == 'marion.legrand'){
+		setwd("D:\\Documents\\Workspace_eclipse\\eda_model\\eda2.3\\report\\montepomi")
+	} else {
+		setwd("C:\\workspace\\eda_model\\eda2.3\\report\\montepomi")
+	} 
+}
+
+# choix du serveur 
+server <- "distant"# sinon  "localhost" 
+
+
+load_library=function(necessary) {
+  if(!all(necessary %in% installed.packages()[, 'Package']))
+    install.packages(necessary[!necessary %in% installed.packages()[, 'Package']], dep = T)
+  for(i in 1:length(necessary))
+    library(necessary[i], character.only = TRUE)
+}
+load_library("knitr")
+load_library("tidyverse")
+#library(readxl)
+load_library("sf")
+load_library("ggmap")  
+load_library("DBI")
+load_library("RPostgres")
+load_library("sqldf")
+load_library("kableExtra")
+load_library("stacomirtools")
+load_library("dplyr")
+load_library("lubridate")
+#library(scam)
+opts_knit$set(eval.after = 'fig.cap')
+#options(error = browser())
+# this will set figure caption to cap inside R chunk
+
+# this will remove everything from you workspace
+obj <- ls(all=TRUE)
+obj <- obj[!obj%in%c("hostdistant","userdistant", "passworddistant","passwordlocal","userlocal","mainpass" )]
+rm(obj)
+getUsername <- function(){
+  name <- Sys.info()[["user"]]
+  return(name)
+}
+graphics.off() 
+#memory.limit(size =4000)
+
+
+if(getUsername() == 'marion.legrand') rel_path<-"D:/Documents/Workspace_eclipse/eda_model/" else rel_path <- "../../../"
+
+setGeneric("loaddb",def=function(object,...) standardGeneric("loaddb"))
+setGeneric("loaddb2",def=function(object,...) standardGeneric("loaddb2"))
+setGeneric("loadrdata",def=function(object,...) standardGeneric("loadrdata"))
+setGeneric("import_column",def=function(object,...) standardGeneric("import_column"))
+setGeneric("import_columns",def=function(object,...) standardGeneric("import_columns"))
+setGeneric("pretty_table",def=function(object,...) standardGeneric("pretty_table"))
+setGeneric("insert_into",def=function(object,...) standardGeneric("insert_into"))
+setGeneric("display",def=function(object,...) standardGeneric("display"))
+setGeneric("cumulated_dam_impact",def=function(object,...) standardGeneric("cumulated_dam_impact"))
+setGeneric("cumulated_dam_impact2",def=function(object,...) standardGeneric("cumulated_dam_impact2"))
+setGeneric("distance_sea",def=function(object,...) standardGeneric("distance_sea"))
+setGeneric("distance_sea_fromnodes",def=function(object,...) standardGeneric("distance_sea_fromnodes"))
+setGeneric("distance_source",def=function(object,...) standardGeneric("distance_source"))
+setGeneric("pass_joined_column",def=function(object,...) standardGeneric("pass_joined_column"))
+setGeneric("loaddb_all",def=function(object,...) standardGeneric("loaddb_all"))
+setGeneric("loaddb_width",def=function(object,...) standardGeneric("loaddb_width"))
+setGeneric("upstream_area",def=function(object,...) standardGeneric("upstream_area"))
+setGeneric("upstream_segments",def=function(object,...) standardGeneric("upstream_segments"))
+setGeneric("stream_order",def=function(object,...) standardGeneric("stream_order"))
+setGeneric("bassin_area",def=function(object,...) standardGeneric("bassin_area"))
+setGeneric("viewvector",def=function(object,...) standardGeneric("viewvector"))
+setGeneric("calculatedensities",def=function(object,...) standardGeneric("calculatedensities"))
+setGeneric("distance_upstream_between_stations",def=function(object,...) standardGeneric("distance_upstream_between_stations"))
+setGeneric("map",def=function(object,...) standardGeneric("map"))
+setGeneric("loadshp",def=function(object,...) standardGeneric("loadshp"))
+setGeneric("decale",def=function(object,...) standardGeneric("decale"))
+setGeneric("exportshape",def=function(object,...) standardGeneric("exportshape"))
+setGeneric("segment_mortality",def=function(object,...) standardGeneric("segment_mortality"))
+setGeneric("result_for_a_drain",def=function(object,...) standardGeneric("result_for_a_drain"))
+setGeneric("turbine_mortality",def=function(object,...) standardGeneric("turbine_mortality"))
+setGeneric("save_to_maria",def=function(object,...) standardGeneric("save_to_maria"))
+setGeneric("silvering_stages",def=function(object,...) standardGeneric("silvering_stages"))
+setGeneric("plot_categorical",def=function(object,...) standardGeneric("plot_categorical"))
+setGeneric("loaddbflow",def=function(object,...) standardGeneric("loaddbflow"))
+
+
+source(file.path(rel_path,"S4/BaseEda.R"))
+
+#connection functions for sql (but look at glue_sql for replacement now)
+source(file.path(rel_path,"eda2.4/R/fn_sql_0.r"))
+# function to read sql code
+source(file.path(rel_path,"eda2.4/R/fn_sql_readsql.R"))
+source(file.path(rel_path,"S4/BaseEdaRios.R"))
+source(file.path(rel_path,"S4/BaseEdaRiosRiversegments.R"))
+source(file.path(rel_path,"S4/BaseEdaDams.R"))
+source(file.path(rel_path,"S4/BaseEdaRiosRiversegmentsDam.R"))
+source(file.path(rel_path,"S4/BaseEdaRiosRiversegmentsDbeel.R"))
+source(file.path(rel_path,"S4/BaseEdaRiosRiversegmentsDbeelSilver.R"))
+source(file.path(rel_path,"S4/BaseEdaRiosRiversegmentsDamTurb.R"))
+
+if (server == "localhost"){
+  options(list(eda.dbname= "eda2.3",
+          eda.host= "localhost",
+          eda.password= passwordlocal,
+          eda.user= userlocal,
+          eda.port= 5432))
+} else {
+  if (!exists("mainpass")) stop("mainpass must be provided, configure R at startup")
+  options(eda.dbname= "eda2.3",
+      eda.host= decrypt_string(hostdistant, mainpass),
+      eda.password= decrypt_string(passworddistant, mainpass),
+      eda.user= decrypt_string(userdistant, mainpass),
+      eda.port= 5432 )
+}
+
+
+
+datawd <- "/data/"
+ddatawd <- str_c(getwd(),datawd)
+imgwd <-  "/figure/"
+
+# choix de la version 
+rapport <- "2023" 
+sector <- "france"
+
+
+```
+```{r loadtable }
+load(file=str_c(ddatawd,"dam_rios_p.Rdata"))
+
+```
+
+# Compilation des données d'ouvrage
+
+## 1.1 Importation générale
+
+On créé un schéma montepomi avec une table bdeel_obstruction_place, qui hérite
+des constraintes de la table observation_places.
+
+```sql
+CREATE SCHEMA montepomi;
+DROP TABLE if exists montepomi.dbeel_obstruction_place CASCADE;
+CREATE TABLE montepomi.dbeel_obstruction_place (
+    id_original character varying(10),
+    country character varying(2),
+        CONSTRAINT pk_obs_op_id PRIMARY KEY (op_id),
+        CONSTRAINT c_uk_id_roe UNIQUE (id_original),
+        CONSTRAINT fk_so_observation_place_type_id FOREIGN KEY (op_no_observationplacetype) 
+                REFERENCES dbeel_nomenclature.observation_place_type (no_id) 
+                MATCH SIMPLE ON UPDATE CASCADE ON DELETE RESTRICT
+) INHERITS (dbeel.observation_places);
+
+CREATE INDEX 
+  ON montepomi.dbeel_obstruction_place
+  USING gist
+  (the_geom);
+```
+Dans un premier temps, la table du ROE déjà présente dans la base de données
+SUDOANG est supprimée pour pouvoir ensuite la mettre à jour. La table sera alors
+recréée et remplie à partir des données de Geobs. Pour les colonnes de géométrie
+on utilise le SRID 3035.
+
+Les données sont ensuite projetées sur le réseau RHT, les points situés à moins
+de 300 m d’un cours d’eau sont projetés sur ce dernier.
+
+Les données de géométries sont issues de la base de donnée carthage (RTH) mais
+lorsqu'elles sont asbentes ont prend celle présentes dans le ROE.
+
+On conserve les ouvrages qui ont étés validés par échantillonnage et validés
+point par point.
+
+```sql
+DROP TABLE IF EXISTS roe.roesudo;
+CREATE TABLE roe.roesudo AS SELECT * FROM roe.obstacle_referentiel;
+
+SELECT UpdateGeometrySRID('roe','roesudo','ref_position_carthage',3035);
+update roe.roesudo set ref_position_carthage= ST_Transform(ST_SetSRID(ref_position_carthage,4326),3035);
+reindex TABLE roe.roesudo;
+
+SELECT addgeometrycolumn('roe','roesudo','geom_reproj',3035,'POINT',2);
+
+update roe.roesudo set	geom_reproj = sub2.geom_reproj from(
+	select
+		distinct on
+		(ref_id) ref_id,
+		geom_reproj,
+		distance
+	from(
+		select
+			roe.ref_id,
+			ST_ClosestPoint(r.geom,roe.ref_position_carthage) as geom_reproj ,
+			ST_distance(r.geom,roe.ref_position_carthage) as distance
+		from roe.roesudo roe
+		join france.rn r on st_dwithin(r.geom,roe.ref_position_carthage,300)
+		order by ref_id,distance
+		)sub )sub2
+where sub2.ref_id = roesudo.ref_id;--94288
+
+update roe.roesudo set geom_reproj = sub2.geom_reproj FROM (
+SELECT DISTINCT on (ref_id) ref_id, geom_reproj, distance FROM(
+SELECT roe.ref_id, 
+ST_ClosestPoint(r.geom,st_transform(roe.ref_position,3035)) AS geom_reproj ,
+ST_distance(r.geom,st_transform(roe.ref_position,3035)) AS distance
+FROM roe.roesudo roe  join
+france.rn r on st_dwithin(r.geom,st_transform(roe.ref_position,3035),300) 
+WHERE ref_position_carthage is NULL  
+ORDER BY ref_id, distance
+)sub )sub2
+WHERE sub2.ref_id= roesudo.ref_id; 
+
+
+CREATE INDEX 
+  ON roe.roesudo
+  USING gist
+  (geom_reproj);
+	
+with data_import as (
+	SELECT * 
+	FROM roe.roesudo 
+	WHERE geom_reproj IS NOT NULL and ref_sta_id in (0,4)
+	)
+INSERT INTO montepomi.dbeel_obstruction_place
+	SELECT uuid_generate_v4() AS op_id, 
+		'AFB' AS op_gis_systemname, 
+		'roe' AS op_gis_layername, 
+		3035 AS op_gislocation, 
+		ref_nom AS op_placename, 
+		281 AS op_no_observationplacetype, 
+		NULL op_op_id, 
+		geom_reproj AS the_geom, 
+		ref_id_national AS id_original, 
+		'FR' AS country
+	from data_import; 
+```
+
+En ce qui concerne le traitement des ouvrages liés, lorsque la colonne faisant
+référence aux ouvrages liés est remplie dans le ROE on récupère cette
+information pour l’introduire dans devalpomi. Le code de l’ouvrage père est
+référencé dans la ligne de l’ouvrage fils. 
+
+```sql
+WITH recupere_moi_le_code_op_id_pere AS ( SELECT op_id AS op_id_pere,
+liens_ref_id,liens_ref_id_fils FROM montepomi.dbeel_obstruction_place join
+     roe.liens  on 'ROE'||liens.liens_ref_id=id_original),
+     recupere_moi_le_code_op_id_fils AS (    SELECT op_id_pere, op_id AS
+op_id_fils, liens_ref_id,liens_ref_id_fils FROM recupere_moi_le_code_op_id_pere
+join      montepomi.dbeel_obstruction_place  on 'ROE'||liens_ref_id_fils=id_original)
+
+montepomi.dbeel_obstruction_place set
+op_op_id=recupere_moi_le_code_op_id_fils.op_id_pere FROM
+recupere_moi_le_code_op_id_fils WHERE
+recupere_moi_le_code_op_id_fils.op_id_fils=dbeel_obstruction_place.op_id; 
+```
+
+On rajoute une colonne dbeel_op_id dans la TABLE source pour faire le lien
+```sql
+UPDATE roe.roesudo set dbeel_op_id = NULL;
+UPDATE roe.roesudo SET dbeel_op_id = op_id 
+FROM montepomi.dbeel_obstruction_place 
+WHERE dbeel_obstruction_place.id_original=roesudo.ref_id_national;
+```
+
+
+Les digues, les épis en rivière, les grilles de pisciculture ont été supprimés
+des données ainsi que les ouvrages en construction ou en projet.
+
+
+```sql
+BEGIN;
+select count(*) from montepomi.dbeel_obstruction_place; 
+
+select *
+from montepomi.dbeel_obstruction_place
+WHERE id_original in ('ROE106058','ROE88566')
+DELETE FROM montepomi.dbeel_obstruction_place WHERE id_original in ('ROE106058','ROE88566'); --2 supression d'ouvrages dont on sait qu'ils ne sont pAS des ouvrages hydroélectriques
+
+DELETE FROM montepomi.dbeel_obstruction_place 
+	WHERE op_id in (
+	SELECT op_id FROM montepomi.dbeel_obstruction_place 
+	JOIN roe.roesudo on dbeel_op_id = op_id 
+	JOIN roe.type ON ref_typ_id=typ_id
+	WHERE typ_nom = 'Digue' );
+	
+DELETE FROM montepomi.dbeel_obstruction_place 
+	WHERE op_id in (
+	SELECT op_id FROM montepomi.dbeel_obstruction_place 
+	JOIN roe.roesudo on dbeel_op_id = op_id 
+	JOIN roe.type ON ref_typ_id=typ_id
+	WHERE typ_nom In ('Epis en rivière','Grille de pisciculture')); 
+
+DELETE FROM montepomi.dbeel_obstruction_place 
+	WHERE op_id in (
+	SELECT op_id FROM montepomi.dbeel_obstruction_place 
+	JOIN roe.roesudo on dbeel_op_id = op_id 
+	JOIN roe.etat ON ref_eta_id=eta_id
+	WHERE eta_nom In ('En construction','En projet')); 
+
+SELECT count(*) FROM montepomi.dbeel_obstruction_place WHERE country ='FR';
+
+COMMIT;
+```
+On met l'op_id à jour après la suppression des ouvrages précédents
+
+```sql
+UPDATE roe.roesudo set dbeel_op_id = NULL;
+
+UPDATE roe.roesudo SET dbeel_op_id = op_id 
+FROM montepomi.dbeel_obstruction_place 
+WHERE dbeel_obstruction_place.id_original=roesudo.ref_id_national;
+```
+
+## 1.2 Importation de la hauteur de chute
+
+Dans un premier temps, les hauteurs de chute présentes dans les trois bases ROE,
+ICE et BDOe sont importées.
+
+# 
+# 1.2.1 BDOE 
+La récupération de ces données est simple. Plusieurs relevés peuvent avoir été
+réalisés sur un même ouvrage à différentes dates, le relevé le plus récent sera
+conservé.
+
+# 1.2.2 ICE
+ 1.2.2.1 Valeur de hauteur de chute des structures  Pour ICE c’est un peu plus
+compliqué, il y a une hauteur de chute différente pour chaque structure
+d’ouvrage. Dans un premier temps, seuls les structures qui ont un écoulement
+(continu ou discontinu) vont être conservées. Les différentes structures ont
+ensuite été ordonnées (voir ci-dessous) en tenant compte de leur
+franchissabilité éventuelle par les anguilles. La première de ces structures qui
+possède une hauteur de chute sera la hauteur de chute sélectionnée pour ICE.
+
+Voie de reptation sur berge
+
+Ouvrage à marée
+
+Seuil
+
+Vannage
+
+Seuil en enrochement
+
+Prise d’eau
+
+Ouvrage routier
+
+Dispositif de franchissement piscicole
+
+Il est possible que plusieurs ICE aient été réalisés sur une même structure à
+différentes dates, la hauteur la plus faible sera alors conservée.
+
+1.2.2.2 Valeur des hauteurs de chute globale de la fiche ICE Une hauteur de
+chute globale à tout l’ouvrage est relevée lors de la réalisation des protocoles
+ICE. Plusieurs protocoles ICE peuvent avoir été réalisés sur un même ouvrage, la
+hauteur la plus grande (la plus limitante) sera alors conservée.
+
+La hauteur de chute des structures d’obstacles sera la hauteur de chute
+prioritairement conservée. Si cette valeur n’est pas disponible mais qu’on a une
+hauteur de chute globale, cette dernière valeur sera utilisée.
+
+# 1.2.3 ROE 
+Pour la hauteur de chute ROE on a des classes (Inférieur à 0.5, 0.5-1, 1-1.5,
+1.5-2, 2-3, 3-5, 5-10, supérieur à 10) (Il y a une classe de plus par rapport à
+ce qu’on avait initialement écrit… Je crois qu’il manque la classe 3 dans le
+code. Problème aussi pour la classe de 5 à 10: 7 dans le script alors que
+normalement c’est 7,5). Mais aussi des valeurs anciennement mesurées présentes
+en lecture seule sur Geobs.
+
+En ce qui concerne les hauteurs de chute en classes du ROE, le centre de chaque
+classe sera utilisé comme valeur de hauteur de chute:
+
+Classe inférieure à 0.5 => 0.25
+
+Classe 0.5-1 => 0.75
+
+Classe 1-1.5 => 1.25
+
+Classe 1.5-2 => 1.75
+
+Classe 2-3 => 2.5
+
+Classe 3-5 => 4
+
+Classe 5-10 => 7.5
+
+Classe supérieur à 10 => 20
+
+# Bilan:
+
+On prend en premier ICE, en deuxième BDOE, en troisième les anciennes valeurs de
+ROE et en dernier les classes de ROE.
+
+S’il n’y a qu’une seule valeur disponible on la prend
+
+Règle de décision pour le choix des hauteurs Règle de décision pour le choix des
+hauteurs
+
+
+
+
+
+
+# 2. Physical obstruction
+
+## 2.1 Création de la table
+
+Création de la table **dbeel_pysical_obstruction** dans laquelle on ajoutera les
+différents avis techniques (ICE, BDOE, ROE) pour SAT, LMP et ALA.
+
+```sql
+DROP TABLE if exists montepomi.dbeel_physical_obstruction CASCADE;
+CREATE TABLE montepomi.dbeel_physical_obstruction (
+  date_last_update date,
+  author_last_update text,
+  comment_update text,
+  ouv_avis_tech_global_id integer,
+  ouv_date_avis date,
+  ouv_conformite_montaison integer,
+  ouv_commentaire_chute_bdoe text,
+  ouv_commentaire_avis_bdoe text,
+  ouv_commentaires_bdoe text,
+  ouv_commentaire_mesures_bdoe text,
+  ref_commentaire_sous_type_roe text,
+  h_chute_date_mesure date,
+  source_h_chute varchar (15),
+  ouv_type_evt varchar (30),
+  CONSTRAINT physical_obstruction_id PRIMARY KEY (ob_id),
+  CONSTRAINT c_uk_ob_id_date UNIQUE(ob_id, ob_starting_date, ob_ending_date),
+  CONSTRAINT c_nn_ob_starting_date CHECK (ob_starting_date IS NOT NULL),
+  CONSTRAINT c_nn_ob_ending_date CHECK (ob_ending_date IS NOT NULL),
+  CONSTRAINT fk_dp FOREIGN KEY (ob_dp_id) REFERENCES dbeel.data_provider (dp_id),
+  CONSTRAINT fk_ob_origin FOREIGN KEY (ob_no_origin)REFERENCES dbeel_nomenclature.observation_origin (no_id) ,
+  CONSTRAINT fk_ob_period FOREIGN KEY (ob_no_period) REFERENCES dbeel_nomenclature.period_type (no_id) ,
+  CONSTRAINT fk_ob_type FOREIGN KEY (ob_no_type) REFERENCES dbeel_nomenclature.observation_type (no_id) ,
+  CONSTRAINT fk_ot_obstruction_type FOREIGN KEY (ot_no_obstruction_type) REFERENCES dbeel_nomenclature.obstruction_type(no_id) ON UPDATE CASCADE ON DELETE RESTRICT,
+  CONSTRAINT fk_ot_mortality_type FOREIGN KEY (ot_no_mortality_type) REFERENCES dbeel_nomenclature.biological_characteristic_type(no_id) ON UPDATE CASCADE ON DELETE RESTRICT
+  
+) INHERITS(dbeel.physical_obstruction);
+```
+
+## 2.2 Importation des avis techniques
+Création d'une requête pour ajouter les différents avis techniques à la table.
+
+
+**hauteur_chute_bdoe**, **hauteur_chute_sto** : on récupère les hateurs de chute
+des bases de données BDOE et ICE. Pour la bdoe il peut y avoir plusieurs
+hauteurs de chutes différentes le meme jour, dans ce cas on prends la moyenne.
+
+```sql
+WITH 
+hauteur_chute_bdoe AS (	
+	SELECT round(avg(hco_hauteur),2) as h_chute_bdoe,
+	hco_ouv_id::integer as ouv_id, 
+	hco_date_mesure AS bdoe_date_mesure  
+	FROM bdoe.hauteur_chute 
+	WHERE hco_date_mesure IS NOT NULL
+	GROUP BY hco_date_mesure, hco_ouv_id
+	),
+
+hauteur_chute_sto AS (
+	SELECT   ooi_ref_id AS ouv_id, *
+	FROM ice.obstacle_operation_ice JOIN
+	ice.operation_ice on opi_ooi_id=ooi_id JOIN
+	ice.partie_obstacle ON pao_opi_id=opi_id LEFT JOIN
+	ice.structure_obstacle on sto_pao_id=pao_id
+	),
+```
+
+**hauteur_chute_reordonne** : on ordonne les différentes structures en fonction
+de leur franchissabilité par les différentes espèces
+```sql
+hauteur_chute_reordonne AS (
+	SELECT opi_date_releve AS ice_date_mesure, *, -- contient opi_date_releve
+	 CASE WHEN sto_tso_id=5 THEN 2 -- ouvrage à marée
+	               WHEN sto_tso_id=1 THEN 3 -- seuil
+	               WHEN sto_tso_id=3 THEN 4 -- vannage
+	               WHEN sto_tso_id=2 THEN 5	-- seuil en enrochement	
+	               WHEN sto_tso_id=7 THEN 6 -- prise d'eau 
+	               WHEN sto_tso_id=4 THEN 7 -- ouvrage routier
+	               WHEN sto_tso_id=6 THEN 8	-- dispositif de franchissement piscicole             
+	               WHEN sto_tso_id=8 THEN 1 --voie sur berge
+	               END AS order_sto_tso_id 
+	 FROM hauteur_chute_sto     
+	 WHERE pao_eco_id in (1,3) -- oui, ou discontinu
+	 ORDER BY order_sto_tso_id),
+```
+
+**hauteur_chute_ice_sto**, **hauteur_chute_ice_par_ouvrage**,
+**hauteur_chute_ice** : Au sein d'une opération on prend la première chute
+parmis l'ordre établi dans **hauteur_chute_reordonne** puis si on a deux chutes
+lors d'opérations successives, on prend la plus petite
+(***???????????????????????***)
+
+```sql
+hauteur_chute_ice_sto AS (
+	SELECT distinct on (ouv_id,opi_id) *
+	 FROM hauteur_chute_reordonne                	               
+	),
+
+hauteur_chute_ice_par_ouvrage AS
+(SELECT 
+  ouv_id, 
+  ice_date_mesure,
+	min(sto_hauteur_chute) AS hauteur_chute_ice,
+	max(opi_hauteur_chute) AS hauteur_chute_ice_plus_limitante	
+	FROM hauteur_chute_ice_sto
+	GROUP BY ouv_id, ice_date_mesure),
+
+hauteur_chute_ice AS
+(SELECT ouv_id, ice_date_mesure,
+	coalesce(hauteur_chute_ice,hauteur_chute_ice_plus_limitante) AS h_chute_ice
+	FROM hauteur_chute_ice_par_ouvrage
+	WHERE coalesce(hauteur_chute_ice,hauteur_chute_ice_plus_limitante) IS NOT NULL ),
+```
+
+**selectionne_roe**, **hauteur_chute_roe** : modification du type ROE puis
+récupèration des hauteurs de chute ROE en suivant la méthode expliquée en 1.2.3
+
+```sql
+selectionne_roe AS (	
+	SELECT regexp_replace(ref_id_national, 'ROE', '')::integer AS ouv_id,
+	CASE WHEN ref_typ_id = 0 THEN 291 -- barrage
+	     WHEN ref_typ_id = 1 AND (ref_sty_id=10 OR ref_sty_id=11) THEN 292 --seuil
+	     WHEN ref_typ_id = 1 AND (ref_sty_id IS NULL) THEN 292 --seuil
+	     WHEN ref_typ_id = 1 AND ref_sty_id=12 THEN 293 -- enrochement
+	     WHEN ref_typ_id = 2 THEN 298 -- digue
+	     WHEN ref_typ_id = 3 AND (ref_sty_id=17 OR ref_sty_id=21) THEN 296 -- pont
+	     WHEN ref_typ_id = 3 AND (ref_sty_id IS NULL) THEN 296 -- pont
+	     WHEN ref_typ_id = 3 AND ref_sty_id = 20 THEN 295 -- passage à gué
+	     WHEN ref_typ_id = 3 AND ref_sty_id = 18 THEN 294 -- culvert
+	     WHEN ref_sty_id = 9 OR  ref_sty_id = 19 OR ref_sty_id=13 THEN 297 -- other
+	     WHEN ref_typ_id = 5 THEN 299 -- grille de pisciculture
+	     ELSE 219 -- Physical unknown
+	     END AS obstruction_type_no_id,
+	roe.roesudo.*,
+	chce_nom AS ref_hauteur_chute_etiage_classe --change 2020 la classe de hauteur de chute est stockée dans un référentiel
+	FROM roe.roesudo
+	LEFT JOIN roe.classe_hauteur_chute_etiage ON classe_hauteur_chute_etiage.chce_id = ref_chce_id -- CHANGE 2020 adapt code to new roe
+ 	WHERE  geom_reproj IS NOT NULL AND
+ 	ref_sta_id in(0,4) 
+ 	 ),
+
+hauteur_chute_roe AS (
+ 	  SELECT ouv_id, 
+ 	  dbeel_op_id, 
+ 	  obstruction_type_no_id,
+   CASE WHEN ref_chce_id=1 THEN NULL -- indéterminé
+     WHEN ref_chce_id=2 THEN 0.25 --valeurs unique classe <0.5
+     WHEN ref_chce_id=3 THEN 0.75 --De 0.5m à inférieure à 1m
+     WHEN ref_chce_id=4 THEN 1.25 --De 1m à inférieure à 1.5m
+     WHEN ref_chce_id=5 THEN 1.75 -- De 1.5m à inférieure à 2m
+     WHEN ref_chce_id=6 THEN 2.5  --'DE 2m A INFERIEURE A 3m'     
+     WHEN  ref_chce_id=7 THEN 4 --'DE 3m A INFERIEURE A 5m'
+     WHEN ref_chce_id=8 THEN 7.5 --'DE 5m A INFERIEURE A 10m'
+     WHEN ref_chce_id=9 THEN 20 --'SUPERIEURE OU EGALE A 10m'
+     ELSE NULL  
+   END AS h_chute_roe_classe,  
+  	 COALESCE(ref_hauteur_chute_etiage,ref_hauteur_terrain) AS h_chute_roe
+ 	  FROM selectionne_roe
+ 	  WHERE dbeel_op_id IS NOT NULL -- ON vire les ouvrages pas utilisés à l'étape précédente (table observation place)
+ 	  ),
+```
+
+**hauteur_chute_tous** : compilation des données disponibles dans les trois
+bases de données. 
+
+```sql
+hauteur_chute_tous AS (
+ SELECT
+   ouv_id,
+   bdoe_date_mesure AS date_mesure,
+   h_chute_bdoe AS h_chute,
+   'bdoe' AS source_hchute
+  FROM   hauteur_chute_bdoe
+ UNION 
+  SELECT 
+    ouv_id,
+    ice_date_mesure AS date_mesure,
+    h_chute_ice AS h_chute,    
+    'ice' AS source_hchute   
+  FROM  hauteur_chute_ice
+UNION 
+  SELECT 
+     ouv_id,
+     NULL AS date_mesure,
+     h_chute_roe AS h_chute,
+     'roe' AS source_hchute      
+  FROM hauteur_chute_roe
+  WHERE h_chute_roe IS NOT NULL
+     ),
+```
+
+**date_evenement_all** : Il peut y avoir differents types d'évennements qui
+modifient un ouvrage (insallation d'une passe, dérasement, arasement, mise en
+activité...). On groupe tous les evennements dans une colonne type evennement en
+gardant la date de modification de l'ouvrage. On ajoute également l'avis
+technique global et la date correspondante.
+
+```sql
+date_evenement_all AS (
+  SELECT ouv_id, 
+  ouv_debut_activite AS date_evt,
+  'début activité usage' AS type_evt
+  FROM bdoe.ouvrage 
+  WHERE ouv_debut_activite IS NOT NULL 
+  UNION ALL 
+  SELECT  ouv_id, 
+  ouv_fin_activite AS date_evt,
+  'fin activité usage' AS type_evt
+  FROM bdoe.ouvrage 
+  WHERE ouv_fin_activite IS NOT NULL 
+  AND ouv_fin_activite < CURRENT_DATE
+  UNION ALL 
+  SELECT ouv_id,
+  ouv_arasement_date AS date_evt,
+  'arasement' AS type_evt
+  FROM bdoe.ouvrage
+  WHERE ouv_arasement_date IS NOT NULL
+  AND ouv_arasement_date  < CURRENT_DATE
+  UNION ALL 
+  SELECT ouv_id,
+  ouv_derasement_date AS date_evt,
+  'derasement' AS type_evt
+  FROM bdoe.ouvrage
+  WHERE ouv_derasement_date IS NOT NULL
+  AND ouv_derasement_date < CURRENT_DATE
+  UNION ALL 
+  SELECT DISTINCT dfp_ouv_id AS ouv_id,
+  dfp_date_mes AS date_evt,
+  'dispositif de franchissement' AS type_evt
+  --dfp_libelle AS type_passe
+  FROM bdoe.franchissement_piscicole_bdoe
+  WHERE dfp_date_mes IS NOT NULL
+  AND dfp_date_mes < CURRENT_DATE
+    UNION ALL 
+  SELECT DISTINCT 
+  fpi_ref_id AS ouv_id,
+  (hfpi_date_metier||'-12-31')::date AS date_evt,
+  'dispositif de franchissement' AS type_evt
+  FROM roe.historique_franch_piscicole
+  LEFT JOIN roe.franchissement_piscicole ON fpi_id = hfpi_fpi_id
+  LEFT JOIN bdoe.franchissement_piscicole_bdoe ON dfp_fpi_id = fpi_id
+  WHERE hfpi_date_metier IS NOT NULL
+  AND (hfpi_date_metier||'-12-31')::date < current_date
+  AND dfp_date_mes IS NULL
+  UNION all
+  SELECT DISTINCT ref_id AS ouv_id,
+  ref_date_construction_ouvrage AS date_evt,
+  'date construction ouvrage' AS type_evt
+  --dfp_libelle AS type_passe  
+  FROM roe.roesudo
+  WHERE ref_date_construction_ouvrage IS NOT NULL
+  ORDER BY ouv_id, date_evt),
+```
+
+**ordre_periode** : Création d'une période avec la fonction window (over
+partition by) pour chaque évennement avec une date par défaut de début au
+01/01/1800 et une date de fin par défaut au 01/01/2035. Lorsque les informations
+sont disponibles on garde les dates fournies.
+
+```sql
+ordre_periode AS (
+(SELECT ouv_id, 
+'date debut (defaut)' AS type_evt, 
+'1800-01-01'::date AS datedebut, 
+min(date_evt) AS datefin 
+FROM date_evenement_all
+GROUP BY ouv_id
+
+EXCEPT 
+
+SELECT ouv_id, 
+'date debut (defaut)' AS type_evt, 
+'1800-01-01'::date AS datedebut, 
+min(date_evt) AS datefin 
+FROM date_evenement_all
+WHERE type_evt = 'date construction ouvrage'
+GROUP BY ouv_id)
+
+UNION ALL 
+
+SELECT ouv_id, 
+type_evt, 
+date_evt AS datedebut,
+LEAD(date_evt, 1, '2035-01-01') 
+OVER (PARTITION BY ouv_id ORDER BY date_evt) AS datefin 
+FROM date_evenement_all 
+ORDER BY ouv_id, datedebut),
+```
+
+**date_atg** : Création de nouvelles colonnes comprenant les dates de l'avis
+technique global. Il existe plusieurs scénarios.
+* 1er cas : la date de l'ouvrage existe et la date d'avis existe
+* 2ème cas : la date d'avis n'existe pas 
+* 3ème cas : date d'ouvrage est nulle et la date d'avis n'existe pas
+* 4ème cas : la date d'avis existe et la  date de fin existe pas
+
+```sql
+date_atg AS (
+  SELECT ouv_id, ouv_atg_id, ouv_date_avis 
+  FROM bdoe.ouvrage
+  WHERE ouv_date_avis IS NOT NULL AND ouv_date_avis < current_date),
+  
+  periode_atg AS (
+  
+  SELECT date_atg.ouv_id, ouv_atg_id, ouv_date_avis, datedebut, datefin
+  FROM date_atg 
+  LEFT JOIN ordre_periode ON ordre_periode.ouv_id = date_atg.ouv_id  
+  AND ouv_date_avis >= datedebut and ouv_date_avis < datefin
+  AND ouv_date_avis IS NOT NULL 
+  AND datefin IS NOT NULL 
+ 
+  UNION 
+  
+  SELECT date_atg.ouv_id, ouv_atg_id, ouv_date_avis, datedebut, datefin
+  FROM date_atg 
+  LEFT JOIN ordre_periode ON ordre_periode.ouv_id = date_atg.ouv_id  
+  AND ouv_date_avis IS NULL 
+  AND datefin IS NOT NULL 
+  
+  UNION 
+  
+   SELECT date_atg.ouv_id, ouv_atg_id, ouv_date_avis, datedebut, datefin
+  FROM date_atg 
+  LEFT JOIN ordre_periode ON ordre_periode.ouv_id = date_atg.ouv_id  
+  AND ouv_date_avis IS NULL 
+  AND datefin IS NULL 
+  
+  UNION 
+  
+    SELECT date_atg.ouv_id, ouv_atg_id, ouv_date_avis, datedebut, datefin
+  FROM date_atg 
+  LEFT JOIN ordre_periode ON ordre_periode.ouv_id = date_atg.ouv_id  
+  AND ouv_date_avis IS NOT NULL 
+  AND datefin IS NULL
+  ORDER BY ouv_id, datedebut, datefin, ouv_date_avis),
+```
+
+**unique_periode_atg** : faire en sorte que les périodes d'avis technique
+globaux ne soient pas répétées
+
+```sql
+unique_periode_atg as (
+SELECT distinct ON (ouv_id, datedebut, datefin) * FROM periode_atg),
+```
+
+**hauteur_chute_par_periode** : jointure de la table des hauteurs
+*hauteur_chute_tous* avec la table des dates *ordre_periode* pour relier les
+dates aux différentes hauteurs de chute. UNION permet d'ajouter les hauteurs de
+chute non associées à des dates et d'ajouter par défaut les hauteurs du ROE car
+elles ne sont jamais reliées à des dates. Ces ligne s'appliquent alors à toutes
+les périodes avant et après l'arasement d'un ouvrage. Certains ouvrages ont des
+petites hauteurs de chute dans le roe donc ils ont été mis à jour.
+
+```sql
+hauteur_chute_par_periode AS (
+
+ SELECT
+ hauteur_chute_tous.ouv_id,
+ date_mesure,
+ h_chute,
+ source_hchute,
+ type_evt,
+ datedebut,
+ datefin
+ FROM
+ hauteur_chute_tous JOIN ordre_periode ON (
+ ordre_periode.ouv_id=hauteur_chute_tous.ouv_id
+ AND date_mesure < datefin)
+ 
+ UNION
+ 
+ SELECT
+ hauteur_chute_tous.ouv_id,
+ NULL AS date_mesure,
+ h_chute, 
+ 'roe' AS source_hchute,
+ type_evt,
+ datedebut,
+ datefin
+ FROM 
+ hauteur_chute_tous JOIN ordre_periode ON 
+ ordre_periode.ouv_id=hauteur_chute_tous.ouv_id
+ WHERE date_mesure IS NULL
+),
+```
+
+**ordered_hauteur_chute_par_periode** : Lorsqu'il n'y a pas de valeur de hauteur
+de chute ROE disponible on prend le ROE classe. Ensuite on va classer les
+différentes hauteurs de chute par période et choisir en priorité les hauteurs de
+chute venant de ICE, puis BDOE, puis ROE.
+
+```sql
+ordered_hauteur_chute_par_periode AS (
+SELECT 
+hauteur_chute_roe.ouv_id,
+obstruction_type_no_id,
+date_mesure,
+CASE WHEN h_chute IS NULL AND h_chute_roe IS NULL THEN h_chute_roe_classe
+     WHEN h_chute IS NULL AND h_chute_roe IS NOT NULL THEN h_chute_roe
+     WHEN h_chute IS NOT NULL THEN h_chute END AS h_chute,
+CASE WHEN h_chute IS NULL AND h_chute_roe IS NULL THEN 'roe classe'
+     WHEN h_chute IS NULL AND h_chute_roe IS NOT NULL THEN 'roe'
+     WHEN h_chute IS NOT NULL THEN source_hchute END  AS commentaire_h_chute,
+type_evt,
+datedebut::date,
+datefin::date  
+FROM hauteur_chute_roe
+LEFT JOIN hauteur_chute_par_periode
+ ON hauteur_chute_roe.ouv_id = hauteur_chute_par_periode.ouv_id
+ORDER BY ouv_id,datedebut, CASE WHEN source_hchute = 'ice' THEN 1
+                                WHEN source_hchute = 'bdoe' THEN 2
+                                WHEN source_hchute = 'roe'  THEN 3
+                                END),
+```
+
+**height** : afin d'éviter les doublons on fait un distinct pour récupérer les
+hauteurs de chute pour chaque période.
+
+```sql
+height AS (
+ 	  SELECT  DISTINCT ON (ouv_id,datedebut)  * FROM ordered_hauteur_chute_par_periode),
+```
+
+**reception_devalaison_tous**, **reception_devalaison** : ajout des avis de
+problèmes de réception à l'aval des chutes puis SELECT DISTINCT pour ne pas
+avoir de doublon.
+
+```sql
+reception_devalaison_tous AS (
+	SELECT ooi_ref_id AS ouv_id, 
+	TRUE AS po_downs_pb
+	FROM ice.obstacle_operation_ice 
+	JOIN ice.operation_ice on opi_ooi_id=ooi_id 
+	JOIN ice.probleme_reception_devalaison_operation_ice ON  prdoi_opi_id=opi_id
+	JOIN hauteur_chute_roe hh on hh.ouv_id=ooi_ref_id -- pour virer les codes gelés et autres
+	ORDER BY ouv_id, coalesce(opi_date_releve,'1900-01-01') desc
+	),
+	
+reception_devalaison AS (SELECT DISTINCT on (ouv_id) * FROM reception_devalaison_tous),
+```
+
+**expertise_devalaison_tous**, **expertise_devalaison** : En ce qui concerne
+l’expertise de dévalaison, il existe trois modalités: turbines
+ichtyocompatibles, équipement de prise d’eau et gestion. Il est possible que
+pour un même ouvrage on ait plusieurs de ces modalités. Afin d’avoir une seule
+modalité par ouvrage on va ordonner ces modalité:
+* Turbine ichtyocompatible
+* Equipement de prise d’eau
+* Gestion Seule la première de ces modalités rencontrée sera conservée
+
+```sql
+expertise_devalaison_tous AS (
+SELECT DISTINCT ON (doe_ouv_id) * FROM bdoe.devalaison_ouvrage dou
+ORDER BY doe_ouv_id, CASE WHEN doe_mcd_id=3 THEN 1
+	  WHEN doe_mcd_id=2 THEN 2
+	  WHEN doe_mcd_id=1 THEN 3
+	  END
+	  ), --126
+expertise_devalaison AS (
+SELECT doe_ouv_id AS ouv_id, 
+	CASE WHEN doe_mcd_id =3 THEN 283  -- turbine ichtyocompatible
+	WHEN doe_mcd_id=2 THEN 282 -- equipement de prise d'eau
+	WHEN doe_mcd_id=1 THEN 284  -- Gestion (fish adapted management)
+	END AS mitigationmeasureid
+FROM expertise_devalaison_tous  
+),  
+```
+
+**obstruction** : on récupère le code ROE de **obstruction_place** et on le
+transforme en ouv_id en ne gardant que les chiffres.
+
+```sql
+obstruction AS (
+SELECT replace(id_original,'ROE','')::integer AS ouv_id, 
+   op_id, 
+   op_no_observationplacetype
+FROM montepomi.dbeel_obstruction_place WHERE id_original like 'ROE%' ),--91188
+```
+
+**bdoe_ouvrage** : on récupère les avis techniques globaux (id, date et
+commentaire)
+
+```sql
+bdoe_ouvrage AS (
+SELECT ouv_id, ouv_atg_id, ouv_date_avis, atg_libelle
+FROM bdoe.ouvrage
+LEFT JOIN bdoe.avis_technique_global ON atg_id = ouv_atg_id),
+```
+
+**add_column_bdoe**, **add_column_roe** : on récupère les colonnes de
+commentaires et de dates
+
+```sql
+add_column_bdoe as (
+	select ouv_atg_id AS ouv_avis_tech_global_id,
+	   ouv_conformite_montaison,
+		ouv_commentaire_chute AS ouv_commentaire_chute_bdoe,
+		ouv_commentaire_avis AS ouv_commentaire_avis_bdoe,
+		ouv_commentaires AS ouv_commentaires_bdoe,
+		ouv_commentaire_mesures AS ouv_commentaire_mesures_bdoe,
+		ouv_derasement_date,
+		ouv_arasement_date,
+		ouv_debut_activite,
+		ouv_fin_activite,
+		ouv_id
+	from bdoe.ouvrage
+),
+
+add_column_roe as (
+	select ref_commentaire_sous_type as ref_commentaire_sous_type_roe ,
+	ref_id as ouv_id
+	from roe.obstacle_referentiel
+	)
+	
+```
+
+On insère ce dont on a besoin dans la table dbeel_physical_obstruction. On en
+profite pour changer les NULL en 2( qui correspond à incertain) dans l'avis
+technique global.
+
+```sql
+INSERT INTO montepomi.dbeel_physical_obstruction(
+ob_id,
+ob_no_origin,
+ob_no_type,
+ob_no_period,
+ob_starting_date,
+ob_ending_date,
+ob_op_id,
+ob_dp_id,
+ot_no_obstruction_type,
+ot_obstruction_number,
+po_obstruction_height,
+po_downs_pb,
+date_last_update,
+author_last_update,
+comment_update,
+mitigation_measure_no_id,
+--Champs insérés 2023
+ouv_avis_tech_global_id,
+ouv_date_avis,
+ouv_conformite_montaison,
+ouv_commentaire_chute_bdoe,
+ouv_commentaire_avis_bdoe,
+ouv_commentaires_bdoe,
+ouv_commentaire_mesures_bdoe,
+ref_commentaire_sous_type_roe,
+h_chute_date_mesure,
+source_h_chute,
+ouv_type_evt
+)
+
+SELECT 
+  uuid_generate_v4() AS ob_id,
+  11 AS ob_no_origin, -- raw data
+  16 AS ob_no_type, -- obstruction
+  74 AS ob_no_period, -- Unknown
+  COALESCE(height.datedebut,'1800-01-01') AS ob_starting_date,
+  COALESCE(height.datefin, '2035-01-01') AS ob_ending_date,
+  -- NOTE In the building query when no event occurs for a dam, then both
+  -- datedebut and datefin are NULL after joining and the coalesce fixes that case
+  obstruction.op_id AS ob_op_id,
+  dp_id AS ob_dp_id,
+  obstruction_type_no_id AS ot_no_obstruction_type,-- physical
+   1 AS ot_obstruction_number,
+  h_chute AS po_obstruction_height, 
+  po_downs_pb, 
+  current_date AS date_last_update, 
+  'Léa, Jules, Benjamin and Marion' AS author_last_update, 
+  'initial insertion Height for all species:' AS comment_update, 
+  mitigationmeasureid AS mitigation_measure_no_id,
+CASE WHEN ouv_avis_tech_global_id IS NULL THEN 2
+ELSE ouv_avis_tech_global_id END AS ouv_avis_tech_global_id,
+  ouv_date_avis,
+  ouv_conformite_montaison,
+  ouv_commentaire_chute_bdoe,
+  ouv_commentaire_avis_bdoe,
+  ouv_commentaires_bdoe,
+  ouv_commentaire_mesures_bdoe,
+  ref_commentaire_sous_type_roe,
+  date_mesure as h_chute_date_mesure,
+  commentaire_h_chute as source_h_chute,
+  type_evt as ouv_type_evt
+FROM 
+  obstruction
+  LEFT JOIN height on height.ouv_id=obstruction.ouv_id -- contient hauteur chute, voir ce qu'on fait de la colonne commentaire_hauteur_chute  qui qualifie la hauteur OK pAS de doublons
+  LEFT JOIN reception_devalaison on reception_devalaison.ouv_id=obstruction.ouv_id  --po_downs_pb (boolean) OK pAS de doublons
+  LEFT JOIN expertise_devalaison on expertise_devalaison.ouv_id=obstruction.ouv_id 
+  LEFT JOIN add_column_bdoe ON add_column_bdoe.ouv_id = obstruction.ouv_id
+  LEFT JOIN unique_periode_atg upa ON (upa.ouv_id, upa.datedebut, upa.datefin) = (obstruction.ouv_id, height.datedebut, height.datefin)
+  LEFT JOIN add_column_roe ON add_column_roe.ouv_id = obstruction.ouv_id,
+  dbeel.data_provider WHERE dp_name = 'Pierre Sagnes'
+  AND  obstruction_type_no_id IS NOT NULL; 
+--103309 1 m 54 serveur --> 109972 (Marion, Laetitia, Benjamin 31/03/23)
+-- 93736 14/04
+-- 93954 28/04
+-- 93962 12/05
+```
+
+
+## 2.3 Ajout des données sur les passes à poissons
+
+Création de la table *dbeel_physical_obstruction_pass_species* qui contiendra
+toutes informations d'expertise sur la passe, par espèces et par ouvrage.
+
+```sql
+CREATE TABLE montepomi.dbeel_physical_obstruction_pass_species AS (
+WITH table_espece AS (
+  SELECT
+    'alose' AS species,
+    3 AS gre_id
+UNION ALL
+  SELECT
+    'lamproie' AS species,
+    5 AS gre_id
+UNION ALL
+  SELECT
+    'saumon' AS species,
+    1 AS gre_id
+UNION ALL
+  SELECT
+    'anguille' AS species,
+    19 AS gre_id
+UNION ALL 
+  SELECT
+    'civelle' AS species,
+    20 AS gre_id
+),
+```
+
+**dbeel_especes** : créer une ligne par espèces pour chaque ouvrage.
+
+```sql
+dbeel_especes AS (
+SELECT
+  DISTINCT dbeel_obstruction_place.op_id, id_original,
+  table_espece.species, table_espece.gre_id 
+FROM montepomi.dbeel_obstruction_place,
+    table_espece),
+```
+
+**roe_type_pap** : on récupère toutes les informations sur la passe et on
+indique si la passe est fonctionnelle pour l'espèce ciblée. Pour les civelles,
+on ajoute un filtre qui permet de ne récupérer que les passes compatibles
+civelles à moins de 50km de la mer. On utilise ici seulement les informations
+roe et bdoe car ice n'est pas assez renseigné sur les dispositifs de
+franchissement piscicole.
+
+```sql
+roe_type_pap AS (
+SELECT fpi_ref_id AS ouv_id, 'civelle' AS species,
+      fpi_id,
+      fpi_fty_id IN (4,8) AND COALESCE (ouv_lineaire_aval, 9999) < 50 AS po_presence_pass,   -- On garde le type passe à anguilles et rivière de contournement à moins de 50km
+      COALESCE(dfp_date_mes,(hfpi_date_metier||'-12-31')::date) AS date_passe
+FROM roe.franchissement_piscicole
+LEFT JOIN bdoe.ouvrage ON fpi_ref_id=ouv_id
+LEFT JOIN roe.historique_franch_piscicole ON hfpi_fpi_id=fpi_id
+LEFT JOIN bdoe.franchissement_piscicole_bdoe ON dfp_fpi_id=fpi_id
+
+
+UNION ALL 
+
+SELECT fpi_ref_id AS ouv_id, 'anguille' AS species,
+      fpi_id,
+      fpi_fty_id IN (1,4,8,7,2,6) AS po_presence_pass,
+      COALESCE(dfp_date_mes,(hfpi_date_metier||'-12-31')::date) AS date_passe
+FROM roe.franchissement_piscicole 
+LEFT JOIN roe.historique_franch_piscicole ON hfpi_fpi_id=fpi_id
+LEFT JOIN bdoe.franchissement_piscicole_bdoe ON dfp_fpi_id=fpi_id 
+
+UNION ALL 
+
+SELECT fpi_ref_id AS ouv_id, 'alose' AS species,
+      fpi_id,
+      fpi_fty_id IN (1,8,5,0,7,2,6) AS po_presence_pass,
+      COALESCE(dfp_date_mes,(hfpi_date_metier||'-12-31')::date) AS date_passe
+FROM roe.franchissement_piscicole 
+LEFT JOIN roe.historique_franch_piscicole ON hfpi_fpi_id=fpi_id
+LEFT JOIN bdoe.franchissement_piscicole_bdoe ON dfp_fpi_id=fpi_id
+
+UNION ALL 
+
+SELECT fpi_ref_id AS ouv_id, 'lamproie' AS species,
+      fpi_id,
+      fpi_fty_id IN (1,8,5,0,7,2,6) AS po_presence_pass,
+      COALESCE(dfp_date_mes,(hfpi_date_metier||'-12-31')::date) AS date_passe
+FROM roe.franchissement_piscicole 
+LEFT JOIN roe.historique_franch_piscicole ON hfpi_fpi_id=fpi_id
+LEFT JOIN bdoe.franchissement_piscicole_bdoe ON dfp_fpi_id=fpi_id
+
+UNION ALL 
+
+SELECT fpi_ref_id AS ouv_id, 'saumon' AS species,
+      fpi_id,
+      fpi_fty_id IN (1,8,5,0,7,2,6) AS po_presence_pass,
+      COALESCE(dfp_date_mes,(hfpi_date_metier||'-12-31')::date) AS date_passe
+FROM roe.franchissement_piscicole 
+LEFT JOIN roe.historique_franch_piscicole ON hfpi_fpi_id=fpi_id
+LEFT JOIN bdoe.franchissement_piscicole_bdoe ON dfp_fpi_id=fpi_id
+),
+```
+
+**dbeel_type_pap** : On recupère les données de dbeel_especes seulement pour les
+passes existantes
+
+```sql
+dbeel_type_pap AS (
+SELECT DISTINCT dbeel_especes.*,  fpi_id, po_presence_pass, date_passe
+FROM dbeel_especes
+LEFT JOIN roe_type_pap ON 'ROE' || ouv_id = id_original 
+AND dbeel_especes.species = roe_type_pap.species
+WHERE fpi_id IS NOT NULL 
+),
+```
+**join_with_physical_obstruction_date** : on récupère la date de la passe quand
+celle-ci est inférieur à la date de fin de la periode
+
+
+
+ et **join_with_physical_obstruction_null** : on récupère la date de la passe
+quand celle-ci est null
+
+```sql
+join_with_physical_obstruction_date AS( SELECT ob_id,dbeel_type_pap.* FROM
+dbeel_type_pap JOIN montepomi.dbeel_physical_obstruction ON
+dbeel_physical_obstruction.ob_op_id = dbeel_type_pap.op_id AND date_passe <
+ob_ending_date ), -- 2703
+
+join_with_physical_obstruction_null AS( SELECT ob_id,dbeel_type_pap.* FROM
+dbeel_type_pap JOIN montepomi.dbeel_physical_obstruction ON
+dbeel_physical_obstruction.ob_op_id = dbeel_type_pap.op_id WHERE date_passe IS
+NULL)
+
+SELECT * FROM join_with_physical_obstruction_date    UNION SELECT * FROM
+join_with_physical_obstruction_null );
+```
+
+## 2.4 Ajout des scores 
+
+Création de la table *dbeel_physical_obstruction_score_species* qui contiendra
+toutes informations d'expertise sur les scores, par espèces et par ouvrage.ci
+dessous on créee deux tableaux, l'un provenant de ICE un de BDOE avec les mêmes
+colonnes id_original, species, score, date_releve, libelle_score, et
+source_score (soit ice soit bdoe). Pour les expertises dont la date est nulle
+dans BDOE, on va joindre avec toutes les observations de
+dbeel_obstruction_places quelle que soit la date. On va prendre ICE puis bdoe et
+on prend pour toute la période l'expertise la plus récente.
+
+
+```sql
+DROP TABLE IF EXISTS montepomi.dbeel_physical_obstruction_score_species CASCADE;
+CREATE TABLE montepomi.dbeel_physical_obstruction_score_species AS (
+WITH 		
+-- pour le ICE on ne garde qu'un seul enregistrement PAD our toutes les parties d'obstacle
+ice_mesure AS (
+SELECT DISTINCT ON(ooi_ref_id,opi_date_releve,cipo_gre_id)
+'ROE'||ooi_ref_id AS id_original,
+CASE WHEN cipo_gre_id = 1 THEN 'saumon'
+WHEN cipo_gre_id = 3 THEN 'alose'
+WHEN cipo_gre_id = 5 THEN 'lamproie'
+WHEN cipo_gre_id = 19 THEN 'anguille'
+WHEN cipo_gre_id = 20 THEN 'civelle'
+END AS species,
+cipo_cli_id AS score, 
+opi_date_releve AS date_releve, 
+--cipo_pao_id,
+cli_libelle AS libelle_score,
+'ice' AS source_note
+FROM ice.classe_ice_partie_obstacle
+JOIN ice.classe_ice ON cipo_cli_id = cli_id
+LEFT JOIN ice.partie_obstacle ON pao_id = cipo_pao_id 
+LEFT JOIN ice.operation_ice ON pao_opi_id = opi_id
+LEFT JOIN ice.obstacle_operation_ice ON opi_ooi_id = ooi_id
+LEFT JOIN ice.structure_obstacle ON sto_pao_id=pao_id
+WHERE cipo_cli_id IS NOT NULL AND cipo_gre_id IN (1,3,5,19,20)
+ORDER BY ooi_ref_id,opi_date_releve,cipo_gre_id,
+				    CASE WHEN sto_tso_id=5 THEN 2 -- ouvrage à marée
+	               WHEN sto_tso_id=1 THEN 3 -- seuil
+	               WHEN sto_tso_id=3 THEN 4 -- vannage
+	               WHEN sto_tso_id=2 THEN 5	-- seuil en enrochement	
+	               WHEN sto_tso_id=7 THEN 6 -- prise d'eau 
+	               WHEN sto_tso_id=4 THEN 7 -- ouvrage routier
+	               WHEN sto_tso_id=6 THEN 1	-- dispositif de franchissement piscicole             
+	               WHEN sto_tso_id=8 THEN 8 -- voie sur berge
+	               END 
+),
+```
+**bdoe_expertise** : on recupère plusieurs données depuis BDOE en changeant le
+code taxon qui est spécifque à BDOE en caractère.
+```sql
+bdoe_expertise AS (
+SELECT 'ROE'||exm_ouv_id AS id_original, 
+CASE WHEN exm_esp_id = '3' THEN 'alose'
+WHEN exm_esp_id = '5' THEN 'anguille'
+WHEN exm_esp_id = '34' THEN 'lamproie'
+WHEN exm_esp_id = '45' THEN 'saumon' END AS species,
+exm_not_id AS score, 
+exm_date AS date_releve,
+not_libelle AS libelle_score,
+'bdoe' AS source_note
+FROM bdoe.expertise_montaison
+LEFT JOIN bdoe.note ON not_id = exm_not_id
+WHERE exm_esp_id in ('3','5','45','34')),
+```
+
+**bdoe_ice_mesure** : On entre les données de scores bdoe et ice dans un même
+tableau (en rajoutant une colonne source_note pour indiquer leur origine)
+
+```sql
+bdoe_ice_mesure AS (
+SELECT * FROM bdoe_expertise
+UNION ALL
+SELECT * FROM ice_mesure), 
+```
+
+**join_with_physical_obstruction_date** : On récupère les dates de relevés
+(associées aux scores) pour les insérer dans une période. 
+
+```sql
+join_with_physical_obstruction_date AS(
+SELECT 
+ob_id,
+bdoe_ice_mesure.*
+FROM bdoe_ice_mesure 
+JOIN montepomi.dbeel_obstruction_place ON dbeel_obstruction_place.id_original = bdoe_ice_mesure.id_original 
+JOIN montepomi.dbeel_physical_obstruction ON 
+  dbeel_physical_obstruction.ob_op_id= op_id AND
+  date_releve between ob_starting_date AND ob_ending_date -1 
+) ,
+```
+
+**join_with_physical_obstruction_null** : On récupère également les dates qui
+sont nulles
+
+```sql
+join_with_physical_obstruction_null AS(
+SELECT 
+ob_id,
+bdoe_ice_mesure.*
+FROM bdoe_ice_mesure 
+JOIN montepomi.dbeel_obstruction_place ON dbeel_obstruction_place.id_original = bdoe_ice_mesure.id_original 
+JOIN montepomi.dbeel_physical_obstruction ON 
+  dbeel_physical_obstruction.ob_op_id= op_id 
+WHERE date_releve IS NULL),
+```
+
+**expertise_ouv_esp** : On unis les deux tableaux afin d'avoir une date liée à
+un score qui va s'appliquer dans une période et aussi les scores sans dates.
+
+```sql
+expertise_ouv_esp AS (
+SELECT * FROM
+join_with_physical_obstruction_date 
+UNION 
+SELECT * FROM
+join_with_physical_obstruction_null
+)
+SELECT * FROM expertise_ouv_esp 
+)	;
+```
+
+Etant donné que les scores ICE et BDOE sont codés différement on décide de
+transformer les 6 scores BDOE en codage ICE (qui comporte 4 scores). Ainsi, les
+cas 0 "Absence d'obstacle" et 1 "Franchissable sans difficulté apparente" dans
+BDOE ont été regroupés en 4 "Barrière franchissable à impact limité", et les cas
+3 "Difficilement franchissable" et 4 "Très difficilement franchissable" ont été
+regroupés en 2 "Barrière partielle à impact majeur".
+
+```sql
+ALTER TABLE montepomi.dbeel_physical_obstruction_score_species ADD COLUMN score_homogene integer
+--DROP score_homogene FROM montepomi.dbeel_physical_obstruction_score_species
+update montepomi.dbeel_physical_obstruction_score_species
+set score_homogene =
+	CASE when source_note = 'bdoe' THEN 
+	case 
+	when score = 0 then 4
+	when score = 1 THEN 4
+	WHEN score = 2 then 3
+	WHEN score = 3 THEN 2
+	WHEN score = 4 THEN 2
+	WHEN score = 5 THEN 1
+	end
+	else score 
+end;
+
+ALTER TABLE montepomi.dbeel_physical_obstruction_score_species ADD COLUMN libelle_homogene varchar
+update montepomi.dbeel_physical_obstruction_score_species
+set libelle_homogene =
+	CASE 
+	when score_homogene = 1 THEN 'Barrière totale'
+	WHEN score_homogene = 2 then 'Barrière partielle à impact majeur'
+	WHEN score_homogene = 3 THEN 'Barrière partielle à impact significatif'
+	WHEN score_homogene = 4 THEN 'Barrière franchissable à impact limité'
+end;
+```
+
+
+
+
+
+
+
+
+Les types de sudoang sont définis ici :
+
+```{r obstruction_type, echo=TRUE}
+# this is just to load the method
+
+rios <- new('BaseEdaRiosRiversegments',
+    baseODBC = "baseODBCrios",
+    schema = "dbeel_rivers", 		
+    table = "rn",
+    prkey = "idsegment")
+# object <- rios
+sql="SELECT * FROM dbeel_nomenclature.obstruction_type limit 10;"
+pretty_table(rios, sql)%>%  
+    kable_styling(bootstrap_options = c("striped", "hover",
+            "condensed"))
+
+```
+
+
+# Prédiction des hauteurs manquantes
+
+
+```{r loaddatadamheight, echo=FALSE, eval=TRUE}
+# chunk de chargement des données de hauteur
+# On charge la table de jointure view_obstruction à partir de la classe EDA
+
+
+# A retenir si on fait sauter la table montepomi.dbeel_physical_obstruction il faut relancer 
+# les tables montepomi.dbeel_physical_obstruction_pass_species et montepomi.dbeel_physical_obstruction_score_species
+# et la materialized view montepomi.view_obstruction. Sinon il risque d'y avoir des zéros dans les comptages de ligne ci-dessous
+# et /eda_dbeel/eda2.3/sql/dbeel_view_pass.sql
+# et /eda_dbeel/eda2.3/sql/dbeel_view_score.sql
+
+dam_rios <- new("BaseEdaRiosRiversegmentsDam", 
+    baseODBC = "baseODBCrios", #DEPRECATED !!!!
+    schema = "france",
+    table = "rn_rna",
+    zonegeo = "France",
+    basin = as.character(NULL),
+    prkey = "idsegment")
+dam_rios@join_obstruction_rn_downstream <-	"montepomi.join_obstruction_rn_downstream"
+dam_rios@joinschema <- "montepomi"
+dam_rios@jointable <- "view_obstruction"
+dam_rios@emu <- c("FR_Bret","FR_Loir")
+# NOTE The where clause on basin in France does not work ? Is the text filed for basin too complicated. Use EMU instead ?)
+
+# object <- dam_rios # pour débug
+dam_rios <- loaddb2(dam_rios) 
+#Calling loadb2 method for zonegeo :France, emu:FR_Bret,FR_Loir, basin:
+#    Attention use loaddb() with cumulated_dam_impact (the version using routing from downstream) and loaddb2() with cumulated_dam_impact2  (the version using the join_obstruction_rn_downstream big big table)
+#join_obstruction_rn_downstream  loaded 1784362 lines
+#time for query on downstream path (mins) = 1.77  
+#dam data loaded (@datadam): 27232 lines 
+#time for query on dams (mins) = 0.11  
+#time for query (mins) 1.9riversegment data loaded (@data): 34196 lines 
+#data from the riversegments loaded: 34196 lines 
+#time for query on rivers (mins) = 1.93  
+#Final join_downstream_obstruction_rn size 1784362 
+#time for query on pass (mins) = 0.35  
+#number of rows for dbeel_view_pass :167747 
+#time for query on score (mins) = 0.05  
+#number of rows for dbeel_view_score :8350 
+
+summary(dam_rios@datadam$po_obstruction_height)
+#View(dam_rios@datadam %>%
+#    dplyr::filter(!((po_obstruction_height < 65 | is.na(po_obstruction_height)) &
+#            op_placename != "Abbaye St Maurice" & 
+#            op_placename != "Moulin d'en Haut de Soye"))) # 33
+dam_rios@datadam <- 
+    dam_rios@datadam %>%
+    dplyr::filter(
+        (po_obstruction_height < 65 | is.na(po_obstruction_height)) &
+            !(
+              (op_placename == "Abbaye St Maurice" | 
+                op_placename == "Moulin d'en Haut de Soye") &
+              !is.na(op_placename)
+              ))
+
+nrow(dam_rios@datadam) # 27199
+# object <- dam_rios # pour débug
+# dam_rios <- loaddb2(dam_rios) 
+# time for query on dams (mins) = 0.05  
+# time for query (mins) 1.2 data from the riversegments loaded: 114384 lines 18/12
+# time for query on rivers (mins) = 0.2  
+# Final join_downstream_obstruction_rn size  6268008 
+save(dam_rios, file=file.path(getwd(),datawd,"dam_rios.Rdata"))
+# load(file=file.path(getwd(),datawd,"dam_rios.Rdata"))
+
+
+
+# Predicting missing values RUNONCE (this will work for France only, adapt another model to spain and portugal
+
+
+dams <- dam_rios@datadam # 27199 Loire and Britany
+# rm(dam_rios)
+# slope was used in eda2.3 why not ? let's get it back from rht
+#load(file=paste(datawd,"/dataEDArht/rht_","France","2018",".RData",sep=""))
+#rht <- rht[,c("id_drain","slope","module")]
+#rht$idsegment <- str_c("FR",rht$id_drain)
+#rht <- rht[,-1]
+# load the rios (this one was loaded using loaddball() see report2.3/EDA_build main_rios_France) chunk 
+
+# DONE pour CEDRIC reprogrammer pour utiliser la methode loaddb_all
+# note the method loaddb loads slope and flow so is OK.
+# load(file = file.path(getwd(),datawd,"rios_france.RData"))
+rn <- dam_rios@data 
+
+
+join_dam_rn <- dam_rios@dam_rn_dwn %>% filter(vecteurchemin==idsegmentsource) %>% select(op_id,idsegmentsource,position_ouvrage_segment) %>%
+    distinct() %>% rename(idsegment = idsegmentsource) # 26310
+
+
+dd <- dplyr::inner_join(join_dam_rn,dams, by="op_id") # 27199 TODO pb doublons à règler
+rr <- dplyr::inner_join(dd,rn, by="idsegment") # 27199
+# table joining 
+
+rr<- rename(rr,"h"="po_obstruction_height")
+# removing height errors
+
+save(rr,file=file.path(getwd(),datawd,"rr.Rdata"))
+```
+
+```{r modeldamheight, echo=TRUE, eval=TRUE}
+library(colorspace)
+library(tidyr)
+load(file=file.path(getwd(),datawd,"rr.Rdata"))
+# recodage du jeu de données
+rr$basinh <- gsub("]","",sapply(strsplit(rr$basin, "\\["), "[", 2))
+rr$basinh<-substring(rr$basinh,1,1)
+
+rr$obstruction_type_code <- replace(
+    rr$obstruction_type_code,
+    which(rr$obstruction_type_code=='OT'), # OTHER
+    "UN")
+rr$obstruction_type_code <- replace(
+    rr$obstruction_type_code,
+    which(rr$obstruction_type_code=='PU'), # Physical unknown en Unknown
+    "UN")
+rr$obstruction_type_code <- replace(
+    rr$obstruction_type_code,
+    which(rr$obstruction_type_code=='FO'), # Passages à gué en ponts
+    "BR")
+
+rrm<-rr[rr$h<50&!is.na(rr$h)&rr$h>0,]# 51740 rrmodele
+
+ggplot(rrm)+geom_point(aes(x=log(slope+1),y=log(h)))+
+    geom_smooth(aes(x=log(slope+1),y=log(h)),method = "lm", color="purple")+
+    facet_wrap(~ obstruction_type_code)+
+    ggtitle("Trend between slope and dam height according to dam type")
+
+
+ggplot(rrm)+geom_point(aes(x=log(medianflowm3ps+1),y=log(h)))+
+    geom_smooth(aes(x=log(medianflowm3ps+1),y=log(h)),method = "lm", color="green")+
+    facet_wrap(~ obstruction_type_code)+
+    ggtitle("Trend between module and dam height according to dam type")
+
+
+ggplot(rrm)+geom_boxplot(aes(x=basinh,y=log(h),fill=basinh))+
+    scale_fill_discrete_qualitative(palette = "Warm")+
+    facet_wrap(~ obstruction_type_code)+
+    ggtitle("Trend between dam height and basin according to dam type")
+
+
+
+# GLM for the prediction of obstacles heights -------------------
+
+
+# The responses are linear after log transformation
+
+lattice::densityplot(log(rrm$h))
+lattice::densityplot(log(log(rrm$medianflowm3ps+1)))
+lattice::densityplot(slope)
+
+table(rrm$basinh)
+table(rrm$basinh,rrm$obstruction_type_code)
+
+gg <- glm(log(h)~log(medianflowm3ps+1)*obstruction_type_code+slope*obstruction_type_code+basinh*obstruction_type_code,data=rrm)
+# diagnostic du modèle
+
+
+summary(gg)
+
+# toutes les variables sont significatives
+# voir xtable dans le chunk qui suit
+anova(gg,test="Chisq")
+
+drop1(gg)
+# GLM diagnostics ------------------------
+
+
+pdev<-function(mod){
+  (mod$null.deviance-mod$deviance)/mod$null.deviance
+}
+pdev(gg) # 24 (previous time) now 34.6 23/06
+plot(gg,ask=FALSE)
+save(gg, file=file.path(getwd(),datawd,"gg_glm_hauteur_obstacle.Rdata"))
+```
+
+```{r xtableanova, results="asis", echo=FALSE, eval=TRUE}
+xtable::print.xtable(xtable::xtable(anova(gg,test="F"),
+        caption="Anova du modèle des hauteurs"),
+    caption.placement="top",
+    type='html'
+)
+```
+
+```{r  predictmodeldamheight, echo=TRUE, eval=TRUE}
+load(file=str_c(ddatawd,"gg_glm_hauteur_obstacle.Rdata")) # gg glm model
+load(file=str_c(ddatawd,"rr.Rdata"))
+# recodage du jeu de données
+rr$basinh <- gsub("]","",sapply(strsplit(rr$basin, "\\["), "[", 2))
+rr$basinh<-substring(rr$basinh,1,1)
+
+rr$obstruction_type_code <- replace(
+    rr$obstruction_type_code,
+    which(rr$obstruction_type_code=='OT'), # OTHER
+    "UN")
+rr$obstruction_type_code <- replace(
+    rr$obstruction_type_code,
+    which(rr$obstruction_type_code=='PU'), # Physical unknown en Unknown
+    "UN")
+rr$obstruction_type_code <- replace(
+    rr$obstruction_type_code,
+    which(rr$obstruction_type_code=='FO'), # Passages à gué en ponts
+    "BR")
+
+
+rr$pred <- predict(gg, newdata=rr)
+rr$is_height_predicted<-FALSE
+rr$is_height_predicted[is.na(rr$h)]<-TRUE # 27265
+rr$hpred<-rr$h
+rr$hpred[is.na(rr$h)] <- exp(rr$pred[is.na(rr$h)])
+# note this will be loaded later in the class method BaseEdaRiosriversegmentsDam
+rrp<-rr[,c("ob_id","id_original","is_height_predicted","hpred")] 
+save(rrp,file=str_c(ddatawd,"rrp.Rdata"))
+
+```
+
+
+# Calculation of cumulated values for dam height
+
+## fishway pass
+ 
+Fishway Data: 
+
+Pass efficiency (those referenced in BDOE, not ICE because too few) will differ
+by species. We keep the passes that are more or less coherent according to the
+species: 	
+* For elvers: We consider the eel pass and bypass river types to be coherent
+  within 50 km (since elvers are not found beyond 50 km). 	
+* For eels: we keep basin passes, eel passes, bypass river, ramp, fish lock and
+  pre-dams.
+* For shad, lamprey, and salmon: pond passes, bypass rivers, fish elevators,
+  baffle passes, ramps, locks, and pre-dams are retained. If several fishways
+  are present (some considered passable and others not),the one that is passable
+  for the species is retained for further calculations. For each structure, the
+  type of pass present is inserted in a period (starting date and ending date),
+  in order to be able to carry out the calculations of cumulative height for a
+  given date and by targeting a species (with the function
+  **cumulated_dam_impact2**). Afterwards, we consider that the structures that
+  are equipped with a functional pass for the species do not constitute a total
+  barrier and we reduce their impact in the model (and thus the associated
+  height).
+
+## Scores 
+
+Scores:
+
+We start by creating a view including the partitions of franchisability then we
+recover the partitions by species with the dates, the labels and the sources.
+Indeed the scores will not be the same according to the species. 
+
+The crossing score of a structure is a code based on an expertise score of the
+structure. This score allows to have a scale of the impact of the structures on
+the migratory fish.  
+
+ICE score :
+
+|cli_id|cli_code|cli_libelle                             |
+|------|--------|----------------------------------------| |1     |0
+|Barrière totale                         | |2     |0.33    |Barrière partielle à
+impact majeur      | |3     |0.66	|Barrière partielle à impact significatif| 
+|4     |1       |Barrière franchissable à impact limité  | |5 |NC |Barrière à
+impact indéterminé |
+
+
+BDOE score : 
+
+|not_id|not_libelle                            |
+|------|---------------------------------------| |0     |Absence d'obstacle
+               | |1     |Franchissable sans difficulté apparente| |2
+|Franchissable mais avec risque d'impact| |3     |Difficilement franchissable
+        | |4     |Très difficilement franchissable       | |5
+|Infranchissable                        |
+
+
+
+The two databases ICE and BDOE do not use the same code, so a reorganization of
+the data will be done afterwards to process our data.
+
+The score codes between ICE and BDOE do not match, so you have to create 2
+vectors @paramvectorscore_ice a list of impact scores from ice database 
+@paramvectorscore_bdoe a list of impact scores from bdoe database 
+
+We keep only the passable scores for the species. The other scores will be
+transformed into NA 
+
+ 
+ ## cumulated impact
+ 
+ The cumulated impact function allows for the computation of sums of dam height
+based on different choices. It allows for the selection of a target species
+(LMP, ALA, SAT, ANG) and a cutoff year that takes into account dam modifications
+made before this date. For each simulation, several sums will be calculated
+based on pre-established scenarios. Additionally, for each scenario, a power
+($x$ = c(0.8, 1, 1.2, 1.5)) will be applied to heights greater than 1m in order
+to accentuate their impact on migration.
+
+In addition to the sum of cumulated heights, the number of dams' sum with a
+height > 0 is also calculated.
+
+First, ***cs_height_x_n*** corresponds to the sums of heights power $x$ that
+will be calculated in a raw manner without taking into account the presence of
+fishways, the navigability of the dam, and without predicting dam height when
+data is missing.
+
+Next, ***cs_height_x_p*** corresponds to the sums calculated with the addition
+of predicted values for missing dam heights using a prediction model.
+
+Then, ***cs_height_x_pp*** are the sums calculated with predicted dam heights
+and the consideration of fishways. Here, when a fishway is present on a dam, the
+dam will be considered erased and its height will be removed from the sum
+calculation by transforming it into 0.
+
+The sum ***cs_height_x_pps*** takes into account predicted dam heights, the
+presence of fishways, and their navigability score. The navigability score
+allows for the selection of only those fishways considered navigable by the
+target species in the impact calculation. For fishways considered non-navigable
+or limiting, the dam height is retained.
+
+Finally, ***cs_height_x_ppass1*** and ***cs_height_x_ppass0*** contain the sums
+of dam heights for all dams with or without fishways.
+ 
+ 
+
+```{r  calculating_cumulated_dam_height, echo=TRUE, eval=FALSE}
+#ddatawd <- paste0(datawd,"/report2.3/data/")
+load(file=str_c(ddatawd,"rrp.Rdata")) # gg glm model
+load(file=str_c(ddatawd,"dam_rios.Rdata"))
+
+
+dam_rios@data <- rename(dam_rios@data, "cumnbdamold"="cumnbdam")
+
+years <- c(1970,1980,1990,1995,2000,2005,2010,2015,2017,2019,2022) # méthode temporaire on lancera sur toutes les années ensuite
+
+# traitement des ATG, conformité montaison 
+# Discussion avec Pierre Steinbach lors du COPIL, il peut y avoir un ATG négatif à cause de la dévalaison.
+# on peut pas prendre en compte la conformité à la montée parce qu'il y a pas de date associée
+# on considère avis technique global avant les scores
+
+# Ci dessous pour mettre à zero la hauteur des ouvrages qui ont un avis technique global positif de manière systématique.
+# C'est le choix de Marion, perso (Cédric) je suis pas entièrement convaincu (parce qu'on teste plus l'effet des passes)
+# mais mon avis revient à donner le même poids aux ouvrages atg1 (conformes)
+# et atg2 inconnu, donc je m'incline.  Peut être à commenter ou décommenter si on change d'avis
+# Note : A cet endroit on ne peut pas savoir si il y a des passes ou alors il faut faire une jointure avec view_pass
+
+
+# !!!!!!!!!!!!!!!!! ON NE PREND PAS EN COMPTE AVIS TECHNIQUE GLOBAL POSITIF !   !!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+#dam_with_pass_atg1 <- dam_rios@dbeel_view_pass %>% 
+#    inner_join(dam_rios@datadam %>% select(ob_id, ouv_avis_tech_global_id)) %>%
+#    filter(ouv_avis_tech_global_id ==1) %>% pull(ob_id) %>% unique()
+#dam_rios@datadam$po_obstruction_height[dam_rios@datadam$ouv_avis_tech_global_id==1 &
+#        dam_rios@datadam$ob_id %in% dam_with_pass_atg1] <- 0
+
+
+
+# statistiques sur les renseignements des avis techniques global par bassin
+
+#sum(dam_rios@datadam$ouv_avis_tech_global_id==1)/nrow(dam_rios@datadam) # 9%
+dam_rios@datadam %>% 
+    left_join(dam_rios@dam_rn_dwn %>% filter(idsegmentsource==vecteurchemin)%>% select(op_id, idsegmentsource), by="op_id") %>% 
+    left_join(dam_rios@data %>% select(idsegment, emu), by=c("idsegmentsource"="idsegment")) %>%
+    group_by(emu) %>%
+    summarize(sum(ouv_avis_tech_global_id==1)/n()) 
+
+# A tibble: 2 x 2
+#emu     `sum(ouv_avis_tech_global_id == 1)/n()`
+#<chr>                                     <dbl>
+#1 FR_Bret                                   0.151 
+#2 FR_Loir                                  0.0866
+dam_rios@datadam %>% 
+    left_join(dam_rios@dam_rn_dwn %>% filter(idsegmentsource==vecteurchemin)%>% select(op_id, idsegmentsource), by="op_id") %>% 
+    left_join(dam_rios@data %>% select(idsegment, emu), by=c("idsegmentsource"="idsegment")) %>%
+    group_by(emu) %>%
+    summarize(sum(ouv_avis_tech_global_id==3)/n()) 
+
+#emu     `sum(ouv_avis_tech_global_id == 3)/n()`
+#<chr>                                     <dbl>
+#1 FR_Bret                                  0.0528
+#2 FR_Loir                                  0.0426
+
+
+
+# Si il y a une passe et l'avis technique global est inconnu (2) (ou positif (1) si on a commenté les lignes ci-dessus)
+# On appliquera la réduction de hauteur avec   h[pass_] = h[pass_]*co_atg  dans le script de cumul
+
+# Si l'avis technique global est négatif on considère que la passe n'est pas fonctionnelle
+# sauf si il y a conformité à la montaison et qu'il s'agit de la dernière période
+dam_rios@datadam$is_latest_period <- dam_rios@datadam$ob_ending_date=='2035-01-01'
+# on veut tous
+#ouv_avis_tech_global_id ==3 
+# sauf
+# ceux ouv_avis_tech_global_id ==3 & is_latest_period & ouv_conformite_montaison
+dam_with_pass_not_functional <- dam_rios@dbeel_view_pass %>% 
+    inner_join(dam_rios@datadam %>% select(ob_id, ouv_avis_tech_global_id, )) %>%
+    filter(ouv_avis_tech_global_id ==3  ) %>% pull(ob_id) %>% unique()
+length(dam_with_pass_not_functional) # 929
+dam_with_pass_not_functional_due_downstream_migration <- dam_rios@dbeel_view_pass %>% 
+    inner_join(dam_rios@datadam %>% select(ob_id, ouv_avis_tech_global_id, is_latest_period,ouv_conformite_montaison )) %>%
+    filter(ouv_avis_tech_global_id ==3 & is_latest_period & ouv_conformite_montaison ) %>% pull(ob_id) %>% unique()
+length(dam_with_pass_not_functional_due_downstream_migration) # 711
+# elements dans dam_with_pass_not_functional mais pas dans dam_with_pass_not_functional_due_downstream_migration
+dam_with_pass_not_functional <- setdiff(dam_with_pass_not_functional,dam_with_pass_not_functional_due_downstream_migration)
+length(dam_with_pass_not_functional) # 218
+sum(dam_rios@dbeel_view_pass[dam_rios@dbeel_view_pass$ob_id %in% dam_with_pass_not_functional, "po_presence_pass"], na.rm=TRUE) # 78 passes pour lesquelles l'avis technique global est négatif
+dam_rios@dbeel_view_pass[dam_rios@dbeel_view_pass$ob_id %in% dam_with_pass_not_functional, "po_presence_pass"] <- FALSE
+
+
+
+ll <- mapply(cumulated_dam_impact2,
+    year=years,
+    MoreArgs = list(object=dam_rios,
+        predicted_height=rrp,
+        sps="alose"))
+dam_rios_p <- dam_rios
+df_interval <- data.frame(year = 1970:2022, interval = cut(1970:2022, years,include.lowest = TRUE ))
+dam_rios_p@data <-  bind_rows(lapply(ll, function(X)X@data))
+dam_rios_p@data <- left_join(dam_rios_p@data, df_interval, by= c("year"="year"))
+save(dam_rios_p,file=str_c(ddatawd,"dam_rios_p.Rdata"))
+```
+
+TODO certaines valeurs de hauteur sont biaisées, les virer à la main avec des
+corrections dans le script.
+
+```{r  plot_and_maps_cumulated, echo=TRUE, eval=FALSE}
+#ddatawd <- paste0(datawd,"/report2.3/data/")
+load(file=str_c(ddatawd,"dam_rios_p_shp.Rdata"))
+
+
+dam_rios_p@data %>% 
+    select(distanceseam, cs_height_10_n, cs_height_12_n, cs_height_15_n, cs_height_10_p, cs_height_10_pp, cs_height_10_pps) %>%
+    pivot_longer(cols=starts_with("cs_height"),names_to= "type", values_to="cs_height", names_prefix = "cs_height_") %>%
+    filter(cs_height<200) %>%
+    ggplot()+
+    geom_point(aes(x=distanceseam/1000,y=cs_height,color=type, size=0.8))
+
+
+dam_rios_p@data %>% 
+    select(distanceseam, cs_height_10_n, cs_height_10_p) %>%
+    pivot_longer(cols=starts_with("cs_height"),names_to= "type", values_to="cs_height", names_prefix = "cs_height_") %>%
+    ggplot()+
+    geom_point(aes(x=distanceseam/1000,y=cs_height,color=type), size=0.8)
+
+
+# loading shape values, this will should restricted to object@emu and object@basin
+# TODO bug see why no restriction
+# temporary fix :
+#dam_rios_p@table <- "rn_rna"
+dam_rios_p <- loadshp(
+    object = dam_rios_p,
+    geom = "the_geom",
+    schema = "montepomi",
+    table = "dbeel_obstruction_place")
+
+map(dam_rios_p)
+map(dam_rios_p, "cs_height_10_p")
+#load(file=str_c(ddatawd,"dam_rios_p.Rdata"))
+
+dam_rios_p <- dam_rios_p_shp
+#barrages (shpdam)
+shpdam <- inner_join(dam_rios_p@shpdam,dam_rios_p@datadam)
+shpdam <- sf::st_transform(dam_rios_p@shpdam, 4326)
+
+#réseau hydrographique (shp)
+shp <- sf::st_transform(dam_rios_p@shp, 4326)
+shp <- inner_join(shp, dam_rios_p@data)
+
+
+coords <- st_coordinates(shpdam)
+#    shpdam <- shpdam[coords[, 1] > bbox["xmin"] &
+#                       coords[, 1] < bbox$xmax &
+#                       coords[, 2] > bbox$ymin &
+#                       coords[, 2] < bbox$ymax ,]
+coords <- st_coordinates(shpdam) # once again
+shp[[column]][is.na( shp[[column]])]<-0
+
+#pour modifier l'échelle
+#c(0,5,10,15,20,25,50,100,200,300,Inf))
+
+g <- ggplot() +
+    geom_sf(
+        col = "white",
+        data = shp,
+        lwd = 0.1,
+        alpha = 1,
+        inherit.aes = FALSE
+    ) +
+    geom_sf(
+        aes(col=po_obstruction_height, size=po_obstruction_height),     
+        data=shpdam) +
+    viridis::scale_colour_viridis()
+print(g)
+
+# test pour plusieurs type de hauteurs (sans puissances : 10)
+# la hauteur cumulée sans les valeurs prédites : 
+# Création des paliers de couleur
+breaks <- c(0,5,10,15,20,25,50,100,200,300,Inf)
+labels <- c("0-5m", "5-10m", "10-15m", "15-50m", "20-25m", "25-50m","50-100","100-200","200-300",">300")
+palette <- "YlOrRd"
+# Discrétisation des valeurs de la variable cumulée_impact en catégories
+shp$impact_category <- cut(shp$cs_height_10_n, breaks = breaks, labels = labels, include.lowest = TRUE)
+# Création du graphique
+load_library("raster")
+carte <- getData('GADM', country='FRA', level=1, path=tempdir()) # get map
+carte_sf <- st_as_sf(carte, "sf") # conversion sf format
+map <-ggplot() +
+		geom_sf(
+				aes(col=factor(impact_category)),
+				data = shp,
+				lwd = 0.1,
+				alpha = 1,
+				inherit.aes = FALSE
+		) +
+		scale_color_brewer(palette=palette)+ labs(title="cumul")+ guides(col=guide_legend(title="classes"))
+print(map)
+# hauteur cumulée avec les valeurs prédites :
+g <- ggplot() +
+    geom_sf(
+        col = "white",
+        data = shp,
+        lwd = 0.1,
+        alpha = 1,
+        inherit.aes = FALSE
+    ) +
+    geom_sf(
+        aes(col=cs_height_10_p),       
+        data=shp) +
+    viridis::scale_colour_viridis()
+print(g)
+
+#hauteur cumulée avec les valeurs prédites et les passes : 
+g <- ggplot() +
+    geom_sf(
+        col = "white",
+        data = dam_rios_p@shp,
+        lwd = 0.1,
+        alpha = 1,
+        inherit.aes = FALSE
+    ) +
+    geom_sf(
+        aes(col=cs_height_10_pp, 
+            geometry = dam_rios_p@shp$geom),       
+        data=dam_rios_p@data) +
+    viridis::scale_colour_viridis()
+print(g)
+
+
+#hauteur cumulée avec les valeurs prédites, les passes et les scores de franchissabilité 
+g <- ggplot() +
+    geom_sf(
+        col = "white",
+        data = dam_rios_p@shp,
+        lwd = 0.1,
+        alpha = 1,
+        inherit.aes = FALSE
+    ) +
+    geom_sf(
+        aes(col=cs_height_10_pps, 
+            geometry = dam_rios_p@shp$geom),       
+        data=dam_rios_p@data) +
+    viridis::scale_colour_viridis()
+print(g)
+
+#hauteur cumulée (sans les valeurs prédites) pour les ouvrages équipés de passes
+g <- ggplot() +
+    geom_sf(
+        col = "white",
+        data = dam_rios_p@shp,
+        lwd = 0.1,
+        alpha = 1,
+        inherit.aes = FALSE
+    ) +
+    geom_sf(
+        aes(col=cs_height_10_pass1, 
+            geometry = dam_rios_p@shp$geom),       
+        data=dam_rios_p@data) +
+    viridis::scale_colour_viridis()
+print(g)
+
+#hauteur cumulée (sans les valeurs prédites) pour les ouvrages non équipés de passes
+g <- ggplot() +
+    geom_sf(
+        col = "white",
+        data = dam_rios_p@shp,
+        lwd = 0.1,
+        alpha = 1,
+        inherit.aes = FALSE
+    ) +
+    geom_sf(
+        aes(col=cs_height_10_pass0, 
+            geometry = dam_rios_p@shp$geom),       
+        data=dam_rios_p@data) +
+    viridis::scale_colour_viridis()
+print(g)
+
+
+#hauteur cumulée (avec valeur prédite) pour les ouvrages équipés de passes
+g <- ggplot() +
+    geom_sf(
+        col = "white",
+        data = dam_rios_p@shp,
+        lwd = 0.1,
+        alpha = 1,
+        inherit.aes = FALSE
+    ) +
+    geom_sf(
+        aes(col=cs_height_10_ppass1, 
+            geometry = dam_rios_p@shp$geom),       
+        data=dam_rios_p@data) +
+    viridis::scale_colour_viridis()
+print(g)
+
+
+#hauteur cumulée (avec valeurs prédite) pour les ouvrages non-équipés de passes
+g <- ggplot() +
+    geom_sf(
+        col = "white",
+        data = dam_rios_p@shp,
+        lwd = 0.1,
+        alpha = 1,
+        inherit.aes = FALSE
+    ) +
+    geom_sf(
+        aes(col=cs_height_10_ppass0, 
+            geometry = dam_rios_p@shp$geom),       
+        data=dam_rios_p@data) +
+    viridis::scale_colour_viridis()
+print(g)
+
+
+
+#hauteur cumulée (sans les valeurs prédites) pour les ouvrages qui ont un score 
+g <- ggplot() +
+    geom_sf(
+        col = "white",
+        data = dam_rios_p@shp,
+        lwd = 0.1,
+        alpha = 1,
+        inherit.aes = FALSE
+    ) +
+    geom_sf(
+        aes(col=cs_height_10_score1, 
+            geometry = dam_rios_p@shp$geom),       
+        data=dam_rios_p@data) +
+    viridis::scale_colour_viridis()
+print(g)
+
+#hauteur cumulée (sans les valeurs prédites) pour les ouvrages qui n'ont pas de score
+g <- ggplot() +
+    geom_sf(
+        col = "white",
+        data = dam_rios_p@shp,
+        lwd = 0.1,
+        alpha = 1,
+        inherit.aes = FALSE
+    ) +
+    geom_sf(
+        aes(col=cs_height_10_score0, 
+            geometry = dam_rios_p@shp$geom),       
+        data=dam_rios_p@data) +
+    viridis::scale_colour_viridis()
+print(g)
+
+#hauteur cumulée (avec les valeurs prédites) pour les ouvrages qui ont un score
+g <- ggplot() +
+    geom_sf(
+        col = "white",
+        data = dam_rios_p@shp,
+        lwd = 0.1,
+        alpha = 1,
+        inherit.aes = FALSE
+    ) +
+    geom_sf(
+        aes(col=cs_height_10_pscore1, 
+            geometry = dam_rios_p@shp$geom),       
+        data=dam_rios_p@data) +
+    viridis::scale_colour_viridis()
+print(g)
+
+#hauteur cumulée (avec les valeurs prédites) pour les ouvrages qui n'ont pas de score
+g <- ggplot() +
+    geom_sf(
+        col = "white",
+        data = dam_rios_p@shp,
+        lwd = 0.1,
+        alpha = 1,
+        inherit.aes = FALSE
+    ) +
+    geom_sf(
+        aes(col=cs_height_10_pscore0, 
+            geometry = dam_rios_p@shp$geom),       
+        data=dam_rios_p@data) +
+    viridis::scale_colour_viridis()
+print(g)
+
+#TODO enlever les ouvrages avec une hauteur de chute abérante dès le début (import_dam_france), car sinon on a pas le même nombre de lignes 
+
+#save R.data
+save(dam_rios_p,file=str_c(ddatawd,"dam_rios_p.Rdata"))
+save(dam_rios,file=str_c(ddatawd,"dam_rios.Rdata"))
+save(rr,file=str_c(ddatawd,"rr.Rdata"))
+save(rrp,file=str_c(ddatawd,"rrp.Rdata"))
+
+###test pour rajouter un fond de map
+load(file=str_c(ddatawd,"dam_rios_p_shp.Rdata"))
+load_library("raster")
+carte <- getData('GADM', country='FRA', level=1, path=tempdir()) # get map
+carte_sf <- st_as_sf(carte, "sf") # conversion sf format
+
+
+g <- ggplot()  + geom_sf(col = "ivory3", fill = "ivory", data = carte_sf)  +
+    geom_sf(
+        col = "blue",
+        data = dam_rios_p@shp,
+        lwd = 0.1,
+        alpha = 1,
+        inherit.aes = FALSE
+    ) +	geom_sf(aes(col=po_obstruction_height),       
+        data=shpdam) +
+    viridis::scale_colour_viridis() +   coord_sf(crs = 2154, datum = NA) +
+    theme(panel.background = element_rect(fill = "azure",color=NA))
+print(g)
+# test fonction
+choice_map<- function(choice){
+	if (choice%in% c("ggplot")){
+	breaks <- c(0,5,10,15,20,25,50,100,200,300,Inf)
+	labels <- c("0-5m", "5-10m", "10-15m", "15-50m", "20-25m", "25-50m","50-100","100-200","200-300",">300")
+	palette <- "YlOrRd"
+# Discrétisation des valeurs de la variable cumulée_impact en catégories
+	shp$impact_category <- cut(shp$cs_height_10_n, breaks = breaks, labels = labels, include.lowest = TRUE)
+# Création du graphique
+	map <-ggplot() +
+			geom_sf(
+					aes(col=factor(impact_category)),
+					data = shp,
+					lwd = 0.1,
+					alpha = 1,
+					inherit.aes = FALSE
+			) +
+			scale_color_brewer(palette=palette)+ labs(title="cumul")+ guides(col=guide_legend(title="classes"))
+	print(map)
+}else{
+label<-paste("<b>",object@datadam$id_original,"</b>",
+		object@datadam$obstruction_type_name,
+		object@datadam$po_obstruction_height,
+		object@dbeel_view_score$libelle_score,
+		sep="\n")
+
+factpal <- leaflet::colorFactor(viridis::plasma(n=4,), dams$score_homogene)
+n <- object@datadam<-object@datadam%>%
+		dplyr::filter(object@datadam$po_obstruction_height<=150)
+leaflet::leaflet(shpdam) %>% 
+		leaflet::addScaleBar(options = leaflet::scaleBarOptions(imperial = FALSE))  %>%
+		leaflet::addTiles()  %>%
+		leaflet::addPolylines(
+				data = shp,
+				weight = 3,
+				opacity = 0.8,
+				fillOpacity = 0.9,
+				color =  ~  pal(shp[[column]])
+		)  %>%
+		leaflet::addLegend("bottomleft",
+				pal=pal,
+				values=~pal(shp[[column]]),
+				title="Hauteurs cumulées (en m)",
+				opacity=1)%>%
+		leaflet::addCircleMarkers(data=object@dbeel_view_pass%>%
+						filter(po_presence_pass==TRUE)%>%
+						select(op_id,ob_id),
+				lng = ~ coords[, 1],
+				lat = ~ coords[, 2],
+				radius = sqrt(object@datadam$po_obstruction_height),
+				popup = ~label,
+				color = ~factpal(dams$score_homogene),
+				fillColor = ~ factpal(dams$score_homogene),
+				fillOpacity = 0.8,
+				opacity = 0.9,            
+				weight = 1,
+				stroke = TRUE,
+				layerId = ~op_id,
+				group="Passes")%>%
+		leaflet::addCircleMarkers(data=object@dbeel_view_pass%>%
+						filter(po_presence_pass==FALSE)%>%
+						select(op_id,ob_id),
+				lng = ~ coords[, 1],
+				lat = ~ coords[, 2],
+				radius = sqrt(object@datadam$po_obstruction_height),
+				popup = ~label,
+				color = ~factpal(dams$score_homogene),
+				fillColor = ~ factpal(dams$score_homogene),
+				fillOpacity = 0.8,
+				opacity = 0.9,            
+				weight = 1,
+				stroke = TRUE,
+				layerId = ~op_id,
+				group="Pas Passes")%>%
+		leaflet::addLegend("bottomleft",
+				pal = factpal,
+				values = ~dams$score_homogene,
+				title = "Score de franchissabilité",
+				opacity = 1)%>%
+		leaflet::addLayersControl(
+				overlayGroups = c("Passes", "Pas Passes"),
+				options = leaflet::layersControlOptions(collapsed = FALSE))
+print(n)
+}}
+
+choice_map("ggplot")
+```
+
+
+

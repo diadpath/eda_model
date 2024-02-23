@@ -4,7 +4,10 @@
 /EDAload23.xml
 /EDAload.xml
 eda_model.Rproj
-*.RData
-*.ini
-.Rhistory
+/.Rhistory
+*.html
+*.md
+/.RData
 /credentials.yml
+*.bak
+Scripts

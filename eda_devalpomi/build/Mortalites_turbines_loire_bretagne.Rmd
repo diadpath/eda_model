@@ -1,0 +1,832 @@
+---
+title: 'Mortality turbines : tests of turbine functions'
+author: "TODO"
+date: "26 novembre 2019"
+output: html_document
+---
+
+
+```{r launch, echo=FALSE, include=FALSE}
+require(knitr)
+opts_knit$set(eval.after = 'fig.cap' ) # to be used in chunks used only to plot pictures
+knitr::opts_chunk$set(fig.width=12, fig.height=8, echo=FALSE)
+options(knitr.table.format = 'html') # options pour kable
+options(knitr.kable.NA = '.')
+# this will set figure caption to cap inside R chunk
+getUsername <- function(){
+  name <- Sys.info()[["user"]]
+  return(name)
+}
+
+if (!grepl("montepomi", getwd())) {
+  if(getUsername() == 'marion.legrand'){
+    setwd("D:\\Documents\\Workspace_eclipse\\eda_model\\eda_devalpomi\\build\\")
+  } else {
+    setwd("C:\\workspace\\eda_model\\eda_devalpomi\\build\\")
+  } 
+}
+
+# choix du serveur 
+server <- "distant"# sinon  "localhost" 
+
+
+load_library=function(necessary) {
+  if(!all(necessary %in% installed.packages()[, 'Package']))
+    install.packages(necessary[!necessary %in% installed.packages()[, 'Package']], dep = T)
+  for(i in 1:length(necessary))
+    library(necessary[i], character.only = TRUE)
+}
+load_library("knitr")
+load_library("tidyverse")
+#library(readxl)
+load_library("sf")
+load_library("ggmap")  
+load_library("DBI")
+load_library("RPostgres")
+load_library("sqldf")
+load_library("kableExtra")
+load_library("stacomirtools")
+load_library("dplyr")
+load_library("lubridate")
+#memory.limit(size =4000)
+getUsername <- function(){
+  name <- Sys.info()[["user"]]
+  return(name)
+}
+graphics.off() 
+#memory.limit(size =4000)
+
+
+if(getUsername() == 'marion.legrand') rel_path<-"D:/Documents/Workspace_eclipse/eda_model/" else
+  rel_path <- "C:\\workspace\\eda_model\\"
+
+setGeneric("loaddb",def=function(object,...) standardGeneric("loaddb"))
+setGeneric("loaddb2",def=function(object,...) standardGeneric("loaddb2"))
+setGeneric("loadrdata",def=function(object,...) standardGeneric("loadrdata"))
+setGeneric("import_column",def=function(object,...) standardGeneric("import_column"))
+setGeneric("import_columns",def=function(object,...) standardGeneric("import_columns"))
+setGeneric("pretty_table",def=function(object,...) standardGeneric("pretty_table"))
+setGeneric("insert_into",def=function(object,...) standardGeneric("insert_into"))
+setGeneric("display",def=function(object,...) standardGeneric("display"))
+setGeneric("cumulated_dam_impact",def=function(object,...) standardGeneric("cumulated_dam_impact"))
+setGeneric("cumulated_dam_impact2",def=function(object,...) standardGeneric("cumulated_dam_impact2"))
+setGeneric("distance_sea",def=function(object,...) standardGeneric("distance_sea"))
+setGeneric("distance_sea_fromnodes",def=function(object,...) standardGeneric("distance_sea_fromnodes"))
+setGeneric("distance_source",def=function(object,...) standardGeneric("distance_source"))
+setGeneric("pass_joined_column",def=function(object,...) standardGeneric("pass_joined_column"))
+setGeneric("loaddb_all",def=function(object,...) standardGeneric("loaddb_all"))
+setGeneric("loaddb_width",def=function(object,...) standardGeneric("loaddb_width"))
+setGeneric("upstream_area",def=function(object,...) standardGeneric("upstream_area"))
+setGeneric("upstream_segments",def=function(object,...) standardGeneric("upstream_segments"))
+setGeneric("stream_order",def=function(object,...) standardGeneric("stream_order"))
+setGeneric("bassin_area",def=function(object,...) standardGeneric("bassin_area"))
+setGeneric("viewvector",def=function(object,...) standardGeneric("viewvector"))
+setGeneric("calculatedensities",def=function(object,...) standardGeneric("calculatedensities"))
+setGeneric("distance_upstream_between_stations",def=function(object,...) standardGeneric("distance_upstream_between_stations"))
+setGeneric("map",def=function(object,...) standardGeneric("map"))
+setGeneric("loadshp",def=function(object,...) standardGeneric("loadshp"))
+setGeneric("decale",def=function(object,...) standardGeneric("decale"))
+setGeneric("exportshape",def=function(object,...) standardGeneric("exportshape"))
+setGeneric("segment_mortality",def=function(object,...) standardGeneric("segment_mortality"))
+setGeneric("result_for_a_drain",def=function(object,...) standardGeneric("result_for_a_drain"))
+setGeneric("turbine_mortality",def=function(object,...) standardGeneric("turbine_mortality"))
+setGeneric("save_to_maria",def=function(object,...) standardGeneric("save_to_maria"))
+setGeneric("silvering_stages",def=function(object,...) standardGeneric("silvering_stages"))
+setGeneric("plot_categorical",def=function(object,...) standardGeneric("plot_categorical"))
+setGeneric("loaddbflow",def=function(object,...) standardGeneric("loaddbflow"))
+
+
+source(file.path(rel_path,"S4/BaseEda.R"))
+
+#connection functions for sql (but look at glue_sql for replacement now)
+source(file.path(rel_path,"eda2.4/R/fn_sql_0.r"))
+# function to read sql code
+source(file.path(rel_path,"eda2.4/R/fn_sql_readsql.R"))
+source(file.path(rel_path,"S4/BaseEdaRios.R"))
+source(file.path(rel_path,"S4/BaseEdaRiosRiversegments.R"))
+source(file.path(rel_path,"S4/BaseEdaDams.R"))
+source(file.path(rel_path,"S4/BaseEdaRiosRiversegmentsDam.R"))
+source(file.path(rel_path,"S4/BaseEdaRiosRiversegmentsDbeel.R"))
+source(file.path(rel_path,"S4/BaseEdaRiosRiversegmentsDbeelSilver.R"))
+source(file.path(rel_path,"S4/BaseEdaRiosRiversegmentsDamTurb.R"))
+
+if (server == "localhost"){
+  options(list(eda.dbname= "eda2.3",
+          eda.host= "localhost",
+          eda.password= passwordlocal,
+          eda.user= userlocal,
+          eda.port= 5432))
+} else {
+  if (!exists("mainpass")) stop("mainpass must be provided, configure R at startup")
+  options(eda.dbname= "eda2.3",
+      eda.host= decrypt_string(hostdistant, mainpass),
+      eda.password= decrypt_string(passworddistant, mainpass),
+      eda.user= decrypt_string(userdistant, mainpass),
+      eda.port= 5432 )
+}
+
+
+if(getUsername() != 'marion.legrand'){
+datawd <- "/data/"
+ddatawd <- paste0(getwd(),"/..",datawd)
+imgwd <-  str_c(rel_path,"eda_devalpomi\\build\\figure\\")
+} else {
+	datawd <- "/data/"
+	ddatawd <- str_c("D:/Documents/Workspace_eclipse/pdata/devalpomi",datawd)
+	imgwd <-  str_c(rel_path,"eda_devalpomi/figure/")
+}
+```
+
+
+
+
+# Calculate mortalities, per dam, per turbines.
+
+
+The EDA is based on S4 classes, a system which allow inheritance of methods
+  from parent classes and ensure the integrity of data. It also facilitates
+  class management. The main class for GT2 is available   [code in
+  trac](http://185.135.126.250/traceda/browser/eda/EDA_Rios/BaseEdaRiosRiversegmentsDamTurb.R) "Source code for the main turbine mortality class").
+
+
+This class has methods. The method `loaddb` loads everything from the database
+using the class methods. In particular it loads :
+
+* a table of all dams downstream from one segment. 
+* a table of all the dams in France, Spain and portugal,
+* a table if all riversegments in France and their attributes,
+* a table of all hydro power plant data in France, this table collates the
+  silver eel production upstream and the classified flows applied at each
+  idsegment with colnames
+  c("id", "op_id", "op_gis_systemname", "op_gis_layername", "op_gislocation",
+  "op_placename", "op_op_id", "id_original", "country", "ob_id", "ob_no_origin",
+  "ob_no_type", "ob_no_period", "ob_starting_date", "dp_name",
+  "ot_no_obstruction_type", "ot_obstruction_number", "ot_no_mortality_type",
+  "ot_no_mortality", "po_no_obstruction_passability", "po_obstruction_height",
+  "po_downs_pb", "po_downs_water_depth", "date_last_update",
+  "author_last_update", "comment_update", "mitigation_measure_no_id", "hpp_id",
+  "hpp_name", "hpp_main_grid_or_production", "hpp_presence_bypass",
+  "hpp_total_flow_bypass", "hpp_orient_flow_no_id", "hpp_presence_of_bar_rack",
+  "hpp_bar_rack_space", "hpp_surface_bar_rack", "hpp_inclination_bar_rack",
+  "hpp_presence_bypass_trashrack", "hpp_nb_trashrack_bypass",
+  "hpp_turb_max_flow", "hpp_reserved_flow", "hpp_flow_trashrack_bypass",
+  "hpp_max_power", "hpp_orientation_bar_rack", "hpp_id_original", "hpp_source",
+  "googlemapscoods", "idsegment", "cnfemale300450", "cnfemale450600",
+  "cnfemale600750", "cnfemale750", "cnmale150300", "cnmale300450",
+  "cnmale450600", "cnsilver150300", "cnsilver300450", "cnsilver450600",
+  "cnsilver600750", "cnsilver750", "cnsilver", "code_hydro_station",
+  "q_1004_10", "q_1004_20", "q_1004_30", "q_1004_40", "q_1004_50", "q_1004_60",
+  "q_1004_70", "q_1004_80", "q_1004_90", "q_1004_95", "q_1004_99" )
+
+
+* a table of all turbines in France as avalailable in the database,
+c("op_id", "op_gis_systemname", "op_gis_layername", "op_gislocation",
+  "op_placename", "observation_place_type_name", "op_op_id", "the_geom",
+  "id_original", "country", "ob_id", "ob_no_origin", "ob_no_type",
+  "ob_no_period", "ob_starting_date", "ob_ending_date", "ob_op_id", "dp_name",
+  "obstruction_type_code", "obstruction_type_name", "ot_obstruction_number",
+  "ot_no_mortality_type", "ot_no_mortality", "obstruction_impact_code",
+  "obstruction_impact_name", "po_obstruction_height", "po_downs_pb",
+  "po_downs_water_depth", "po_presence_eel_pass", "po_method_perm_ev",
+  "po_date_presence_eel_pass", "fishway_type_code", "fishway_type_name",
+  "downstream_mitigation_measure_name", "googlemapscoods", "idsegment",
+  "cnfemale300450", "cnfemale450600", "cnfemale600750", "cnfemale750",
+  "cnmale150300", "cnmale300450", "cnmale450600", "cnsilver150300",
+  "cnsilver300450", "cnsilver450600", "cnsilver600750", "cnsilver750",
+  "cnsilver", "code_hydro_station", "q_1004_10", "q_1004_20", "q_1004_30",
+  "q_1004_40", "q_1004_50", "q_1004_60", "q_1004_70", "q_1004_80", "q_1004_90",
+  "q_1004_95", "q_1004_99" )
+
+ 
+* a table of all silver eel productions from the upstream basin, so for
+  each riversegment the number of silver eels supposed to come from
+  upstream (EDA2.3).
+* a table of all the classified flows applied at the idsegment level.
+  
+The first table, containing all segments downstream from all
+  riversegments, has a lot of lines (about 6 million for France), so we try not
+  to run it unless changes have occured in the database. In the
+  end, it produces very simple tables with the mortality calculated at the
+  turbine level or at the dam level.
+  
+ 
+
+```{r quick_load, eval=FALSE, echo=TRUE}
+#Si le script a déjà tourné et que vous souhaitez juste sortir des résultats (cartes/tableaux)
+
+load(file=str_c(ddatawd,"turb_rios_lb_chunk_turbine_mortality.Rdata"))
+
+#----- EMPRISE SPATIALE ------
+load(str_c(ddatawd,"select_drain_bret.Rdata"))	#bretagne seulement
+load(str_c(ddatawd,"select_drain_loire_cv.Rdata"))	#loire-côtiers vendéens
+load(str_c(ddatawd,"select_drain_lb_cv.Rdata"))	 #Bretagne+Loire+côtiers vendéens
+
+#----- ANGUILLE ----
+load(file=str_c(ddatawd,"turb_rios_eel_sans_interpolation_lb.Rdata")) 
+
+#----- SAUMON ------
+load(file=str_c(ddatawd,"turb_rios_sat_sans_interpolation_lb.Rdata")) 
+```
+
+```{r load_turb, eval=FALSE, echo=TRUE}
+
+
+#**********************************************************#
+#     Downloading init (library & codes necessary)         #
+#**********************************************************#
+
+
+#setwd("C:/workspace/EDA")
+#source("EDACCM/init.r")
+###options(warn =  -1)
+#options(sqldf.RPostgreSQL.user = "postgres", 
+#		sqldf.RPostgreSQL.password = passwordlocal,
+#		sqldf.RPostgreSQL.dbname = "eda2.3",
+#		sqldf.RPostgreSQL.host = "localhost",#  1.100.1.6
+#		sqldf.RPostgreSQL.port = 5432)
+
+
+
+#**********************************************************#
+# Projection for the whole dataset (FR+ SP + PT)           #
+#**********************************************************#
+
+#  IF THE DATABASE OF RIVERS HAS BEEN UPDATED
+# LAUNCH edacommun/sql/dbeel_view_obstruction.sql
+#**********************************************************#
+# script to test the BaseEdaRiosRiversegmentsDamTurb Class                 #
+#**********************************************************#
+
+# loaddb method -------------------------------------------
+
+
+#DONE  bug arguments join_obstruction_rn_downstream, joinschema, jointable cannot be passed down by initialize...
+turb_rios <- new("BaseEdaRiosRiversegmentsDamTurb", 
+    join_obstruction_rn_downstream = "montepomi.join_obstruction_rn_downstream",
+    joinschema = "montepomi",
+    jointable = "view_obstruction",
+    baseODBC = "baseODBCrios",
+    schema= "dbeel_rivers",
+    table = "rn",
+    zonegeo ="France",
+    emu = c("FR_Bret","FR_Loir"),
+    prkey="idsegment",
+    schema_devalpomi= "devalpomi",
+    table_hydro_segment_quantile="hydro_segment_gt2_quantile")
+
+
+turb_rios <- loaddb(turb_rios)
+#Calling loaddb2 method from parent class, this will load all data in sudoang 
+#Calling loadb2 method for zonegeo :France, emu:FR_Bret,FR_Loir, basin:
+#    Attention use loaddb() with cumulated_dam_impact (the version using routing from downstream) and loaddb2() with cumulated_dam_impact2  (the version using the join_obstruction_rn_downstream big big table)
+#montepomi.join_obstruction_rn_downstream   loaded 1784362 lines
+#time for query on downstream path (mins) = 1.7  
+#dam data loaded (@datadam): 27232 lines 
+#time for query on dams (mins) = 0.18  
+#time for query (mins) 0.5 
+#riversegment data loaded (@data): 34196 lines 
+#data from the riversegments loaded: 34196 lines 
+#time for query on rivers (mins) = 1.28  
+#Final join_downstream_obstruction_rn size 1784362 
+#time for query on pass (mins) = 0.32  
+#number of rows for dbeel_view_pass :167524 
+#time for query on score (mins) = 0.08  
+#number of rows for dbeel_view_score :8583 
+#time for query on additional predictions (secs) = 92.22  
+#object@data updated: 515011 lines
+#time for query on hpp (secs) = 3.21  
+#hpp data loaded: 6977 lines
+#turbine data loaded: 1406 lines
+#time for query on turbines (secs) = 0.14  
+#upstream_productions_loaded: 515011 lines
+#time for query on upstream productions (mins) = 0.75  
+#merging back upstream productions with dams 
+#rn_gt2 hydro stations segment table stored in @tableflow : 63476 lines
+#time for query on upstream productions (mins) = 1.02  
+
+
+# extract a simple table joining dams and segments, it exists in dam_rn_dwn which is the table of all dams downstream from a riversegment
+# including the riversegment itself.
+# correspond to the segments that have dams (on the first segment (upstream = idsegmentsource) the code of the idsegment on
+# the path to the sea is the same as the idsegmentsource.
+save(turb_rios, file=str_c(ddatawd,"turb_rios_lb_chunk_load.Rdata")) # data is in eda_devalmomi
+```
+
+
+
+```{r turbine_dam_mortality, eval=FALSE, echo=TRUE}
+load( file=str_c(ddatawd,"turb_rios_lb_chunk_load.Rdata")) # turb_rios
+# I have to reproduce what is done in the method to get the size structures
+# the steps are to get the matrix of size for the calculations done in tableturbine so it is an inner join
+# it is done outside the class method
+year <- 2023
+hpp <- turb_rios@tablehppdbeel
+within_year <- year>=year(hpp$ob_starting_date) & year < year(hpp$ob_ending_date)
+hpp <- hpp[within_year,]
+hpp_turb <- left_join( hpp, turb_rios@tableturbinedbeel, by=c("hpp_id"="turb_hpp_id")) #1192
+#hpp_turb[is.na(hpp_turb$idsegmentsource),]
+# only one dam not projected
+
+
+# some dams have sum zero, for these ones and 
+
+# applying the turbine_mortality function (see BaseEdaRiosRiversegmentsDamTurb.r), the function is reproduced
+# below
+
+
+
+
+#size_table_eel <- hpp_turb[,c("cnsilver150300","cnsilver300450","cnsilver450600","cnsilver600750","cnsilver750")]/
+#		rowSums(hpp_turb[,c("cnsilver150300","cnsilver300450","cnsilver450600","cnsilver600750","cnsilver750")])
+# for either missing segment or values where production is null I put 
+
+# Running turbine mortality function  ------------------------------------------------------------------------------
+
+# see ticket #144 #150 recalculate proper middle class, the mean of a class is not in the middle #c(375,525,675,825)
+# so the average values have been calculated in the next chunk (size structure). The values corresponding to mixed male and females are
+# 0.285,0.363,0.523,0.666,0.840
+
+
+size_table_eel <- hpp_turb[,c("cnsilver150300","cnsilver300450","cnsilver450600","cnsilver600750","cnsilver750")]/
+    rowSums(hpp_turb[,c("cnsilver150300","cnsilver300450","cnsilver450600","cnsilver600750","cnsilver750")])
+size_table_eel [is.na(size_table_eel)] <- 0.2
+# size table sat, has two columns, all lines in Loire have zero in column S15, and 1 in column S18
+size_table_sat <-
+    data.frame("S15" = rep(1, nrow(hpp_turb)),
+        "S18" = rep(1, nrow(hpp_turb)))
+hpp_turb <- hpp_turb %>% inner_join (turb_rios@data%>% select(idsegment, seaidsegment, emu))
+# size_table_sat est un tableau de la taille de hpp_turb
+size_table_sat[hpp_turb$emu=='FR_Loir',"S15"]<-0
+size_table_sat[hpp_turb$emu=='FR_Bret',"S18"]<-0
+turb_rios <- turbine_mortality (turb_rios,					
+    size_table_eel= size_table_eel,
+    size_table_sat= size_table_sat,
+    middle_class_eel = c(0.285,0.363,0.523,0.666,0.840),
+    middle_class_sat = c(0.15,0.18)
+)
+
+#The following dams are dams considered with VLH 
+#ROE20856:Bas Hambert,
+#ROE20739:La Richardière,
+#ROE20880:La Roche,
+#ROE20861:Corçu,
+#ROE20876:Boussard,
+#ROE8857:Ronsard usine,
+#ROE8857:Ronsard usine,
+#ROE20733:Moulin Oger,
+#ROE20850:Le Port,
+#ROE20891:St Baudelle,
+#ROE20847:La Nourrière,
+#ROE20731:La Maignannerie,
+#ROE20734:La Fourmondière inférieure,
+#ROE28948:Barrage du Moulin de la Ville rive droite (principal),
+#ROE27285:Moulin de la Ville Centrale élect de St Pourçain,
+#ROE29001:Barrage du moulin de la Ville rive gauche,
+#ROE20829:La Verrerie,
+#ROE20732:L'Ame,
+#    ROE6552:Seuil de Fontgombault,
+#    ROE6552:Seuil de Fontgombault,
+#    ROE6570:Moulin de Fontgombault,
+#    ROE10691:Barrage de l'Abattoir,
+#ROE40049:Montgiroux (déversoir  des Communes amont),
+#ROE20885:Grenoux,
+#ROE4400:Moulin du Duc (moulin de pont Menou)
+
+ddatawd <- paste0(getwd(),"/..",datawd)
+save(hpp_turb,turb_rios, file=str_c(ddatawd,"turb_rios_lb_chunk_turbine_mortality.Rdata")) # data is in eda_devalmomi
+#load( file=str_c(ddatawd,"turb_rios.Rdata"))
+
+```
+```{r spatial_choice, eval=TRUE, echo=FALSE}
+#select_drain_bret<-turb_rios@data %>% group_by(emu, seaidsegment, basin) %>% 
+#				summarize(n=n()) %>% ungroup() %>% filter(emu=="FR_Bret")%>% arrange(desc(n)) %>% select(seaidsegment) %>% distinct()	#267
+#Pour bien comprendre la subtilité entre les 2 requêtes on peut lancer la requête sql suivante :
+#select idsegment ,emu,seaidsegment, basin,geom
+#from dbeel_rivers.rn_rna
+#where idsegment='FR311576' or idsegment='FR311471'
+#on constate que idsegment 'FR311576' a un emu='FR_Bret' alors que son seaidsegment a un emu='FR_Sein'
+
+#Seulement Bretagne
+select_drain_bret<-turb_rios@data[turb_rios@data$issea=="TRUE",] %>% group_by(emu, idsegment, basin) %>% 
+		summarize(n=n()) %>% ungroup() %>% filter(emu=="FR_Bret")%>% arrange(desc(n)) %>% select(idsegment) %>% distinct()	#265
+save(select_drain_bret,file=str_c(ddatawd,"select_drain_bret.Rdata"))		
+
+#Seulement Loire côtiers vendéens
+select_drain_loire_cv<-turb_rios@data[turb_rios@data$issea=="TRUE",] %>% group_by(emu, idsegment, basin) %>% 
+		summarize(n=n()) %>% ungroup() %>% filter(emu=="FR_Loir")%>% arrange(desc(n)) %>% select(idsegment) %>% distinct()	#51	
+save(select_drain_loire_cv,file=str_c(ddatawd,"select_drain_loire_cv.Rdata"))		
+
+#Loire+Bretagne+Côtiers vendéens		
+select_drain_lb_cv<-turb_rios@data[turb_rios@data$issea=="TRUE",] %>% group_by(emu, idsegment, basin) %>% 
+		summarize(n=n()) %>% ungroup() %>% filter(emu=="FR_Loir"|emu=="FR_Bret")%>% arrange(desc(n)) %>% select(idsegment) %>% distinct()	#316	
+save(select_drain_lb_cv,file=str_c(ddatawd,"select_drain_lb_cv.Rdata"))		
+
+```
+
+```{r segment_mortality_eel, eval=TRUE, echo=FALSE}
+
+ddatawd <- paste0(getwd(),"/..",datawd)
+load(file=str_c(ddatawd,"turb_rios_lb_chunk_turbine_mortality.Rdata")) # this is turb_rios not turb_rios_lb
+turb_rios@tablehppdbeel <- turb_rios@tablehppdbeel[!is.na(turb_rios@tablehppdbeel$idsegment),]
+
+
+# seaidsegment <- 'FR214925'
+
+#Migration flow.
+# Actually q_1004_10 is the first class of flow, and corresponds
+# to eel having migrated between 0 and Q10
+
+tmigration_flow <- readRDS(paste0(getwd(),"/..",datawd,"migration_flow_temp.Rds"))
+# In France reserved flow are 10% of the module
+turb_rios@tablemortalitydam$prop_preserve <- rep(0.1, nrow(turb_rios@tablemortalitydam))
+
+# pour récupérer les codes des seaidsegments 
+
+turb_rios@data %>% group_by(emu, seaidsegment) %>% summarize(n=n()) %>%arrange(desc(n)) %>%filter(emu=="FR_Bret")
+turb_rios@data %>% group_by(emu, seaidsegment, basin) %>% summarize(n=n()) %>%filter(emu=="FR_Loir")%>%arrange(desc(n))
+
+
+turb_rios_eel_sans_interpolation <- segment_mortality(turb_rios, 
+	seaidsegment = select_drain_lb_cv$idsegment,
+    migrationflow=tmigration_flow[7,],
+    default_mortality =NULL, 
+    year=2023,
+    species="eel")
+
+save(turb_rios_eel_sans_interpolation,file=str_c(ddatawd,"turb_rios_eel_sans_interpolation_lb.Rdata")) 
+save(default_mortality,file=str_c(ddatawd,"default_mortality_eel_",paste(unique(turb_rios@data$emu[turb_rios@data$seaidsegment %in% select_drain_lb_cv$idsegment]),collapse="_"),".Rdata"))
+
+# en utilisant une mortalité par défaut
+
+#load(file=str_c(ddatawd,"default_mortality_eel_FR_Bret.Rdata"))
+#load(file=str_c(ddatawd,"default_mortality_eel_FR_Loir.Rdata"))
+#load(file=str_c(ddatawd,"default_mortality_saumon_FR_Bret.Rdata"))
+#load(file=str_c(ddatawd,"default_mortality_saumon_FR_Loir.Rdata"))
+
+turb_lb_cv_inputed <- segment_mortality(turb_rios, 
+		seaidsegment = select_drain_lb_cv$idsegment,
+		migrationflow=tmigration_flow[7,],
+		default_mortality = default_mortality)
+```
+
+```{r segment_mortality_sat, eval=TRUE, echo=FALSE}
+ddatawd <- paste0(getwd(),"/..",datawd)
+load(file=str_c(ddatawd,"turb_rios_lb_chunk_turbine_mortality.Rdata")) 
+turb_rios@tablehppdbeel <- turb_rios@tablehppdbeel[!is.na(turb_rios@tablehppdbeel$idsegment),]
+#Migration flow.
+# Actually q_1004_10 is the first class of flow, and corresponds
+# to eel having migrated between 0 and Q10
+
+smigration_flow<-data.frame("loc"= "any", "q_0305_10"=1/9, "q_0305_20"=1/9, "q_0305_30"=1/9, "q_0305_40"=1/9, 
+		"q_0305_50"=1/9, "q_0305_60"=1/9, "q_0305_70"=1/9, "q_0305_80"=1/9, "q_0305_90"=1/9)
+# In France reserved flow are 10% of the module
+turb_rios@tablemortalitydam$prop_preserve <- rep(0.1, nrow(turb_rios@tablemortalitydam))
+
+# pour récupérer les codes des seaidsegments 
+
+turb_rios@data %>% group_by(emu, seaidsegment) %>% summarize(n=n()) %>%arrange(desc(n)) %>%filter(emu=="FR_Bret")
+turb_rios@data %>% group_by(emu, seaidsegment, basin) %>% summarize(n=n()) %>%filter(emu=="FR_Loir")%>%arrange(desc(n))
+
+
+#Seulement Bretagne
+select_drain_bret<-turb_rios@data[turb_rios@data$issea=="TRUE",] %>% group_by(emu, idsegment, basin) %>% 
+		summarize(n=n()) %>% ungroup() %>% filter(emu=="FR_Bret")%>% arrange(desc(n)) %>% select(idsegment) %>% distinct()	#265
+save(select_drain_bret,file=str_c(ddatawd,"select_drain_bret.Rdata"))		
+#Seulement Loire côtiers vendéens
+select_drain_loire_cv<-turb_rios@data[turb_rios@data$issea=="TRUE",] %>% group_by(emu, idsegment, basin) %>% 
+		summarize(n=n()) %>% ungroup() %>% filter(emu=="FR_Loir")%>% arrange(desc(n)) %>% select(idsegment) %>% distinct()	#51	
+save(select_drain_loire_cv,file=str_c(ddatawd,"select_drain_loire_cv.Rdata"))		
+#Loire+Bretagne+Côtiers vendéens		
+select_drain_lb_cv<-turb_rios@data[turb_rios@data$issea=="TRUE",] %>% group_by(emu, idsegment, basin) %>% 
+		summarize(n=n()) %>% ungroup() %>% filter(emu=="FR_Loir"|emu=="FR_Bret")%>% arrange(desc(n)) %>% select(idsegment) %>% distinct()	#316	
+save(select_drain_lb_cv,file=str_c(ddatawd,"select_drain_lb_cv.Rdata"))		
+
+
+turb_rios_sat_sans_interpolation <- segment_mortality(turb_rios, 
+    seaidsegment = select_drain_lb_cv$idsegment,
+    migrationflow = smigration_flow,
+    default_mortality =NULL, 
+    year=2023,
+    species="sat")
+
+save(turb_rios_sat_sans_interpolation,file=str_c(ddatawd,"turb_rios_sat_sans_interpolation_lb.Rdata")) 
+save(default_mortality,file=str_c(ddatawd,"default_mortality_sat","_",paste(unique(turb_rios@data$emu[turb_rios@data$seaidsegment %in% select_drain_lb_cv]),collapse="_"),".Rdata"))
+
+
+```
+
+```{r maps}
+load(file=str_c(ddatawd,"turb_rios_eel_sans_interpolation_lb.Rdata")) 
+load(file=str_c(ddatawd,"turb_rios_sat_sans_interpolation_lb.Rdata")) 
+# Eel Using a logo and write_png = FALSE to save time (png can be long...) ---------
+
+#On choisit sur quelle emprise de la carte on veut travailler en chargeant le bon vecteur d'idsegment
+load(str_c(ddatawd,"select_drain_bret.Rdata"))	#bretagne seulement
+load(str_c(ddatawd,"select_drain_loire_cv.Rdata"))	#loire-côtiers vendéens
+load(str_c(ddatawd,"select_drain_lb_cv.Rdata"))	 #Bretagne+Loire+côtiers vendéens
+
+#---- ANGUILLE ----#
+m_eel <- map(turb_rios_eel_sans_interpolation, 
+	bv="lb", 
+    output =c("rate", "nb"), 
+    seaidsegment =select_drain_lb_cv$idsegment,
+    species="eel",
+	locsumtx = c(0.6, 0.90),
+	res=200,
+    write_png=FALSE)
+print(m_eel$rate)
+print(m_eel$nb)
+
+m_eel_hpp <- map(turb_rios_eel_sans_interpolation, 
+		bv="lb", 
+		output =c("hpp_mort"), 
+		seaidsegment = select_drain_lb_cv$idsegment,
+		species= "eel",
+		mycut= c(0,1,5,10,100,1000,35000),
+		locnb=c(0.17,0.25),
+		locsumnb=c(0.8,0.95),    
+		res=200,
+		write_png=FALSE)
+print(m_eel_hpp$hpp_mort)
+save(mortouvrage_layer,file=str_c(ddatawd,"mortouvrage_layer_eel_",paste(unique(turb_rios@data$emu[turb_rios@data$seaidsegment %in% select_drain_lb_cv$idsegment]),collapse="_"),".Rdata"))
+
+m_eel_inputed <- map(turb_lb_cv_inputed, 
+		bv="lb", 
+		output =c("rate", "nb"), 
+		seaidsegment =select_drain_lb_cv$idsegment,
+		species="eel",
+		locsumtx = c(0.6, 0.90),
+		res=200,
+		write_png=FALSE)
+print(m_eel$rate)
+print(m_eel$nb)
+
+m_test_eel_inputed <- map(turb_lb_cv_inputed, 
+		bv="lb", 
+		output =c("hpp_mort"), 
+		seaidsegment = select_drain_lb_cv$idsegment,
+		species= "eel",
+		mycut= c(0,1,5,10,100,1000,35000),
+		locnb=c(0.25,0.1),
+		locsumnb=c(0.8,0.95),    
+		write_png=FALSE)
+m_test_eel_inputed$hpp_mort
+
+#---- SAUMON ----#
+m_sat <- map(turb_rios_sat_sans_interpolation, 
+	bv="lb", 
+    output =c("rate","nb"), 
+    seaidsegment = select_drain_lb_cv$idsegment,
+    species="sat",
+    printlogo = FALSE,
+	locsumtx = c(0.6, 0.90),
+	res=200,
+	write_png=FALSE)
+print(m_sat$rate) 
+print(m_sat$nb) 
+# Print small png to save time -------------------
+m_sat_test <- map(turb_rios_sat_sans_interpolation, bv="loire", 
+    output =c("rate"), 
+    seaidsegment = "FR214925",
+    species="sat",
+    res=50,
+    write_png=TRUE)
+## print full scale map ---------------------
+#m2 <- map(turb_rios_sat_sans_interpolation, bv="loire", 
+#    output =c("rate"), 
+#    seaidsegment = "FR214925",
+#    species="sat",
+#    res=300,
+#    write_png=TRUE)
+
+m_sat_hpp <- map(turb_rios_sat_sans_interpolation, 
+		bv="lb", 
+		output =c("hpp_mort"), 
+		seaidsegment = select_drain_lb_cv$idsegment,
+		species= "sat",
+		mycut= c(0,1,5,10,100,1000,35000),
+		locnb=c(0.17,0.25),
+		locsumnb=c(0.8,0.95),    
+		res=200,
+		write_png=FALSE)
+print(m_sat_hpp$hpp_mort)
+
+#---- Test ---#
+# Test for hpp_mort -----------------
+m_sat_test_eel <- map(turb_rios_eel_sans_interpolation, 
+    bv="loire", 
+    output =c("hpp_mort"), 
+    seaidsegment = "FR214925",
+    species= "eel",
+    mycut= c(0,1,5,10,100,1000,35000), 
+    write_png=FALSE)
+m_sat_test_eel$hpp_mort
+
+# Using locnb, locsumnb and mycut -----------------
+m_sat_test_eel <- map(turb_rios_eel_sans_interpolation, 
+    bv="loire", 
+    output =c("hpp_mort"), 
+    seaidsegment = "FR214925",
+    species= "eel",
+    mycut= c(0,1,5,10,100,1000,35000),
+    locnb=c(0.25,0.1),
+    locsumnb=c(0.8,0.95),    
+    write_png=FALSE)
+m_sat_test_eel$hpp_mort
+
+```
+
+```{r resultats_tableau, eval=TRUE, echo=FALSE, results='asis'}
+
+#--------- Table with turbine types -------------
+
+left_join(turb_rios@tablemortalityturbine,
+			turb_rios@data %>% select(emu,idsegment),by="idsegment") %>% 
+group_by(emu,typ_turbine_calcul) %>% summarise(n=n()) %>%
+pivot_wider(names_from =emu, values_from = n) %>%
+rename("Type de turbine"="typ_turbine_calcul","Bretagne"="FR_Bret","Loire"="FR_Loir") %>%
+arrange(desc(Bretagne),desc(Loire)) %>% kable(caption = "Nombre de turbine par type et par bassin") %>%
+kable_paper(full_width = F)  
+
+#--------- Table with hypothesis for missing turbine values -------------
+#Marion : J'ai carrément galéré pour sortir ce tableau et j'ai pas mal tourné en rond. Il y a sans doute plus simple mais j'ai pas vu comment
+#Au final ça donne le tableau que je voulais mais la la 2eme ligne d'en-tête n'est pas parfaite car je peux pas lui passer 2 fois le même nom (pour Francis ou Kaplan par exemple)
+#ni de nom vide (pour emu et typ_turbine_calcul)
+#Si quelqu'un voit comment faire mieux / moins long....
+
+tablemortalityturbine_eel<-left_join(turb_rios@tablemortalityturbine %>% 
+				select(c("idsegment","typecalca","typ_turbine_calcul")) %>%
+				separate(typecalca,into=c("Typa1", "Typa5"),sep = "&",remove = FALSE)%>%
+				separate(Typa1,into=c("Typa1", "Typa2", "Typa3","Typa4"),sep = "\\+",remove = FALSE),
+		  turb_rios@data %>% select(emu,idsegment),by="idsegment")
+
+#les Typa1 et Typa5 sont des types entiers tandis que les Typa2-3-4 correspondent aux sous-type2  
+tablemortalityturbine_eel$Typa1[tablemortalityturbine_eel$Typa1==1]<-"Full"
+tablemortalityturbine_eel$Typa1[tablemortalityturbine_eel$Typa1=="2_1"]<-"H_Q_turb"  
+tablemortalityturbine_eel$Typa1[tablemortalityturbine_eel$Typa1=="2_2"]<-"H_Nb_pal"
+tablemortalityturbine_eel$Typa1[tablemortalityturbine_eel$Typa1 %in% c("2_4","2_8")]<-"H_Diam"
+tablemortalityturbine_eel$Typa1[tablemortalityturbine_eel$Typa1=="2_6"]<-"H_H"
+tablemortalityturbine_eel$Typa1[tablemortalityturbine_eel$Typa1=="2_7"]<-"H_Vit_rot"
+tablemortalityturbine_eel$Typa1[tablemortalityturbine_eel$Typa1=="5"]<-"Grille"
+#Ces indications vont dans le Typa5=(formule de calcul utilisé
+tablemortalityturbine_eel$Typa5[tablemortalityturbine_eel$Typa1 %in% c("4_1","4_2","4_3")]<-tablemortalityturbine_eel$Typa1[tablemortalityturbine_eel$Typa1 %in% c("4_1","4_2","4_3")]
+tablemortalityturbine_eel$Typa1[tablemortalityturbine_eel$Typa1 %in% c("4_1","4_2","4_3")]<-NA
+
+tablemortalityturbine_eel$Typa5[tablemortalityturbine_eel$Typa5=="4_1"]<-"M_Kaplan"
+tablemortalityturbine_eel$Typa5[tablemortalityturbine_eel$Typa5=="4_2"]<-"M_Francis"
+tablemortalityturbine_eel$Typa5[tablemortalityturbine_eel$Typa5=="4_3"]<-"M_All"
+tablemortalityturbine_eel$Typa5[tablemortalityturbine_eel$Typa5=="3_4"]<-"F_Kaplan(QND)"
+tablemortalityturbine_eel$Typa5[tablemortalityturbine_eel$Typa5=="3_7"]<-"F_Francisf"
+tablemortalityturbine_eel$Typa5[tablemortalityturbine_eel$Typa5=="3_8"]<-"F_Autre"
+
+#ATTENTION : 2 signifie en fait 2_2, 4=2_4, etc.
+tablemortalityturbine_eel$Typa2[tablemortalityturbine_eel$Typa2=="2" & !is.na(tablemortalityturbine_eel$Typa2)]<-"H_Nb_pal"
+tablemortalityturbine_eel$Typa2[tablemortalityturbine_eel$Typa2 %in% c("4","5","8") & !is.na(tablemortalityturbine_eel$Typa2)]<-"H_Diam"
+tablemortalityturbine_eel$Typa2[tablemortalityturbine_eel$Typa2=="6" & !is.na(tablemortalityturbine_eel$Typa2)]<-"H_H"
+tablemortalityturbine_eel$Typa2[tablemortalityturbine_eel$Typa2=="7" & !is.na(tablemortalityturbine_eel$Typa2)]<-"H_Vit_rot"
+
+tablemortalityturbine_eel$Typa3[tablemortalityturbine_eel$Typa3 %in% c("5","8") & !is.na(tablemortalityturbine_eel$Typa3)]<-"H_Diam"
+tablemortalityturbine_eel$Typa3[tablemortalityturbine_eel$Typa3=="6" & !is.na(tablemortalityturbine_eel$Typa3)]<-"H_H"
+
+tablemortalityturbine_eel$Typa4[tablemortalityturbine_eel$Typa4=="6" & !is.na(tablemortalityturbine_eel$Typa4)]<-"H_H"
+
+tablemortalityturbine_eel<-pivot_longer(tablemortalityturbine_eel, cols = starts_with("Typa"), 
+		names_to = "col_type", values_to = "Type",
+		values_drop_na = TRUE)
+
+tab_morta_turb_ang<-tablemortalityturbine_eel%>%
+		mutate(type_princ=case_when(
+						substr(Type,1,1)=="H" ~ "Hyp",
+						substr(Type,1,2)=="F_" ~ "Formule",
+						substr(Type,1,1)=="M" ~ "Moy",
+						Type=="Full" ~ "Full",
+						Type=="Grille" ~ "Grille")) %>%
+		mutate(type_sec=if_else(
+						!(Type %in% c("Full","Grille")), substr(Type,3,nchar(Type)),Type)
+						)
+
+nb_typ<-tab_morta_turb_ang%>%select(c("emu","typ_turbine_calcul","type_sec"))%>%
+						     group_by(emu,typ_turbine_calcul,type_sec)%>%summarise(n=n())%>%
+							 pivot_wider(names_from =type_sec,values_from=n)%>%
+							 select("emu","typ_turbine_calcul","Full","Q_turb","Nb_pal","Diam","Vit_rot","H","Kaplan","Francis","All","Kaplan(QND)","Francisf","Autre","Grille")
+
+header<-c("Bassin"=1,
+		  "Type de turbine"=1,
+		  "Full"=length(unique(tablemortalityturbine_eel$Type[tablemortalityturbine_eel$Type=="Full"])),
+		  "Hyp"=length(unique(tablemortalityturbine_eel$Type[substr(tablemortalityturbine_eel$Type,1,1)=="H"])),
+		  "Formule"=length(unique(tablemortalityturbine_eel$Type[substr(tablemortalityturbine_eel$Type,1,2)=="F_"])),
+		  "Moy"=length(unique(tablemortalityturbine_eel$Type[substr(tablemortalityturbine_eel$Type,1,1)=="M"])),
+		  "Grille"=length(unique(tablemortalityturbine_eel$Type[tablemortalityturbine_eel$Type=="Grille"])),
+		  "Nb_total"=1)
+
+
+tot_nb<-left_join(turb_rios@tablemortalityturbine,
+				  turb_rios@data %>% select(emu,idsegment),by="idsegment") %>% 
+		  group_by(emu,typ_turbine_calcul) %>% summarise(n=n())
+
+nb_typ%>%inner_join(tot_nb,by=c("emu","typ_turbine_calcul"))%>%
+		mutate(emu=if_else(emu=="FR_Bret","Bretagne","Loire"))%>%		
+		kable(caption = "Détails des calculs des mortalités par bassin et type de turbine") %>%
+		add_header_above(header)%>%
+		kable_paper(full_width = F)  
+
+#--------- Table with mortality rate, nb killed by emu and dam -------------
+(nr <- nrow(turb_rios_eel_sans_interpolation@tablehppdbeel)) # 969
+table_hpp_eel_ss_interpol <-
+		left_join(
+				turb_rios_eel_sans_interpolation@tablehppdbeel %>% 
+						filter(is.na(op_op_id)) %>%
+						select("op_id", "op_placename", "id_original",  "ob_id",   "po_obstruction_height", 
+								"po_downs_pb", "po_downs_water_depth", "date_last_update", "author_last_update", 
+								"comment_update", "mitigation_measure_no_id", 
+								"hpp_id", "hpp_name", "hpp_main_grid_or_production", "hpp_presence_bypass", 
+								"hpp_total_flow_bypass", "hpp_orient_flow_no_id", "hpp_presence_of_bar_rack", 
+								"hpp_bar_rack_space", "hpp_surface_bar_rack", 
+								"hpp_inclination_bar_rack", "hpp_presence_bypass_trashrack", "hpp_nb_trashrack_bypass",
+								"hpp_turb_max_flow", "hpp_reserved_flow", "hpp_flow_trashrack_bypass", "hpp_max_power",
+								"hpp_orientation_bar_rack", "hpp_id_original", "hpp_source", "googlemapscoods", 
+								"idsegment", "cnfemale300450", "cnfemale450600", "cnfemale600750", "cnfemale750", 
+								"cnmale150300", "cnmale300450", "cnmale450600", "cnsilver150300", "cnsilver300450", 
+								"cnsilver450600", "cnsilver600750", "cnsilver750", "cnsilver", 
+								"code_hydro_station", "station_idsegment", "station_q50", "station_source_flow", "station_surfacebvm2", 
+								"idsegment_q50", "idsegment_source_flow", "idsegment_surfacebvm2"),
+				turb_rios_eel_sans_interpolation@tablemortalitydam %>% select (
+						c("op_id_pere", "mortality_eel", "mortality_smolt",
+								"q_equipment_dam", "prop_preserve",
+								"segment_q_1004_10", "segment_q_1004_20", "segment_q_1004_30", "segment_q_1004_40", "segment_q_1004_50",
+								"segment_q_1004_60", "segment_q_1004_70", "segment_q_1004_80", "segment_q_1004_90", "segment_q_1004_95",
+								"segment_q_1004_99", 
+								"mortality_q_1004_10", "mortality_q_1004_20", "mortality_q_1004_30", "mortality_q_1004_40",
+								"mortality_q_1004_50", "mortality_q_1004_60", "mortality_q_1004_70", "mortality_q_1004_80",
+								"mortality_q_1004_90", "mortality_q_1004_95", "mortality_q_1004_99",
+								"production_upstream", 
+								"net_production_upstream", 
+								"net_survival_q_1004_10", "net_survival_q_1004_20", "net_survival_q_1004_30", "net_survival_q_1004_40", 
+								"net_survival_q_1004_50", "net_survival_q_1004_60", "net_survival_q_1004_70", "net_survival_q_1004_80",
+								"net_survival_q_1004_90", "net_survival_q_1004_95", "net_survival_q_1004_99", 
+#								"pot_nb_killed_q_1004_10", "pot_nb_killed_q_1004_20", "pot_nb_killed_q_1004_30", "pot_nb_killed_q_1004_40",
+#								"pot_nb_killed_q_1004_50", "pot_nb_killed_q_1004_60", "pot_nb_killed_q_1004_70", "pot_nb_killed_q_1004_80",
+#								"pot_nb_killed_q_1004_90", "pot_nb_killed_q_1004_95", "pot_nb_killed_q_1004_99",
+								"net_nb_killed", 
+								"potential_nb_killed", 
+								"mort_rate" )),		
+				by=c("op_id"="op_id_pere"))%>%
+		inner_join(turb_rios_eel_sans_interpolation@data %>%
+						select(c("emu","idsegment")),by="idsegment")
+
+(nr1 <- nrow(table_hpp_eel_ss_interpol)) # 824
+
+table_hpp_eel_ss_interpol1 <- table_hpp_eel_ss_interpol %>%
+		arrange(emu,desc(net_nb_killed)) %>% #avant Cédric avait mis idsegment_q50 (mais pas sûre de comprendre l'intérêt de trier sur cette colonne)
+		mutate(emu=ifelse(emu=="FR_Bret","Bretagne","Loire"))%>%
+		select ("emu","op_placename","id_original","mort_rate","net_nb_killed", 
+				"potential_nb_killed") %>%
+		filter(!is.na(mort_rate)) %>%
+		rename("Bassin"="emu","Nom de l'ouvrage"="op_placename","Code ROE"="id_original",
+				"Tx mortalité"="mort_rate","Nb tués net"="net_nb_killed","Nb tués potentiel"="potential_nb_killed")
+#nrow(table_hpp1) # 273
+
+#La couleur de fond jaune de veridis ne permet pas de lire un texte blanc.
+#On recherche les couleurs qui commencent par #FF (jaune) et pour ces lignes on prend du noir
+text_color1<-ifelse(startsWith(spec_color(table_hpp_eel_ss_interpol1$"Tx mortalité", option= "E", end = 1),'#FF'),"black","white")
+text_color2<-ifelse(startsWith(spec_color(table_hpp_eel_ss_interpol1$"Nb tués potentiel", option= "E", end = 1),'#FF'),"black","white")
+
+table_hpp_eel_ss_interpol1 %>%
+		kable(caption = "Mortalité des anguilles dans les ouvrages hydroélectriques du bassin Loire-Bretagne - sans interpolation") %>%
+		kable_paper(full_width = F)  %>%		
+		column_spec(4, color = text_color1,
+				background = spec_color(table_hpp_eel_ss_interpol1$"Tx mortalité", end = 1)
+		) %>%
+		column_spec(5, color = text_color2,
+				background = spec_color(table_hpp_eel_ss_interpol1$"Nb tués potentiel", option= "E", end = 1)
+		) %>%
+		column_spec(6, color = text_color2,
+				background = spec_color(table_hpp_eel_ss_interpol1$"Nb tués potentiel", option= "E", end = 1)
+		)
+
+#--------- Table with 10 more impacting dams (see map hpp_mort) -------------
+
+#----------- ANGUILLE ------------
+#This dataset is created in chunk map when running map for 'hpp_mort'
+load(str_c(ddatawd,"mortouvrage_layer_eel_FR_Bret_FR_Loir.Rdata"))
+as_tibble(as.data.frame(mortouvrage_layer%>%
+		left_join(turb_rios@data%>%select("emu","idsegment"),by="idsegment"))%>%
+				select(-the_geom)%>%
+				select(c("num","op_placename","id_original","production_upstream",
+								"mort_rate","mortality_q_1004_90","mortality_q_1004_10","potential_nb_killed","net_nb_killed","emu")))%>%
+		mutate(emu=if_else(emu=="FR_Bret","Bretagne","Loire"),
+				mort_rate=round(mort_rate*100,1),
+				mortality_q_1004_90=round(mortality_q_1004_90*100,1),
+				mortality_q_1004_10=round(mortality_q_1004_10*100,1),
+				production_upstream=format(production_upstream, scientific = FALSE, digits = 0),
+				potential_nb_killed=round(potential_nb_killed,0),
+				net_nb_killed=round(net_nb_killed,0))%>%
+		rename("Num"="num","Nom de l'ouvrage"="op_placename","ROE"="id_original","Nb"="production_upstream","Mortalité(%)"=mort_rate,
+				"Mortalité_Q90(%)"=mortality_q_1004_90,"Mortalité_Q10(%)"=mortality_q_1004_10,"Mortalité potentielle"=potential_nb_killed,
+				"Mortalité réelle"=net_nb_killed,"Bassin"="emu")%>%
+		kable(caption="Mortalité des anguilles dans les ouvrages")%>%
+		kable_paper(full_width = F)
+		
+
+```
+

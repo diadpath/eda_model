@@ -1,0 +1,82 @@
+% cette page correspond a la page de titre du rapport de laura
+% voir http://en.wikibooks.org/wiki/LaTeX/Title_Creation
+\begin{titlepage}
+% ci dessous j'utilise l'environnement minipage pour aligner les logos vers le
+% haut (argument t)
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%logo tete de page
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%\noindent
+
+\thispagestyle{empty}
+%\pagecolor{graysudo}
+\newgeometry{margin=0cm}
+%% Bandeau à gauche
+\begin{tikzpicture}[remember picture, overlay] %
+   \node [shift={(2.25cm, -2.85cm)}] at (current page.north west) % permet de fixer le bandeau sur la page
+          [anchor=north
+          west]{\includegraphics[width=2.491cm,height=24.599cm]{img/bandeau_gauche.png}};
+\end{tikzpicture}
+%% Bandeau des logos
+\begin{tikzpicture}[remember picture, overlay]%
+   \node [shift={(0.80cm, -0.8cm)}] at (current page.north west)% permet de
+        % fixer les logos sur la page
+          [anchor=north west]{
+   \hspace*{+1.25cm}\includegraphics[height=2.50cm]{img/4logos+RF.png}
+            };      
+\end{tikzpicture}
+
+%% Titre
+
+    \vspace{2.7cm}{
+      \hspace{5.5cm}{
+        \begin{minipage}{100mm}%
+          \color{VertOFB}{\textbf{\huge\textsc{Eel Density Analysis (EDA 2.3)}\\
+}}%
+        \end{minipage}\unskip\strut\par
+      }
+    }
+
+%% Sous-titre
+    \vspace{3.6cm}{
+      \hspace{5.5cm}{
+        \begin{minipage}{100mm}%
+          \color{VertOFB}\textbf{\LARGE\itshape{Escapement of silver eels (\textit{Anguilla
+                 anguilla \\ from French, Spanish and Portuguese rivers}}}%
+        \end{minipage}\unskip\strut\par
+      }
+    }
+
+%% Type de rapport
+    \vfill
+      \hspace{5.5cm}{
+        \begin{minipage}{100mm}%
+          \textbf{\large\itshape Rapport vraiment chouette}%
+        \end{minipage}\unskip\strut\par
+      }
+
+%% Auteurs
+    \vfill
+      \hspace{5.5cm}{
+        \begin{minipage}{100mm}%
+          A faire ...%
+        \end{minipage}\unskip\strut\par
+      }
+    \vfill
+
+%% Date
+      \hspace{5.5cm}{
+        \begin{minipage}{100mm}%
+          \color{VertOFB}\bfseries\large  La date%
+        \end{minipage}\unskip\strut\par
+      }
+    \vspace{3.6cm}
+
+%% fin page
+
+\end{titlepage}
+
+\restoregeometry
+
+%\HRule 
+

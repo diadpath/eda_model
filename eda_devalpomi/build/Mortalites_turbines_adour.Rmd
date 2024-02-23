@@ -33,18 +33,30 @@ source("EDACCM/init.r")
 #citation("mgcv")
 #citation("PresenceAbsence")
 graphics.off() 
+server <- "distant"# sinon "localhost" 
 
-#options(warn =  -1)
-options(sqldf.RPostgreSQL.user = "postgres", 
-		sqldf.RPostgreSQL.password = passwordlocal,
-		sqldf.RPostgreSQL.dbname = "eda2.3",
-		sqldf.RPostgreSQL.host = "localhost",#  1.100.1.6
-		sqldf.RPostgreSQL.port = 5432)
-#t <- tryCatch(sqldf("select gid from rht.rhtvs2 limit 1"),error =  function(e) e)
-#is_simple_error <- function(x) inherits(x, "simpleError")
-#if (is_simple_error(t)) stop("distant call using w3.eptb-vilaine.fr failed, check connection to the database")
+if (server == "localhost"){
+  options(list(eda.dbname= "eda2.3",
+          eda.host= "localhost",
+          eda.password= passwordlocal,
+          eda.user= userlocal,
+          eda.port= 5432))
+  
+} else {
+  if (!exists("mainpass")) stop("mainpass must be provided, configure R at startup")
+  options(eda.dbname= "eda2.3",
+      eda.host= decrypt_string(hostdistant, mainpass),
+      eda.password= decrypt_string(passworddistant, mainpass),
+      eda.user= decrypt_string(userdistant, mainpass),
+      eda.port= 5432 )
+}
 
-
+con <- dbConnect(Postgres(), 
+    dbname="eda2.3", 
+    host=getOption("eda.host"),
+    port=getOption("eda.port"), 
+    user= getOption("eda.user"), 
+    password= getOption("eda.password"))
 
 datawd<-"C:/workspace/EDAdata/" 	
 ddatawd <- "C:/workspace/EDAdata/report2.3/data/"
