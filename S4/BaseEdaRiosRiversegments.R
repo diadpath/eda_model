@@ -254,7 +254,7 @@ setMethod("distance_sea",signature=signature("BaseEdaRiosRiversegments"),definit
 		})
 
 
-#' Method to calculate the Shreve order and strahler cumulated water surface
+#' Method to calculate the Shreeve order and strahler cumulated water surface
 #' @note the function will select upstream segments and process from the source to the sea
 #' the column to fill in are called strahler, shreeve and surfacebvm2
 #' the surface of the unit bv is stored in surfavebvunitm2
@@ -321,13 +321,13 @@ setMethod("stream_order",signature=signature("BaseEdaRiosRiversegments"),definit
 			rios <- object@data
 			rios <- rios[order(rios$idsegment),] # As I'm adding later some values from tapply, this is very important
 			traveled_segments <- vector()
-			upstream_segments <- rios$idsegment[(as.logical(rios$issource)&!as.logical(rios$isendoreic))] 		
-			seaidsegments <-  rios$idsegment[as.logical(rios$issea)] 
-			frontieridsegments <- rios$idsegment[as.logical(rios$isfrontier)&!is.na(rios$isfrontier)] 
-			frontieridsegmentsdownstream <- rios$nextdownidsegment[as.logical(rios$isfrontier)] 
+			upstream_segments <- rios$idsegment[(as.logical(rios$issource)&!as.logical(rios$isendoreic))] # begin at source		
+			seaidsegments <-  rios$idsegment[as.logical(rios$issea)] # id of segment at sea
+			frontieridsegments <- rios$idsegment[as.logical(rios$isfrontier)&!is.na(rios$isfrontier)] # id of segment at country frontier
+			frontieridsegmentsdownstream <- rios$nextdownidsegment[as.logical(rios$isfrontier)] # id of segment after frontier segment 
 			# need also to remove those segments that will be called as nextdownidsegment
 			frontieridsegmentsdownstream <- frontieridsegmentsdownstream[!is.na(frontieridsegmentsdownstream)] 
-			mtchup=rios$idsegment%in%upstream_segments # segments at source 
+			mtchup=rios$idsegment%in%upstream_segments # segments at source (logical) 
 			
 			
 			# here I'm running the international script
@@ -338,7 +338,7 @@ setMethod("stream_order",signature=signature("BaseEdaRiosRiversegments"),definit
 			
 			rios$strahler<-0
 			#rios$strahler[!as.logical(rios$isfrontier)]<-0 # rank of strahler initiated to zero for most except frontier
-			rios$strahler[mtchup]<-1
+			rios$strahler[mtchup]<-1 # fill in the sources as strahler 1
 			
 			rios$surfacebvm2<-0
 			#rios$surfacebvm2[!as.logical(rios$isfrontier)]<-0
@@ -406,7 +406,7 @@ setMethod("stream_order",signature=signature("BaseEdaRiosRiversegments"),definit
 			nb <- length(current_segments)
 			countforbreakfinal <- 0
 			print("sum of upstream segments")
-			while (length(current_segments)>0){
+			while (length(current_segments)>0){ # loop until no more segments in current_segments
 				
 				level <- level+1
 				i <- length(traveled_segments)
@@ -438,12 +438,23 @@ setMethod("stream_order",signature=signature("BaseEdaRiosRiversegments"),definit
 				#test <- 'SP298445'%in%rios$nextdownidsegment[activeidx]| 'PT76749'%in%rios$nextdownidsegment[activeidx]
 				#	if (test) browser()
 				
-				sum_shreeve_rank <- tapply(rios$shreeve[activeidx],rios$nextdownidsegment[activeidx],sum,na.rm=TRUE)
+				### TO DO ###
+				# Add isfork to SWEDEN.rn
+				# if(any(rios$isfork[activeidx])){
+				#   sum_shreeve_rank_fork <- tapply(rios$shreeve[activeidx][rios$isfork[activeidx]],
+				#                              rios$nextdownidsegment[activeidx][rios$isfork[activeidx]],
+				#                              sum/2,na.rm=TRUE) # sum shreeves based on grouping on nextdownidsegments
+				#   
+				#   
+				# 
+				# }
+				# 
+				sum_shreeve_rank <- tapply(rios$shreeve[activeidx],rios$nextdownidsegment[activeidx],sum,na.rm=TRUE) # sum shreeves based on grouping on nextdownidsegments
 				sum_strahler_rank <- tapply(rios$strahler[activeidx],rios$nextdownidsegment[activeidx],sumstrahler)
 				sum_surfacebvm2 <- tapply(rios$surfacebvm2[activeidx],rios$nextdownidsegment[activeidx],sum,na.rm=TRUE)
 				sum_distancesourcem <- tapply(rios$distancesourcem[activeidx],rios$nextdownidsegment[activeidx],max)
 				
-				# this is now downstream from the previous step, in first line only the segments with all ancestors are keep
+				# this is now downstream from the previous step, in first line only the segments with all ancestors are kept
 				downstream_segments <- rios$nextdownidsegment[activeidx]	# this is now downstream 1 rank from the first segments
 				uk_downstream_segments<-unique(downstream_segments)
 				#downstream_segments_left<-unique(downstream_segments_all[!downstream_segments_all%in%uk_downstream_segments])
@@ -466,7 +477,7 @@ setMethod("stream_order",signature=signature("BaseEdaRiosRiversegments"),definit
 #					sum_surfacebvm2<- sum_surfacebvm2[!names(sum_surfacebvm2)%in%lostones]
 #					warnings(sprintf("level=%s,removed from stream routing %s", level,paste(lostones,collapse=",")))
 #				}
-				nam <- match(names(sum_shreeve_rank),rios$idsegment)
+				nam <- match(names(sum_shreeve_rank),rios$idsegment) # segments that are included in shreeve calculations
 				#if (any(is.na(nam))) stop("NA names these should have been removed by the function before : check")
 				
 # set sheeve and strahler
@@ -535,7 +546,8 @@ setMethod("stream_order",signature=signature("BaseEdaRiosRiversegments"),definit
 				if (oldnb==nb & identical(old_current_segments,current_segments)) countforbreakfinal=countforbreakfinal+1
 				if (countforbreakfinal==2) break()
 				print(nb)
-			}
+				print(paste0("level=",level,"; current_segments=",paste0(current_segments,sep=",")))
+			} # end of stream order calculation
 			close(progres)
 			if (!is.null(checksegment)){
 				theseaidsegment <- rios[rios$idsegment==checksegment,"seaidsegment"]

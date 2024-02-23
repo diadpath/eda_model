@@ -1,6 +1,6 @@
 ---
 title: "ANALYSIS OF RIVER WIDTH IN SWEDEN"
-author: "Torbjörn and Cédric"
+author: "Torbj?rn and C?dric"
 date: "14 december 2022"
 editor: visual
 output: html_document
@@ -154,8 +154,8 @@ ON rwdata.idsegment=srn.idsegment
 WHERE rwdata.width_ef IS NOT NULL OR rwdata.width_bk IS NOT NULL AND srn.fictitious IS NOT TRUE; -- filter data where we have width data
 ```
 
-
 ## Extract river width data from database
+
 ```{sql loaddata, connection=con, echo=FALSE, eval=FALSE, output.var= rn_rna}
 SELECT *
 FROM
@@ -170,17 +170,17 @@ LEFT JOIN sweden.rna srna on srn.idsegment=srna.idsegment;
 
 # rearrange to long format
 rwdata_long <- pivot_longer(rwdata,cols=c("width_ef","width_bk"))
-rwdata_long <- rwdata_long %>% mutate(inv_type=recode(name,width_ef="Electrofishing", width_bk="Inventory"))
+rwdata_long <- rwdata_long %>% mutate(inv_type=recode_factor(name,width_ef="Electrofishing", width_bk="Inventory"))
 
 ```
 
 # Initial plots
 
-Here we plot data from river inventory data from länsstyrelsen and river width data from the electrofishing database SERS. Distributions from the different sources are compared and shreeve order is compared for river segments associated with the two data sources.
+Here we plot data from river inventory data from l?nsstyrelsen and river width data from the electrofishing database SERS. Distributions from the different sources are compared and shreeve order is compared for river segments associated with the two data sources.
 
 ## Summary total data sets
 
--   Somewhat broader rivers in the länsstyrelsen data than in the electorfishing data.
+-   Somewhat broader rivers in the l?nsstyrelsen data than in the electorfishing data.
 
 -   Higher shreeve rank in inventoried river segments as compared to overall distribution of shreeve rank in the river network.
 
@@ -286,16 +286,11 @@ save.image("river_width.RData")
 
 # Modelling river width
 
-In order to predict total eel abundance in the Swedish river network we estimate river widths for river segments using a statistical model fitted to river widths data. As a first attempt we use shreeve order and basins to model river widths. It is hard to adequately model river width. Using basins makes to small areas and it is unclear how extrapolate river width data
-within basins(some only include one river width observation). Therefore, we use x and y-coordinates to account for spatial
-effects(the specific mechanism by which width of river segments is affected is not of interest here).
+In order to predict total eel abundance in the Swedish river network we estimate river widths for river segments using a statistical model fitted to river widths data. As a first attempt we use shreeve order and basins to model river widths. It is hard to adequately model river width. Using basins makes to small areas and it is unclear how extrapolate river width data within basins(some only include one river width observation). Therefore, we use x and y-coordinates to account for spatial effects(the specific mechanism by which width of river segments is affected is not of interest here).
 
--   After initial tests it appears as if the länsstyrelsen data(Sträckans medelbredd vid normal lågvattenföring anges i meter (en decimal).
-Om det inte råder normal lågvattenföring görs en bedömning var nivån ligger då.
-Bredden mäts eller uppskattas i fält. Det rekommenderas att bredden mäts på minst fem
-(helst tio) representativa sektioner inom sträckan då det oftast blir stora avvikelser vid uppskattning.) is more difficult to model. Checks show that the länsstyrelsen data is more often associated with riversegments for which we have GIS-polygons. Excluding those segments nevertheless result in skewed residuals (a strong non-normal pattern).
+-   After initial tests it appears as if the l?nsstyrelsen data(Str?ckans medelbredd vid normal l?gvattenf?ring anges i meter (en decimal). Om det inte r?der normal l?gvattenf?ring g?rs en bed?mning var niv?n ligger d?. Bredden m?ts eller uppskattas i f?lt. Det rekommenderas att bredden m?ts p? minst fem (helst tio) representativa sektioner inom str?ckan d? det oftast blir stora avvikelser vid uppskattning.) is more difficult to model. Checks show that the l?nsstyrelsen data is more often associated with riversegments for which we have GIS-polygons. Excluding those segments nevertheless result in skewed residuals (a strong non-normal pattern).
 
--   A second attempt uses data for river segments that do not have associated GIS-polygons(see alternative codes for extracting river width data above). 
+-   A second attempt uses data for river segments that do not have associated GIS-polygons(see alternative codes for extracting river width data above).
 
 ```{r model river width}
 
