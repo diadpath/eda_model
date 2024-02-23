@@ -18,3 +18,14 @@
 /turb_rios_lb_chunk_load.Rdata
 /turb_rios_lb_chunk_turbine_mortality.Rdata
 /turb_rios_sat_sans_interpolation.Rdata
+/default_mortality_eel_FR_Loir_FR_Bret.Rdata
+/default_mortality_sat_FR_Loir_FR_Bret.Rdata
+/list_sauvFR_Bret_FR_Loir_eel.Rdata
+/list_sauvFR_Bret_FR_Loir_sat.Rdata
+/list_sauvFR_Bret_eel.Rdata
+/list_sauvFR_Bret_sat.Rdata
+/list_sauvFR_Loir_FR_Bret_eel.Rdata
+/list_sauvFR_Loir_FR_Bret_sat.Rdata
+/mortouvrage_layer_eel_FR_Bret_FR_Loir.Rdata
+/turb_rios_eel_sans_interpolation_lb.Rdata
+/turb_rios_sat_sans_interpolation_lb.Rdata
