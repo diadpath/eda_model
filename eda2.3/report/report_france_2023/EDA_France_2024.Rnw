@@ -483,10 +483,9 @@ discussed and detailed in summary table per country or \glspl{EMU}.
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-
 << knitropt, echo=FALSE, include=FALSE >>=
 require(knitr)
-opts_knit$set(base.dir="C:/workspace/EDAdata/report2.3/images/")
+opts_knit$set(base.dir="C:/Users/jraitif/Documents/GIT/eda_model/eda2.3/report/report_france_2023")
 opts_knit$set(eval=FALSE, message=FALSE, warnings=FALSE, error=FALSE)
 # this will cause R to stop on errors
 # include = FALSE nothing will be produced from chunks
@@ -1845,7 +1844,7 @@ Similarly, the number of operations with size structure data is
 
 
 Data for \gls{silver_eel} are extracted from an initial database containing
-\Sexpr{num(vvv$silver$total_number_before)} eels with individual measures (Table
+\Sexpr{num(vvv$silver$total_number_before)} eels with at least one individual measure (Table
 \ref{table_silver_before} in annex provides details per year and per country). 
 This initial silvering dataset comprises
 \Sexpr{num(vvv$silver$number_of_station)} stations, 
@@ -1944,9 +1943,9 @@ is \num{0.71} (Figure \ref{figure_efficiency_per_dataprovider}).
 \section{Delta model}
 
 After screening, the final dataset for the Delta model ($\Delta$) contains: 
-\Sexpr{vvv$ddd$nb_station["PT"]} (PT), 
-\Sexpr{vvv$ddd$nb_station["SP"]} (SP), 
-\Sexpr{vvv$ddd$nb_station["FR"]} (FR) lines. Each line corresponds to
+\Sexpr{vvv$ddd$nb_operation["PT"]} (PT), 
+\Sexpr{vvv$ddd$nb_operation["SP"]} (SP), 
+\Sexpr{vvv$ddd$nb_operation["FR"]} (FR) lines. Each line corresponds to
 the presence or absence of eel in the fishing operation.
 
 The percentage of deviance explained by the model is
