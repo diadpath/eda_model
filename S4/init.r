@@ -8,18 +8,13 @@ load_library=function(necessary) {
 load_library("XML")
 load_library("stringr")
 
-if (rivernetwork== "RIOS")
+if (rivernetwork %in% c("RIOS","montepomi"))
 {
-filexml <- "../../EDAload23.xml"
+filexml <- "../../EDAload23.xml" #
 } else {
-filexml <- "../../EDAload.xml"	
+filexml <- "../../EDAload.xml"	#
 }
-if (rivernetwork== "montepomi")
-{
-  filexml <- "../../../EDAload23.xml"
-} else {
-  filexml <- "../../../EDAload.xml"	
-}
+
 stopifnot(file.exists(filexml))
 doc = xmlInternalTreeParse(filexml)
 doc=xmlRoot(doc)   # vire les infos d'ordre generales
@@ -145,11 +140,11 @@ getUsername <- function(){
 }
 if(getUsername() == 'cedric.briand')
 {
-	options(sqldf.RPostgreSQL.user = userlocal, 
-			sqldf.RPostgreSQL.password = passwordlocal,
-			sqldf.RPostgreSQL.dbname = "eda2.3",
-			sqldf.RPostgreSQL.host = "localhost",# 1.100.1.6 w3.eptb-vilaine.fr
-			sqldf.RPostgreSQL.port = 5432)
+	options(eda.user = userlocal, 
+			eda.password = passwordlocal,
+			eda.dbname = "eda2.3",
+			eda.host = "localhost",# 1.100.1.6 w3.eptb-vilaine.fr
+			eda.port = 5432)
   con <- dbConnect(Postgres(), 		
                    dbname="eda2.3", 		
                    host="localhost",
@@ -159,63 +154,64 @@ if(getUsername() == 'cedric.briand')
 }
 #if(getUsername() == 'mpa
 #{
-#	options(sqldf.RPostgreSQL.user = "postgres", 
-#			sqldf.RPostgreSQL.password = passwordlocal,
-#			sqldf.RPostgreSQL.dbname = "ouvragelb",
-#			sqldf.RPostgreSQL.host = "w3.eptb-vilaine.fr", 
-#			sqldf.RPostgreSQL.port = 5432)
+#	options(eda.user = "postgres", 
+#			eda.password = passwordlocal,
+#			eda.dbname = "ouvragelb",
+#			eda.host = "w3.eptb-vilaine.fr", 
+#			eda.port = 5432)
 #}
 if(getUsername() == 'mmateo')
 {
-	options(sqldf.RPostgreSQL.user = "postgres", 
-			sqldf.RPostgreSQL.password = passwordlocal,
-			sqldf.RPostgreSQL.dbname = "eda2.3",
-			sqldf.RPostgreSQL.host = "localhost", 
-			sqldf.RPostgreSQL.port = 5432)
+	options(eda.user = "postgres", 
+			eda.password = passwordlocal,
+			eda.dbname = "eda2.3",
+			eda.host = "localhost", 
+			eda.port = 5432)
 }
 
 if(getUsername() == 'soizic.fabre')
 {
-	options(sqldf.RPostgreSQL.user = "postgres", 
-			sqldf.RPostgreSQL.password = passwordlocal,
-			sqldf.RPostgreSQL.dbname = "eda2.3",
-			sqldf.RPostgreSQL.host = "localhost", 
-			sqldf.RPostgreSQL.port = 5432)
+	options(eda.user = "postgres", 
+			eda.password = passwordlocal,
+			eda.dbname = "eda2.3",
+			eda.host = "localhost", 
+			eda.port = 5432)
 }
 
 if(getUsername() == 'cboulenger')
 {
-	options(sqldf.RPostgreSQL.user = "postgres", 
-			sqldf.RPostgreSQL.password = passwordlocal,
-			sqldf.RPostgreSQL.dbname = "eda2.3",
-			sqldf.RPostgreSQL.host = "localhost", 
-			sqldf.RPostgreSQL.port = 5432)
+	options(eda.user = "postgres", 
+			eda.password = passwordlocal,
+			eda.dbname = "eda2.3",
+			eda.host = "localhost", 
+			eda.port = 5432)
 }
 if(getUsername() == 'lbeaulaton')
 {
 	load_library("getPass")
-	options(sqldf.RPostgreSQL.user = "lolo", 
-			sqldf.RPostgreSQL.password = getPass("postgresql pwd"),
-			sqldf.RPostgreSQL.dbname = "eda2.3",
-			sqldf.RPostgreSQL.host = "localhost", 
-			sqldf.RPostgreSQL.port = 5432)
+	options(eda.user = "lolo", 
+			eda.password = getPass("postgresql pwd"),
+			eda.dbname = "eda2.3",
+			eda.host = "localhost", 
+			eda.port = 5432)
 }
 if(getUsername() == 'user')
 {
-	options(sqldf.RPostgreSQL.user = "postgres", 
-			sqldf.RPostgreSQL.password = passworddistant,
-			sqldf.RPostgreSQL.dbname = "eda2",
-			sqldf.RPostgreSQL.host = "w3.eptb-vilaine.fr", #1.100.1.6 #109.2.236.82
-			sqldf.RPostgreSQL.port = 5432)
+ 	options(eda.user = "postgres", 
+			eda.password = passworddistant,
+			eda.dbname = "eda2",
+			eda.host = "w3.eptb-vilaine.fr", #1.100.1.6 #109.2.236.82
+			eda.port = 5432)
 }
 
 if(getUsername() == 'tnsa0001')
 {
-  options(sqldf.RPostgreSQL.user = "postgres", 
-          sqldf.RPostgreSQL.password = "postgres",
-          sqldf.RPostgreSQL.dbname = "eda2.4",
-          sqldf.RPostgreSQL.host = "localhost", 
-          sqldf.RPostgreSQL.port = 5432)
+  options(eda.user = 'postgres',
+          eda.password = 'postgres',
+          eda.dbname = 'eda2.4',
+          eda.host = 'localhost',
+          eda.port = 5432)
+
 }
 
 setwd(wd)

@@ -16,7 +16,7 @@ library("sp", quietly = TRUE)
 library("rgdal", quietly = TRUE)
 library("sf", quietly = TRUE)
 rivernetwork <- "RIOS"
-source("../../S4/init.r")
+source("../../S4/init.r") #
 ```
 
 # loading from the database
@@ -32,6 +32,8 @@ rios_dist <- new('BaseEdaRiosRiversegments',
     prkey = "idsegment",
     zonegeo = 'Sweden')
 system.time(rios_dist  <- loaddb(rios_dist))
+
+#options(stacomiR.printqueries=TRUE)
 
 
 ```
@@ -49,11 +51,11 @@ system.time(rios_dist <- distance_sea(rios_dist)) # 2278
 datarios <- rios_dist@data
 
 con <- DBI::dbConnect(drv=RPostgres::Postgres(), 
-               dbname=  getOption("sqldf.RPostgreSQL.dbname"),
-               host=  getOption("sqldf.RPostgreSQL.host"),
-               user=  getOption("sqldf.RPostgreSQL.user"),
-               port=  getOption("sqldf.RPostgreSQL.port"),
-               password=  getOption("sqldf.RPostgreSQL.password"))
+               dbname=  getOption("eda.dbname"),
+               host=  getOption("eda.host"),
+               user=  getOption("eda.user"),
+               port=  getOption("eda.port"),
+               password=  getOption("eda.password"))
 table <- DBI::Id(
           schema = "sweden",
           table="temp_rna_distance"

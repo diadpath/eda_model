@@ -419,7 +419,7 @@ setMethod(
                           getOption("eda.dbname"),
                           getOption("eda.host"),
                           getOption("eda.port"),
-                          etOption("eda.user"),
+                          getOption("eda.user"),
                           getOption("eda.password")
                         )) {
     con <- DBI::dbConnect(
@@ -624,7 +624,6 @@ setMethod(
       user = getOption("eda.user"),
       password = getOption("eda.password")
     )
-    
     
     
     ###########################
