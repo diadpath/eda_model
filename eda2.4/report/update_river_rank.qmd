@@ -35,138 +35,14 @@ rios_dist <- new('BaseEdaRiosRiversegments',
                  prkey = "idsegment",
                  zonegeo = 'Sweden')
 system.time(rios_dist  <- loaddb(rios_dist))
-map(rios_dist,var="issea")
+map(rios_dist,var="issource")
 
 ```
 
-```{r}
-# make it into geometry object
-kavl_rn <- kavl_rn %>% mutate(geom=st_as_sfc(wkb_geometry)) %>% select(-c("wkb_geometry"))
-kavl_rn <- st_as_sf(kavl_rn)
+```{r }
+rios_dist <- stream_order(rios_dist)
 
-A <- c(localid="id",lengthm="lengthm")
-hydroloom_names(A,clear=FALSE)
-temp_rn <- hy(kavl_rn)
-
-flow_net <- temp_rn |>
-             sf::st_transform(5070)        
-
-flow_net <- flow_net |>
-  make_attribute_topology(min_distance = 5) |>
-  make_node_topology(add_div = TRUE) |>
-  left_join(sf::st_drop_geometry(flow_net), by = "id")
-
-outlets <- flow_net %>% filter(id=="6c61dfe5-d8b6-4bad-ba3b-0198d688e8e3")
-
-flow_net <- flow_net %>% filter(!endnode %in% c("SE.LM.HY.03661a41-fef4-1e5a-c2fc-760b1f2673b9","SE.LM.HY.424bf497-bba5-2e17-2cfc-bc03bf62dc94","SE.LM.HY.f92c3baf-af75-e1a4-24dd-b1941117ee17"))
-
-A <- add_divergence(flow_net, 
-               coastal_outlet_ids = outlets$id, 
-               inland_outlet_ids = c(), 
-               name_attr = "fk_gml_id_wcls", 
-               type_attr = "fictitious", 
-               major_types = unique(flow_net$fictitious)) |>
-  add_toids(return_dendritic = FALSE) |>
-  add_return_divergence(status = TRUE)
-
-
+map(rios_dist)
 ```
 
-```{r}
-A$divergence <- as.character(A$divergence)
-A$return_divergence <- as.character(A$return_divergence)
-B <- kavl_rn %>% select(gml_id,geom) 
-A_join_B <- left_join(A,B)
-A_join_B <- st_as_sf(A_join_B)
 
-tmap_mode("view") 
-tm_basemap(server='https://tile.openstreetmap.org/{z}/{x}/{y}.png') +
-tm_shape(A_join_B) +
-    tm_lines(col="return_divergence",
-               palette = c("white","black"),
-           lwd=3) +
-  tm_shape(A_join_B) +
-    tm_lines(col="divergence", 
-           style="fixed",
-           lwd=3,
-           palette=c(palette = c("white","green", "red")),
-           alpha=0.5)
-
-
-
-
-
-```
-
-```{sql, connection="EDA_con", output.var = "dalalv_rn"}
-#| engine: knitr
-
---CREATE TABLE
---rawdata.test_stream
---AS 
-SELECT
-* 
-FROM 
-test.watercourselink wcl
-WHERE
-maincatchment=53000
-;
-
-```
-
-```{}
-```
-
-```{r}
-A$divergence <- as.character(A$divergence)
-A$return_divergence <- as.character(A$return_divergence)
-B <- kavl_rn %>% select(gml_id,geom) 
-A_join_B <- left_join(A,B)
-A_join_B <- st_as_sf(A_join_B)
-
-tmap_mode("view") 
-tm_basemap(server='https://tile.openstreetmap.org/{z}/{x}/{y}.png') +
-tm_shape(A_join_B) +
-    tm_lines(col="return_divergence",
-               palette = c("white","black"),
-           lwd=3) +
-  tm_shape(A_join_B) +
-    tm_lines(col="divergence", 
-           style="fixed",
-           lwd=3,
-           palette=c(palette = c("white","green", "red")),
-           alpha=0.5)
-
-
-
-
-
-
-
-
-# Calculate stream order
-
-#|eval: TRUE
-#|results: hide
-test_stream_temp<-stream_order(test_stream,silent=TRUE)
-
-# add river rank
-temp_rn <- temp_rn %>% left_join(test_stream_temp@data[,c("idsegment","shreeve","strahler")])
-
-
-```
-
-# plot stream
-
-```{r}
-temp_rn$shreeve <- as.character(temp_rn$shreeve)
-
-tmap_mode("view")
-tm_basemap(server='https://tile.openstreetmap.org/{z}/{x}/{y}.png') +
-tm_shape(temp_rn) +
-  tm_lines(col="shreeve", 
-           style="fixed",
-           lwd=3,
-           palette="OrRd") 
-
-```

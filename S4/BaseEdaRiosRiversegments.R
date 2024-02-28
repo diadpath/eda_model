@@ -127,7 +127,8 @@ setMethod(
     if (any(object@zonegeo != 'all')) {
       level_key <- c("France" = "FR",
                      "Spain" = "SP",
-                     "Portugal" = "PT")
+                     "Portugal" = "PT",
+                     "Sweden" = "SW")
       zone <- dplyr::recode(object@zonegeo,!!!level_key)
       requete@where <-
         glue::glue_sql("WHERE rn.country in ({zone*})", .con = con)
