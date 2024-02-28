@@ -81,11 +81,11 @@ rios_dist_temp<-stream_order(rios_dist,silent=TRUE)
 datarios <- rios_dist_temp@data
 
 con <- DBI::dbConnect(drv=RPostgres::Postgres(), 
-               dbname=  getOption("sqldf.RPostgreSQL.dbname"),
-               host=  getOption("sqldf.RPostgreSQL.host"),
-               user=  getOption("sqldf.RPostgreSQL.user"),
-               port=  getOption("sqldf.RPostgreSQL.port"),
-               password=  getOption("sqldf.RPostgreSQL.password"))
+               dbname=  getOption("eda.dbname"),
+               host=  getOption("eda.host"),
+               user=  getOption("eda.user"),
+               port=  getOption("eda.port"),
+               password=  getOption("eda.password"))
 table <- DBI::Id(
           schema = "sweden",
           table="temp_stream_order"

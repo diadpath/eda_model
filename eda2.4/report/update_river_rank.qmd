@@ -1,5 +1,5 @@
 ---
-  title: "build_rna_sweden"
+  title: "River_rank"
 format: html
 editor: visual
 author: "Torbjörn Säterberg (torbjorn.saterberg@slu.se)"
@@ -28,116 +28,14 @@ source("../../S4/init.r")
 # loading all emus    
 rios_dist <- new('BaseEdaRiosRiversegments', 
                  baseODBC = "baseODBCrios", 
-                 schema = "dbeel_rivers", 		
+                 schema = "sweden", 		
                  table = "rn", 
+                 basin="35000",
+                 shp="geom",
                  prkey = "idsegment",
                  zonegeo = 'Sweden')
 system.time(rios_dist  <- loaddb(rios_dist))
-
-
-```
-
-# Create a small sub-network
-
-```{r}
-
-# Connect to EDA database
-EDA_con <- dbConnect(drv = Postgres(), 
-                     dbname = "eda2.4",
-                     user="postgres",
-                     password="postgres")
-```
-
-```{sql, connection="EDA_con", output.var = "temp_rn"}
-#| engine: knitr
-
---CREATE TABLE
---rawdata.test_stream
---AS 
-SELECT
-* 
-FROM 
-sweden.rn srn
-WHERE
-srn.idsegment IN ('SW1207124' ,'SW1207126','SW1208073','SW1208075','SW1209050','SW1209051',
-  'SW1209062','SW1209930','SW1209932','SW1209933','SW1209940','SW1210908',
-  'SW1210909','SW1210910','SW1210911','SW1210912','SW1210913','SW1211852',
-  'SW1211853','SW1211855','SW1211856','SW1212770','SW1212774','SW1212775',
-  'SW1213742','SW1213745','SW1213746','SW1213753')
-;
-```
-
-# Extract a a small portion of the river network
-
-```{r calculate_stream_order}
-
-test_stream <- rios_dist
-
-# select a few segments and investigate this further
-test_stream@data <- test_stream@data[test_stream@data$idsegment %in% c("SW1207124","SW1207126","SW1208073","SW1208075","SW1209050","SW1209051",
-  "SW1209062","SW1209930","SW1209932","SW1209933","SW1209940","SW1210908",
-  "SW1210909","SW1210910","SW1210911","SW1210912","SW1210913","SW1211852",
-  "SW1211853","SW1211855","SW1211856","SW1212770","SW1212774","SW1212775",
-  "SW1213742","SW1213745","SW1213746","SW1213753"),]
-
-# add a new column to the data table for forks
-test_stream@data$isfork <- FALSE
-test_stream@data$isfork[test_stream@data$idsegment=="SW1211856"] <- TRUE
-test_stream@data$ismainpath <- TRUE
-test_stream@data$ismainpath[test_stream@data$idsegment %in% c("SW1213746","SW1211855")]
-
-```
-
-# 
-
-```{r}
-
-# make it into geometry object
-temp_rn <- temp_rn %>% mutate(geom=st_as_sfc(geom))
-temp_rn <- st_as_sf(temp_rn)
-
-
-
-A <- c(idsegment="id",lengthm="lengthm")
-hydroloom_names(A,clear=FALSE)
-temp_rn <- hy(temp_rn)
-
-flow_net <- temp_rn |>
-             sf::st_transform(5070)        
-
-flow_net <- flow_net |>
-  make_attribute_topology(min_distance = 5) |>
-  make_node_topology(add_div = TRUE) |>
-  left_join(sf::st_drop_geometry(flow_net), by = "id")
-
-outlets <- filter(flow_net, issea)
-
-A <- add_divergence(flow_net, 
-               coastal_outlet_ids = outlets$id, 
-               inland_outlet_ids = c(), 
-               name_attr = "country", 
-               type_attr = "fictitious", 
-               major_types = unique(flow_net$fictitious)) |>
-  add_toids(return_dendritic = FALSE) |>
-  add_return_divergence(status = TRUE)
-
-```
-
-# Test larger network
-
-```{sql, connection="EDA_con", output.var = "kavl_rn"}
-#| engine: knitr
-
---CREATE TABLE
---rawdata.test_stream
---AS 
-SELECT
-* 
-FROM 
-test.watercourselink wcl
-WHERE
-maincatchment=92000
-;
+map(rios_dist,var="issea")
 
 ```
 
@@ -200,7 +98,6 @@ tm_shape(A_join_B) +
 
 ```
 
-
 ```{sql, connection="EDA_con", output.var = "dalalv_rn"}
 #| engine: knitr
 
@@ -217,57 +114,7 @@ maincatchment=53000
 
 ```
 
-```{r}
-# make it into geometry object
-dalalv_rn <- dalalv_rn %>% mutate(geom=st_as_sfc(wkb_geometry)) %>% select(-c("wkb_geometry"))
-dalalv_rn <- st_as_sf(dalalv_rn)
-
-A <- c(localid="id",lengthm="lengthm")
-hydroloom_names(A,clear=FALSE)
-temp_rn <- hy(dalalv_rn)
-
-flow_net <- temp_rn |>
-             sf::st_transform(5070)        
-
-flow_net <- flow_net |>
-  make_attribute_topology(min_distance = 5) |>
-  make_node_topology(add_div = TRUE) |>
-  left_join(sf::st_drop_geometry(flow_net), by = "id")
-
-outlets <- flow_net %>% filter(id %in% c("c004866d-5b5b-478e-9dda-e7ba5e2a519a","3f049e92-cde3-446b-9ebb-482422d01f94"))
-
-flow_net <- flow_net %>% filter(!id %in% 
-c('16d251f9-3836-41ee-9837-d2888f8c11d0',
-'68a4cd78-99e9-4d06-8811-ee91ab9fa701',
-'5a241f70-f92b-4e82-b9b4-1975dd83c534',
-'0ad93b38-317c-44e6-acc0-0b9075e43523',
-'57834b9c-3f88-4b6b-9845-1f4ebbe94b1e',
-'e8c6bdbb-7381-4908-86db-a1c2203e37d6',
-'3eb2f113-9fb5-4246-ba0d-f181a66a9a92',
-'bc29a4bd-e371-42db-9e2f-d489e7f53b1a',
-'5a2a2c1d-c3d2-45da-b99c-373d0950aa52',
-'5620c8dd-0d9f-4461-b62e-c1cd00335944',
-'69b5dee9-ceb9-46a9-a219-1b33414cc47c',
-'78f3f8c5-223a-4247-9ecc-51790a6e4ee6',
-'71018a9b-957c-41c7-9591-9f49aeaeb77d',
-'cf90cd36-feda-4a89-ab18-64987e07cc48',
-'6eabb73e-061d-425e-9cc5-3d484950d19a',
-'24f55f82-c1ab-4e74-9d5b-1c806d550e54',
-'2ae94179-8f46-4bd5-bc3b-3a390b715afc',
-'6681f171-3c7f-49a0-9eb7-8c5d22f6eb68',
-'552accec-4269-412e-a8e6-238cad3ffd4f',
-'bac20fb9-9b57-4d93-95a2-a23dccc6a146'))
-
-A <- add_divergence(flow_net, 
-               coastal_outlet_ids = outlets$id, 
-               inland_outlet_ids = c(), 
-               name_attr = "fk_gml_id_wcls", 
-               type_attr = "fictitious", 
-               major_types = unique(flow_net$fictitious)) |>
-  add_toids(return_dendritic = FALSE) |>
-  add_return_divergence(status = TRUE)
-
-
+```{}
 ```
 
 ```{r}
@@ -299,7 +146,6 @@ tm_shape(A_join_B) +
 
 # Calculate stream order
 
-```{r calculate_stream_order}
 #|eval: TRUE
 #|results: hide
 test_stream_temp<-stream_order(test_stream,silent=TRUE)

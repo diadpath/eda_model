@@ -951,28 +951,20 @@ setMethod(
                         port = 5432,
                         geom = "geom") {
     # open connexion for glue_sql
-    con <- DBI::dbConnect(
-      drv = dbDriver("PostgreSQL"),
-      host = options("sqldf.RPostgreSQL.host")[[1]],
-      dbname = options("sqldf.RPostgreSQL.dbname")[[1]],
-      user = options("sqldf.RPostgreSQL.user")[[1]],
-      password = passwordlocal
-    )
-    # get distant server name
-    dsn <-  paste0(
-      "PG:dbname='",
-      get(object@baseODBC)[1],
-      "' host='",
-      host,
-      "' port='",
-      port,
-      "' user='",
-      get(object@baseODBC)[2],
-      "' password='",
-      get(object@baseODBC)[3],
-      "'"
-    )
-    # name of the layer according to zonegeo
+    # con <- DBI::dbConnect(
+    # drv = dbDriver("PostgreSQL"), 
+    # host = options("sqldf.RPostgreSQL.host")[[1]],
+    # dbname = options("sqldf.RPostgreSQL.dbname")[[1]],
+    # user = options("sqldf.RPostgreSQL.user")[[1]],
+    # password = passwordlocal)
+    con <- dbConnect(drv = RPostgres::Postgres(),
+    dbname=getOption("eda.dbname"),
+    host=getOption("eda.host"),
+    port=getOption("eda.port"),
+    user=getOption("eda.user"),
+    getOption("eda.password"))
+
+      # name of the layer according to zonegeo
     schema <- tolower(object@zonegeo)
     table  <- "rn"
     table2 <- "rna"
@@ -980,26 +972,26 @@ setMethod(
     emu <- object@emu
     layer <- paste0(schema, ".", table)
     level_key <-
-      c("France" = "FR",
-        "Spain" = "SP",
-        "Portugal" = "PT")
+      c("France" = "'FR'",
+        "Spain" = "'SP'",
+        "Portugal" = "'PT'",
+        "Sweden" = "'SW'")
     zone <- dplyr::recode(object@zonegeo,!!!level_key)
     key = object@prkey
     
     # query the where clause serves nothing but this way I have two and clauses
     
-    select <-
-      glue::glue_sql(
-        "select r.{`key`}, {`geom`} from {`schema`}.{`table`} r
-							join {`schema`}.{`table2`} r1 ON r.{`key`}=r1.{`key`}
-							WHERE country in ({zone*})", .con=con)
-			# equivalent to coalesce
-			and1 <-  glue::glue_sql(" AND basin in ({basin*})", .con=con)    
-			and2 <-  glue::glue_sql(" AND emu in ({emu*})", .con=con)    
-			if (length(and1) == 0) and1 <- " "# to avoid SQL statement of length 0
-			if (length(and2) == 0) and2 <- " "
-			query <- glue::glue(select,and1,and2)            
-			object@shp <- st_read(dsn= dsn, layer=layer, query=query)
+    select <- paste0("SELECT r.",key,", ", geom, " FROM ",schema,".",
+                     table, " r ", "JOIN ", schema,".",table2,
+                     " r1 ON r.", key,"=r1.", key,
+                     " WHERE country IN (", zone, ")")
+    	# equivalent to coalesce
+			and1 <-  paste0(" AND r1.basin IN ('", basin, "')")    
+			and2 <-  paste0(" AND emu IN ('", emu,"')")    
+			if (length(basin) == 0) and1 <- "" 
+			if (length(emu) == 0) and2 <- ""
+			query <- paste0(select,and1,and2)   
+			object@shp <- st_read(dsn= con, query=query)
 			
 			dbDisconnect(con)
 			return(object)      
