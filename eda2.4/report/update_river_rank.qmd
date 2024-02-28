@@ -34,6 +34,7 @@ rios_dist <- new('BaseEdaRiosRiversegments',
                  shp="geom",
                  prkey = "idsegment",
                  zonegeo = 'Sweden')
+# test git
 system.time(rios_dist  <- loaddb(rios_dist))
 map(rios_dist,var="issource")
 
