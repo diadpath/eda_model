@@ -1,0 +1,609 @@
+\begin{thebibliography}{78}
+\providecommand{\natexlab}[1]{#1}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi:\discretionary{}{}{}#1}\else
+  \providecommand{\doi}{doi:\discretionary{}{}{}\begingroup
+  \urlstyle{rm}\Url}\fi
+
+\bibitem[{Aprahamian et~al.(2007)Aprahamian, Walker, Williams, Bark, and
+  Knights}]{aprahamian_application_2007}
+Aprahamian, M.W., Walker, A.M., Williams, B., Bark, A., and Knights, B. 2007.
+\newblock On the application of models of {{European}} eel ({{Anguilla}}
+  anguilla) production and escapement to the development of {{Eel Management
+  Plans}}: The {{River Severn}}.
+\newblock ICES Journal of Marine Science \textbf{64}: 1--11.
+
+\bibitem[{Baudoin et~al.(2015)Baudoin, Burgun, Chanseau, Larinier, Ovidio,
+  Sremski, Steinbach, and Voegtle}]{baudoin_assessing_2015}
+Baudoin, J.M., Burgun, V., Chanseau, M., Larinier, M., Ovidio, M., Sremski, W.,
+  Steinbach, P., and Voegtle, B. 2015.
+\newblock Assessing the passage of obstacles by fish. {{Concepts}}, design and
+  application .
+
+\bibitem[{Beaulaton et~al.(2015)Beaulaton, Briand, and
+  Chapon}]{beaulaton_analyse_2015}
+Beaulaton, L., Briand, C., and Chapon, P.m. 2015.
+\newblock Analyse des donn\'ees d'argenture acquises en {{France}}.
+\newblock Technical report, {ONEMA- EPTB Vilaine}, {Rennes}.
+
+\bibitem[{Belletti et~al.(2020)Belletti, {Garcia de Leaniz}, Jones, Bizzi,
+  B{\"o}rger, Segura, Castelletti, {van de Bund}, Aarestrup, Barry, Belka,
+  Berkhuysen, {Birnie-Gauvin}, Bussettini, Carolli, Consuegra, Dopico,
+  Feierfeil, Fern{\'a}ndez, Fernandez~Garrido, {Garcia-Vazquez}, Garrido,
+  Giannico, Gough, Jepsen, Jones, Kemp, Kerr, King, {\L}api{\'n}ska,
+  L{\'a}zaro, Lucas, Marcello, Martin, McGinnity, O'Hanley, {Olivo del Amo},
+  Parasiewicz, Pusch, Rincon, Rodriguez, Royte, Schneider, Tummers, Vallesi,
+  Vowles, Verspoor, Wanningen, Wantzen, Wildman, and
+  Zalewski}]{belletti_more_2020}
+Belletti, B., {Garcia de Leaniz}, C., Jones, J., Bizzi, S., B{\"o}rger, L.,
+  Segura, G., Castelletti, A., {van de Bund}, W., Aarestrup, K., Barry, J.,
+  Belka, K., Berkhuysen, A., {Birnie-Gauvin}, K., Bussettini, M., Carolli, M.,
+  Consuegra, S., Dopico, E., Feierfeil, T., Fern{\'a}ndez, S.,
+  Fernandez~Garrido, P., {Garcia-Vazquez}, E., Garrido, S., Giannico, G.,
+  Gough, P., Jepsen, N., Jones, P.E., Kemp, P., Kerr, J., King, J.,
+  {\L}api{\'n}ska, M., L{\'a}zaro, G., Lucas, M.C., Marcello, L., Martin, P.,
+  McGinnity, P., O'Hanley, J., {Olivo del Amo}, R., Parasiewicz, P., Pusch, M.,
+  Rincon, G., Rodriguez, C., Royte, J., Schneider, C.T., Tummers, J.S.,
+  Vallesi, S., Vowles, A., Verspoor, E., Wanningen, H., Wantzen, K.M., Wildman,
+  L., and Zalewski, M. 2020.
+\newblock More than one million barriers fragment {{Europe}}'s rivers.
+\newblock Nature \textbf{588}(7838): 436--441.
+\newblock \doi{10.1038/s41586-020-3005-2}.
+
+\bibitem[{Belliard et~al.(2008)Belliard, Ditches, and
+  Roset}]{belliard_guide_2008}
+Belliard, J., Ditches, J., and Roset, N. 2008.
+\newblock Guide pratique de mise en oeuvre des op\'erations de p\^eche a
+  l'\'electricit\'e dans le cadre des r\'eseaux de suivi des peuplements de
+  poissons.
+\newblock Technical report, {ONEMA}.
+
+\bibitem[{Briand et~al.(2015)Briand, Beaulaton, Chapon, Drouineau, and
+  Lambert}]{briand_eel_2015}
+Briand, C., Beaulaton, L., Chapon, P.m., Drouineau, H., and Lambert, P. 2015.
+\newblock Eel density analysis ({{EDA}} 2.2) {{Estimation}} de l'\'echappement
+  en anguilles argent\'ees ({{Anguilla}} anguilla) en {{France}}. {{Rapport}}
+  2015.
+\newblock Technical report, {ONEMA- EPTB Vilaine}, {La Roche Bernard}.
+
+\bibitem[{Briand et~al.(2018)Briand, Beaulaton, Chapon, Drouineau, and
+  Lambert}]{briand_eel_2018}
+Briand, C., Beaulaton, L., Chapon, P.m., Drouineau, H., and Lambert, P. 2018.
+\newblock Eel density analysis ({{EDA}} 2.2.1) {{Escapement}} of silver eels
+  ({{Anguilla}} anguilla) from {{French}} rivers. 2018 report.
+\newblock Technical report, {ONEMA- EPTB Vilaine}, {La Roche Bernard}.
+
+\bibitem[{Carle and Strub(1978)}]{carle_new_1978}
+Carle, F. and Strub, M. 1978.
+\newblock A {{New Method}} for {{Estimating Population Size}} from {{Removal
+  Data}}.
+\newblock Biometrics \textbf{34}: 621--630.
+
+\bibitem[{Clavero and Hermoso(2015)}]{clavero_historical_2015}
+Clavero, M. and Hermoso, V. 2015.
+\newblock Historical data to plan the recovery of the {{European}} eel.
+\newblock Journal of Applied Ecology .
+
+\bibitem[{De~Eyto et~al.(2015)De~Eyto, Briand, Poole, and
+  O'Leary}]{deeyto_application_2015}
+De~Eyto, E., Briand, C., Poole, R., and O'Leary, C. 2015.
+\newblock Application of {{EDA}} (v 2.0) to {{Ireland Prediction}} of silver
+  eel {{Anguilla}} anguilla escapement. {{Report}} 2015.
+\newblock Technical report, {Marine Institute}, {Westport, Ireland}.
+
+\bibitem[{{de Eyto} et~al.(2016){de Eyto}, Briand, Poole, O'Leary, and
+  Kelly}]{deeyto_application_2016}
+{de Eyto}, E., Briand, C., Poole, R., O'Leary, C., and Kelly, F. 2016.
+\newblock Application of {{EDA}} (v 2.0) to {{Ireland}}: Prediction of silver
+  eel {{Anguilla}} anguilla escapement.
+\newblock Technical {{Report}}, {Marine Institute}.
+
+\bibitem[{Degerman et~al.(2019)Degerman, Tamario, Watz, Nilsson, and
+  Calles}]{degerman_occurrence_2019}
+Degerman, E., Tamario, C., Watz, J., Nilsson, P.A., and Calles, O. 2019.
+\newblock Occurrence and habitat use of {{European}} eel ({{Anguilla}}
+  anguilla) in running waters: Lessons for improved monitoring, habitat
+  restoration and stocking.
+\newblock Aquatic Ecology pp. 1--12.
+
+\bibitem[{D{\"o}ll et~al.(2003)D{\"o}ll, Kaspar, and Lehner}]{DOLL_GLOBAL_2003}
+D{\"o}ll, P., Kaspar, F., and Lehner, B. 2003.
+\newblock A global hydrological model for deriving water availability
+  indicators: Model tuning and validation.
+\newblock Journal of Hydrology \textbf{270}(1): 105--134.
+\newblock \doi{10.1016/S0022-1694(02)00283-4}.
+
+\bibitem[{Domange et~al.(2018)Domange, Lambert, Beaulaton, and
+  Drouineau}]{domange_flowwise_2018}
+Domange, J., Lambert, P., Beaulaton, L., and Drouineau, H. 2018.
+\newblock Flow-wise or path-wise: Diffusion in a fragmented dendritic network
+  and implications for eels.
+\newblock bioRxiv p. 323006.
+
+\bibitem[{Drouineau et~al.(2015)Drouineau, Rigaud, Laharanne, Fabre, Alric, and
+  Baran}]{drouineau_assessing_2015}
+Drouineau, H., Rigaud, C., Laharanne, A., Fabre, R., Alric, A., and Baran, P.
+  2015.
+\newblock Assessing the efficiency of an elver ladder using a multi-state
+  mark\textendash recapture model.
+\newblock River research and applications \textbf{31}(3): 291--300.
+
+\bibitem[{Drouineau et~al.(2018)Drouineau, Durif, Castonguay, Mateo, Rochard,
+  Verreault, Yokouchi, and Lambert}]{drouineau_freshwater_2018}
+Drouineau, H., Durif, C., Castonguay, M., Mateo, M., Rochard, E., Verreault,
+  G., Yokouchi, K., and Lambert, P. 2018.
+\newblock Freshwater eels: {{A}} symbol of the effects of global change.
+\newblock Fish and Fisheries \textbf{19}(5): 903--930.
+\newblock \doi{10.1111/faf.12300}.
+
+\bibitem[{Drouineau et~al.(2021)Drouineau, Marie, Diaz, Maria, Maria, Carlos,
+  {Fern{\'a}ndez-Delgado}, Domingos, Hernandez, Laurent, Patrick, and
+  Briand}]{drouineau_incorporating_2021}
+Drouineau, H., Marie, V., Diaz, E., Maria, M.S., Maria, K., Carlos, A.,
+  {Fern{\'a}ndez-Delgado}, C., Domingos, I., Hernandez, L.M.Z., Laurent, B.,
+  Patrick, L., and Briand, C. 2021.
+\newblock Incorporating {{Stakeholder Knowledge Into}} a {{Complex Stock
+  Assessment Model}}, the {{Case}} of {{Eel Recruitment}}
+  \doi{10.20944/preprints202104.0429.v1}.
+
+\bibitem[{Durif et~al.(2006)Durif, Dufour, and Elie}]{durif_impact_2006}
+Durif, C.M., Dufour, S., and Elie, P. 2006.
+\newblock Impact of silvering stage, age, body size and condition on
+  reproductive potential of the {{European}} eel.
+\newblock MARINE ECOLOGY-PROGRESS SERIES- \textbf{327}: 171.
+
+\bibitem[{Durif et~al.(2009)Durif, Guibert, and
+  Elie}]{durif_morphological_2009}
+Durif, C.M., Guibert, A., and Elie, P. 2009.
+\newblock Morphological discrimination of the silvering stages of the
+  {{European}} eel.
+\newblock In American {{Fisheries Society Symposium}}, volume~58. volume~58,
+  pp. 103--111.
+
+\bibitem[{{European Commission} and {Directorate-General for the
+  Environment}(2003)}]{europeancommission_implementing_2003}
+{European Commission} and {Directorate-General for the Environment} 2003.
+\newblock Implementing the Geographical Information System Elements ({{GIS}})
+  of the Water Framework Directive {{No}} 9. {{No}} 9.
+\newblock {OPOCE}, {Luxembourg}.
+
+\bibitem[{Feunteun et~al.(2003)Feunteun, Laffaille, Robinet, Briand, Baisez,
+  Olivier, and Acou}]{feunteun_review_2003}
+Feunteun, E., Laffaille, P., Robinet, T., Briand, C., Baisez, A., Olivier,
+  J.M., and Acou, A. 2003.
+\newblock A {{Review}} of {{Upstream Migration}} and {{Movements}} in {{Inland
+  Waters}} by {{Anguillid Eels}}: {{Toward}} a {{General Theory}}.
+\newblock In Eel Biology, edited by K.~Aida, K.~Tsukamoto, and K.~Yamauchi,
+  {Springer}, {Tokyo}, pp. 181--190.
+
+\bibitem[{Germis(2009{\natexlab{a}})}]{germis_methode_2009}
+Germis 2009{\natexlab{a}}.
+\newblock M\'ethode de p\^eche \'electrique par \'echantillonnage par point au
+  martin p\^echeur \guillemotleft indice d'abondance anguille\guillemotright.
+\newblock Technical report.
+
+\bibitem[{Germis(2009{\natexlab{b}})}]{germis_evaluation_2009}
+Germis, G. 2009{\natexlab{b}}.
+\newblock Evaluation de l'\'etat de la population d'anguille en {{Bretagne}}
+  par la m\'ethode des indices d'abondance ``anguille'' de 2003 \`a 2008.
+\newblock Technical report, {Ouest Grand Migrateur}.
+
+\bibitem[{Graynoth et~al.(2008)Graynoth, Jellyman, and
+  Bonnett}]{graynoth_spawning_2008}
+Graynoth, E., Jellyman, D., and Bonnett, M. 2008.
+\newblock Spawning escapement of female longfin eels.
+\newblock New Zealand Fisheries Assessment Report \textbf{7}: 57.
+
+\bibitem[{Grill et~al.(2019)Grill, Lehner, Thieme, Geenen, Tickner, Antonelli,
+  Babu, Borrelli, Cheng, Crochetiere, Macedo, Filgueiras, Goichot, Higgins,
+  Hogan, Lip, McClain, Meng, Mulligan, Nilsson, Olden, Opperman, Petry,
+  Liermann, S{\'a}enz, {Salinas-Rodr{\'i}guez}, Schelle, Schmitt, Snider, Tan,
+  Tockner, Valdujo, van Soesbergen, and Zarfl}]{grill_mapping_2019}
+Grill, G., Lehner, B., Thieme, M., Geenen, B., Tickner, D., Antonelli, F.,
+  Babu, S., Borrelli, P., Cheng, L., Crochetiere, H., Macedo, H.E., Filgueiras,
+  R., Goichot, M., Higgins, J., Hogan, Z., Lip, B., McClain, M.E., Meng, J.,
+  Mulligan, M., Nilsson, C., Olden, J.D., Opperman, J.J., Petry, P., Liermann,
+  C.R., S{\'a}enz, L., {Salinas-Rodr{\'i}guez}, S., Schelle, P., Schmitt,
+  R.J.P., Snider, J., Tan, F., Tockner, K., Valdujo, P.H., van Soesbergen, A.,
+  and Zarfl, C. 2019.
+\newblock Mapping the world's free-flowing rivers.
+\newblock Nature \textbf{569}(7755): 215.
+\newblock \doi{10.1038/s41586-019-1111-9}.
+
+\bibitem[{Halvorsen et~al.(2020)Halvorsen, Korslund, Gustavsen, and
+  Slettan}]{halvorsen_environmental_2020}
+Halvorsen, S., Korslund, L., Gustavsen, P.{\O}., and Slettan, A. 2020.
+\newblock Environmental {{DNA}} analysis indicates that migration barriers are
+  decreasing the occurrence of {{European}} eel ({{Anguilla}} anguilla) in
+  distance from the sea.
+\newblock Global Ecology and Conservation \textbf{24}: e01245.
+\newblock \doi{10.1016/j.gecco.2020.e01245}.
+
+\bibitem[{Haro and Krueger(1991)}]{haro_pigmentation_1991}
+Haro, A. and Krueger, W.H. 1991.
+\newblock Pigmentation, otolith rings, and upstream migration of juvenile
+  {{American}} eels ({{Anguilla}} rostrata) in a coastal rhode island sream.
+\newblock Canadian Journal of Zoology \textbf{69}: 812--814.
+
+\bibitem[{Hastie and Tibshirani(1990)}]{hastie_generalized_1990}
+Hastie, T.J. and Tibshirani, R.J. 1990.
+\newblock Generalized Additive Models, volume~43.
+\newblock {CRC Press}.
+
+\bibitem[{Ibbotson et~al.(2002)Ibbotson, Smith, Scarlett, and
+  Aprahamian}]{ibbotson_colonisation_2002}
+Ibbotson, A., Smith, J., Scarlett, P., and Aprahamian, M. 2002.
+\newblock Colonisation of freshwater habitat by the {{European}} eel
+  {{Anguilla}} anguilla.
+\newblock Freshwater Biology \textbf{47}: 1696--1706.
+
+\bibitem[{{ICES}(2013)}]{ices_report_2013}
+{ICES} 2013.
+\newblock Report of the {{Joint EIFAAC}}/{{ICES Working Group}} on {{Eels}}
+  ({{WGEEL}}), 18\textendash 22 {{March}} 2013 in {{Sukarietta}}, {{Spain}}
+  4\textendash 10 {{September}} 2013 in {{Copenhagen}}, {{Denmark}}.
+\newblock Technical Report ICES CM 2013/ACOM: 18, {ICES}, {Sukarieta, Spain,
+  Copehagen, Denmark}.
+
+\bibitem[{{ICES}(2020)}]{ices_joint_2020}
+{ICES} 2020.
+\newblock Joint {{EIFAAC}}/{{ICES}}/{{GFCM Working Group}} on {{Eels}}
+  ({{WGEEL}}).
+\newblock Technical Report ICES Scientific Reports Volume 2 Issue 85,
+  {Virtual}.
+
+\bibitem[{ICES et~al.(2019)ICES, Basic, Amilhat, Beaulaton, Belpaire, Bernotas,
+  Briand, Bryhn, Capoccioni, Ciccotti, Dekker, Diaz, Domingos, Drouineau,
+  Durif, Evans, Giedrojc, Gollock, van~der Hammen, Hanel, Horn, Observer,
+  Observer, Leone, Lozys, Marohn, Nermer, O'Leary, Pedersen, Pohlmann, Poole,
+  Povli{\=u}nas, Rosell, Rohtla, Sapoundis, Simon, Sundin, Svagzydys, Thorstad,
+  Vesala, Walker, and Wickstr{\"o}m}]{ices_report_2019}
+ICES, Basic, T., Amilhat, E., Beaulaton, L., Belpaire, C., Bernotas, P.,
+  Briand, C., Bryhn, A., Capoccioni, F., Ciccotti, E., Dekker, W., Diaz, E.,
+  Domingos, I., Drouineau, H., Durif, C.M.F., Evans, D., Giedrojc, L., Gollock,
+  M., van~der Hammen, T., Hanel, R., Horn, L., Observer, K.J., Observer, K.K.,
+  Leone, C., Lozys, L., Marohn, L., Nermer, T., O'Leary, C., Pedersen, M.I.,
+  Pohlmann, J.D., Poole, R., Povli{\=u}nas, J., Rosell, R., Rohtla, M.,
+  Sapoundis, A., Simon, J., Sundin, J., Svagzydys, A., Thorstad, E.B., Vesala,
+  S., Walker, A.M., and Wickstr{\"o}m, H. 2019.
+\newblock Report of the {{Joint EIFAAC}}/{{ICES}}/{{GFCM Working Group}} on
+  {{Eels}} ({{WGEEL}}).
+\newblock Technical report, {ICES}, {Bergen (Norway)}.
+
+\bibitem[{Imbert(2008)}]{imbert_relationships_2008}
+Imbert, H. 2008.
+\newblock Relationships between locomotor behavior, morphometric characters and
+  thyroid hormone levels give evidence of stage-dependent mechanisms in
+  {{European}} eel upstream migration.
+\newblock Hormone and Behaviour \textbf{53(1)}: 69--81.
+
+\bibitem[{Imbert et~al.(2008)Imbert, De~Lavergne, Gayou, Rigaud, and
+  Lambert}]{imbert_evaluation_2008}
+Imbert, H., De~Lavergne, S., Gayou, F., Rigaud, C., and Lambert, P. 2008.
+\newblock Evaluation of relative distance as new descriptor of yellow
+  {{European}} eel spatial distribution.
+\newblock Ecology of Freshwater Fish \textbf{17}(4): 520--527.
+
+\bibitem[{Imbert et~al.(2010)Imbert, Labonne, Rigaud, and
+  Lambert}]{imbert_resident_2010}
+Imbert, H., Labonne, J., Rigaud, C., and Lambert, P. 2010.
+\newblock Resident and migratory tactics in freshwater {{European}} eels are
+  size-dependent.
+\newblock Freshwater Biology \textbf{55}(7): 1483--1493.
+
+\bibitem[{{IUCN}(2018)}]{iucn_AnguillaAnguillaPike_2018}
+{IUCN} 2018.
+\newblock Anguilla anguilla: {{Pike}}, {{C}}., {{Crook}}, {{V}}. \&
+  {{Gollock}}, {{M}}.: {{The IUCN Red List}} of {{Threatened Species}} 2020:
+  E.{{T60344A152845178}}.
+\newblock \doi{10.2305/IUCN.UK.2020-2.RLTS.T60344A152845178.en}.
+
+\bibitem[{Jouanin et~al.(2012{\natexlab{a}})Jouanin, Briand, Beaulaton, and
+  Lambert}]{jouanin_eel_2012}
+Jouanin, C., Briand, C., Beaulaton, L., and Lambert, P. 2012{\natexlab{a}}.
+\newblock Eel {{Density Analysis}} ({{EDA2}}.x) : Un mod\`ele statistique pour
+  estimer l'\'echappement des anguilles argent\'ees ({{Anguilla}} anguilla)
+  dans un r\'eseau hydrographique.
+\newblock Technical report, {IRSTEA}, {Bordeaux, FRANCE}.
+
+\bibitem[{Jouanin et~al.(2012{\natexlab{b}})Jouanin, Gommes, Briand, Berger,
+  Bau, Drouineau, Baran, Lambert, and Beaulaton}]{jouanin_evaluation_2012}
+Jouanin, C., Gommes, p., Briand, C., Berger, V., Bau, F., Drouineau, H., Baran,
+  P., Lambert, P., and Beaulaton, L. 2012{\natexlab{b}}.
+\newblock Evaluation des mortalit\'es d'anguilles induites par les ouvrages
+  hydro\'electriques en {{France}}. {{Projet Sea Hope}}, {{Silver Eel
+  Escapement From Hydropower}}. {{Rapport}} final.
+\newblock Parenariat 2011, domaine esp\`eces aquatiques continentales, action
+  5.2, {IRTEA}.
+
+\bibitem[{Kazuki~Yokouchi(2014)}]{kazukiyokouchi_demographic_2014}
+Kazuki~Yokouchi, Y.K. 2014.
+\newblock Demographic survey of the yellow-phase {{Japanese}} eel {{Anguilla}}
+  japonica in {{Japan}}.
+\newblock Fisheries Science \textbf{80}: 543--554.
+\newblock \doi{10.1007/s12562-014-0735-9}.
+
+\bibitem[{Kettle et~al.(2011)Kettle, Asbj{\o}rn~V{\o}llestad, and
+  Wibig}]{kettle_where_2011}
+Kettle, A.J., Asbj{\o}rn~V{\o}llestad, L., and Wibig, J. 2011.
+\newblock Where once the eel and the elephant were together: Decline of the
+  {{European}} eel because of changing hydrology in southwest {{Europe}} and
+  northwest {{Africa}}?
+\newblock Fish and Fisheries \textbf{12}(4): 380--411.
+
+\bibitem[{Koenker(2020)}]{koenker_quantreg_2020}
+Koenker, R. 2020.
+\newblock Quantreg: {{Quantile}} Regression.
+
+\bibitem[{Kume et~al.(2020)Kume, Terashima, Kawai, Kutzer, Wada, and
+  Yamashita}]{kume_sizedependent_2020}
+Kume, M., Terashima, Y., Kawai, F., Kutzer, A., Wada, T., and Yamashita, Y.
+  2020.
+\newblock Size-dependent changes in habitat use of {{Japanese}} eel
+  {{Anguilla}} japonica during the river life stage.
+\newblock Environmental Biology of Fishes \textbf{103}(3): 269--281.
+\newblock \doi{10.1007/s10641-020-00957-w}.
+
+\bibitem[{Laffaille et~al.(2005{\natexlab{a}})Laffaille, Acou, and
+  Guillou{\"e}t}]{laffaille_yellow_2005}
+Laffaille, P., Acou, A., and Guillou{\"e}t, J. 2005{\natexlab{a}}.
+\newblock The yellow {{European}} eel ({{Anguilla}} anguilla {{L}}.) may adopt
+  a sedentary lifestyle in inland freshwaters.
+\newblock Ecology of Freshwater Fish \textbf{14}: 191--196.
+
+\bibitem[{Laffaille et~al.(2005{\natexlab{b}})Laffaille, Briand, Fatin, Lafage,
+  and Lasne}]{laffaille_point_2005}
+Laffaille, P., Briand, C., Fatin, D., Lafage, D., and Lasne, E.
+  2005{\natexlab{b}}.
+\newblock Point sampling the abundance of {{European}} eel ({{Anguilla}}
+  anguilla) in freshwater areas.
+\newblock Archiv f\&\# 252; r Hydrobiologie \textbf{162}(1): 91--98.
+
+\bibitem[{Lasne and Laffaille(2007)}]{lasne_analysis_2007}
+Lasne, E. and Laffaille, P. 2007.
+\newblock Analysis of distribution patterns of yellow {{European}} eel in the
+  {{Loire}} catchment using logistic models based on presence\_absence of
+  different classes.
+\newblock Ecology of Freshwater Fish .
+
+\bibitem[{Linke et~al.(2019)Linke, Lehner, Ouellet~Dallaire, Ariwi, Grill,
+  Anand, Beames, {Burchard-Levine}, Maxwell, Moidu, Tan, and
+  Thieme}]{linke_global_2019}
+Linke, S., Lehner, B., Ouellet~Dallaire, C., Ariwi, J., Grill, G., Anand, M.,
+  Beames, P., {Burchard-Levine}, V., Maxwell, S., Moidu, H., Tan, F., and
+  Thieme, M. 2019.
+\newblock Global hydro-environmental sub-basin and river reach characteristics
+  at high spatial resolution.
+\newblock Scientific Data \textbf{6}(1).
+\newblock \doi{10.1038/s41597-019-0300-6}.
+
+\bibitem[{MacNamara and McCarthy(2012)}]{macnamara_sizerelated_2012}
+MacNamara, R. and McCarthy, T.K. 2012.
+\newblock Size-related variation in fecundity of {{European}} eel ({{Anguilla}}
+  anguilla).
+\newblock ICES Journal of Marine Science: Journal du Conseil p. fss123.
+
+\bibitem[{Mateo et~al.(2021)Mateo, Drouineau, Pella, Beaulaton, Amilhat,
+  Bardonnet, Domingos, {Fern{\'a}ndez-Delgado}, De~Miguel~Rubio, Herrera,
+  Korta, Zamora, Diaz, and Briand}]{mateo_AtlasEuropeanEel_2021}
+Mateo, M., Drouineau, H., Pella, H., Beaulaton, L., Amilhat, E., Bardonnet, A.,
+  Domingos, I., {Fern{\'a}ndez-Delgado}, C., De~Miguel~Rubio, R.J., Herrera,
+  M., Korta, M., Zamora, L., Diaz, E., and Briand, C. 2021.
+\newblock Atlas of {{European}} eel distribution ({{Anguilla}} anguilla) in
+  {{Portugal}}, {{Spain}} and {{France}}. {{GT1}} product 1.1.
+\newblock Technical report, {AZTI}.
+
+\bibitem[{Mateo et~al.(2022)Mateo, Beaulaton, Drouineau, Korta, Diaz, and
+  Briand}]{mateo_Escapement_2022}
+Mateo, M., Beaulaton, L., Drouineau, H., Korta, M., Diaz, E., and Briand, C.
+  2022.
+\newblock Eel density analysis (eda 2.3). escapement of silver eels (anguilla
+  anguilla) from french, spanish and portuguese rivers. gt4 - deliverable
+  e4.1.1.
+\newblock Technical report, {AZTI}.
+
+\bibitem[{Matsushige et~al.(2020)Matsushige, Yasutake, and
+  Mochioka}]{matsushige_spatial_2020}
+Matsushige, K., Yasutake, Y., and Mochioka, N. 2020.
+\newblock Spatial distribution and habitat preferences of the {{Japanese}} eel,
+  {{Anguilla}} japonica, at the reach and channel-unit scales in four rivers of
+  {{Kagoshima Prefecture}}, {{Japan}}.
+\newblock Ichthyological Research \textbf{67}(1): 68--80.
+\newblock \doi{10.1007/s10228-019-00704-x}.
+
+\bibitem[{Meixler et~al.(2009)Meixler, Bain, and
+  Todd~Walter}]{meixler_predicting_2009}
+Meixler, M., Bain, M., and Todd~Walter, M. 2009.
+\newblock Predicting barrier passage and habitat suitability for migratory fish
+  species.
+\newblock Ecological Modelling \textbf{220}(20): 2782--2791.
+
+\bibitem[{Miller et~al.(2014)Miller, Bonhommeau, Munk, Castonguay, Hanel, and
+  McCleave}]{miller_century_2014}
+Miller, M.J., Bonhommeau, S., Munk, P., Castonguay, M., Hanel, R., and
+  McCleave, J.D. 2014.
+\newblock A century of research on the larval distributions of the {{Atlantic}}
+  eels: A re-examination of the data.
+\newblock Biological Reviews \textbf{90}(4): 1035--1064.
+\newblock \doi{10.1111/brv.12144}.
+
+\bibitem[{Morel et~al.(2019)Morel, Booker, Gob, and
+  Lamouroux}]{morel_intercontinental_2019}
+Morel, M., Booker, D.J., Gob, F., and Lamouroux, N. 2019.
+\newblock Intercontinental predictions of river hydraulic geometry from
+  catchment physical characteristics.
+\newblock Journal of Hydrology p. 124292.
+
+\bibitem[{Naismith and Knights(1988)}]{naismith_migrations_1988}
+Naismith, I. and Knights, B. 1988.
+\newblock Migrations of elvers and juvenile {{European}} eels, {{Anguilla}}
+  anguilla {{L}}., in the {{River Thames}}.
+\newblock Journal of fish biology \textbf{33}: 161--175.
+
+\bibitem[{Naismith and Knights(1993)}]{naismith_distribution_1993}
+Naismith, I.A. and Knights, B. 1993.
+\newblock The distribution, density and growth of the {{European}} eel,
+  {{Anguilla}} anguilla, in the freshwater catchment of the {{River Thames}}.
+\newblock Journal of Fish Biology \textbf{42}(2): 217--226.
+\newblock \doi{10.1111/j.1095-8649.1993.tb00323.x}.
+
+\bibitem[{Ogle et~al.(2020)Ogle, Wheeler, and Dinno}]{ogle_fsa_2020}
+Ogle, D.H., Wheeler, P., and Dinno, A. 2020.
+\newblock {{FSA}}: {{Fisheries}} Stock Analysis.
+
+\bibitem[{Pella et~al.(2012)Pella, Lejot, Lamouroux, and
+  Snelder}]{pella_reseau_2012}
+Pella, H., Lejot, J., Lamouroux, N., and Snelder, T. 2012.
+\newblock Le r\'eseau hydrographique th\'eorique ({{RHT}}) fran\textbackslash
+  ccais et ses attributs environnementaux {{The}} theoretical hydrographical
+  network ({{RHT}}) for {{France}} and its environmental attributes.
+\newblock G\'eomorphologie : relief, processus, environnement .
+
+\bibitem[{Schmidt(1909)}]{schmidt_remarks_1909}
+Schmidt, J. 1909.
+\newblock Remarks on the metamorphosis and distribution of the larvae of the
+  eel ({{Anguilla}} vulgaris, {{Turt}}.).
+\newblock Meddelester fra Kommissionen for Havunders\o gesler, serie Fiskeri
+  Copenhagen \textbf{III}(3): 1--17.
+
+\bibitem[{Schmidt(1922)}]{schmidt_breeding_1922}
+Schmidt, J. 1922.
+\newblock The breeding places of the eel.
+\newblock Philosophical Transactions of the Royal Society \textbf{211}:
+  179--208.
+
+\bibitem[{Shreve(1966)}]{shreve_statistical_1966}
+Shreve, R.L. 1966.
+\newblock Statistical law of stream numbers.
+\newblock The Journal of Geology \textbf{74}(1): 17--37.
+
+\bibitem[{Smogor et~al.(1995)Smogor, Angermeier, and
+  Gaylord}]{smogor_distribution_1995}
+Smogor, R., Angermeier, P., and Gaylord, C. 1995.
+\newblock Distribution and abundance of {{American}} eels in {{Virginia}}
+  streams : Test of null models across spatial scales.
+\newblock Transactions of the American Fisheries Society \textbf{124}(6).
+
+\bibitem[{Stef{\'a}nsson(1996)}]{stefansson_analysis_1996}
+Stef{\'a}nsson, G. 1996.
+\newblock Analysis of groundfish survey abundance data: Combining the {{GLM}}
+  and delta approaches.
+\newblock ICES journal of Marine Science \textbf{53}(3): 577--588.
+
+\bibitem[{Strahler(1952)}]{strahler_dynamic_1952}
+Strahler, A.N. 1952.
+\newblock Dynamic basis of geomorphology.
+\newblock Geological society of america bulletin \textbf{63}(9): 923--938.
+
+\bibitem[{Sved{\"a}ng et~al.(1996)Sved{\"a}ng, Neuman, and
+  Wickstr{\"o}m}]{svedang_maturation_1996}
+Sved{\"a}ng, H., Neuman, E., and Wickstr{\"o}m, H. 1996.
+\newblock Maturation patterns in female {{European}} eel: Age and size at the
+  silver eel stage.
+\newblock Journal of Fish Biology \textbf{48}(3): 342--351.
+
+\bibitem[{Tamario et~al.(2019)Tamario, Calles, Watz, Nilsson, and
+  Degerman}]{tamario_coastal_2019}
+Tamario, C., Calles, O., Watz, J., Nilsson, P.A., and Degerman, E. 2019.
+\newblock Coastal river connectivity and the distribution of ascending juvenile
+  {{European}} eel ( {\textsc{
+  }}{{{\textsc{{\emph{Anguilla}}}}}}{\textsc{{\emph{ anguilla}}}}{\textsc{ }}
+  {{L}}.): {{Implications}} for conservation strategies regarding fish-passage
+  solutions.
+\newblock Aquatic Conservation: Marine and Freshwater Ecosystems
+  \textbf{29}(4): 612--622.
+\newblock \doi{10.1002/aqc.3064}.
+
+\bibitem[{Tesch(1980)}]{tesch_occurrence_1980}
+Tesch, F. 1980.
+\newblock Occurrence of eel {{Anguilla}} anguilla larvae west of the
+  {{European}} continental shelf, 1971-1977.
+\newblock Environmental Biology of Fishes \textbf{5}(3): 185--190.
+
+\bibitem[{Tesch and White(2008)}]{tesch_eel_2008}
+Tesch, F.W. and White, R.J. 2008.
+\newblock The Eel.
+\newblock {John Wiley \& Sons}.
+
+\bibitem[{Vanacker et~al.(2020)Vanacker, Briand, Mateo, and
+  Drouineau}]{vanacker_gt3_2020}
+Vanacker, M., Briand, C., Mateo, M., and Drouineau, H. 2020.
+\newblock {{GT3-}} deliverable {{E3}}.1.2 : {{Technical}} report on the
+  {{GEREM}} model {{Application}}.
+\newblock Technical Report E3.12, {INRAE}.
+
+\bibitem[{{Velez-Espino} and Koops(2010)}]{velez-espino_synthesis_2010}
+{Velez-Espino}, L. and Koops, M. 2010.
+\newblock A synthesis of the ecological processes influencing variation in life
+  history and movement patterns of {{American}} eel: Towards a global
+  assessment.
+\newblock Reviews in Fish Biology and Fisheries .
+
+\bibitem[{Verdon and Desrochers(2002)}]{verdon_UpstreamMigratoryMovement_2002}
+Verdon, R. and Desrochers, D. 2002.
+\newblock Upstream migratory movement of {{American}} eel ({{Anguilla}}
+  rostrata) between the beauharnois and {{Moses-Saunders}} power dam on the
+  {{St}}. {{Lawrence}} river.
+\newblock Transactions of the American Fisheries Society .
+
+\bibitem[{Vogt et~al.(2003)Vogt, Colombo, Paracchini, {de Jager}, and
+  Soille}]{vogt_ccm_2003}
+Vogt, J., Colombo, R., Paracchini, M.L., {de Jager}, A., and Soille, P. 2003.
+\newblock {{CCM}} river and catchment database, version 1.0.
+\newblock Institute for Environment and Sustainability, EC Joint Research
+  Centre, Ispra (Varese), Italy p.~31.
+
+\bibitem[{Vogt et~al.(2007)Vogt, Soille, de~Jager, Rimaviciute, Mehl, Foisneau,
+  Bodis, Dusart, Paracchini, Haastrup, and Bamps}]{vogt_paneuropean_2007}
+Vogt, J., Soille, P., de~Jager, A., Rimaviciute, E., Mehl, W., Foisneau, S.,
+  Bodis, K., Dusart, J., Paracchini, M., Haastrup, P., and Bamps, C. 2007.
+\newblock A pan-{{European}} river and catchment database.
+\newblock Technical report, {Joint Research Centre-Institute for Environment
+  and Sustainability}, {Luxembourg}.
+
+\bibitem[{Walker et~al.(2011)Walker, Andonegi, Apolostolaki, Aprahamian,
+  Beaulaton, Bevacqua, Briand, Cannas, De~Eyto, Dekker, De~Leo, Diaz,
+  {Doering-Arjes}, Fladung, Jouanin, Lambert, Poole, Oeberst, and
+  Schiavina}]{walker_pilot_2011}
+Walker, A., Andonegi, E., Apolostolaki, P., Aprahamian, M., Beaulaton, L.,
+  Bevacqua, D., Briand, C., Cannas, A., De~Eyto, E., Dekker, W., De~Leo, G.A.,
+  Diaz, E., {Doering-Arjes}, P., Fladung, E., Jouanin, C., Lambert, P., Poole,
+  R., Oeberst, R., and Schiavina, M. 2011.
+\newblock Pilot projects to estimate potential and actual escapement of silver
+  eel.
+\newblock Technical report, {DEFRA}.
+
+\bibitem[{White and Knights(1997)}]{white_dynamics_1997}
+White, E.M. and Knights, B. 1997.
+\newblock Dynamics of upstream migration of the {{European}} eel,
+  {{{\emph{Anguilla}}}}{\emph{ anguilla}} ({{L}}.), in the {{Rivers Severn}}
+  and {{Avon}}, {{England}}, with special reference to the effects of man-made
+  barriers.
+\newblock Fisheries Management and Ecology \textbf{4}(4): 311--324.
+\newblock \doi{10.1046/j.1365-2400.1997.00050.x}.
+
+\bibitem[{Wood(2003)}]{wood_thinplate_2003}
+Wood, S.N. 2003.
+\newblock Thin-plate regression splines.
+\newblock Journal of the Royal Statistical Society (B) \textbf{65}(1): 95--114.
+
+\bibitem[{Wood(2017)}]{wood_generalized_2017}
+Wood, S.N. 2017.
+\newblock Generalized Additive Models: An Introduction with {{R}}.
+\newblock Chapman \& {{Hall}}/{{CRC}} Texts in Statistical Science. {CRC
+  Press/Taylor \& Francis Group}, {Boca Raton}, second edition edition.
+
+\bibitem[{Yamazaki et~al.(2019)Yamazaki, Ikeshima, Sosa, Bates, Allen, and
+  Pavelsky}]{yamazaki_merit_2019}
+Yamazaki, D., Ikeshima, D., Sosa, J., Bates, P.D., Allen, G., and Pavelsky, T.
+  2019.
+\newblock {{MERIT Hydro}}: {{A}} high-resolution global hydrography map based
+  on latest topography datasets.
+\newblock Water Resources Research \doi{10.1029/2019WR024873}.
+
+\bibitem[{Yee(2013)}]{yee_vgam_2013}
+Yee, T.W. 2013.
+\newblock {{VGAM}}: {{Vector Generalized Linear}} and {{Additive Models}}.
+  {{R}} package version 0.9-1. .
+
+\end{thebibliography}

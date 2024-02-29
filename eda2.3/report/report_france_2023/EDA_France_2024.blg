@@ -1,0 +1,54 @@
+This is BibTeX, Version 0.99d
+Capacity: max_strings=200000, hash_size=200000, hash_prime=170003
+The top-level auxiliary file: EDA_France_2024.aux
+Reallocating 'name_of_file' (item size: 1) to 6 items.
+The style file: cjfas.bst
+Reallocating 'name_of_file' (item size: 1) to 10 items.
+Database file #1: EDA_build.bib
+Warning--empty journal in baudoin_assessing_2015
+Warning--empty journal in drouineau_incorporating_2021
+Warning--missing institution in germis_methode_2009
+Warning--missing institution in ices_joint_2020
+Warning--empty journal in yee_vgam_2013
+You've used 78 entries,
+            2960 wiz_defined-function locations,
+            1051 strings with 25450 characters,
+and the built_in function-call counts, 58808 in all, are:
+= -- 4507
+> -- 3996
+< -- 43
++ -- 1364
+- -- 1264
+* -- 4624
+:= -- 9014
+add.period$ -- 244
+call.type$ -- 78
+change.case$ -- 824
+chr.to.int$ -- 79
+cite$ -- 83
+duplicate$ -- 3771
+empty$ -- 3446
+format.name$ -- 1490
+if$ -- 11485
+int.to.chr$ -- 4
+int.to.str$ -- 1
+missing$ -- 916
+newline$ -- 405
+num.names$ -- 313
+pop$ -- 2179
+preamble$ -- 1
+purify$ -- 732
+quote$ -- 0
+skip$ -- 1929
+stack$ -- 0
+substring$ -- 1797
+swap$ -- 2163
+text.length$ -- 13
+text.prefix$ -- 0
+top$ -- 0
+type$ -- 690
+warning$ -- 5
+while$ -- 314
+width$ -- 0
+write$ -- 1034
+(There were 5 warnings)

@@ -7,6 +7,7 @@ output: html_document
 
 ##Packages et variable d'env
 ```{r init, include=FALSE}
+
 getUsername <- function(){
   name <- Sys.info()[["user"]]
   return(name)
@@ -206,6 +207,7 @@ orangesudo <- "#DB6118"
 navysudo <- "#164193"
 navysudo_scale <- c("#6B8BC9","#4974C9","#164093","#28406E","#072560")
 greensudo <- "#95C300"
+
 
 load(file=paste0(ddatawd,"vvv_2023.Rdata"))
 
@@ -7012,7 +7014,7 @@ load(file=file.path(modelwd,"best_model_multinom_2023.Rdata"))
 
 rn_rna_mu = data.frame(
 		idsegment=rn_rna$idsegment,
-		year=2021,
+		year=2021,#2021,
 		pdeltagamma=rn_rna$density,
 		ef_fishingmethod="com2",
 		lriverwidthm.=rn_rna$lriverwidthm, 
@@ -7145,7 +7147,7 @@ rn_rna_predict$density[rn_rna_predict$delta<0.01] <-0
 # productivity coefficient... if all set to 1 then the productivity is 1
 
 ## JRT : if necessary, coeff could be rescaled using the chunk "Calibration of waterbody productivity"
-
+# # Obs : 2015, Pred : 2021
 co=c(
 		"large_river"=0.15,
 		"lake"=0.11,
@@ -7153,6 +7155,21 @@ co=c(
 		"reservoir"=0.05,
 		"river"=1,
 		"temp_lake"=0)
+
+# Obs : 2015, Pred : 2015
+#  Fleuve     Lac  Lagune Retenue Riviere 
+#    0.10    0.09    0.89    0.05    1.00 
+#    ou 
+#      Fleuve        Lac     Lagune    Retenue    Riviere 
+# 0.18539034 0.09371199 0.89284978 0.00100000 1.00000000   
+# co=c(
+# 		"large_river"=1,
+# 		"lake"=1,
+# 		"lagoon"=1,
+# 		"reservoir"=1,
+# 		"river"=1,
+# 		"temp_lake"=1)
+
 
  # Fleuve     Lac  Lagune Retenue Riviere 
  #   0.15    0.11    1.00    0.05    1.00 
@@ -7223,7 +7240,7 @@ save(rn_rna_predict, file=str_c(ddatawd, "rn_rna_predict.Rdata")) # 512711
 # chargement des predictions au niveau de deux idsegments en Fance
 # load(file=str_c(ddatawd, "rn_rna_predict.Rdata"))
 segments_predict <- rn_rna[rn_rna$idsegment%in%c('PT32157','SP171468','PT951'),]
-segments_predict$year <- 2021
+segments_predict$year <- 2021#2021
 segments_predict$ef_fishingmethod = "com2"
 segments_predict$pdeltagamma <- segments_predict$density
 segments_predict$pdeltagamma[2] <- 0.1
@@ -7706,6 +7723,8 @@ res <- dbSendQuery(con, "update portugal.rne set (delta, gamma, density, neel,
 # Execute lines 708 to 762
 # Starting with DROP TABLE IF EXISTS france.temp_waterbody_unitbv_rn_rna_rne;
 # Ending with ALTER TABLE france.temp_waterbody_unitbv_rn_rna_rne ADD PRIMARY KEY (_uid_);
+
+# then, this optimisation uses estimation of density saved in france.rne table. So a first estimation of eels abundance must had run and saved in france.rne, cf chunk predictions_rn_rna2predictions_rn_rna2 and write_database_france
 ######################################
 ######################################
 
@@ -8050,7 +8069,7 @@ optim(par=co, fn=fnd,  method="L-BFGS",w=w1)
 #      Fleuve         Lac      Lagune     Retenue     Riviere 
 #  0.27590600  0.11417716  1.00531466 -0.02375129  1.00000000 
 
-optim(par=co, fn=fnd, lower=rep(0.0001,length(co)),adj_ri=FALSE, method="L-BFGS-B")
+optim(par=co, fn=fnd, lower=rep(0.001,length(co)),adj_ri=FALSE, method="L-BFGS-B")
 #$par
 #Fleuve       Lac    Lagune   Retenue   Riviere 
 #0.5088428 0.2000000 1.2918204 0.2000000 1.0000000 
@@ -10240,7 +10259,7 @@ DBI::dbExecute(con,"UPDATE  dbeel_rivers.silver_upstream_nodam set geom=rn.geom 
 ```
 
 ## Additional results or data for annexes
-### Main model
+ ### Main model
 ```{r result_exploration, echo=FALSE, eval=FALSE}
 load(file=str_c(ddatawd, "rn_rna_predict.Rdata")) # 512711
 load(file=str_c(ddatawd, "table_weight_silver.Rdata"))
@@ -10430,9 +10449,9 @@ rn_rna_predict$nsilver_w <- rn_rna_predict$density *
 vvv$result$nsilver_w_country <-
 		round(tapply(rn_rna_predict$nsilver_w,rn_rna_predict$country, sum, na.rm=TRUE)/10^6,3)
 
-#2023
- #     FR      PT      SP 
- # 13.191  61.246 322.429 
+#2023 : attention PT et SP doivent être ignorées car pas de données depuis 2017
+  #    FR      PT      SP 
+  # 8.701  47.407 249.330 
 
 # dry rivers production -----------------------
 
@@ -10496,7 +10515,7 @@ vvv$result$nsilver_w_dry_country/(vvv$result$nsilver_w_dry_country+vvv$result$ns
 #Ebro
 sum(rn_rna_predict[rn_rna_predict$seaidsegment=='SP322526',c("nsilver_w","nsilver_r")], na.rm=TRUE)
 # 2023
-# 697072.1
+# 565170
 
 #> tapply(rn_rna_predict$nsilverw,rn_rna_predict$country, sum, na.rm=TRUE)/10^6
 
@@ -10561,8 +10580,8 @@ vvv$result$nyellow_w_country <- tapply(rn_rna_predict$nyellow_w, rn_rna_predict$
 #FR        PT        SP 
 #125.32318  78.09744 170.88455 
 #2023
-#       FR       PT       SP 
-# 264.4876 173.3939 773.9940
+#      FR       PT       SP 
+# 170.6085 133.2189 597.8447
 
 # BIOMASS
 load(file=file.path(ddatawd, "silver_eel.Rdata"))
@@ -11090,7 +11109,7 @@ bind_rows(
 #  delta * perc class taille 300-450 ~ distance_sea - logistic model - d50
 
 
-save(vvv, file=paste0(ddatawd,"vvv.Rdata"))
+save(vvv, file=paste0(ddatawd,"vvv_2023.Rdata"))
 
 ```
 ### Transport model
@@ -11466,7 +11485,7 @@ bind_rows(
 
 
 
-save(vvv, file=paste0(ddatawd,"vvv.Rdata"))
+save(vvv, file=paste0(ddatawd,"vvv_2023.Rdata"))
 
 ```
 ### Habitat synthesis
@@ -11651,7 +11670,7 @@ eda_data_all_2023$run_eda <- '2023'
 load(file = file.path(ddatawd,"eda_data_all_2021.Rdata"))
 eda_data_all_2021 <- eda_data_all
 eda_data_all_2021$run_eda <- '2021'
-
+rm(eda_data_all)
 
 ##FR ONLY
 #abundance
@@ -11683,7 +11702,7 @@ p <- ggplot(data=eda_data_all_FR_n,aes(x=year,y = value/1E6, group=interaction(v
 print(p)
 dev.off()
 
-#abundance Silver
+#abundance Silver FR
 eda_data_all_FR_n <- bind_rows(
                         eda_data_all_2023 %>%
                           filter(geo_level=="country" & geo_label=="FR" & var %in% c("nsilver")) ,
@@ -11699,10 +11718,53 @@ p <- ggplot(data=eda_data_all_FR_n,aes(x=year,y = value/1E6, group=interaction(v
   geom_line() +
   # geom_point(data=eda_data_all_FR[eda_data_all_FR$var=="nyellow",],aes(y=value),size=1,color="darkblue")+
   labs(x="Year",y="Abundance in millions ",color="Eels abundance (for each EDA run)") +
-  # scale_color_manual(labels = c("2017","2019"), 
-  #                    values=c("grey45","chocolate4")) +
+    scale_color_manual(labels = c("EDA 2.3 run 2021","EDA 2.3 run 2023"), 
+                      values=c("grey45","chocolate4")) +
   # scale_x_continuous(breaks = seq(1985,2021, by = 5),limits = c(1985,2021)) +
   scale_y_continuous(breaks = seq(5,50, by = 5),limits = c(5,50)) +
+  theme(panel.grid.minor=element_blank(),panel.grid.major = element_line(size = 0, colour = "gray",linetype=3),
+        axis.text.x = element_text(angle=90,hjust = 1,size=7),
+        axis.text.y = element_text(angle=0,hjust = 1,size=7),
+        plot.title = element_text(size=8),
+        panel.background = element_rect(fill="white",colour = "grey"))
+
+print(p)
+dev.off()
+
+#abundance Silver FR by EMU
+eda_data_all_FR_emu_silver <- bind_rows(
+                        eda_data_all_2023 %>%
+                          filter(geo_level=="emu" & substr(geo_label,1,2)=='FR' & var %in% c("nsilver")) ,
+                        eda_data_all_2021 %>%
+                          filter(geo_level=="emu" & substr(geo_label,1,2)=='FR' & var %in% c("nsilver")))
+
+#label of EMU 
+emu_names <- c(
+                    `FR_Adou` = "Adour",
+                    `FR_Arto` = "Arto",
+                    `FR_Bret` = "Bretagne",
+                    `FR_Garo` = "Garonne",
+                    `FR_Loir` = "Loire",
+                    `FR_Meus` = "Meuse",
+                    `FR_Rhin` = "Rhin",
+                    `FR_Rhon` = "Rhone",
+                    `FR_Sein` = "Seine"
+                    )
+
+png(file=paste(imgwd,"eels_silver_abundance_1985_2023_FR_emu.png",sep=""), 10,10,units="in",res=300)
+#nsilver & nyellow 1985 --> 2001
+p <- ggplot(data=eda_data_all_FR_emu_silver,aes(x=as.integer(year),y = value/1E6, group=run_eda, color= run_eda)) +
+  # geom_point(aes(y=med_theta),shape=18,size=3,color="chocolate") +
+  # geom_line(data=eda_data_all_FR[eda_data_all_FR$var=="nsilver",],aes(y=value),size=1,color="chocolate") +
+  geom_point(size=2) +
+  geom_line() +
+  # geom_point(data=eda_data_all_FR[eda_data_all_FR$var=="nyellow",],aes(y=value),size=1,color="darkblue")+
+  labs(x="Year",y="Abundance in millions ",color="Silver eels abundance (for each EDA run)") +
+    scale_color_manual(labels = c("EDA 2.3 run 2021","EDA 2.3 run 2023"), 
+                      values=c("grey45","chocolate4")) +
+  scale_x_continuous(breaks = seq(1985,2021, by = 5),limits = c(1985,2021)) +
+  expand_limits(y=0) +
+  facet_wrap(~geo_label,scales = "free",nrow=3, labeller = as_labeller(emu_names)) +
   theme(panel.grid.minor=element_blank(),panel.grid.major = element_line(size = 0, colour = "gray",linetype=3),
         axis.text.x = element_text(angle=90,hjust = 1,size=7),
         axis.text.y = element_text(angle=0,hjust = 1,size=7),
