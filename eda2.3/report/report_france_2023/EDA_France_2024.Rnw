@@ -156,7 +156,7 @@
      bookmarks =  true,  %cree des signets pour Acrobat
      bookmarksopen =  true,            %si les signets Acrobat sont crees,
                                     %les afficher complï¿½tement.
-     pdftitle =  {Eel Density Analysis (EDA 2.3). Escapement of silver eels (\textit{Anguilla anguilla})
+     pdftitle =  {Eel Density Analysis (EDA 2.3 v2024). Escapement of silver eels (\textit{Anguilla anguilla})
  from French, Spanish and Portuguese rivers. GT-4 deliverable E4.1.1}
      %informations apparaissant dans
      pdfauthor =  {C\'edric Briand, Mar\'ia Mateo, Hilaire Drouineau,
@@ -942,7 +942,7 @@ water surface (figure \ref{figure_bages-sigean}).
 Finally, the waterbodies have been classified according to the following types:
 estuary, lagoon, reservoirs, lakes, temporary lakes and large rivers.
 The downstream part of some estuaries in France are still not included in the
-EDA2.3 dataset and the estuaries have still to be separated in the
+EDA2.3 version 2024 dataset and the estuaries have still to be separated in the
 downstream part of rivers. For Spain and Portugal, estuaries correspond to the
 \gls{wise} transitional waters. The lagoons have been included in Spain, Portugal and
 France. In France the main lagoons are identified by management units from the
@@ -995,16 +995,11 @@ distance is negative in the Mediterranean and positive on the Atlantic coast.
 
 
 \subsection{Electrofishing data}
-Electrofishing data collection was performed by \gls{GT1} Task Group. Using
-\href{https://sudoang.eu/wp-content/uploads/2019/12/E-1-1-1_Templates_data_collection.xlsx}{templates}
-created by this task group, the SUDOE water managers, the SUDOANG researchers
-and pilot basins from \gls{GT6} submitted their electrofishing data. In the end most data
-came in their own various formats and scripts are adapted to each of the
-source format. The data providers are listed in Table \ref{data_provider_electrofishing}.
+The data providers are listed in Table \ref{table_data_providers}.
 
-\input{table/data_provider_electrofishing.tex}
+\input{table/data_provider_electrofishing_2023.tex}
 
-For Spain and Portugal, data are imported in the SUDOANG database, whose
+For Spain and Portugal, data were imported in the SUDOANG database, whose
 structure is inherited from the \gls{dbeel} database. This data import process
 is described in
 \href{https://sudoang.eu/wp-content/uploads/2020/06/E121_import_tool-2.html}{deliverable
@@ -1041,7 +1036,7 @@ in the import tool report
 \href{https://sudoang.eu/wp-content/uploads/2020/06/E121_import_tool-2.html}{E121
 import tool}, and the
 \href{http://185.135.126.250/traceda/browser/eda/EDAcommun/sql/sudoang/import_sibic_dbeel.sql}{sql
-source} are available.}.
+source} are available.}. For French data, electrofishing data came from mainly two distinct sources : an extract of \href{https://aspe.eaufrance.fr/aspe-web/login.xhtml}{ASPE database} until 2022 and a extract of \gls{RSA} database until 2023.
 
 
 
@@ -1075,7 +1070,7 @@ from the standard methods by keeping the electrode for a longer duration, at lea
  %==========================================================================
 \begin{figure}[htbp]
   \begin{center}
-  \includegraphics[width=0.8\textwidth]{electrofishing_method.png}
+  \includegraphics[width=0.8\textwidth]{electrofishing_method_2023.png}
   \caption[Electrofishing types used in the model]{Location of electrofishing
   stations used in the model, categorized per type, source \gls{BDMAP},
   \gls{bdagglo}, \gls{dbeel} and
@@ -1086,22 +1081,8 @@ from the standard methods by keeping the electrode for a longer duration, at lea
 %==========================================================================
 In Spain and Portugal, the type of fishing used could not be specified but it
 is mostly single or several pass surveys. In absence of information, the type
-was set to an unknown type of fishing \gls{omega_oth}. All
-electrofishing reporting eels in the second pass are considered as full
-electrofishing (Figure \ref{density_electrofishing}).
+was set to an unknown type of fishing \gls{omega_oth}.
 
- %==========================================================================
-\begin{figure}[htbp]
-  \begin{center}
-  \includegraphics[width=0.8\textwidth]{density_electrofishing.png}
-  \caption[Electrofishing types used in the model]{Location of
-  electrofishing stations classified by electrofishing type,
-  source \gls{BDMAP},
-  \gls{bdagglo}, \gls{dbeel} and \gls{RSA} database.}
-  \label{density_electrofishing}
-  \end{center}
-\end{figure}
-%==========================================================================
 
 \subsubsection{Water surface of electrofishing stations}
  \label{par_watersurface}
@@ -1196,8 +1177,6 @@ least 80\% of eels have been measured.
 \item Values where total number is larger than 50 eels and the number of eels
 measured is larger than 30.
 \end{enumerate}
-These checks were part of 2018
-development of EDA in France \citep{briand_eel_2018}.
 
 For Spain and Portugal, no further checks were made on the representativity of
 size structure as this would require accessing the subsample size which are not
@@ -1326,14 +1305,14 @@ operations in Germany or Belgium. In the Rhône upper basin (the Saône basin),
 such transport operations used to be also a standard practise. The transport of
 eels is also a routine operation in the Minho, in Andalusia, and Basque 
 Country.
-For this reason, the basins where transport is deemed possible or sure are
+For this reason, the basins where transport is deemed possible or sure in dfined years are
 identified and those basins have been excluded from the calibration dataset
-(Figure \ref{figure_transport_zones}).
+(Figure \ref{figure_transport_zones}). 
 
 
 \begin{figure}[htpb]
   \begin{center}
-    \includegraphics[width=0.8\textwidth]{transport_zones.png}
+    \includegraphics[width=0.8\textwidth]{transport_zones_2023.png}
     \caption[]{Identification of basins or subbasins with transport operations
     in France, Spain and Portugal.}
     \label{figure_transport_zones}
@@ -1380,7 +1359,7 @@ response using tin plate regression spline \citep{wood_thinplate_2003}.
   \begin{center}
     \includegraphics[width=0.8\textwidth]{modelling_process.png}
     \caption[Modelling process]{Graphical summary of the modelling process in
-    EDA2.3 (SUDOANG). The final number of \gls{silver_eel} are the result of
+    EDA2.3 v2024. The final number of \gls{silver_eel} are the result of
     the combination of four models and GIS calculation of the surface of water.}
     \label{figure_modelling_process}
   \end{center}
@@ -1493,7 +1472,7 @@ This choice was made on the whole French dataset for which a large historical
 data treatment allowed to consider a density per size class for most
 electrofishing operations.
 
-In the current version 2.3 developed for SUDOANG, data allowing to
+In the current version 2.3 v2024, data allowing to
 describe a size structure is much more reduced than that allowing to predict
 density. For this reason it was decided to apply a \gls{multinomial} model
 ($\mu \tau$) to the size structure data and use this model to predict the
@@ -1557,7 +1536,7 @@ class. \glspl{silver_eel} lower than 450 mm were all considered as males, while
 of this model is that it has led to skewed \gls{silver_eel} sex distribution
 with an excess of males in the upper part of the basins.
 
-In this report, EDA2.3, we consider the proportion of \gls{silver_eel}
+In this report, EDA2.3 (v2024), we consider the proportion of \gls{silver_eel}
 male, or female or eel as the response variable. In our data set, we have
 three categories $\varsigma$ instead of two (being silver or not), and eel is considered 
 to be in one of the following: silver male, silver female or immature eel
@@ -1687,7 +1666,7 @@ is superseded by the effect of transport.
  
 \subsection{Habitat loss}
 
-By running EDA 2.3. while setting the cumulated height of dams to zero,
+By running EDA 2.3 v2024,while setting the cumulated height of dams to zero,
 we can simulate the density of eel for various years without dam. This
 prediction is used to assess the effect of habitat loss due to dams on eel
 production. When predicting habitat loss, no change on the temporal status of
@@ -1788,11 +1767,10 @@ The number of electrofishing station is \Sexpr{vvv$survey$portugal$nb_station} (
 \Sexpr{vvv$survey$france$nb_station} (FR) for the three countries.
 One of the step of data integration is to try to snap the electrofishing
 station to the river network. This is done within a limit of distance 
-of 300 \si{\metre}, which
+of 500 \si{\metre}, which
 means that electrofishing stations located too far from the river are not
 projected. When coming from different sources, the coordinates of the station
-might differ slightly, so stations within 50 \si{\metre} of an existing
-electrofishing station have been considered as duplicates.
+might differ slightly or duplicates. A comprehensive report on management of duplicated station is done (in french) on the GIT report of the initialisation of dbeel database.
 The
 number of projected stations is \Sexpr{vvv$survey$portugal$nb_station_projected}
 (PT), \Sexpr{vvv$survey$spain$nb_station_projected} (SP) and \Sexpr{vvv$survey$france$nb_station_projected}(FR)
@@ -1832,15 +1810,14 @@ provided in figure \ref{figure_number_operations}.
 
 After screening and analysis, the size dataset used for model calibration
 comprises \Sexpr{vvv$multinom$nb} lines (each line corresponds to one
-individual). In France, data have been extracted from the EDA2.2 database and
-merged with the SUDOANG dataset. The number of stations with size structure data is
+individual). The number of stations with size structure data is
 \Sexpr{vvv$survey$portugal$nb_station_size_projected} (PT),
 \Sexpr{vvv$survey$spain$nb_station_size_projected} (SP) and
 \Sexpr{vvv$survey$france$nb_station_size_projected} (FR).
 Similarly, the number of operations with size structure data is
 \Sexpr{vvv$survey$portugal$nb_op_size_projected} (PT),
 \Sexpr{vvv$survey$spain$nb_op_size_projected} (SP) and
-\Sexpr{vvv$survey$france$nb_op_projected} (FR).
+\Sexpr{vvv$survey$france$nb_op_size_projected} (FR).
 
 
 Data for \gls{silver_eel} are extracted from an initial database containing
@@ -1900,33 +1877,31 @@ Annex.
 
 \subsection{Density and efficiency}
 
-In France, for electrofishing operations with a single pass, 
-data are extrapolated using the average fishing efficiency
-($\overline{ef}$).
-Fishing efficiency, defined as $ef=100*Nb_{p1}/N_{CS}$ is calculated as
-$\overline{ef}=65.6$ for complete fishing (N=$15~856$), $\overline{ef}=64.5$ for eel
-specific fishing (N=$445$) and $\overline{ef}=39.2$ for bank fishing
-(N=$2~805$).
-Fishing with only one event are the most frequent (94\%) for bank fishing, and
-correspond to 75\%  of complete fishing operations and 3\% of eel specific
-complete fishing. A lower efficiency (40\%) is chosen 
-for bank fishing and a common value rounded to 65\% for complete fishing and
-eel specific fishing methods.
-
-In Spain and Portugal, the average electrofishing efficiency per data provider
-is \num{0.71} (Figure \ref{figure_efficiency_per_dataprovider}). 
-
-%round(vvv$densities$Spain$glm$coefficients["(Intercept)"], 2)
-% I stop putting the glm in vvv it's toooo big
+Computation of density was performed using two different methods, depeding on electrofishing method of operation.
+For 2-pass and 3-pass electrofishing, density was assessed ysing Carle-Strub estimation. Estimation of density for one-pass electrofishing, partial bank, point sampling and deep habitats methods wre done using a abundance index, compute as follow : 
+\begin{equation}
+\mathbb {Ab}_{index}=\frac{{Nb}_{captured}}{{Wetted \, area}_{station}}
+\end{equation}
 
 \begin{figure}[htpb]
   \begin{center}
-    \includegraphics[width=0.8\textwidth]{efficiency_per_dataprovider.png}
+    \includegraphics[width=0.8\textwidth]{efficiency_per_dataprovider_FR.png}
+    \caption[]{Efficiency of electrofishing calculated using Carle & Strubb
+    depending on the data provider in France. Data providers with
+    less than 10 electrofishing with a second pass are excluded from this
+    graph.}
+    \label{figure_efficiency_per_dataprovider_FR}
+  \end{center}
+\end{figure}
+
+\begin{figure}[htpb]
+  \begin{center}
+    \includegraphics[width=0.8\textwidth]{efficiency_per_dataprovider_SPPT.png}
     \caption[]{Efficiency of electrofishing calculated using Carle & Strubb
     depending on the data provider in Spain and Portugal. Data providers with
     less than 10 electrofishing with a second pass are excluded from this
     graph.}
-    \label{figure_efficiency_per_dataprovider}
+    \label{figure_efficiency_per_dataprovider_SPPT}
   \end{center}
 \end{figure}
 
@@ -1985,15 +1960,15 @@ parameters are ordered by decreasing importance in the model:
 \begin{itemize}
 \item \textbf{s(altitudem.)}: altitude of the \gls{riversegment}, in
 \si{\metre},
+\item\textbf{dist\_from\_gibraltar\_km}: the coastal distance to Gibraltar in
+km,
 \item\textbf{s(cs\_height\_10\_p.)}: cumulated height of dam from the sea $\sum
 \bar{h}$, no power transformation selected, missing values have been imputed
 \footnote{Note that different submodels with different response per area have
 been tested but not retained in the final model.} \footnote{This variable is
 integrated as a smooth factor in the model.},
-\item\textbf{dist\_from\_gibraltar\_km}: the coastal distance to Gibraltar in
-km,
-\item\textbf{s(ef\_wetted\_area)}: electrofishing station surface, 
 \item\textbf{distanceseakm.}: distance to the sea in km,
+\item\textbf{s(ef\_wetted\_area)}: electrofishing station surface, 
 \item\textbf{s(year*area\_sudo)}: year, discrete (factor) per \gls{sudoe_area}.
 \item\textbf{s(lddw*country2)}: $log(downstream~drainage~wetted~surface)$ The
 percentage of wetted area is the basin downstream \footnote{Wetted surface
@@ -2012,36 +1987,15 @@ between the Iberian Peninsula and France so different smooth used,
 
 
 
-\input{table/table_model_delta.tex}
-%TODO INSERT TABLE ANOVA
+\input{table/table_model_delta_2023.tex}
+
 The response of the model for the different predictors used in calibration is
 shown in Figure \ref{figure_response_delta}. 
 
 \textbf{Altitude} is the best predictor in the $\Delta$ model (Table
 \ref{table_model_delta}). Eel presence probability shows a decline in the first
-400 m and a less important decline after (Figure \ref{subfigure_response_delta_altitude}). A scatterplot
-examination of response shows that higher probabilities of presence are expected
-at high altitude in the Rhine Meuse zone \footnote{Rhine Meuse is located in the
-North East of France, with streams flowing to the Channel, through Belgium,
-Germany and the Netherlands. Transport operations have been routinely conducted
-in both Spain and Belgium and also in France in the past, and as a consequence
-the eel is present at large distance from the sea and above large dams.} (Figure
-\ref{model_delta_scatterplot_pred_altitudem}).
-
-\textbf{The cumulated height of dam} is the second--best predictor of eel
-presence in the $\Delta$ model. Among the variables tested for the dam effect
-the best variable was the cumulated height of dam (without power
-transformation) and including the predicted values for missing height. 
-Eel presence probability decreases linearly with cumulated height and drops after 
-a cumulated value of 150 m (Figures
-\ref{subfigure_response_delta_dsea_csheight}, \ref{subfigure_response_delta_csheight}).
- The response per \gls{sudoe_area} shows quite clearly the higher values
- observed in Rhine Meuse, otherwise the responses are quite close between
- \glspl{EMU} and nearly identical between the model and average observations as the result of the importance of the dam variable in the model (Figure \ref{model_delta_scatterplot_cs_height_10_p}
-in Annex). Note that the large drop beyond 150 m is the consequence of removing
-sites where transport operations were suspected. Without this correction it was
-more difficult to obtain a good fit for the dams as eels can be present at very
-large cumulated height when transported.
+400 m and a less important decline after (Figure \ref{subfigure_response_delta_altitude}). See annex for a scatterplot
+examination of response for each area. (Figure \ref{model_delta_scatterplot_pred_altitudem}).
 
 \textbf{The distance to Gibraltar} cannot be interpreted alone as the response
 of the model also depends on \gls{sudoe_area} and country. For instance, the response
@@ -2059,26 +2013,35 @@ Biscay (Atlantic Iberian, Atlantic France) and in the Channel. They diminish
 further north along the Channel (Figure
 \ref{subfigure_response_delta_gibraltar}).
 
+\textbf{The cumulated height of dam}. Among the variables tested for the dam effect
+the best variable was the cumulated height of dam (without power
+transformation) and including the predicted values for missing height. 
+Eel presence probability decreases linearly with cumulated height and drops after 
+a cumulated value of 150 m (Figures
+\ref{subfigure_response_delta_dsea_csheight}, \ref{subfigure_response_delta_csheight}).
+ The response per \gls{sudoe_area} shows quite clearly the higher values
+ observed in Rhine Meuse, otherwise the responses are quite close between
+ \glspl{EMU} and nearly identical between the model and average observations as the result of the importance of the dam variable in the model (Figure \ref{model_delta_scatterplot_cs_height_10_p}
+in Annex). Note that the large drop beyond 150 m is the consequence of removing
+sites where transport operations were suspected. Without this correction it was
+more difficult to obtain a good fit for the dams as eels can be present at very
+large cumulated height when transported.
+
 \textbf{Electrofishing station size} increase the probability of finding an eel,
 first linearly from 0 to 500 \si{\square\metre}, and then with a less important slope from 1000
 to 2000 \si{\square\metre}.
 Beyond that surface, the probability does not increase but the stations are very
 large (Figure \ref{subfigure_response_delta_wetted_area}).
 
-The \textbf{year effect} for the model only represents 8\%
-of the total Chi square. The responses were allowed large degree of liberties
+The \textbf{year effect} The responses allowed large degree of liberties
 and different response per \gls{sudoe_area} have been built. Atlantic
-France $ATL_F$ and $RhinMeu$ show an initial increase in the 1990's followed by
-a decrease. The Channel $CHAN$ shows an overall increasing trend. In Atlantic Iberia
+France $ATL_F$ and $RhinMeu$ show an initial increase in the 1990's followed by 
+a decrease. $CHAN$ and $CANT$ showed no significative trend. In Atlantic Iberia
 $ATL_{IB}$, the dataset covers the period 2015-2018 and shows an increasing
-trend around 2014, time of the recruitment peak. The increases after 2016 in
-zones with common data between Spain and France \footnote{Areas $ATL_{IB}$ and
-$MED$ have a common dataset between France and Spain} and are to be treated with
-caution as the dataset after 2015 in France only contains eel specific survey, 
-and thus is biased (Figure \ref{figure_response_delta_year}).
+trend around 2014, time of the recruitment peak. For $ATL_{IB}$, trends before 
+2015 and after 2018 are to be treated with caution might be biased due to lack of data (Figure \ref{figure_response_delta_year}).
  
-The \textbf{downstream drainage wetted area} is also a good predictor of eel
-presence according to the model. The downstream drainage area $lwdds$ is the
+The \textbf{downstream drainage wetted area} The downstream drainage area $lwdds$ is the
 indices of "wetness" of the basin downstream (without dimension).
 Very contrasted responses have been obtained in Spain and Portugal on the one
 hand and France on the other hand. In Spain and Portugal ($SPPT$) the probability of presence of
@@ -2093,17 +2056,15 @@ The response between \textbf{\glspl{sudoe_area}} is contrasted with the
 lowest response in the $MED$ and $ATL_{IB}$, and  going further North, a smaller
 increase from $CANT$ to $ATL_F$, then $CHAN$ and finally the largest value in $RhinMeu$. 
 
-\textbf{Fishing method} is significant in the model but contribute to less than
-3\% of the total Chi square. Largest eel presence probabilities are obtained for 
+\textbf{Fishing method} is significant in the model. Largest eel presence probabilities are obtained for 
 deep habitat fishing (gm) \gls{omega_dhf} and eel specific fishing using two
-pass eel specific surveys (coa) \gls{omega_fue}. Low responses are obtained
-for other sampling \gls{omega_oth}, eel specific sampling (iaa) \gls{omega_eai}
-and standard electrofishing (com) \gls{omega_ful}. Bank fishing (ber)
-\gls{omega_bf} shows an intermediate response (Figure
+pass eel specific surveys (coa) \gls{omega_fue}. Lower responses are obtained
+for other sampling \gls{omega_oth}, 
+and standard electrofishing (com) with one-pass \gls{omega_ful}. (Figure
 \ref{subfigure_response_delta_fishing_method}).
 
 \textbf{Distance to the sea} shows a rapid decline of the presence
-probability in the first 200 km with a levelling of the response after 200 km
+probability in the first 200 km with a levelling of the response after 300 km
 (Figure \ref{subfigure_response_delta_distanceseakm}).
 The response according to average sea
 distance  illustrates the large
@@ -2115,10 +2076,7 @@ both the Mediterranean (SPFR-Mediterr) and Atlantic Iberia (SPPT-Atlantic)
 downstream basin divided by the surface of the basin. It depends highly on the structure of the
 river network, and this explains different results obtained in France and the
 Iberian Peninsula (Figure \ref{subfigure_response_delta_hydraulic_density_perm2}).
-The response is not significant for France, and one of the lowest for the
-Iberian Peninsula but still significant. The response for the Iberian Peninsula
-shows mostly a decrease to a local minimum from $0.6 10^{-4}~segment.m^{-2}$ to $1.0
-10^{-4}~segment.m^{-2}$. 
+The response is significant for France Iberian Peninsula but with very low effect on response (low Chi square). 
 
 
 
@@ -2166,7 +2124,7 @@ shows mostly a decrease to a local minimum from $0.6 10^{-4}~segment.m^{-2}$ to 
     \label{subfigure_response_delta_fishing_method}
     }%
     \subfloat[Distance to Gibraltar][$\Delta$ Distance to Gibraltar (km)]{
-    \includegraphics[width=0.28\textwidth]{response_delta_gibraltar_full_predict.png}
+    \includegraphics[width=0.28\textwidth]{response_delta_gibraltar.png}
     \label{subfigure_response_delta_gibraltar}
     }%
     \caption[Response for $\Delta$ model]{Predictors of the $\Delta$ model.
@@ -2185,8 +2143,8 @@ shows mostly a decrease to a local minimum from $0.6 10^{-4}~segment.m^{-2}$ to 
     \includegraphics[width=0.8\textwidth]{response_delta_year.png}
     \caption[Response of the $\Delta$ model for year]{Response of the $\Delta$
     model for year. A different response has been obtained for the different
-    \glspl{sudoe_area}. Data are missing after 2018 in France so the trends of
-    common areas ($CANT$ and the $MED$) are probably biased after 2018. The
+    \glspl{sudoe_area}. Data are missing after 2018 for Spain and POrtugal so the trends of
+    $ATL_{IB}$ is probably biased. The
     level of the response per \gls{sudoe_area} is provided in Figure
     \ref{subfigure_response_delta_area_sudo}.}
     \label{figure_response_delta_year}
@@ -2194,18 +2152,14 @@ shows mostly a decrease to a local minimum from $0.6 10^{-4}~segment.m^{-2}$ to 
 \end{figure}
 
 
-The eel presence probabilities according to the $\Delta$ model are
-shown in Figure \ref{map_delta}.
-The eel presence probability is low in the central part of Spain while it can be large
-in upstream sectors along the large river corridors in France. The map also
-shows a contrasted response between the Mediterranean and the Atlantic, with low
-probabilities of presence in the Mediterranean and in the Rhône basin.
+Because of lack of data in Spain and Portugal after 2017 and a risk of biased results (as shown above), further prediction of EDA 2.3 model v2024, which are made for 2021, will mainly focus on France results. The eel presence probabilities in 2021 according to the $\Delta$ model are
+shown in Figure \ref{map_delta}. 
 
 \begin{figure}[htbp]
   \begin{center}
-  \includegraphics[width=1\textwidth]{delta}
+  \includegraphics[width=1\textwidth]{delta_2023.png}
   \caption[Map of $\Delta$ model response]{Eel presence probability in
-  France, Spain and Portugal according to the $\Delta$ model predictions.}
+  France according to the $\Delta$ model predictions.}
   \label{map_delta}
   \end{center}
 \end{figure}
@@ -2218,21 +2172,13 @@ probabilities of presence upstream (Figure \ref{map_resid_delta}).
 
 \begin{figure}[htpb]
   \begin{center}
-    \includegraphics[width=0.8\textwidth]{map_resid_delta.png}
+    \includegraphics[width=0.8\textwidth]{map_resid_delta_FR.png}
     \caption[$\Delta$ residuals]{Residual of the $\Delta $ model, predicting
-    eel probability of presence in France, Spain and Portugal. Green points
+    eel probability of presence in France for 2021. Green points
     indicate that the actual value observed was larger than prediction.}
     \label{map_resid_delta}
   \end{center}
 \end{figure}
-
-
-
-
-
-
-
-
 
 
 %==========================================================================
@@ -2245,7 +2191,7 @@ After screening, the final dataset for the \gls{gamma} model $\Gamma$ predicting
 non null eel densities, contains
 \Sexpr{vvv$ddg$nb_station["PT"]} (PT), \Sexpr{vvv$ddg$nb_station["SP"]} (SP), \Sexpr{vvv$ddg$nb_station["FR"]} (FR) lines.
 
-The model explains 42.2 \% of the deviance on 19993 observations.
+The model explains \Sexpr{vvv$gamma$perc_deviance}\% of the deviance.
 
 The model is summarized in Table \ref{table_model_gamma}, the best model
 includes the following explanatory variables:
@@ -2270,54 +2216,32 @@ been used per area,
 distance.
 \end{itemize}
 
-\input{table/table_model_gamma.tex}
-%TODO INCLUDE GAMMA TABLE
+\input{table/table_model_gamma_2023.tex}
+
 The $\Gamma$ model corresponds to positive values of densities.
 The model includes tensor interaction for the distance to the sea and cumulated dam height,
 and for distance to the sea and Altitude. 
 
-The \textbf{distance to the sea} is the best predictor of eel density in the
-model.
-The eel density shows an initial sharp decrease between 0 and 120 km
-and then a smoother decline to 600 km (Figures \ref{subfigure_response_gamma_distancesea},
-\ref{model_gamma_scatterplot_pred_distanceseakm} in Annex).
-
-The \textbf{fishing method} $\omega$ is the second most important predictor in
-the model.
-As in the $\Delta$ model the largest densities are obtained for the eel specific
-fishing method using two passes (eel specific surveys - \gls{omega_fue}). Bank
-fishing \gls{omega_bf} shows an intermediate response.
-All other responses are low with in order standard electrofishing (com)
-\gls{omega_ful}, eel specific sampling (iaa) \gls{omega_eai}, other sampling \gls{omega_oth}, and
-deep habitat fishing (gm) \gls{omega_dhf}, which ranks among the highest in the
-$\Delta$ model. So, in general, eel specific fishing correspond to higher
-densities as they use methods and target habitats favourable to eels. The point
-sampling method has a high probability to find an eel, but overall, the number of eels collected
-remain very low (Figure \ref{subfigure_response_gamma_fishing_method}).
-
-The \textbf{altitude} is the third most important predictor. It shows an
+The \textbf{altitude} is the most important predictor. It shows an
 increase from 200 to 400 m possibly a way to compensate for higher densities
 in the North-East of France (Seine Basin) due
 to unreferenced transport sectors
 (Figure\ref{subfigure_response_gamma_altitude}).
 
-The interaction between \textbf{year and area\_sudo} shows higher values in the
-1990's in France for the $CHAN$ and $ATL_F$. The densities in the $MED$ are
-overall very low. The sharp decrease in density in $RhinMeu$ is somewhat
-consistent with the $\Delta$ model, which was the only zone to show a decline
-in eel presence probability, even though it was limited to in the 2000's, while
-the $\Gamma$ response here shows a sharp continuous decline.
-The response in $CANT$ shows again an increase in eel density in the $\Gamma$
-model after 2015.  It is necessary to remain cautious about this result given
-the lack of data after 2015 for electrofishing in France (Figure \ref{subfigure_response_gamma_year}). 
+The \textbf{distance to the sea} is the second best predictor of eel density in the
+model. The eel density shows an initial sharp decrease between 0 and 150 km
+and then a plateau followed by a smooth decline to 500 km (Figures \ref{subfigure_response_gamma_distancesea},
+\ref{model_gamma_scatterplot_pred_distanceseakm} in Annex).
 
-The \textbf{distance from Gibraltar} response for the $\Gamma$ model is overall
-not consistent with the $\Delta$ model. Eel densities show a sharp decline
-along the $ATL_{IB}$ coast and then an increase from $CANT$ to the $CHAN$ (highest values
-around Britany) and then a decrease along the $CHAN$. For this coastal
-part, the decline is more consistent with the decline in eel presence
-probability observed in the $\Delta$ model (Figure
-\ref{subfigure_response_gamma_distancegibraltar}).
+The \textbf{fishing method} $\omega$. As in the $\Delta$ model the largest densities are obtained for the eel specific
+fishing method using two or three passes. Point electrofishing (iaa) shows an intermediate response.
+Other responses are lower. So, in general, electrofishing with 2 and 3 passes correspond to higher
+densities as they use methods with a greater effort of sampling. (Figure \ref{subfigure_response_gamma_fishing_method})
+
+The interaction between \textbf{year and area\_sudo} shows very low densities in the $MED$ for France.
+A slow decreaes trend is observed for $ATL_F$ anf $CHAN$. In $RhinMeu$ the $\Gamma$ response here shows a sharp continuous decline, 
+which is consist with the decline observed for  $\Delta$ response.
+The responses for $CANT$ and $ATL_IB$ shows no significant response.  It is necessary to remain cautious about the results in Spain and Portugal because of lack of data after 2017 (Figure \ref{subfigure_response_gamma_year}). 
 
 The tensor interaction between \textbf{cumulated dam height}
 and \textbf{distance to the sea} is illustrated in Figure
@@ -2331,20 +2255,18 @@ illustrates the small effect of dam on the density of eel within the gamma
 model dataset (positive values of densities).
 
 The \textbf{hydraulicdensityperm2} shows a different response between the
-Iberian Peninsula and France. The eel presence predicted by the $\Delta$
-model and eel densities predicted by the $\Gamma$ model are quite consistent.
-Up to $0.6~10^{-4}$ segment per \si{\square\meter} there is an increase in density and then the density declines for higher values.
+Iberian Peninsula and France.
 
-The \textbf{area\_sudo} show the highest densities for Rhine Meuse and the
-lowest densities in the Mediterranean. Predicted densities are low for Atlantic
-Iberia, quite high in Cantabria. They increase in France from South to North (Figure
-\ref{subfigure_response_gamma_area_sudo}).
+The \textbf{area\_sudo} show the highest densities for Rhine Meuse (but with a large uncertainty) and the
+lowest densities in the Mediterranean. Predicted densities are shown for Atlantic
+Iberia and Cantabria but should be carefully interpreted. (Figure
+\ref{subfigure_response_gamma_area_sudo})
 
 The \textbf{interaction between altitude and distance to
 the sea} (Figure \ref{subfigure_response_gamma_dist_alt} and
 \ref{model_gamma_scatterplot_pred_altitudem} Annex) illustrates again the
 importance of distance to the sea on eel density. High values of densities are
-found at 400 m altitude and small distance to the sea. Those altitudes of 400 m are mostly
+found at very low or at 400 m altitude and small distance to the sea. Those altitudes of 400 m are mostly
 found in the $CHAN$, and correspond either to a good penetration inland of
 eels in the Seine Basin, or to unreferenced transport operations in the Seine
 Basin.
@@ -2395,7 +2317,7 @@ Basin.
     height of dams includes the prediction for missing data using different
     models for different countries} = 0 m, altitude = 0 m, distance sea = 0 km,
     distance to Gibraltar = 3000 km, fishing method = full (two pass wadable
-    electrofishing \gls{omega_ful}), year=2015.}
+    electrofishing \gls{omega_ful}), year=2021.}
    \label{figure_response_gamma}
 \end{figure}
 
@@ -2408,22 +2330,17 @@ Basin.
     \label{subfigure_response_gamma_year}
     }% 
     \quad
-   \subfloat[distance Gibraltar][Distance from Gibraltar (km)]{
-    \includegraphics[width=0.6\textwidth]{response_gamma_gibraltar_full_predict.png}
-        \label{subfigure_response_gamma_distancegibraltar}
-    }%
     \caption[Response for $\Gamma$ model (continued)]{Spatial predictors of the
-    $\Gamma$ model (continued). Effect of \gls{sudoe_area} and distance to
-    Gibraltar (km).}
+    $\Gamma$ model (continued). Effect of \gls{sudoe_area}.}
    \label{figure_response_gamma}
 \end{figure}
 
 
 \begin{figure}[htpb]
   \begin{center}
-    \includegraphics[width=0.8\textwidth]{map_resid_gamma.png}
+    \includegraphics[width=0.8\textwidth]{map_resid_gamma_FR.png}
     \caption[$\Gamma$ residuals]{Residuals of the $\Gamma$ model fitted
-    on positive densities in France, Spain and Portugal. Positive values (in
+    on positive densities in France (Spain and Portugal are not shown because of biased results) in 2021. Positive values (in
     green) indicate that the actual value observed was larger than prediction, negative values (in orange) indicate a prediction larger than the number of
     eels observed.}
     \label{map_resid_gamma}
@@ -2431,16 +2348,14 @@ Basin.
 \end{figure}
 
 The map of eel densities ($\Gamma$ model) shows that high densities are
-predicted in the coastal areas, large densities are expected in the south of
-Portugal and low densities are found in the coastal zone in the Mediterranean in
-the Southeast of Spain (Figure \ref{map_gamma}).
+predicted in the coastal areas (Figure \ref{map_gamma}).
 
 
 \begin{figure}[htbp]
   \begin{center}
-  \includegraphics[width=1\textwidth]{gamma}
+  \includegraphics[width=1\textwidth]{gamma_2023.png}
   \caption[Map of $\Gamma$ model response]{Map of eel density when present
-  ($\Gamma$ model) in France, Spain and Portugal.}
+  ($\Gamma$ model) in France.}
   \label{map_gamma}
   \end{center}
 \end{figure}
@@ -2454,15 +2369,14 @@ the Southeast of Spain (Figure \ref{map_gamma}).
 Density per river segment is calculated as the product of Delta ($\Delta$)
 and Gamma ($\Gamma$) models. The patterns of densities reflect the results of
 the $\Gamma$ (largest densities near the coast) and the $\Delta$ model
-(contrasted inland migration between France and the Iberian Peninsula) (Figure
-\ref{map_density}).
+(Figure \ref{map_density}).
 Residuals are calculated as the product of $\Delta$ and $\Gamma$ residuals (Figure \ref{map_resid_density}).
 
 
 
 \begin{figure}[htbp]
   \begin{center}
-  \includegraphics[width=1\textwidth]{density}
+  \includegraphics[width=1\textwidth]{density_2023.png}
   \caption[Map  of density]{Eel density in France, Spain and Portugal
   according to the $\Delta \Gamma$ model responses.}
   \label{map_density}
@@ -2472,7 +2386,7 @@ Residuals are calculated as the product of $\Delta$ and $\Gamma$ residuals (Figu
 
 \begin{figure}[htbp]
   \begin{center}
-  \includegraphics[width=1\textwidth]{map_resid_delta_gamma.png}
+  \includegraphics[width=1\textwidth]{map_resid_delta_gamma_FR.png}
   \caption[Map  of $\Delta \Gamma$ model residuals]{Map of $\Delta \Gamma$ model
   residuals. Positive values (in green) indicate that the actual value observed was larger
   than prediction, negative values (in orange) indicate a prediction larger than the number
@@ -2495,30 +2409,26 @@ fitted using smooth responses using three degrees of liberty.
 Densities are censored to 100 in \si{eel\per100\square\metre}.
 The model is fitted on \Sexpr{num(vvv$multinom$nb)} individual size values, with
 each line being the size of an eel.
-The best that best predicted eel proportion in each size class uses the
-following variables ordered by contribution:
+The best model that predicted eel proportion in each size class uses the
+following variables :
 
 \begin{itemize}
 \item \textbf{Density} predicted by the $\Delta \Gamma$
 model. When densities are high, the proportion of the smaller size
 class is higher. Eel densities are the most important predictor in the model in
-term of predictor contribution, the largest response in
-term of Chi Square is obtained for the 300-450 size class (Figure \ref{figure_multinom_density}).
+term of predictor contribution (Figure \ref{figure_multinom_density}).
 
-\item \textbf{Year}: The proportion of younger eels tends to increase in time
+\item \textbf{Year}: The proportion of younger eels (<300mm) tends to increase in time
 while the proportion of large eels decrease (Figure
 \ref{figure_multinom_year}).
 
-\item \textbf{Distance to the sea}: the smaller eel class proportion < 150 mm
+\item \textbf{Distance to the sea}: the smaller eel class proportion < 300 mm
 decreases with distance to sea (Figure \ref{figure_multinom_distancesea}).
 
-\item \textbf{Fishing method}: the proportion of small eels is larger in eel
-specific fishing and standard electrofishing while point sampling tends to
+\item \textbf{Fishing method}: the proportion of small eels is larger in standard electrofishing while point sampling tends to
 collect larger eels (Figure \ref{figure_multinom_ef_fishingmethod}).
 
-\item \textbf{River width}: smaller streams tend to have a
-larger proportion of small sized eels, the best model was obtained with a linear
-response on the log transformed variable (Figure
+\item \textbf{River width}: no significant trend (Figure
 \ref{figure_multinom_riverwidthm}).
 
 \item \textbf{Area\_sudo}: the proportion of small eels is larger
@@ -2528,7 +2438,7 @@ on the Atlantic coast of $ATL_{IB}$ and $ATL_F$, and lower in the $MED$ and the 
 \end{itemize}
 
 The percentage
-of deviance explained by the model is quite low (14\%).
+of deviance explained by the model is quite low (\Sexpr{100*vvv$multinom$perc_explain}\%).
 The maps of model predictions are shown in Figure \ref{fig_multinom}. 
 Multiplying these proportions by densities we get the densities per size class
 (Figures \ref{fig_density_multinom}).
@@ -2584,12 +2494,12 @@ Multiplying these proportions by densities we get the densities per size class
         \centering
          \subfloat[<150 mm][<150 mm]{
               \includegraphics[trim={2cm 2.15cm 6cm 1cm},clip,
-              width=0.4\textwidth]{pyellow150.png}
+              width=0.4\textwidth]{pyellow150_2023.png}
                 \label{figure_pyellow150}
         }%
         \subfloat[150-300 mm][150-300 mm]{
                 \includegraphics[trim={2cm 2.15cm 6cm 1cm},clip,
-                width=0.4\textwidth]{pyellow150300.png}
+                width=0.4\textwidth]{pyellow150300_2023.png}
                 \label{figure_pyellow150300}
        }%
        \quad
@@ -2597,23 +2507,23 @@ Multiplying these proportions by densities we get the densities per size class
           %(or a blank line to force the subfigure onto a new line)
         \subfloat[300-450 mm][300-450 mm]{  
                 \includegraphics[trim={2cm 2.15cm 6cm 1cm},clip,width=
-                0.4\textwidth]{pyellow300450.png}
+                0.4\textwidth]{pyellow300450_2023.png}
                 \label{figure_pyellow300450}
         }%
         \subfloat[450-600mm][450-600mm]{  
                 \includegraphics[trim={2cm 2.15cm 6cm 1cm},clip,width=
-                0.4\textwidth]{pyellow450600.png}
+                0.4\textwidth]{pyellow450600_2023.png}
                 \label{figure_pyellow450600}
         }%  
         \quad
         \subfloat[600-750 mm][600-750 mm]{ 
                 \includegraphics[trim={2cm 2.15cm 6cm
-                1cm},clip,width=0.4\textwidth]{pyellow600750.png}
+                1cm},clip,width=0.4\textwidth]{pyellow600750_2023.png}
                 \label{figurepyellow600750}
         }%
         \subfloat[750 mm][750 mm]{ 
                 \includegraphics[trim={2cm 2.15cm 6cm
-                1cm},clip,width=0.4\textwidth]{pyellow750.png}
+                1cm},clip,width=0.4\textwidth]{pyellow750_2023.png}
                 \label{figurepyellow750}
         }%  
        \quad
@@ -2622,7 +2532,7 @@ Multiplying these proportions by densities we get the densities per size class
                 0 0 0},width=0.8\textwidth]{pyellow_legend.png} }%
         \caption[Maps for multinomial model for size structure]{Map showing the
         proportion of eels by size class for the Multinomial size
-        structure model $P_\tau$ for the Multinomial ($\mu \tau$) model in 2015.}
+        structure model $P_\tau$ for the Multinomial ($\mu \tau$) model in 2021.}
         \label{fig_multinom}        
 \end{figure}
 
@@ -2631,12 +2541,12 @@ Multiplying these proportions by densities we get the densities per size class
         \centering
          \subfloat[<150 mm][<150 mm]{
               \includegraphics[trim={2cm 2.15cm 6cm 1cm},clip,
-              width=0.4\textwidth]{dyellow150}
+              width=0.4\textwidth]{dyellow150_2023.png}
                 \label{figure_dyellow150}
         }%
         \subfloat[150-300 mm][150-300 mm]{
                 \includegraphics[trim={2cm 2.15cm 6cm 1cm},clip,
-                width=0.4\textwidth]{dyellow150300.png}
+                width=0.4\textwidth]{dyellow150300_2023.png}
                 \label{figure_dyellow150300}
        }%
        \quad
@@ -2644,23 +2554,23 @@ Multiplying these proportions by densities we get the densities per size class
           %(or a blank line to force the subfigure onto a new line)
         \subfloat[300-450 mm][300-450 mm]{  
                 \includegraphics[trim={2cm 2.15cm 6cm 1cm},clip,width=
-                0.4\textwidth]{dyellow300450.png}
+                0.4\textwidth]{dyellow300450_2023.png}
                 \label{figure_dyellow300450}
         }%
         \subfloat[450-600mm][450-600mm]{  
                 \includegraphics[trim={2cm 2.15cm 6cm 1cm},clip,width=
-                0.4\textwidth]{dyellow450600.png}
+                0.4\textwidth]{dyellow450600_2023.png}
                 \label{figure_dyellow450600}
         }%  
         \quad
         \subfloat[600-750 mm][600-750 mm]{ 
                 \includegraphics[trim={2cm 2.15cm 6cm
-                1cm},clip,width=0.4\textwidth]{dyellow600750.png}
+                1cm},clip,width=0.4\textwidth]{dyellow600750_2023.png}
                 \label{figuredyellow600750}
         }%
         \subfloat[750 mm][750 mm]{ 
                 \includegraphics[trim={2cm 2.15cm 6cm
-                1cm},clip,width=0.4\textwidth]{dyellow750.png}
+                1cm},clip,width=0.4\textwidth]{dyellow750_2023.png}
                 \label{figuredyellow750}
         }%  
        \quad
@@ -2670,7 +2580,7 @@ Multiplying these proportions by densities we get the densities per size class
         prediction of density per size class $d_\tau
         =\widehat{d_i}\widehat{P_\tau}$ in eel.100m$^{-2}$ predicted by multiplying the proportion per size class
         $P_\tau$ in each \gls{riversegment} i, with the density predicted
-        by the $\Delta\Gamma$ model in 2015.}
+        by the $\Delta\Gamma$ model in 2021.}
         \label{fig_density_multinom}        
 \end{figure}
 
@@ -2883,7 +2793,7 @@ upper part of the Ebro basin (Figure \ref{map_pmale}).
 
 \begin{figure}[htbp]
   \begin{center}
-  \includegraphics[width=1\textwidth]{psilver}
+  \includegraphics[width=1\textwidth]{psilver_2023.png}
   \caption[Map  of psilver]{Map showing the percentage of eels becoming silver
   $\frac{Nsilver male + Nsilver female}{N immature + Nsilver male + Nsilver
   female}$.}
@@ -2893,7 +2803,7 @@ upper part of the Ebro basin (Figure \ref{map_pmale}).
 
 \begin{figure}[htbp]
   \begin{center}
-  \includegraphics[width=1\textwidth]{pmale}
+  \includegraphics[width=1\textwidth]{pmale_2023.png}
   \caption[Map  of psilver]{Map showing the percentage males. $\frac{Nsilver male }{ Nsilver male + Nsilver female}$.}
   \label{map_pmale}
   \end{center}
@@ -2997,36 +2907,20 @@ fitted by the results of Etang de l'Or and Vaccares in the Mediterranean (Figure
 
 \section{Predictions on the SUDOANG water surfaces.}
 
-The total number of eels predicted is calculated both for the surface of rivers
+The total number of eels predicted is calculated in France both for the surface of rivers
 $W_r$:
-\Sexpr{num(vvv$result$wettedsurfacem2_country[1],0)} (FR),
-\Sexpr{num(vvv$result$wettedsurfacem2_country[2],0)} (PT),
-\Sexpr{num(vvv$result$wettedsurfacem2_country[3],0)} (SP),
-\Sexpr{num(sum(vvv$result$wettedsurfacem2_country),0)} (total) 
+\Sexpr{num(vvv$result$wettedsurfacem2_country[1],0)} 
 \si{\square\kilo\metre} and for
 additional waterbodies $W_o$:
-\Sexpr{num(vvv$result$wettedsurfaceotherm2_country[1],0)} (FR),
-\Sexpr{num(vvv$result$wettedsurfaceotherm2_country[2],0)} (PT),
-\Sexpr{num(vvv$result$wettedsurfaceotherm2_country[3],0)} (SP), 
-\Sexpr{num(sum(vvv$result$wettedsurfaceotherm2_country),0)} (total) 
+\Sexpr{num(vvv$result$wettedsurfaceotherm2_country[1],0)} (FR) 
 \si{\square\kilo\metre} (Table \ref{table_result_yellow_country}).
 The number of eels (in million) per country $\sum{Ny}$ is 
-\Sexpr{num(vvv$result$nyellow_w_country[1],0)} (FR),
-\Sexpr{num(vvv$result$nyellow_w_country[2],0)} (PT),
-\Sexpr{num(vvv$result$nyellow_w_country[3],0)} (SP), 
- and the total for the three
-countries is \Sexpr{num(sum(vvv$result$nyellow_w_country),0)} million of eels.
-Most eels are produced in "other waterbodies" ($\sum{Ny_o}$=\Sexpr{num(vvv$result$nyellow_w,0)}), the rest are
-produced from \glspl{riversegment}
-($\sum{Ny_r}$=\Sexpr{num(vvv$result$nyellow_r,0)}).
+\Sexpr{num(vvv$result$nyellow_w_country[1],0)}. 
+Most eels are produced in "other waterbodies".
 
 \input{table/table_result_yellow_country.tex}
 
-The number of \gls{silver_eel} (in million) per country is $\sum{Ns}$
-\Sexpr{num(vvv$result$nsilver_w_country[1]+vvv$result$nsilver_r_country[1],0)} (FR),
-\Sexpr{num(vvv$result$nsilver_w_country[2]+vvv$result$nsilver_r_country[2],0)} (PT),
-\Sexpr{num(vvv$result$nsilver_w_country[3]+vvv$result$nsilver_r_country[3],0)}
-(SP), see Table \ref{table_result_silver_per_country}).
+The number of \gls{silver_eel} (in million) in France is \Sexpr{num(vvv$result$nsilver_w_country[1]+vvv$result$nsilver_r_country[1],0)} (, see Table \ref{table_result_silver_per_country}).
 
 
 
@@ -3070,7 +2964,7 @@ in the basins derived from \gls{RHT} database) (Figure \ref{habitat_loss}).
 
 \begin{figure}[htpb]
   \begin{center}
-    \includegraphics[width=0.8\textwidth]{habitat_loss.png}
+    \includegraphics[width=0.8\textwidth]{habitat_loss_FR.png}
     \caption[habitat loss]{Habitat loss. Measure of the effect of dams in the
     model, the proportion of eel that would be gained by setting all
     dam heights to zero.}
@@ -3193,17 +3087,11 @@ automatised and will always require extended SQL squills and drills.
 The effort however resulted in a very large dataset of 15 500 electrofishing
 stations and nearly 50 000 electrofishing stations. 
 
-In France, the database developed by the French Biodiversity Office (OFB) and the
-ministry was not updated or available at the time of the implementation of the model so the data was not
-updated after 2015 except for data coming from eel specific surveys.
-This has created some problem in the inclusion of temporal trends for \gls{sudoe
-area} shared rivers between France and Spain. In Portugal the restriction to a
+In Portugal the restriction to a
 dataset containing only eel has hampered the ability of the model to provide consistent
 results in the whole peninsula and some trends obtained for the \gls{gamma}
 model along the Atlantic coast of Portugal are probably overfitted and resulting from
 a lesser number of electrofishing collected.
-These problems will very probably be corrected in future implementation
-of the EDA model as more data could be collected.
 
 As was the case for river network, the methodology used in electrofishing was
 country specific, and if standard electrofishing operations have been common in all
