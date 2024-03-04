@@ -949,6 +949,7 @@ setMethod(
                         host = "localhost",
                         port = 5432,
                         geom = "geom") {
+    
     con <- dbConnect(drv = RPostgres::Postgres(),
     dbname=getOption("eda.dbname"),
     host=getOption("eda.host"),
@@ -968,6 +969,7 @@ setMethod(
         "Spain" = "SP",
         "Portugal" = "PT",
         "Sweden" = "SW")
+      
     zone <- dplyr::recode(object@zonegeo,!!!level_key)
     key = object@prkey
     

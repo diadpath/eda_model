@@ -16,8 +16,9 @@ library("sp", quietly = TRUE)
 #library("rgdal", quietly = TRUE)
 library("sf", quietly = TRUE)
 rivernetwork <- "RIOS"
+<<<<<<< HEAD
 source("../../S4/init.r")
-
+>>>>>>> 1707c6c19dc510aa31ec9e05bd26a057ca029ad9
 ```
 
 # loading from the database
