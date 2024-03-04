@@ -13,10 +13,11 @@ Try to use the class from EDA rivers
 require("RPostgres", quietly = TRUE)
 require("sqldf", quietly = TRUE)
 library("sp", quietly = TRUE)
-library("rgdal", quietly = TRUE)
+#library("rgdal", quietly = TRUE)
 library("sf", quietly = TRUE)
 rivernetwork <- "RIOS"
-source("../../S4/init.r") #
+source("../../S4/init.r")
+
 ```
 
 # loading from the database
