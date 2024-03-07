@@ -462,17 +462,6 @@ setMethod("stream_order",signature=signature("BaseEdaRiosRiversegments"),definit
 				#test <- 'SP298445'%in%rios$nextdownidsegment[activeidx]| 'PT76749'%in%rios$nextdownidsegment[activeidx]
 				#	if (test) browser()
 				
-				### TO DO ###
-				# Add isfork to SWEDEN.rn
-				# if(any(rios$isfork[activeidx])){
-				#   sum_shreeve_rank_fork <- tapply(rios$shreeve[activeidx][rios$isfork[activeidx]],
-				#                              rios$nextdownidsegment[activeidx][rios$isfork[activeidx]],
-				#                              sum/2,na.rm=TRUE) # sum shreeves based on grouping on nextdownidsegments
-				#   
-				#   
-				# 
-				# }
-				# 
 				sum_shreeve_rank <- tapply(rios$shreeve[activeidx],rios$nextdownidsegment[activeidx],sum,na.rm=TRUE) # sum shreeves based on grouping on nextdownidsegments
 				sum_strahler_rank <- tapply(rios$strahler[activeidx],rios$nextdownidsegment[activeidx],sumstrahler)
 				sum_surfacebvm2 <- tapply(rios$surfacebvm2[activeidx],rios$nextdownidsegment[activeidx],sum,na.rm=TRUE)
@@ -936,8 +925,7 @@ setMethod(
     shp <-
       merge(object@shp, object@data[, c(object@prkey, var)], by = "idsegment")
     layout(matrix(1:2, ncol = 2, nrow = length(var)))
-    plot(shp[var], breaks = "hclust")
-    #sf.colors(10)
+    plot(shp[var], breaks = "equal",pal=colorRampPalette(c('grey', 'black')))
   }
 )
 
@@ -976,7 +964,7 @@ setMethod(
     # query the where clause serves nothing but this way I have two and clauses
 			select <-
 			glue::glue_sql(
-			  "select r.{`key`}, {`geom`} from {`schema`}.{`table`} r
+			  "select r.{`key`}, r.{`geom`} from {`schema`}.{`table`} r
 							join {`schema`}.{`table2`} r1 ON r.{`key`}=r1.{`key`}
 							WHERE country in ({zone*})", .con=con)
 			
@@ -991,9 +979,9 @@ setMethod(
 			}else{
 			and2 <-  glue::glue_sql(" AND emu in ({emu*})", .con=con)    
 			}
-			query <- glue::glue_sql(select,and1,and2)            
+			query <- glue::glue_sql(select, and1, and2)            
 			
-			object@shp <- st_read(dsn= con, query=query)
+			object@shp <- st_read(dsn=con, query=query)
 			
 			dbDisconnect(con)
 			return(object)      

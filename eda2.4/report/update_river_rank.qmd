@@ -13,11 +13,8 @@ Try to use the class from EDA rivers
 require("RPostgres", quietly = TRUE)
 require("sqldf", quietly = TRUE)
 library("sp", quietly = TRUE)
-library("rgdal", quietly = TRUE)
 library("sf", quietly = TRUE)
 library("tmap", quietly=TRUE)
-rivernetwork <- "RIOS"
-source("../../S4/init.r")
 ```
 
 # loading from the database
@@ -25,25 +22,29 @@ source("../../S4/init.r")
 ```{r load}
 #|eval: TRUE
 #|results: hide
-# loading all emus    
-rios_dist <- new('BaseEdaRiosRiversegments', 
+
+rivernetwork <- "RIOS"
+source("../../S4/init.r")
+
+
+rios_dist <- new('BaseEdaRiosRiversegmentsBifurcation', 
                  baseODBC = "baseODBCrios", 
                  schema = "sweden", 		
                  table = "rn", 
-                 basin="35000",
+                 basin="54000",
                  shp="geom",
                  prkey = "idsegment",
                  zonegeo = 'Sweden')
 # test git
-system.time(rios_dist  <- loaddb(rios_dist))
-map(rios_dist,var="issource")
+system.time(rios_dist  <- loaddbdivergence(rios_dist))
+object <- rios_dist 
+map(rios_dist,var="lengthm")
 
 ```
 
 ```{r }
-rios_dist <- stream_order(rios_dist)
 
-map(rios_dist)
+
 ```
 
 
