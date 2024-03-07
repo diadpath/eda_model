@@ -31,7 +31,7 @@ rios_dist <- new('BaseEdaRiosRiversegmentsBifurcation',
                  baseODBC = "baseODBCrios", 
                  schema = "sweden", 		
                  table = "rn", 
-                 basin="54000",
+                 basin="73000",
                  shp="geom",
                  prkey = "idsegment",
                  zonegeo = 'Sweden')

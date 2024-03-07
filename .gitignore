@@ -1,13 +1,14 @@
+.gitignore
 .project
 .dbeaver/
 .Rproj.user
 /EDAload23.xml
 /EDAload.xml
 eda_model.Rproj
-/.Rhistory
+*.Rhistory
 *.html
 *.md
-/.RData
+*.RData
 /credentials.yml
 *.bak
 Scripts
