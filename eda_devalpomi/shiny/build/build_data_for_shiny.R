@@ -210,6 +210,7 @@ for (species. in c("eel","sat")){
     query <- glue_sql( "SELECT idsegment, geom FROM dbeel_rivers.rn_rna where seaidsegment in ({seaidsegment.*})", .con=con)
     bv_layer <-  read_sf(con, query=query)
     bv_layer <- st_transform(bv_layer,4326)
+    bv_layer <- rmapshaper::ms_simplify(bv_layer)
     #saveRDS(bv_layer, file= file.path("C:/workspace/Shiny_results/GT2_data",str_c(basin.,".rds")))
     shiny_deval_list[[species.]][[basin.]][["bv_layer"]] <- bv_layer
     for (repartition. in c("Current", "Transport","Pristine")){
@@ -337,8 +338,14 @@ for (species. in c("eel","sat")){
 save(shiny_deval_list, file = str_c("C:/workspace/eda_model/eda_devalpomi/shiny/data/", "shiny_deval_list.Rdata"))
 #dbDisconnect(con)
 
-
-
-
-
+load(file = str_c("C:/workspace/eda_model/eda_devalpomi/shiny/data/", "shiny_deval_list.Rdata"))
+for (species. in c("eel","sat")){
+  for (basin. in c("Loire","Loire-Vendée","Bretagne","Loire-Bretagne")){     
+    bv_layer <- shiny_deval_list[[species.]][[basin.]][["bv_layer"]]
+    bv_layer <- rmapshaper::ms_simplify(bv_layer)
+    #saveRDS(bv_layer, file= file.path("C:/workspace/Shiny_results/GT2_data",str_c(basin.,".rds")))
+    shiny_deval_list[[species.]][[basin.]][["bv_layer"]] <- bv_layer       
+    }
+  }
+save(shiny_deval_list, file = str_c("C:/workspace/eda_model/eda_devalpomi/shiny/data/", "shiny_deval_list.Rdata"))
 

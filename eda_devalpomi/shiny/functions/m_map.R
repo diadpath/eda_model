@@ -3,28 +3,28 @@
 
 
 
-draw_gt2basinmap <- function() {
-	pal <- colorFactor("viridis", domain = NULL)
-	
-	mymapgt2basinmap <- leaflet(gt6_basin)%>%
-			addProviderTiles(providers$Esri.WorldPhysical, group="background_map") %>%
-			addPolygons(
-					smoothFactor = 0.5,
-					opacity = 1.0, 
-					fillOpacity = 0.8,
-					fillColor = ~pal(basin),
-					color="black",
-					weight=1,
-					layerId = gt6_basin$id,
-					highlightOptions = highlightOptions(color = "white", weight = 2,
-							bringToFront = TRUE)) %>%
-			addLegend( "topleft",
-					pal=pal,
-					values=gt6_basin$basin,
-					title = "Basins for mortality",
-					opacity = 0.8)
-	return(mymapgt2basinmap)
-}
+#draw_gt2basinmap <- function() {
+#	pal <- colorFactor("viridis", domain = NULL)
+#	
+#	mymapgt2basinmap <- leaflet(gt6_basin)%>%
+#			addProviderTiles(providers$Esri.WorldPhysical, group="background_map") %>%
+#			addPolygons(
+#					smoothFactor = 0.5,
+#					opacity = 1.0, 
+#					fillOpacity = 0.8,
+#					fillColor = ~pal(basin),
+#					color="black",
+#					weight=1,
+#					layerId = gt6_basin$id,
+#					highlightOptions = highlightOptions(color = "white", weight = 2,
+#							bringToFront = TRUE)) %>%
+#			addLegend( "topleft",
+#					pal=pal,
+#					values=gt6_basin$basin,
+#					title = "Basins for mortality",
+#					opacity = 0.8)
+#	return(mymapgt2basinmap)
+#}
 
 #espece. <- "eel" ; basin.= "Loire"; repartition.="Current";migration.="Vilaine";model_missing.="TRUE"
 
@@ -45,7 +45,8 @@ m_map <- function(
 #      repartition.=repartition,
 #      migration.=migration,
 #      model_missing.=model_missing)	
-	mortouvrage_layer <- ldeval_layer$mortouvrage_layer
+  #browser()
+	mortouvrage_layer <- ldeval_layer$mortouvrage_layer 
 	bv_layer <- ldeval_layer$bv_layer	
   mortouvrage_layer <- mortouvrage_layer %>% mutate(mode=recode(mode,calculated = "calcul", imputed = "moyenne", .default = NA_character_)) 
   mortouvrage_layer$mode <- as.factor(mortouvrage_layer$mode)
@@ -66,7 +67,6 @@ m_map <- function(
 			mortouvrage_layer$potential_nb_killed,
 			mortouvrage_layer$mort_rate
 	)
-	
 	leaflet(bv_layer) %>% 
       # enable dark mode
 			addProviderTiles(switch(dark_mode, "dark"=providers$CartoDB.DarkMatter, "light"=providers$Esri.NatGeoWorldMap, group="fond")) %>%

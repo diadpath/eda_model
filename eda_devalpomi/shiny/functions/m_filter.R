@@ -32,7 +32,7 @@ get_mortouvrage_layer <- function(
   
   if (nrow(bv_layer)!=nrow(data)) warning(sprintf("difference in rows nrow(bv_layer)=%s, nrow(data)=%s",nrow(bv_layer),nrow(data)))
   
-  bv_layer <- inner_join(bv_layer, data, by= "idsegment") 
+  bv_layer <- inner_join(bv_layer, data, by= "idsegment") %>% select(idsegment,geom, mort_rate,nsilver)
   
   bv_layer$mort_rate_all <- bv_layer$mort_rate
   # by putting zero to NA we reduce average mortality
