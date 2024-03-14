@@ -820,12 +820,10 @@ server <- function(input, output, session) {
         while (l>l0){
           l0 <- length(op_list)
           # we take father dam in dam tables (not only HPP)
-          op_list <- c(op_list,dams[!is.na(dams$op_op_id),"op_op_id"])
           op_list <- c(op_list,dams$op_id[dams$op_op_id%in%op_list & !is.na(dams$op_op_id)])
           op_list <- unique(op_list)
           l <- length(op_list)
         }
-        
         ouvrages_fils <- shiny_deval_list[[input$selectize_espece]][[input$selectize_secteur]][["tablehppdbeel"]] %>% 
             filter(op_op_id==op_id_pere) 
         op_list <- op_list[op_list!=op_id_pere]

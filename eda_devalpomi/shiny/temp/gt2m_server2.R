@@ -394,7 +394,7 @@ observe({
 									op_list <- unique(op_list)
 									l <- length(op_list)
 								}
-								
+				
 								ouvrages_fils <- gt2_envir$gt2list$tablehppdbeel %>% 
 										filter(op_op_id==op_id_pere) 
 								op_list <- op_list[op_list!=op_id_pere]
