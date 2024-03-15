@@ -11,7 +11,6 @@ Try to use the class from EDA rivers
 
 ```{r init}
 require("RPostgres", quietly = TRUE)
-require("sqldf", quietly = TRUE)
 library("sp", quietly = TRUE)
 library("sf", quietly = TRUE)
 library("tmap", quietly=TRUE)
@@ -27,16 +26,32 @@ rivernetwork <- "RIOS"
 source("../../S4/init.r")
 
 
-rios_dist <- new('BaseEdaRiosRiversegmentsBifurcation', 
+rios_dist <- new('BaseEdaRiosRiversegmentsNondendritic', 
                  baseODBC = "baseODBCrios", 
                  schema = "sweden", 		
                  table = "rn", 
-                 basin="73000",
                  shp="geom",
                  prkey = "idsegment",
-                 zonegeo = 'Sweden')
+                 basin = c("9000","53000","38000","40000","108000","20000","27000","1025","42059","42000","41000","50000","58000","64000","79000","1000","48000","4000","61000","17000","13000","54000","71080","56000","59000","57000","60000","94108","75000","63071","105000","19000","49000","5000","51000","52000","33000","78000","65000","82000","62000","63000","66000","8000","80000","87000","80094","81000","83000","88000","23000","101000","29000","3000","30000","34000","32000","35000","43000","45000","28000","59063","103000","98000","104000","108112","90000","47000","91000","92000","96000","97000","25042","18000","21000","24000","25000","117000","44000","39000","67000","6000","7000","72000","86000","69000","106000","118118","74000","70000","111000","68000","26000","36000","109000","16000","11000","118000","55000","37000","102000","71000","46000","100000","301000","110000","112000","85000","77000","73000","76000","84000","107000","12000","94000","95000","22000","10000","99000","93000","31000","2000","89000","114115"),
+                 zonegeo = 'Sweden',
+                 name_attr="fk_gml_id_wcls", # name of stream
+                 type_attr="fictitious", # type of segment(e.g. channel, stream etc.) 
+                 major_types=list(FALSE,TRUE))
+
+rios_dist <- new('BaseEdaRiosRiversegmentsNondendritic', 
+                 baseODBC = "baseODBCrios", 
+                 schema = "sweden", 		
+                 table = "rn", 
+                 shp="geom",
+                 prkey = "idsegment",
+                 zonegeo = 'Sweden',
+                 name_attr="fk_gml_id_wcls", # name of stream
+                 type_attr="fictitious", # type of segment(e.g. channel, stream etc.) 
+                 major_types=list(FALSE,TRUE))
 # test git
-system.time(rios_dist  <- loaddbdivergence(rios_dist))
+system.time(rios_dist  <- loaddbnondendritic(rios_dist))
+hydroloom_nondendritic(rios_dist)
+shreve <- shreve_order_nondendritic(rios_dist)
 object <- rios_dist 
 map(rios_dist,var="lengthm")
 

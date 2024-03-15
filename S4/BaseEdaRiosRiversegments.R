@@ -1,5 +1,3 @@
-
-
 #' @title BaseEdaRiosRiversegments class 
 #' @note daughter class for working with the rn and rna tables from the SUDOANG project
 #' @author Cedric Briand \email{cedric.briand@@lavilaine.com}
@@ -952,13 +950,20 @@ setMethod(
     basin <- object@basin
     emu <- object@emu
     layer <- paste0(schema, ".", table)
-    level_key <-
-      c("France" = "FR",
-        "Spain" = "SP",
-        "Portugal" = "PT",
-        "Sweden" = "SW")
-      
-    zone <- dplyr::recode(object@zonegeo,!!!level_key)
+    
+    # if there is a zonegeo, currently we can select only data in France, Spain and Portugal
+    if (object@zonegeo == "Sweden") {
+      zone= c('SW','FI','NO')
+    } else { 
+      level_key <-
+        c(
+          "France" = "FR",
+          "Spain" = "SP",
+          "Portugal" = "PT"
+        )
+      zone <- dplyr::recode(object@zonegeo,!!!level_key)
+    } 
+    
     key = object@prkey
     
     # query the where clause serves nothing but this way I have two and clauses

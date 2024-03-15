@@ -4,31 +4,32 @@
 drop table if exists rawdata.hydropower;
 create table rawdata.hydropower(
 Namn VARCHAR,	
-Ägare VARCHAR,	
-Normalprod DOUBLE PRECISION,	
-Effekt DOUBLE PRECISION,	
+Ã„gare VARCHAR,	
+NormalprodMWh DOUBLE PRECISION,	
+EffektkW DOUBLE PRECISION,	
+Omrid VARCHAR(3),
 Byggt VARCHAR,
 Nedlagt INT,
 Aggregat INT,
 Turbinlev VARCHAR,
 Genlev VARCHAR,
 Turbintyp VARCHAR,
-Station VARCHAR,
+Stationstyp VARCHAR,
 Ombyggt VARCHAR,
-Fallh DOUBLE PRECISION,
-Regler VARCHAR,
-Vattenf DOUBLE PRECISION,
-Medelv DOUBLE PRECISION,
-Magasin DOUBLE PRECISION,
+Fallhm VARCHAR,
+Reglerampm VARCHAR,
+Vattenfm3s DOUBLE PRECISION,
+Medelvm3s DOUBLE PRECISION,
+Magasinmm3 DOUBLE PRECISION,
 Vattendrag VARCHAR,
 Ort VARCHAR,
 Kommun VARCHAR,
-Län VARCHAR,
+LÃ¤n VARCHAR,
 "Lat" NUMERIC,
 "Long" NUMERIC
 );
 
-copy rawdata.hydropower from 'C:\hydrografi_i_natverk\Vattenkraft\vattenkraft 2021-02-10.csv' (FORMAT 'csv', HEADER, delimiter ";", ENCODING 'WIN1252');
+copy rawdata.hydropower from 'C:\hydrografi_i_natverk\Vattenkraft\vattenkraft 2024-03-06.csv' (FORMAT 'csv', HEADER, delimiter ";", ENCODING 'WIN1252');
 
 -- Add geometry to table (these points are locations of hydropower buildings)
 ALTER TABLE rawdata.hydropower 
@@ -40,19 +41,18 @@ geom = ST_SetSRID(ST_MakePoint("Long","Lat"),4326);
 
 
 
--- sweden.rn definition
+-- sweden.rna definition
 
 -- Drop table
 
--- DROP TABLE sweden.rn;
+-- DROP TABLE sweden.rna;
 
 /*
- Creation of the sweden.rn table 
+ Creation of the sweden.rna table 
  */
 
 drop table if exists sweden.rna;
-CREATE TABLE sweden.rna (fictitious boolean,
-innetwork int4,
+CREATE TABLE sweden.rna (
 	CONSTRAINT c_pk_rnaidsegment PRIMARY KEY (idsegment)
 )
 INHERITS (dbeel_rivers.rna);
@@ -73,8 +73,6 @@ CREATE INDEX rn_geom_ix ON sweden.rn USING gist (geom);
 INSERT INTO sweden.rna(idsegment) SELECT idsegment FROM sweden.rn;
 -- Updated Rows 1458830
 
-
-SELECT count(*) FROM  sweden.rn; 
 UPDATE sweden.rn SET seaidsegment = NULL;
 UPDATE sweden.rn SET seaidsegment = idsegment WHERE issea ; --4957
 UPDATE sweden.rn SET path= text2ltree(idsegment) WHERE issea ; --4957
@@ -94,9 +92,24 @@ sweden.temp_rna_distance WHERE temp_rna_distance.idsegment=rna.idsegment; --Upda
 UPDATE sweden.rna set shreeve=temp_stream_order.shreeve FROM 
 sweden.temp_stream_order WHERE temp_stream_order.idsegment=rna.idsegment; --Updated Rows  1353007
 
-UPDATE sweden.rna set strahler=temp_stream_order.strahler FROM 
-sweden.temp_stream_order WHERE temp_stream_order.idsegment=rna.idsegment; --Updated Rows  1353007
+---------------------------
+-- Obtain strahler order --
+---------------------------
+-- 
+-- strahler order is found using BaseEdaRiosRiversegmentNondendritic method (temporary table div)
 
+UPDATE sweden.rna set strahler=div.strahler FROM 
+div WHERE rna.idsegment=div.id; --Updated Rows  1356492
+
+-------------------------------
+-- Obtain shreve river order --
+-------------------------------
+UPDATE sweden.rna set shreeve=s.shreve FROM 
+shreve s WHERE rna.idsegment=s.idsegment; --Updated Rows  1356492
+
+---------------------------------------
+-- CReaate view with both rn and rna --
+---------------------------------------
 
 CREATE OR REPLACE VIEW sweden.rn_rna
 AS SELECT rn.idsegment,
@@ -151,91 +164,6 @@ AS SELECT rn.idsegment,
 -- Assign basin to each river segment --
 ----------------------------------------
 
--- catchment area numbers for river segments
-drop table if exists temp_basin;
-create table temp_basin as
-SELECT distinct rn.idsegment, sb.haro--, row_number () over (
-		--PARTITION BY rn.idsegment)  
-FROM sweden.rn rn, rawdata.sub_basin sb 
-where ST_INTERSECTS(rn.geom, ST_Transform(sb.geom,3035));
-
--- find catchment area for segments crossing catchment area borders(choose catchment area associated with nextdownidsegment)
-create temporary table cross_border_segments as(
-with temp_double_idsegments as( -- segments that cross catchment areas
-(select idsegment
-from temp_basin
-group by idsegment having count(*) >1)) 
-select next_idsegment.idsegment, sb.haro  
-from (
-select srn.idsegment, srn2.geom
-from
-temp_double_idsegments
-left join sweden.rn srn on temp_double_idsegments.idsegment=srn.idsegment
-left join sweden.rn srn2 on srn.nextdownidsegment =srn2.idsegment) next_idsegment, rawdata.sub_basin sb
-where ST_intersects(next_idsegment.geom, st_transform(sb.geom,3035))); 
-
-drop table if exists cross_border_segments2;
-create temporary table cross_border_segments2 as(
-with temp_double_idsegments 
-as( -- segments that cross catchment areas
-select idsegment
-from 
-cross_border_segments
-group by idsegment having count(*) >1) 
-select next_idsegment.idsegment, sb.haro  
-from (
-select srn.idsegment, srn3.geom
-from
-temp_double_idsegments
-left join sweden.rn srn on temp_double_idsegments.idsegment=srn.idsegment
-left join sweden.rn srn2 on srn.nextdownidsegment =srn2.idsegment
-left join sweden.rn srn3 on srn2.nextdownidsegment=srn3.idsegment -- check if segment two steps away belongs to one catchment area only
-) next_idsegment, rawdata.sub_basin sb
-where ST_intersects(next_idsegment.geom, st_transform(sb.geom,3035))); 
-
--- there are 5 segments that have cross boarder segments 2 segments away. Here I manually change those!!!
-delete from cross_border_segments2 
-where idsegment='SW1309611' and haro=77000;
-
-delete from cross_border_segments2 
-where idsegment='SW1309501' and haro=77000;
-
-delete from cross_border_segments2 
-where idsegment='SW482546' and haro=32000;
-
-delete from cross_border_segments2
-where idsegment='SW599885' and haro=32000;
-
-delete from cross_border_segments2
-where idsegment= 'SW505613' and haro = 26027;
-
--- drop duplicate segments in each subtable
-delete from temp_basin
-where idsegment in
-(select idsegment
-from temp_basin
-group by idsegment having count(*) >1)
-
-delete from cross_border_segments
-where idsegment in
-(select idsegment
-from 
-cross_border_segments
-group by idsegment having count(*) >1);
-
--- update sweden.rna table with catchment area
-update sweden.rna srna
-set basin = basins_temp.haro 
-from (select *
-from temp_basin 
-union
-select * 
-from cross_border_segments
-union
-select*
-from cross_border_segments2)
-basins_temp
-where srna.idsegment = basins_temp.idsegment;
 
 --- end of river basin update ------
 ------------------------------------

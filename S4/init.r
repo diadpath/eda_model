@@ -74,8 +74,9 @@ setGeneric("save_to_maria",def=function(object,...) standardGeneric("save_to_mar
 setGeneric("silvering_stages",def=function(object,...) standardGeneric("silvering_stages"))
 setGeneric("plot_categorical",def=function(object,...) standardGeneric("plot_categorical"))
 setGeneric("loaddbflow",def=function(object,...) standardGeneric("loaddbflow"))
-setGeneric("loaddbdivergence",def=function(object,...) standardGeneric("loaddbdivergence"))
-setGeneric("stream_order_bifurcation",def=function(object,...) standardGeneric("stream_order_bifurcation"))
+setGeneric("loaddbnondendritic",def=function(object,...) standardGeneric("loaddbnondendritic"))
+setGeneric("hydroloom_nondendritic",def=function(object,...) standardGeneric("hydroloom_nondendritic"))
+setGeneric("shreve_order_nondendritic",def=function(object,...) standardGeneric("shreve_order_nondendritic"))
 
 #source("S4/ConnexionODBC.r") # now loaded from stacomirtools
 #source("S4/RequeteODBC.r")
@@ -132,7 +133,7 @@ if(rivernetwork=="RIOS"){
   source("S4/BaseEdaRiosRiversegmentsDbeelSilver.R")
 #  source("S4/BaseEdaRiosRiversegmentsgeobs.R")
 	source("S4/BaseEdaRiosRiversegmentsDamTurb.R")
-  source("S4/BaseEdaRiosRiversegmentsBifurcation.R")
+  source("S4/BaseEdaRiosRiversegmentsNondendritic.R")
 }
 
 options(stringsAsFactors=FALSE)

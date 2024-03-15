@@ -21,8 +21,10 @@
 #' @example object=new("BaseEdaRiosRiversegmentsNondendritic")
 setClass(
   Class = "BaseEdaRiosRiversegmentsNondendritic",
-  representation = representation(),
-  prototype = prototype(),
+  representation = representation(name_attr="character", # name of stream
+                                  type_attr="character", # type of segment(e.g. channel, stream etc.) 
+                                  major_types="list"), # vector identifying which type_attr to treat as major and minor
+  prototype = prototype(), 
   contains = "BaseEdaRiosRiversegments" # inherit from this class
 )
 
@@ -70,6 +72,8 @@ setMethod(
     basin <- object@basin
     emu <- object@emu
     key = object@prkey
+    name_attr=object@name_attr
+    type_attr=object@type_attr
     
     # if there is a zonegeo, currently we can select only data in France, Spain and Portugal
     if (object@zonegeo == "Sweden") {
@@ -101,21 +105,21 @@ setMethod(
         r.issea,
         r.isendoreic,
         r.country,
-        r.fictitious,
-        r.divergence,
+        r.{`name_attr`},
+        r.{`type_attr`},
         r.isinlandoutlet,
+        r.divergence,
+        r1.basin,
         r1.shreeve,
         r1.strahler,
-        r1.shreeve,
-        r1.surfaceunitbvm2,
-        r1.distancesourcem
+        r1.distanceseam
         FROM {`schema`}.{`table`} r
 				JOIN {`schema`}.{`table2`} r1 ON r.{`key`}=r1.{`key`}
 				WHERE country in ({zone*})",
 				.con=con)
   
         # Add filters
-    if (length(basin) == 0) {
+    if (length(basin)==0) {
       and1 <- SQL('')# to avoid SQL statement of length 0
     }else{
       and1 <-  glue::glue_sql(" AND basin in ({basin*})", .con=con)    
@@ -135,6 +139,122 @@ setMethod(
 )
 
 
+#' Working on nondendritic networks using R-package Hydroloom. The function finds
+#' stream order(strahler order for nondendritic networks), 
+#' @returnType Object of class BaseEdaRiosRiversegmentsNondendritic
+#' @return BaseEda
+#' @author Torbjörn Säterberg \email{torbjorn.saterberg@slu.se}
+#' @example
+#' object=new('BaseEdaRiosRiversegmentsNondendritic', baseODBC = "baseODBCrios", 
+#' schema = "sweden", table = "rn", basin="35000", shp="geom", prkey = "idsegment",
+#' zonegeo = 'Sweden')
+setMethod(
+  "hydroloom_nondendritic",
+  signature=signature("BaseEdaRiosRiversegmentsNondendritic"),
+  definition = function(object) {
+  
+  # connect to database  
+    con <- DBI::dbConnect(
+      drv = RPostgres::Postgres(),
+      host = getOption("eda.host"),
+      dbname = getOption("eda.dbname"),
+      user = getOption("eda.user"),
+      password = getOption("eda.password")
+    )
+  
+  # IMPORTANT!!! remove table div from database if it exists before running loop! 
+  if(dbExistsTable(con,"div")){
+  dbRemoveTable(con, "div")    
+  }
+    
+  # inits for hydroloom routing algorithm    
+  basin <- unique(object@data$basin)
+  name_attr = object@name_attr
+  type_attr = object@type_attr
+  major_types=unlist(object@major_types)
+  prkey=object@prkey
+  
+  # Initialize hydroloom names
+  hnames <- c("id","lengthm") # hydroloom need to define names for ids etc.
+  names(hnames) <- c(prkey,"lengthm")
+  hydroloom_names(hnames,clear=FALSE)
+  
+ 
+  if(length(basin)==0){
+    print('Basins must be defined/provided!')
+    return()
+  }
+  
+  # loop over basins 
+  for (i in 1:length(basin)) {
+    
+    # load river basin data(geometry and useful data)
+    object@basin <- basin[i] # TO DO!! add basin to object after loop
+    object <- loadshp(object)
+    rn <- inner_join(object@shp,
+                     object@data[object@data$basin==basin[i],c(prkey,name_attr,type_attr,"lengthm","source","target","issea")],
+                     by=prkey)
+    rn$length_km <- rn$lengthm/1000 # km per segment needed for distance calculations
+    
+    # convert to hydroloom class
+    rn <- hy(rn)
+    
+    # make a hydroloom flow net using spatial information(This is slow and for some reason it is not possible to use provided to and fromnodes in later calculations)
+    flow_net <- rn |>
+      make_attribute_topology(min_distance = 5) |> # maximum distance between end and startnodes
+      make_node_topology(add_div = TRUE) |>
+      left_join(rn, by = "id")
+    
+    # test if the network is dendritic(ids of all "fromnodes" should then be unique)
+    if(sum(length(unique(flow_net$fromnode)))==sum(length(flow_net$fromnode))){
+      
+      # calculate rn characters
+      flow_net_feat <- flow_net |> 
+        add_toids(return_dendritic = FALSE) |>
+        add_streamorder() |>
+        add_pathlength()  # no divergences in this basin therefore just add toids
+      
+      # write temporary table(div) to database
+      dbWriteTable(con, "div", 
+                   data.frame(id=flow_net_feat$id, 
+                              nextdownidsegment=flow_net_feat$toid,
+                              divergence=0, # no divergences in this basin
+                              isinlandoutlet= 
+                                (!flow_net_feat$tonode %in% flow_net_feat$fromnode) & !flow_net_feat$issea,
+                              strahler=flow_net_feat$stream_order,
+                              distanceseam=flow_net_feat$pathlength_km*1000),
+                              append=TRUE)
+    } else {
+
+      
+      # Find divergences(bifurcations) and calculate rn charcters
+      flow_net_feat <- add_divergence(flow_net, 
+                                   coastal_outlet_ids = flow_net$id[flow_net$issea], 
+                                   inland_outlet_ids = flow_net$id[(!flow_net$tonode %in% flow_net$fromnode) & !flow_net$issea], 
+                                   name_attr = name_attr, 
+                                   type_attr = type_attr, 
+                                   major_types = major_types) |>
+        add_toids(return_dendritic = TRUE) |> 
+        add_streamorder() |>
+        add_pathlength()
+  
+
+      # Write to temporary postgres table(div)
+      dbWriteTable(con, "div", 
+                   data.frame(id=flow_net_feat$id, 
+                              nextdownidsegment=flow_net_feat$toid,
+                              divergence=flow_net_feat$divergence, # no divergences in this basin
+                              isinlandoutlet= 
+                                (!flow_net_feat$tonode %in% flow_net_feat$fromnode) & !flow_net_feat$issea,
+                   strahler=flow_net_feat$stream_order,
+                   distanceseam=flow_net_feat$pathlength_km*1000),
+                   append=TRUE)    
+      }      
+    }  
+  }
+)
+    
+
 #' Stream order calculation for BaseEdaRiosRiversegmentsNondendritic class. This
 #' routing algorithm starts at river sources and calculates river order as the 
 #' network accumulates towards the sea. It specifically handles the case of 
@@ -147,18 +267,86 @@ setMethod(
 #' schema = "sweden", table = "rn", basin="35000", shp="geom", prkey = "idsegment",
 #' zonegeo = 'Sweden')
 setMethod(
-  "stream_order_nondendritic",
+  "shreve_order_nondendritic",
   signature=signature("BaseEdaRiosRiversegmentsNondendritic"),
   definition = function(object) {
     cat(paste0(
-      "Calling stream_order_nondendritic method for",
+      "Calling shreve_order_nondendritic method for",
       " zonegeo :", paste(object@zonegeo, collapse = ","),
       ", emu:", paste(object@emu,  collapse = ","),
       ", basin:", paste(object@basin,  collapse = ","),
       "\n"
     ))
-
+    
+    # inits
+    basins <- object@basin
+    shreve_all_basins <- c()
+    
+    if(length(basins)==0) {
+      object <- loaddbnondendritic(object)  
+      rn <- object@data
+      
+      # idsegments and shreve order
+      idsegment <- rn$idsegment
+      tab <- table(rn$source[rn$issource])
+      tab <- data.frame(source=as.numeric(names(tab)), # source nodes
+                        shreve=1/as.numeric(tab)) # nb of segments starting from source nodes(potential divergence at source)
+      shreve <- rep(0,nrow(rn)) # init empty vector
+      shreve[rn$source %in% tab$source] <- tab$shreve[match(rn$source,tab$source,nomatch=0)] # fill in values
+      
+      
+      # source and target nodes in river network
+      source <- rn$source
+      target <- rn$target
+      
+      # river outlets(nodes at sea border and nodes where river flows into another basis(should not happen due to definition, nevertheless it does!!)) 
+      seanodes <- target[rn$issea]
+      
+      # inits (source and targe nodes of source segments)
+      snode <- source[rn$issource] # startnode of current segment 
+      tnode <- target[rn$issource] # endnode of current segment
+      i <- 0 # counter
+      
+      while (sum(shreve!=0)!=nrow(rn)){
+        n1 <- table(tnode) # number of segments flowing  nodes in target
+        n2 <- table(target[target%in%tnode])
+        
+        iaidx <- tnode[tnode%in%names(n1[n1!=n2])]
+        aidx <- as.numeric(names(n1[n1==n2])) # active nodes(test if target nodes are just used by current segments)
+        
+        # update shreve
+        shreve_temp <- tapply(shreve[(target%in%aidx) & !(target%in%seanodes)],
+                              target[(target%in%aidx) & !(target%in%seanodes)], 
+                              sum)
+        shreve_temp <- data.frame(nodeid=as.numeric(names(shreve_temp)),
+                                  shreve=as.numeric(shreve_temp))
+        
+        # now.... start downstream
+        snode <- shreve_temp$nodeid
+        
+        tab <- table(source[source %in% snode])
+        tab <- data.frame(nodeid=as.numeric(names(tab)), # source nodes
+                          div=as.numeric(tab)) # nb of segments starting from source nodes
+        
+        # divide temporary shreve calculation by potential river divergence
+        
+        if(length(shreve_temp$shreve)!=length(tab$div)) {
+          print("error!! length of vectors differ. Correct data.")
+          break
+        }
+        
+        shreve_temp$shreve <- shreve_temp$shreve/tab$div
+        shreve[source %in% snode] <- shreve_temp$shreve[match(source,snode,nomatch=0)]
+        
+        tnode <- c(target[source %in% snode],iaidx)
+      }
+      shreve_all_basins <- data.frame(idsegment,shreve)  
+    }else{ # loop over all basins
+    for(i in basins){
+      print(i)
     # extract data
+    object@basin <- i  
+    object <- loaddbnondendritic(object)  
     rn <- object@data
     
     # idsegments and shreve order
@@ -176,6 +364,9 @@ setMethod(
     
     # river outlets(nodes at sea border and nodes where river flows into another basis(should not happen due to definition, nevertheless it does!!)) 
     seanodes <- target[rn$issea]
+    if(any(is.na(rn$isinlandoutlet))){
+      print("OBSERVE!! You may need to run Hydroloom function as there are no inlandoutlets in data")
+    }
     inlandoutletnodes <- target[rn$isinlandoutlet]
     
     # inits (source and targe nodes of source segments)
@@ -184,7 +375,6 @@ setMethod(
     i <- 0 # counter
     
     while (sum(shreve!=0)!=nrow(rn)){
-      print(i <- i+1)
       n1 <- table(tnode) # number of segments flowing  nodes in target
       n2 <- table(target[target%in%tnode])
       
@@ -197,7 +387,7 @@ setMethod(
                             sum)
       shreve_temp <- data.frame(nodeid=as.numeric(names(shreve_temp)),
                                 shreve=as.numeric(shreve_temp))
-      
+       
       # now.... start downstream
       snode <- shreve_temp$nodeid
       
@@ -216,19 +406,22 @@ setMethod(
       shreve[source %in% snode] <- shreve_temp$shreve[match(source,snode,nomatch=0)]
       
       tnode <- c(target[source %in% snode],iaidx)
-#      snode <- tnode # start from downstream node
-#      rios$source %in% snode 
-      
     }
+    shreve <- data.frame(idsegment,shreve)
+   shreve_all_basins <- rbind(shreve_all_basins,shreve)  
+  }
     
     #-------------------------#
     # plot (for development)  #
     #-------------------------#
     # object<-loadshp(object) 
-    # shp<-merge(object@shp,data.frame(idsegment,shreve),by="idsegment")
+    # shp<-merge(object@shp,shreve,by="idsegment")
     # p <- c(0, 1, 5, 10, 50, 90, 100)/100
-    # int <- unique(quantile(shp$shreve,p))
+    # int <- unique(quantile(log10(shp$shreve),p))
     # colfnc <- colorRampPalette(c('pink', 'darkred','black'))
     # plot(shp[c("shreve")],pal=colfnc(length(int)-1),breaks=as.numeric(int),lwd=2)	
 
-}
+    }
+    return(shreve_all_basins)
+  }
+)
