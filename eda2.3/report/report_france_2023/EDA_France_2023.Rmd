@@ -6802,16 +6802,16 @@ gr = expand.grid(
 		altitudem. = 70,
 		strahler =5,
 		month2="9",
-		BL = c(300,450,800)
+		size = unique(silver_eel$size)#,BL = c(300,450,800)
 )
 #gr$lpdeltagamma <- log(gr$pdeltagamma)
-p = predict(silver_mod, newdata = gr, type = "response")
+p = predict(silver_mod_size, newdata = gr, type = "response")
 
 gr <- cbind(gr, p)
-grl <- melt(gr, id.vars = c("pdeltagamma","distanceseakm.","dist_from_gibraltar_km","altitudem.","BL"), 
+grl <- melt(gr, id.vars = c("pdeltagamma","distanceseakm.","dist_from_gibraltar_km","altitudem.","size"), 
 		measure.vars = c("female", "immature", "male"), variable.name = "silver_status", value.name = "Percentage")
 
-legend <- "predictions for distanceseakm=50, dist_from_gibraltar_km = 0, \n altitude = 70, BL = c(300,600,800)"
+legend <- "predictions for distanceseakm=50, dist_from_gibraltar_km = 0, \n altitude = 70"
 png(filename=str_c(imgwd,"silvering_pdeltagamma.png"),7,7,units="in",res=300)
 ggplot(grl) + 
 		geom_line(aes(x=pdeltagamma,y=Percentage, color=silver_status, group=silver_status),size=1.5) +		
@@ -6820,7 +6820,7 @@ ggplot(grl) +
 				y="Proportion per silvering status class",
 				title="Effect of predicted density",
 				caption=paste("Silvering model calibration:",legend)) +		
-		facet_wrap(~BL) +
+		facet_wrap(~ size) +
 		hrbrthemes::theme_ipsum()
 dev.off()
 
@@ -8666,6 +8666,7 @@ pred_multinom <- function(years, rn_rna_mu, rn_rna, modelyear){
 	}
 	return(modelyear)
 }
+
 system.time(modelyear <- pred_multinom(years, rn_rna_mu, rn_rna, modelyear))/60
 
 save(modelyear, file= str_c(ddatawd, "modelyear_2023.Rdata"))
@@ -9780,6 +9781,7 @@ nsilver<- colSums(modelyear["nsilver",,], na.rm=TRUE)/10^6
 colMeans(modelyear["density",,], na.rm=TRUE)
 plot(dimnames(modelyear)[3][[1]], nsilver )
 ```
+
 ### Create excel tabs for report
 ```{r extract_for_nat_report, echo=FALSE, eval=FALSE}
 # require('xlsx')
