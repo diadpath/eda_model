@@ -215,10 +215,10 @@ load(file=paste0(ddatawd,"vvv_2023.Rdata"))
 ```
 
 
-## Chargement des données qui viennent de la dbeel, données anguilles
+## Chargement des donnï¿½es qui viennent de la dbeel, donnï¿½es anguilles
 
 ###Fonction de Gestion des outliers
-<!-- fonction de test des modèles -->
+<!-- fonction de test des modï¿½les -->
 ```{r funoutliers}
 ## FOnction de Gestion des outliers
 #here we search for outliers in terms of estimated density
@@ -241,7 +241,7 @@ funoutliers <- function(dataset){
 ```
 
 ###FRANCE
-<!-- Chunck qui charge les données rivières via la classe BaseEdaRios --> 
+<!-- Chunck qui charge les donnï¿½es riviï¿½res via la classe BaseEdaRios --> 
 ```{r main_rios_france, eval=FALSE}
 rios <- new("BaseEdaRios", 
 		baseODBC = "baseODBCrios", 
@@ -262,10 +262,10 @@ save(rios,file = paste(ddatawd,"rios_france_2023.RData",sep = ""))
 
 
 
-<!-- Chunck qui charge les données stations, opérations via la classe BaseEdaRiosRiversegmentsDbeel --> 
+<!-- Chunck qui charge les donnï¿½es stations, opï¿½rations via la classe BaseEdaRiosRiversegmentsDbeel --> 
 ```{r main_rios_france_dbeel, echo=FALSE, eval=FALSE}
 
-load(file = paste(ddatawd,"rios_france_2023.RData",sep = "")) #rivières de toute la France
+load(file = paste(ddatawd,"rios_france_2023.RData",sep = "")) #riviï¿½res de toute la France
 # see eda_dbeel/eda2.3/sql/join_loire_rn.sql
 
 # loading electrofishing results ------------------------------------
@@ -320,7 +320,7 @@ nrow(datadbeel) # 49590
  # datadbeel %>% filter(is.na(totalnumber) & nbp1>=0 & op_gis_layername!='fdloire' ) 0
 
 ########################################################################################
-#07/11/2023 : ces traitements de vérif ont déjà été faits en amont. Aucun cas ne remonte.
+#07/11/2023 : ces traitements de vï¿½rif ont dï¿½jï¿½ ï¿½tï¿½ faits en amont. Aucun cas ne remonte.
 # datadbeel %>% filter(is.na(totalnumber) & nbp1>=0 ) 
 # # fede 44 effectifs nuls alors qu'il y a des poissons au premier passage
 # datadbeel[is.na(datadbeel$totalnumber) & datadbeel$nbp1>=0 & !is.na(datadbeel$nbp1),"totalnumber"] <- 0
@@ -372,7 +372,7 @@ nrow(datadbeel) # 49590
 #             datadbeel$ob_dp_name=='PNRMP'),] 
 ##########################################################################################################
 
-#07/11:2023 : ne pas faire, car il y a 4 passages dans l'opération concernée (et non pas 3)
+#07/11:2023 : ne pas faire, car il y a 4 passages dans l'opï¿½ration concernï¿½e (et non pas 3)
 # on corrige sur fdloire
 #  datadbeel[datadbeel$totalnumber !=rowSums(datadbeel[,c("nbp1","nbp2","nbp3")], na.rm=TRUE),"totalnumber"] <-
 # rowSums(datadbeel[datadbeel$totalnumber !=rowSums(datadbeel[,c("nbp1","nbp2","nbp3")], na.rm=TRUE),c("nbp1","nbp2","nbp3")],na.rm=TRUE)
@@ -384,7 +384,7 @@ dbeel@datadbeel <-  datadbeel
 (vvv$survey$france$nb_ope <- length(unique(datadbeel$ob_id)))  
 
 
-#methode de classe de BasEDARios, calcule de densités avec Carl Strub
+#methode de classe de BasEDARios, calcule de densitï¿½s avec Carl Strub
 dbeel <- calculatedensities(dbeel,vvv = vvv) # fill slot datadbeel
 # vvv will have been updated, with the model for efficiency
 #pb : if we pass an object which is not named vvv for the second argument, 
@@ -410,7 +410,7 @@ dbeel@datadbeel <- merge(dbeel@datajoindbeel, dbeel@datadbeel, by = "op_id")
 nrow(dbeel@datadbeel)#38848 au 07/11/2023
 
 #07/11/2023
-#que fait on de l'opération à 4 passages ? A supprimer (il n'y en a qu'une). 09/11/2023 : FAIT
+#que fait on de l'opï¿½ration ï¿½ 4 passages ? A supprimer (il n'y en a qu'une). 09/11/2023 : FAIT
 join_ob_op <- dbeel@datadbeel[,c("op_id",
 				tidyselect::vars_select(names(dbeel@datadbeel), tidyselect::contains("ob")),
 				tidyselect::vars_select(names(dbeel@datadbeel), tidyselect::contains("ef")),
@@ -493,7 +493,7 @@ save(ers_full_france_silver, file = paste(ddatawd, "/ers_full_france_silver.RDat
 
 ```
 
- Le nombre de stations est `r vvv$survey$france$nb_station`. Le nombre d'opérations `r vvv$survey$france$nb_ope` et le nombre d'opérations projetées sur le réseau `r vvv$survey$france$nb_op_projected`.
+ Le nombre de stations est `r vvv$survey$france$nb_station`. Le nombre d'opï¿½rations `r vvv$survey$france$nb_ope` et le nombre d'opï¿½rations projetï¿½es sur le rï¿½seau `r vvv$survey$france$nb_op_projected`.
 
 ### Espagne
 ```{r main_rios_sp, eval=FALSE}
@@ -678,7 +678,7 @@ save(ers_full_spain_size, file = paste(ddatawd, "/ers_full_spain_size_sudoang.RD
 save(ers_full_spain_silver, file = paste(ddatawd, "/ers_full_spain_silver_sudoang.RData", sep=""))
 ```
 
-Le nombre de stations est `r vvv$survey$spain$nb_station`. Le nombre d'opérations (Espagne + Portugal) `r vvv$survey$spain$nb_ope` et le nombre d'opérations projetées sur le réseau `r vvv$survey$spain$nb_op_projected`.
+Le nombre de stations est `r vvv$survey$spain$nb_station`. Le nombre d'opï¿½rations (Espagne + Portugal) `r vvv$survey$spain$nb_ope` et le nombre d'opï¿½rations projetï¿½es sur le rï¿½seau `r vvv$survey$spain$nb_op_projected`.
  
 
 ###Portugal
@@ -858,12 +858,12 @@ save(ers_full_portugal_size, file = paste(ddatawd, "/ers_full_portugal_size_sudo
 save(ers_full_portugal_silver, file = paste(ddatawd, "/ers_full_portugal_silver_sudoang.RData", sep=""))
 ```
 
-Le nombre de stations est `r vvv$survey$portugal$nb_station`. Le nombre d'opérations (Espagne + Portugal) `r vvv$survey$portugal$nb_ope` et le nombre d'opérations projetées (Portugal uniquement) sur le réseau `r vvv$survey$portugal$nb_op_projected`
+Le nombre de stations est `r vvv$survey$portugal$nb_station`. Le nombre d'opï¿½rations (Espagne + Portugal) `r vvv$survey$portugal$nb_ope` et le nombre d'opï¿½rations projetï¿½es (Portugal uniquement) sur le rï¿½seau `r vvv$survey$portugal$nb_op_projected`
 
 
 
 ## Data integration
-<!-- chunk qui rassemble les données  --> 
+<!-- chunk qui rassemble les donnï¿½es  --> 
 ```{r data_integration, eval=FALSE, echo=FALSE}
 load(file = paste0(ddatawd, "ers_full_france.RData"))
 load(file = paste0(ddatawd, "ers_full_spain_sudoang.RData"))
@@ -873,7 +873,7 @@ load(file = paste0(ddatawd, "ers_full_portugal_sudoang.RData"))
 
 # Dam data integration
 
-#08/11/2023 : faut il mettre à jour ces données ?
+#08/11/2023 : faut il mettre ï¿½ jour ces donnï¿½es ?
 # this part has been calculated in dam.Rmd and analyseRiosDams
 # before running this think on updating dbeel_view_obstruction.sql and 
 # re-running both script Dams.Rmd and DamsSPPT.Rmd
@@ -1051,7 +1051,7 @@ nrinit <- nrow(frsppt)
 vvv$data_selection <- list()
 vvv$data_selection$nrinit <- nrow(frsppt)
 # Correction of electrofishing width and densities ----------------------------------------------
-#JRT 09/11 : qu'est ce qu'on fait de ces opérations ? test u niquement pour contrôler les densités d'anguilles fortes
+#JRT 09/11 : qu'est ce qu'on fait de ces opï¿½rations ? test u niquement pour contrï¿½ler les densitï¿½s d'anguilles fortes
 (row_select <- which(frsppt$densCS>3)) #5931 16197 24220 26833 30612 36516 41121 47618 48132 52986 54188
 
 
@@ -1164,7 +1164,7 @@ frsppt[is.na(frsppt[, "cs_height_10_PT"])& frsppt$distanceseakm < 500 & frsppt$c
 frsppt$altitudem. = frsppt$altitudem
 frsppt$altitudem.[frsppt$altitudem.>800 ] <- 800
 frsppt$laltitudem. = log(frsppt$altitudem+1)
-#09/11, JRT : Attention : Avis : NaNs produced (6), il y a des altitudes négatives donc on les met à 0
+#09/11, JRT : Attention : Avis : NaNs produced (6), il y a des altitudes nï¿½gatives donc on les met ï¿½ 0
 frsppt$laltitudem.[is.infinite(frsppt$laltitudem.)] <-0
 
 frsppt$distanceseakm.<-frsppt$distanceseakm
@@ -1204,15 +1204,15 @@ frsppt<-frsppt[!duplicated(frsppt$ob_id),] #54792
 
 #JRT 
 #table(frsppt$transport)
-#sans année pour les secteurs de transport :
+#sans annï¿½e pour les secteurs de transport :
 # sure_from_table         unknown 
 #            8168           56380 
-#avec année pour les secteurs de transport
+#avec annï¿½e pour les secteurs de transport
 
        # possible sure_from_table         unknown 
        #      510             514           60744 
 #on perd bcp de secteur (+ de 7000) en "sure_from_table"
-#12/01/24 : il risque d'y avoir des résidus plus forts ? quid de l'effet ouvrage ?
+#12/01/24 : il risque d'y avoir des rï¿½sidus plus forts ? quid de l'effet ouvrage ?
 
 transport <- dbGetQuery(con,"select idsegment, sector, year from dbeel_rivers.transport")
 frsppt$transport <- "unknown"
@@ -1221,7 +1221,7 @@ frsppt$transport[paste0(frsppt$idsegment,frsppt$year) %in% paste0(transport$idse
 frsppt$transport[paste0(frsppt$idsegment) %in% paste0(transport$idsegment) & frsppt$emu=="FR_Rhon"] <- "sure_from_table"
 
 #JRT, 11/01/2024
-#quid des secteurs dans dbeel_rivers.transport qui n'ont pas d'année ?
+#quid des secteurs dans dbeel_rivers.transport qui n'ont pas d'annï¿½e ?
 
 frsppt$transport[frsppt$cs_height_10_p>150 & !is.na(frsppt$cs_height_10_p) & 
 				frsppt$densCS>0 & !is.na(frsppt$densCS) & frsppt$transport=="unknown"]<-"possible"
@@ -1325,14 +1325,14 @@ table(frsppt$ef_fishingmethod)
 #first we save actual fishing method
 frsppt$ef_fishingmethod_old <- frsppt$ef_fishingmethod
 frsppt$ef_fishingmethod <- str_replace_all(frsppt$ef_fishingmethod, 
-        c("com" = "com", #pêche complète
+        c("com" = "com", #pï¿½che complï¿½te
 				"Deep habitat" = "gm", #grand milieu
 				"EPA" = "gm", #grand milieu
 				"oth" = "oth", #other
 				"Partial1bank" = "bg", #sur berge
 				"Point sampling eel" = "iaa", #indice d'abondance anguilles
-				"Whole eel$" = "com", #pêche complète
-				"Whole$" = "com"#pêche complète
+				"Whole eel$" = "com", #pï¿½che complï¿½te
+				"Whole$" = "com"#pï¿½che complï¿½te
 				))
 #JRT, 12/01/2024, distinction entre com1,com2 et com3
 frsppt[frsppt$ef_fishingmethod == 'com',]$ef_fishingmethod <- ifelse(
@@ -1359,9 +1359,9 @@ summary(frsppt$nbp3)
 #JRT, 12/01/2024, new calculation of density and abundance
 #if com2,com3, no change Carle Strub
 #if com1 -> density became abundance indice (nb_captured/area)
-#pour les indices d'abondance, plutôt que de diviser par le nb_points on va diviser par la surface de pêche (qui est directement proportionnel au nb de points) car plus simple pour les traitements suivants --> NCS devient totalnumber ( = nb_capture)
+#pour les indices d'abondance, plutï¿½t que de diviser par le nb_points on va diviser par la surface de pï¿½che (qui est directement proportionnel au nb de points) car plus simple pour les traitements suivants --> NCS devient totalnumber ( = nb_capture)
 #if deep habitat (gm) -> denisty became abundance indic (nb_capture/area)
-#if other ? (nb_capture/area)#vérifier quel type de pêche on a ?
+#if other ? (nb_capture/area)#vï¿½rifier quel type de pï¿½che on a ?
 #if partial1bank (bg) -> abundance indice (nb_capture/area)
 #if point sampling eel (iaa) -> abundance indice (nb_capture/area)
 frsppt <- frsppt %>%
@@ -1516,7 +1516,7 @@ library("ggspatial")
 # # 		"' password='", passwordlocal,"'")
 # 
 # # JRT, 16/11/2023, ne fonctionne pas, je n'ai pas la base wgeel
-# # 20/11 : envoi fichier via Cédric
+# # 20/11 : envoi fichier via Cï¿½dric
 # #map of country
 # query <- "SELECT cou_code,cou_country, geom  
 # 		FROM REF.tr_country_cou WHERE cou_code IN ('FR','ES','PT') "
@@ -1744,8 +1744,8 @@ dev.off()
 
 ##Gam
 
-###Préparation
-<!-- prépare les données avant le gam -->
+###Prï¿½paration
+<!-- prï¿½pare les donnï¿½es avant le gam -->
 ```{r prepare_data_for_model, echo=FALSE, eval=FALSE}
 
 
@@ -1765,7 +1765,7 @@ purrr::map(frsppt, ~sum(is.na(.)))
 rownames(frsppt) <- frsppt$ob_id
 nrow(frsppt) # 54792
 #JRT, 08/44. Why deleting lines before 1985 ?
-#trop peu de données sur modéliser sur l'année. De plus c'était le début des pêches électriques.
+#trop peu de donnï¿½es sur modï¿½liser sur l'annï¿½e. De plus c'ï¿½tait le dï¿½but des pï¿½ches ï¿½lectriques.
 nrow(frsppt[frsppt$year < 1985,])#299 lines to be deleted
 ddd <- frsppt[frsppt$year >= 1985,]
 ddd%>%purrr::map(.x="year", .f=~sum(is.na(.)))#0
@@ -1781,7 +1781,7 @@ cols.dams=c("cumnbdamso",
 		"cs_height_12_n.", "cs_height_10_n.","cs_height_15_n.","cs_height_08_n.",
 		"cs_height_12_p.", "cs_height_10_p.","cs_height_15_p.","cs_height_08_p.")
 cols.selected <- c(
-    "idsegment", #oublié avant, nécessaire pour le modèle de transport
+    "idsegment", #oubliï¿½ avant, nï¿½cessaire pour le modï¿½le de transport
     "year",
 		"altitudem.",
 		"distanceseakm.",
@@ -1877,8 +1877,8 @@ save(ddd,ddg,tdd, tdg, ddgfr,dddfr, file= str_c(modelwd,"calibration_dataset_del
 ```
 
 
-###Fonction de test des modèles
-<!-- fonction de test des modèles -->
+###Fonction de test des modï¿½les
+<!-- fonction de test des modï¿½les -->
 ```{r funmodel}
 # var : the list of variables for which we will test concurrent models
 # originform : the main formula to which var will be appended
@@ -2055,7 +2055,7 @@ vvv$ddd$nb_station <- tapply(ddd$op_id, ddd$country, function(X)length(unique(X)
 vvv$ddd$nb_operation <- tapply(ddd$ob_id, ddd$country, function(X)length(unique(X)))
 anova(model_delta)
 
-#souci, surement lié aux NA sur le param ef_fishingmethod
+#souci, surement liï¿½ aux NA sur le param ef_fishingmethod
 st_model_delta <- gamtabs(model_delta,
 		caption="Summary of Delta model ($\\Delta$)",
 		label="table_model_delta")
@@ -2964,7 +2964,7 @@ ddd_delta_gamma1 <- merge(ers_full, ddd_delta_gamma, by="ob_id") # 18599
 # outlier SUDOE 'MED', ob_id = '284B35EE-E3E8-49F9-9E5E-08748FE4A56D' to far in the central (north) spain
 # #rgamma >4 + rN > 1000
 # ob_id_to_remove <- ddd_delta_gamma1[ddd_delta_gamma1$rgamma>=4 | ddd_delta_gamma1$rN >= 1000,]$ob_id
-# #rgamma >10 (1 seul résultat)
+# #rgamma >10 (1 seul rï¿½sultat)
 # ob_id_to_remove <- ddd_delta_gamma1[ddd_delta_gamma1$rgamma>=10,]$ob_id
 # save(ob_id_to_remove,file=str_c(ddatawd,"ddd_delta_gamma_2023_ouliers.Rdata"))
 
@@ -3298,14 +3298,14 @@ table(table_mult2$ef_fishingmethod)
  #   com       Deep habitat                EPA                oth       Partial1bank Point sampling eel              Whole          Whole eel 
  # 25794              43078               1750               5646               9030              23828              49889               1386 
 table_mult2$ef_fishingmethod <- str_replace_all(table_mult2$ef_fishingmethod, 
-        c("com" = "com", #pêche complète
+        c("com" = "com", #pï¿½che complï¿½te
 				"Deep habitat" = "gm", #grand milieu
 				"EPA" = "gm", #grand milieu
 				"oth" = "oth", #other
 				"Partial1bank" = "bg", #sur berge
 				"Point sampling eel" = "iaa", #indice d'abondance anguilles
-				"Whole eel$" = "com", #pêche complète
-				"Whole$" = "com"#pêche complète
+				"Whole eel$" = "com", #pï¿½che complï¿½te
+				"Whole$" = "com"#pï¿½che complï¿½te
 				))
 table(table_mult2$ef_fishingmethod)
  #   bg   com    gm   iaa   oth 
@@ -3337,9 +3337,9 @@ table_mult2 <- table_mult2 %>%
 #JRT, 12/01/2023, new calculation of density and abundance
 #if com2,com3, no change Carle Strub
 #if com1 -> density became abundance indice (nb_captured/area)
-#pour les indices d'abondance, plutôt que de diviser par le nb_points on va diviser par la surface de pêche (qui est directement proportionnel au nb de points) car plus simple pour les traitements suivants --> NCS devient totalnumber ( = nb_capture)
+#pour les indices d'abondance, plutï¿½t que de diviser par le nb_points on va diviser par la surface de pï¿½che (qui est directement proportionnel au nb de points) car plus simple pour les traitements suivants --> NCS devient totalnumber ( = nb_capture)
 #if deep habitat (gm) -> denisty became abundance indic (nb_capture/area)
-#if other ? (nb_capture/area)#vérifier quel type de pêche on a ?
+#if other ? (nb_capture/area)#vï¿½rifier quel type de pï¿½che on a ?
 #if partial1bank (bg) -> abundance indice (nb_capture/area)
 #if point sampling eel (iaa) -> abundance indice (nb_capture/area)
 table_mult2 <- table_mult2 %>%
@@ -3613,7 +3613,7 @@ save(best_model_multinom, file=file.path(modelwd,"best_model_multinom_2023.Rdata
 # 		model_taille8,
 # 		file=file.path(modelwd,"all_model_taille_2023.Rdata")) 
 
-#JRT, 20/11 l'AIC est légèrement plus élevé
+#JRT, 20/11 l'AIC est lï¿½gï¿½rement plus ï¿½levï¿½
 # best_model_multinom_2 <- model_taille8
 
 # ####################
@@ -4310,14 +4310,14 @@ table(table_silv$ef_fishingmethod)
 #first we save actual fishing method
 table_silv$ef_fishingmethod_old <- table_silv$ef_fishingmethod
 table_silv$ef_fishingmethod <- str_replace_all(table_silv$ef_fishingmethod, 
-        c("com" = "com", #pêche complète
+        c("com" = "com", #pï¿½che complï¿½te
 				"Deep habitat" = "gm", #grand milieu
 				"EPA" = "gm", #grand milieu
 				"oth" = "oth", #other
 				"Partial1bank" = "bg", #sur berge
 				"Point sampling eel" = "iaa", #indice d'abondance anguilles
-				"Whole eel$" = "com", #pêche complète
-				"Whole$" = "com"#pêche complète
+				"Whole eel$" = "com", #pï¿½che complï¿½te
+				"Whole$" = "com"#pï¿½che complï¿½te
 				))
 table(table_silv$ef_fishingmethod)
 
@@ -4813,7 +4813,7 @@ dev.off()
 #dev.off()
 
 
-table_silv$a_exclure_poids <- TRUE#par défaut on exclut
+table_silv$a_exclure_poids <- TRUE#par dï¿½faut on exclut
 table_silv[selection_poids_reel, "a_exclure_poids"] = FALSE
 table_silv[selection_poids_reel & (table_silv$lwr < -2 | table_silv$lwr > 2), "a_exclure_poids"] = TRUE
 table_silv[is.na(table_silv$weight), "a_exclure_poids"] = TRUE
@@ -5842,7 +5842,7 @@ selection_stat[2,] = c("weight",
 #we then exclude fish with no accepted pectoral measurement
 selection_stat[3,] = c("pectoral", 
                        stat(table_silv[!(table_silv$a_exclure_taille | table_silv$a_exclure_poids),]$a_exclure_pecto))
-#il faut qu'au total on ait que 19577 lignes à traiter pour le dima horiz
+#il faut qu'au total on ait que 19577 lignes ï¿½ traiter pour le dima horiz
 selection_stat[4,] = c("horizontal eye diameter", 
                        stat(table_silv[!(table_silv$a_exclure_taille | table_silv$a_exclure_poids | table_silv$a_exclure_pecto),]$a_exclure_diah))
 selection_stat[5,] = c("vertical eye diameter", 
@@ -6203,8 +6203,8 @@ rn_rna$hydraulicdensityperm2. <- set_to_obs_max(rn_rna, ddd, "hydraulicdensitype
 
 rn_rna <- rn_rna[!as.logical(rn_rna$isendoreic),] #3 # 512711
 
-#JRT, 19/12 : à cette étape on a dans rn_rna des données dont certains facteurs du modèle delta (et gamma) sont à "NA"
-#on va supprimer ces données
+#JRT, 19/12 : ï¿½ cette ï¿½tape on a dans rn_rna des donnï¿½es dont certains facteurs du modï¿½le delta (et gamma) sont ï¿½ "NA"
+#on va supprimer ces donnï¿½es
 		#altitudem. 
 		temp <- rn_rna[!is.na(rn_rna$altitudem.),]
 		# cs_height_10_p.
@@ -7792,14 +7792,14 @@ suppl.<-data.frame(
 deval2$idsegment <- paste("FR", deval2$id_drain,sep='')
 colnames(suppl.) <- colnames(deval2)
 # on supprime les accents car cela pose probleme
-deval2$site <- chartr("éè","ee",deval2$site)
+deval2$site <- chartr("ï¿½ï¿½","ee",deval2$site)
 
 deval3<- rbind(deval2,suppl.)
 
 deval3[deval3$idsegment=='FR116871',"idsegment"] <- 'FR116868'		
 
 save(deval3, file=str_c(ddatawd, "temp_deval3.Rdata"))
-#dans deval3 on a les productions estimées, à partir des observations terrains (hors EDA) des différents rivières index.
+#dans deval3 on a les productions estimï¿½es, ï¿½ partir des observations terrains (hors EDA) des diffï¿½rents riviï¿½res index.
 ########################
 # EDA 2.3 data
 ########################
@@ -7987,7 +7987,7 @@ deval6. <- tibble(site=
 						"Sevre Niortaise",
 						"Bages_sigean",
 						"Somme"),
-		#esimation du nombre d'anguilles argentées produites en sortie des waterbody en 2015
+		#esimation du nombre d'anguilles argentï¿½es produites en sortie des waterbody en 2015
 		effectif_estime=c(
 				383,
 				1082,
@@ -8009,7 +8009,7 @@ deval6[deval6$site=="Loire","lagune"]<-NA
 # pulled out from next function to do the calculation once coeff are set
 
 save(deval6, file=str_c(ddatawd, "temp_deval6.Rdata"))
-#avec le vecteur de coeff co, on multiplie les surfaces en eau des type others par le coefficient de productivité correspondant
+#avec le vecteur de coeff co, on multiplie les surfaces en eau des type others par le coefficient de productivitï¿½ correspondant
 fnpr <- 	 function(co, 
 		adj_ri=FALSE, 
 		dat=deval6){
@@ -8417,12 +8417,20 @@ gc()
 
 View(rn_rna[rn_rna$country=='FR',c("idsegment","wettedsurfaceotherm2","coeffwettedsurfaceother")])
 
-pred_multinom <- function(years, rn_rna_mu, rn_rna, modelyear){	
+pred_multinom <- function(years, rn_rna_mu, rn_rna, modelyear, density){	
 	for (i in 1:dim(modelyear)[[3]]){
 		cat(years[i])
 		# first predict size structure, this changes depending on the year
+        if (density == "density") {
 		rn_rna_mu$pdeltagamma <- as.numeric(modelyear["density",,i])
 		rn_rna$pdeltagamma <- as.numeric(modelyear["density",,i])
+         } else if (density == "density025"){
+           rn_rna_mu$pdeltagamma <- as.numeric(modelyear["density025",,i])
+           rn_rna$pdeltagamma <- as.numeric(modelyear["density025",,i])  
+         } else if (density == "density0975"){
+           rn_rna_mu$pdeltagamma <- as.numeric(modelyear["density0975",,i])
+           rn_rna$pdeltagamma <- as.numeric(modelyear["density0975",,i]) 
+         }
 		rn_rna_mu$pdeltagamma <- Hmisc::impute(rn_rna_mu$pdeltagamma)
 		rn_rna_mu$year <- years[i]
 		# rn_rna_mu must be exactly the same as prediction so the joining with country is done later
@@ -8668,7 +8676,8 @@ pred_multinom <- function(years, rn_rna_mu, rn_rna, modelyear){
 }
 
 system.time(modelyear <- pred_multinom(years, rn_rna_mu, rn_rna, modelyear))/60
-
+system.time(modelyear025 <- pred_multinom(years, rn_rna_mu, rn_rna, modelyear ,density="density025"))/60
+system.time(modelyear0975 <- pred_multinom(years, rn_rna_mu, rn_rna, modelyear, "density09725"))/60
 save(modelyear, file= str_c(ddatawd, "modelyear_2023.Rdata"))
 load(file= str_c(ddatawd, "modelyear_2023.Rdata"))
 
@@ -8854,7 +8863,7 @@ saveRDS(transport_model_gamma, file = str_c(modelwd,"transport_model_gamma_2023.
 ### Predictions
 
 ``` {r modeltransportpredictions, echo=FALSE, eval=FALSE }
-#JRT 18/01 : prendre en compte modif sur modele transport (method à disparu + area std)
+#JRT 18/01 : prendre en compte modif sur modele transport (method ï¿½ disparu + area std)
 load_library("lme4")
 library(sjmisc)
 load(file=file.path(ddatawd,"rn_rna_predict.Rdata")) 
@@ -9884,7 +9893,7 @@ surf_per_emu_watertype <- surf_per_emu_watertype %>% 		inner_join(
 						summarize(wettedsurfacekm2=sum(wettedsurfacem2,na.rm=TRUE)/10^6,
 						wettedsurfaceotherm2=sum(wettedsurfaceotherm2,na.rm=TRUE)/10^6)
 )		
-#JRT, 12/02 : pas de colonne value à ce stade...
+#JRT, 12/02 : pas de colonne value ï¿½ ce stade...
 # eda_data_nat[eda_data_nat$var%in%c("byellow","bsilver"),"value"]<-eda_data_nat[eda_data_nat$var%in%c("byellow","bsilver"),"value"]/1000						
 saveRDS(eda_data_nat, file = str_c(ddatawd,"eda_data_nat.Rds"))
 saveRDS(surf_per_emu_watertype, str_c(ddatawd,"surf_per_emu_watertype.Rds"))
@@ -10451,7 +10460,7 @@ rn_rna_predict$nsilver_w <- rn_rna_predict$density *
 vvv$result$nsilver_w_country <-
 		round(tapply(rn_rna_predict$nsilver_w,rn_rna_predict$country, sum, na.rm=TRUE)/10^6,3)
 
-#2023 : attention PT et SP doivent être ignorées car pas de données depuis 2017
+#2023 : attention PT et SP doivent ï¿½tre ignorï¿½es car pas de donnï¿½es depuis 2017
   #    FR      PT      SP 
   # 8.701  47.407 249.330 
 
