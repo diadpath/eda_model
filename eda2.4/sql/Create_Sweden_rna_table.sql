@@ -107,6 +107,55 @@ div WHERE rna.idsegment=div.id; --Updated Rows  1356492
 UPDATE sweden.rna set shreeve=s.shreve FROM 
 shreve s WHERE rna.idsegment=s.idsegment; --Updated Rows  1356492
 
+-----------------------
+-- Obtain river flow --
+-----------------------
+WITH overlap AS (
+SELECT r.idsegment, ST_Length(ST_Intersection(r.geom,st_transform(df.the_geom,3035))) overlap, df.aroid 
+FROM sweden.rn r 
+JOIN svar_2016.daro_flow df
+ON ST_Intersects(r.geom,st_transform(df.the_geom,3035))
+)
+SELECT DISTINCT ON(idsegment) idsegment
+FROM overlap o
+ORDER BY o.idsegment, overlap DESC;
+
+------------------
+-- Obtain slope --
+------------------
+
+WITH srn AS(
+SELECT *, st_endpoint(st_subdivide(st_transform(geom,3006))) geomend,  
+st_startpoint(st_subdivide(st_transform(geom,3006))) geomstart
+  FROM sweden.rn
+  ),
+slope AS(  
+SELECT srn.idsegment, ST_Value(h1.rast, srn.geomstart) elevstart,
+	   ST_Value(h2.rast, srn.geomend) elevend,
+	   srn.lengthm,
+	   CASE 
+	   	WHEN 
+	   	ST_Value(h1.rast, srn.geomstart) IS NOT NULL
+	   	AND ST_Value(h2.rast, srn.geomend) IS NOT NULL
+	   	AND srn.lengthm <> 0
+	    THEN  
+	    (ST_Value(h1.rast, srn.geomstart)-ST_Value(h2.rast, srn.geomend)) / srn.lengthm
+	   END
+	   slope
+    FROM srn
+   LEFT JOIN
+  height h1
+  ON 
+  h1.rast && srn.geomstart
+  INNER JOIN 
+  height h2
+  ON
+  h2.rast && srn.geomend)
+ UPDATE sweden.rna rna
+SET slope=s.slope
+FROM slope s
+WHERE rna.idsegment=s.idsegment;
+
 ---------------------------------------
 -- CReaate view with both rn and rna --
 ---------------------------------------

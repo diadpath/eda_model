@@ -4,9 +4,9 @@
  * ---------------------------------
  * 
  * This script is used to create a table with eel density data from SERS to be used in EDA 2.4. It uses tables in SERS. 
- * Important!!!! Run tasks (in map DatTransSERS) in order to get the most up to data SERS data in EDA2.4 database.
+ * Important!!!! Run tasks (in map DatTransSERS) in order to get the most up to date SERS data in EDA2.4 database.
  * 
- * @ Torbjörn Säterberg (torbjorn.saterberg@slu.se) 2023-01-24
+ * @ TorbjÃ¶rn SÃ¤terberg (torbjorn.saterberg@slu.se) 2023-01-24
  */
 
 -------------------------------------
@@ -89,6 +89,7 @@ LEFT JOIN
 ON keys.vattendrag_nr=vd.vattendrag_nr 
 );
 
+--
 -- add primary key
 ALTER TABLE rawdata.eel_dens 
 ADD PRIMARY KEY(id);
@@ -124,6 +125,7 @@ FROM snapped_geom
 WHERE 
 rs2.id = snapped_geom.id;  
 
+
 -----------------------------------------------------------
 -----------------------------------------------------------
 --         				eel_length    					 --
@@ -154,31 +156,31 @@ ALTER TABLE rawdata.eel_length
 --------------------------------------         
 DROP VIEW IF EXISTS sers.sers_elfangst;
 CREATE VIEW sers.sers_elfangst AS(
-SELECT     SERS.ELFISKE_ALTITUD_DIM.ALTITUD_BESKRIVNING AS Altitudintervall, SERS.ELFISKE_LOKAL_DIM.ANDSJOPR AS "Andel sjö i avrinningsomr", 
-                     ANSVARIG.PRFUTF_BESKRIVNING AS "Ansvarig utförare", SERS.ELPROVFISKE_DIM.ANTUTFIS AS "Antal utfisken", SERS.SOTVATTENARTER_DIM.ARTER_NAMN AS Art, 
+SELECT     SERS.ELFISKE_ALTITUD_DIM.ALTITUD_BESKRIVNING AS Altitudintervall, SERS.ELFISKE_LOKAL_DIM.ANDSJOPR AS "Andel sjÃ¶ i avrinningsomr", 
+                     ANSVARIG.PRFUTF_BESKRIVNING AS "Ansvarig utfÃ¶rare", SERS.ELPROVFISKE_DIM.ANTUTFIS AS "Antal utfisken", SERS.SOTVATTENARTER_DIM.ARTER_NAMN AS Art, 
                       SERS.SOTVATTENARTER_DIM.ARTER_NYCKEL AS ArtPK, SERS.ELPROVFISKE_DIM.AREA AS "Avfiskad yta", 
-                      SERS.ELFISKE_LOKAL_DIM.AVRIOMRK AS "Avrinningsområdes klass", SERS.ELFISKE_AVROMRKLASS_DIM.AVROMRKLASS_NAMN AS Avrinningsområdesklass, 
+                      SERS.ELFISKE_LOKAL_DIM.AVRIOMRK AS "Avrinningsomrï¿½des klass", SERS.ELFISKE_AVROMRKLASS_DIM.AVROMRKLASS_NAMN AS AvrinningsomrÃ¥desklass, 
                       SERS.ELFISKE_LOKAL_DIM.ELFLOK_XKOORLOK AS "Elfiskelokal xkoord", SERS.ELFISKE_LOKAL_DIM.ELFLOK_YKOORLOK AS "Elfiskelokal ykoord", 
-                      SERS.DAG_DATUM_DIM.DAG_DATUM AS Fiskedatum, SERS.DAG_DATUM_DIM.AAR_NR AS Fiskeår, 
+                      SERS.DAG_DATUM_DIM.DAG_DATUM AS Fiskedatum, SERS.DAG_DATUM_DIM.AAR_NR AS FiskeÃ¥r, 
                       SERS.FISKREGION_DIM.FISKREGION_KOD AS Fiskregionnr, SERS.HUVUDAVROMR_DIM.HUVUDAVROMR_NR AS Huvudavrinningsnr, 
-                      SERS.HUVUDAVROMR_DIM.HUVUDAVROMR_NAMN AS Huvudavrinningsomr, SERS.ELFISKE_LOKAL_DIM.HOH AS "Höjd över havet", 
+                      SERS.HUVUDAVROMR_DIM.HUVUDAVROMR_NAMN AS Huvudavrinningsomr, SERS.ELFISKE_LOKAL_DIM.HOH AS "HÃ¶jd Ã¶ver havet", 
                       SERS.ELFISKE_LOKAL_DIM.LAENK_KOMMNAMN AS Kommun, SERS.ELFISKE_LOKAL_DIM.LAENK_KOMMKOD AS Kommunnr, 
                       SERS.FISKREGION_DIM.FISKREGION_BESKRIVNING AS "Limnologisk ekoregion", SERS.ELPROVFISKE_DIM.LOKALBRE AS Lokalbredd, 
-                      SERS.ELPROVFISKE_DIM.LANGD AS Lokallängd, SERS.ELFISKE_LOKAL_DIM.ELFLOK_LOKALNAMN AS Lokalnamn, 
+                      SERS.ELPROVFISKE_DIM.LANGD AS Lokallï¿½ngd, SERS.ELFISKE_LOKAL_DIM.ELFLOK_LOKALNAMN AS Lokalnamn, 
                       SERS.ELFISKE_LOKAL_DIM.ELFLOK_LOKALNR AS Lokalnr, SERS.ELFISKE_LOKAL_DIM.ELFLOK_NYCKEL AS LokalPK, 
-                      SERS.ELFISKE_LOKAL_DIM.LAEN_LAENNAMN AS Län, SERS.ELFISKE_FANGST_FACT.LANGD AS Längd, 
-                      SERS.LANGDINTERVALL_DIM.LANGDINTERV_BESKRIVNING AS Längdintervall, SERS.ELFISKE_LOKAL_DIM.LAEN_LAENSKOD AS Länskod, 
-                      SERS.DAG_DATUM_DIM.MANAD_TEXT AS Månad, SERS.DAG_DATUM_DIM.MANAD_NR AS Månadsnr, SERS.ELFISKE_FANGST_FACT.ELFISK_NYCKEL AS ProvfiskePK, 
-                      SERS.ELFISKE_FANGST_FACT.ELFFANGST_NYCKEL AS SjöfångstPK, SERS.ELPROVFISKE_DIM.SUBSTR1 AS Substrat1, 
+                      SERS.ELFISKE_LOKAL_DIM.LAEN_LAENNAMN AS LÃ¤n, SERS.ELFISKE_FANGST_FACT.LANGD AS LÃ¤ngd, 
+                      SERS.LANGDINTERVALL_DIM.LANGDINTERV_BESKRIVNING AS LÃ¤ngdintervall, SERS.ELFISKE_LOKAL_DIM.LAEN_LAENSKOD AS LÃ¤nskod, 
+                      SERS.DAG_DATUM_DIM.MANAD_TEXT AS MÃ¥nad, SERS.DAG_DATUM_DIM.MANAD_NR AS MÃ¥nadsnr, SERS.ELFISKE_FANGST_FACT.ELFISK_NYCKEL AS ProvfiskePK, 
+                      SERS.ELFISKE_FANGST_FACT.ELFFANGST_NYCKEL AS SjÃ¶fÃ¥ngstPK, SERS.ELPROVFISKE_DIM.SUBSTR1 AS Substrat1, 
                       SERS.ELPROVFISKE_DIM.SUBSTR2 AS Substrat2, SERS.ELPROVFISKE_DIM.SUBSTR3 AS Substrat3, SERS.PROVFISKE_SYFTE_DIM.PRFSYFTE_BESKRIVNING AS Syfte, 
                       SERS.PROVFISKE_SYFTE_DIM.PRFSYFTE_KOD AS Syfteskod, SERS.TYPAVPOP_DIM.TYPAVPOP_BESKRIVNING AS "Typ av population", 
-                      SERS.ELFISKE_FANGST_FACT.OPLUS AS "Täthet årsungar", 
-                      SERS.ELFISKE_FANGST_FACT.STORFISK AS "Täthet äldre än årsungar", 
-                      SERS.ELFISKE_FANGST_FACT.ELFFANGST_SKAPAD AS UppdateradDatum, SERS.PROVFISKE_UTFORARE_DIM.PRFUTF_BESKRIVNING AS Urförare, 
-                      SERS.PROVFISKE_UTFORARE_DIM.PRFUTF_KOD AS "Utförare kod", SERS.VATTENDRAG_DIM.VATTENDRAG_NR AS VattendragPK, 
+                      SERS.ELFISKE_FANGST_FACT.OPLUS AS "TÃ¤thet Ã¥rsungar", 
+                      SERS.ELFISKE_FANGST_FACT.STORFISK AS "TÃ¤thet Ã¤ldre Ã¤n Ã¥rsungar", 
+                      SERS.ELFISKE_FANGST_FACT.ELFFANGST_SKAPAD AS UppdateradDatum, SERS.PROVFISKE_UTFORARE_DIM.PRFUTF_BESKRIVNING AS UrfÃ¶rare, 
+                      SERS.PROVFISKE_UTFORARE_DIM.PRFUTF_KOD AS "UtfÃ¶rare kod", SERS.VATTENDRAG_DIM.VATTENDRAG_NR AS VattendragPK, 
                       SERS.ELFISKE_LOKAL_DIM.XKOORVDR AS "Vattendrag xkoord", SERS.ELFISKE_LOKAL_DIM.YKOORVDR AS "Vattendrag ykoord", 
                       SERS.VATTENDRAG_DIM.VATTENDRAG_NAMN AS Vattendragsnamn, SERS.ELPROVFISKE_DIM.VATTENHA AS Vattenhastighet, 
-                      SERS.ELPROVFISKE_DIM.VATTENNI AS Vattennivå, SERS.VATTENDRAGBREDD_DIM.VDRAGBREDD_BESKRIVNING AS "Vattendragsbredd klasser", 
+                      SERS.ELPROVFISKE_DIM.VATTENNI AS Vattennivï¿½, SERS.VATTENDRAGBREDD_DIM.VDRAGBREDD_BESKRIVNING AS "Vattendragsbredd klasser", 
                       SERS.ELPROVFISKE_DIM.BREDD AS "Vattendragsbredd lokal", SERS.VATTENDRAGBREDD_DIM.VDRAGBREDD_SORTERING AS "Vattendragsbredd sortering", 
                       SERS.ELFISKE_LOKAL_DIM.IKEU, 
                       SERS.ELFISKE_LOKAL_DIM.NMO,
@@ -186,14 +188,14 @@ SELECT     SERS.ELFISKE_ALTITUD_DIM.ALTITUD_BESKRIVNING AS Altitudintervall, SER
                                                                            when  "oplus" is null and "storfisk" is null then 0
                                                                            else 1
                                                                            end
-                                                              as Finns_tätheter
+                                                              as Finns_tÃ¤theter
                                                               ,Case 
                                                                            when  "oplus" is null and "storfisk" is null then 0
                                                                            when "oplus" = 0 and  "storfisk" is null then 0
                                                                            when "oplus" is null and  "storfisk" = 0 then 0
                                                                            else 1
                                                                            end
-                                                              as Finns_tätheter_x,
+                                                              as Finns_tÃ¤theter_x,
                                                               SERS.ELFISKE_LOKAL_DIM.ELFLOK_LOKALID AS Lokalid, 
                                                                SERS.ELFISKE_LOKAL_DIM.ELFLOK_VATTENDRAGSID AS Vattendragsid, 
                                                                SERS.ELFISKE_LOKAL_DIM.ELFLOK_S99TM_N_LOKAL AS "SSTM99_N Elfiskelokal",
@@ -201,16 +203,16 @@ SELECT     SERS.ELFISKE_ALTITUD_DIM.ALTITUD_BESKRIVNING AS Altitudintervall, SER
                       SERS.ELFISKE_LOKAL_DIM.ELFLOK_S99TM_N_VDR AS "SSTM99_N Vattendrag" ,
                       SERS.ELFISKE_LOKAL_DIM.ELFLOK_S99TM_E_VDR AS "SSTM99_E Vattendrag",
                       SERS.ELFISKE_LOKAL_DIM.ELFLOK_EU_CD_LOK AS "EU_CD lokal", 
-                      SERS.ELPROVFISKE_DIM.UTFORARE AS "Utförare",  
+                      SERS.ELPROVFISKE_DIM.UTFORARE AS "Utfï¿½rare",  
                                                                   CASE ANSVARIG.PRFUTF_KOD WHEN '?' THEN '' ELSE ANSVARIG.PRFUTF_BESKRIVNING END AS  Ansvarig,
                       SERS.ELFISKE_LOKAL_DIM.XKOORVDR AS "Vattendrag xkoord_RT90", SERS.ELFISKE_LOKAL_DIM.YKOORVDR AS "Vattendrag ykoord_RT90",
                                                                 SERS.ELFISKE_LOKAL_DIM.ELFLOK_S99TM_N_VDR AS "Vattendrag S99TM_N", SERS.ELFISKE_LOKAL_DIM.ELFLOK_S99TM_E_VDR AS "Vattendrag S99TM_E", 
                                                                 SERS.ELFISKE_LOKAL_DIM.ELFLOK_XKOORLOK AS "Elfiskelokal xkoord_RT90", SERS.ELFISKE_LOKAL_DIM.ELFLOK_YKOORLOK AS "Elfiskelokal ykoord_RT90", 
                                                                 SERS.ELFISKE_LOKAL_DIM.ELFLOK_S99TM_N_LOKAL AS "Elfiskelokal S99TM_N", SERS.ELFISKE_LOKAL_DIM.ELFLOK_S99TM_E_LOKAL AS "Elfiskelokal S99TM_E"
-                                                                ,"poptyp"      ,"nsp"      ,"nölax"      ,"prednölax"      ,"p_vix_nölax"      ,"nandtol"      ,"pred_nandtol"      ,"p_vix_nandtol"      ,"nandlith"
+                                                                ,"poptyp"      ,"nsp"      ,"nÃ¶lax"      ,"prednÃ¶lax"      ,"p_vix_nÃ¶lax"      ,"nandtol"      ,"pred_nandtol"      ,"p_vix_nandtol"      ,"nandlith"
       ,"pred_nandlith"      ,"p_vix_nandlith"      ,"spproptol"      ,"pred_spproptol"      ,"p_vix_spproptol"      ,"sppropint"      ,"pred_sppropint"      ,"p_vix_sppropint"
-      ,"kvot"      ,"pred_kvot"      ,"p_vix_kvot"      ,"simpson"      ,"pred_simpson"      ,"p_vixh_simpson"      ,"vixsm"      ,"vixh"      ,"vix_värde" , SERS.ELPROVFISKE_DIM.FIXV AS "vix klass"
-,"vixmorf_värde"      ,"påverkat_vixmorf"      ,"kommentar_vixmorf", ELFFANGST_NYCKEL, FISKEDAT_KEY, SERS.HUVUDAVROMR_DIM.HUVUDAVROMR_NYCKEL 
+      ,"kvot"      ,"pred_kvot"      ,"p_vix_kvot"      ,"simpson"      ,"pred_simpson"      ,"p_vixh_simpson"      ,"vixsm"      ,"vixh"      ,"vix_vÃ¤rde" , SERS.ELPROVFISKE_DIM.FIXV AS "vix klass"
+,"vixmorf_vÃ¤rde"      ,"pÃ¥verkat_vixmorf"      ,"kommentar_vixmorf", ELFFANGST_NYCKEL, FISKEDAT_KEY, SERS.HUVUDAVROMR_DIM.HUVUDAVROMR_NYCKEL 
 FROM         SERS.ELFISKE_FANGST_FACT INNER JOIN
                       SERS.PROVFISKE_UTFORARE_DIM ON SERS.ELFISKE_FANGST_FACT.PRFUTF_NYCKEL = SERS.PROVFISKE_UTFORARE_DIM.PRFUTF_NYCKEL INNER JOIN
                       SERS.SOTVATTENARTER_DIM ON SERS.ELFISKE_FANGST_FACT.ARTER_NYCKEL = SERS.SOTVATTENARTER_DIM.ARTER_NYCKEL INNER JOIN
@@ -235,54 +237,54 @@ WHERE     (SERS.ELFISKE_FANGST_FACT.LANGD IS NULL)
 DROP VIEW IF EXISTS sers.sers_elfangst_individ;
 CREATE VIEW sers.sers_elfangst_individ AS(
 SELECT    			  sers.ELFISKE_ALTITUD_DIM.ALTITUD_BESKRIVNING AS Altitudintervall, 
-                      sers.ELFISKE_LOKAL_DIM.ANDSJOPR AS "Andel sjö i avrinningsomr", 
-                      ANSVARIG.PRFUTF_BESKRIVNING AS "Ansvarig utförare", 
+                      sers.ELFISKE_LOKAL_DIM.ANDSJOPR AS "Andel sjÃ¶ i avrinningsomr", 
+                      ANSVARIG.PRFUTF_BESKRIVNING AS "Ansvarig utfÃ¶rare", 
                       sers.ELPROVFISKE_DIM.ANTUTFIS AS "Antal utfisken", 
 					  sers.SOTVATTENARTER_DIM.ARTER_NAMN AS Art, 
                       sers.SOTVATTENARTER_DIM.ARTER_NYCKEL AS ArtPK, 
                       sers.ELPROVFISKE_DIM.AREA AS "Avfiskad yta", 
-                      sers.ELFISKE_LOKAL_DIM.AVRIOMRK AS "Avrinningsområdes klass", 
-                      sers.ELFISKE_AVROMRKLASS_DIM.AVROMRKLASS_NAMN AS Avrinningsområdesklass, 
+                      sers.ELFISKE_LOKAL_DIM.AVRIOMRK AS "AvrinningsomrÃ¥des klass", 
+                      sers.ELFISKE_AVROMRKLASS_DIM.AVROMRKLASS_NAMN AS AvrinningsomrÃ¥desklass, 
                       sers.ELFISKE_LOKAL_DIM.ELFLOK_YKOORLOK AS "Elfiskelokal ykoord", 
                       sers.DAG_DATUM_DIM.DAG_DATUM AS Fiskedatum, 
-                      sers.DAG_DATUM_DIM.AAR_NR AS Fiskeår, 
+                      sers.DAG_DATUM_DIM.AAR_NR AS FiskeÃ¥r, 
                       sers.FISKREGION_DIM.FISKREGION_KOD AS Fiskregionnr, 
                       sers.HUVUDAVROMR_DIM.HUVUDAVROMR_NR AS Huvudavrinningsnr,
                       sers.HUVUDAVROMR_DIM.HUVUDAVROMR_NAMN AS Huvudavrinningsomr, 
-                      sers.ELFISKE_LOKAL_DIM.HOH AS "Höjd över havet", 
+                      sers.ELFISKE_LOKAL_DIM.HOH AS "HÃ¶jd Ã¶ver havet", 
                       sers.ELFISKE_LOKAL_DIM.LAENK_KOMMNAMN AS Kommun, 
                       sers.ELFISKE_LOKAL_DIM.LAENK_KOMMKOD AS Kommunnr, 
                       sers.FISKREGION_DIM.FISKREGION_BESKRIVNING AS "Limnologisk ekoregion", 
                       sers.ELPROVFISKE_DIM.LOKALBRE AS Lokalbredd, 
-                      sers.ELPROVFISKE_DIM.LANGD AS Lokallängd, 
+                      sers.ELPROVFISKE_DIM.LANGD AS LokallÃ¤ngd, 
                       sers.ELFISKE_LOKAL_DIM.ELFLOK_LOKALNAMN AS Lokalnamn, 
                       sers.ELFISKE_LOKAL_DIM.ELFLOK_LOKALNR AS Lokalnr, 
                       sers.ELFISKE_LOKAL_DIM.ELFLOK_NYCKEL AS LokalPK, 
-                      sers.ELFISKE_LOKAL_DIM.LAEN_LAENNAMN AS Län, 
-                      sers.ELFISKE_FANGST_FACT.LANGD AS Längd, 
-                      sers.LANGDINTERVALL_DIM.LANGDINTERV_BESKRIVNING AS Längdintervall, 
-                      sers.ELFISKE_LOKAL_DIM.LAEN_LAENSKOD AS Länskod, 
-                      sers.DAG_DATUM_DIM.MANAD_TEXT AS Månad, 
-                      sers.DAG_DATUM_DIM.MANAD_NR AS Månadsnr, 
+                      sers.ELFISKE_LOKAL_DIM.LAEN_LAENNAMN AS LÃ¤n, 
+                      sers.ELFISKE_FANGST_FACT.LANGD AS LÃ¤ngd, 
+                      sers.LANGDINTERVALL_DIM.LANGDINTERV_BESKRIVNING AS LÃ¤ngdintervall, 
+                      sers.ELFISKE_LOKAL_DIM.LAEN_LAENSKOD AS LÃ¤nskod, 
+                      sers.DAG_DATUM_DIM.MANAD_TEXT AS MÃ¥nad, 
+                      sers.DAG_DATUM_DIM.MANAD_NR AS MÃ¥nadsnr, 
                       sers.ELFISKE_FANGST_FACT.ELFISK_NYCKEL AS ProvfiskePK, 
-					  sers.ELFISKE_FANGST_FACT.ELFFANGST_NYCKEL AS SjöfångstPK, 
+					  sers.ELFISKE_FANGST_FACT.ELFFANGST_NYCKEL AS SjÃ¶fÃ¥ngstPK, 
                       sers.ELPROVFISKE_DIM.SUBSTR1 AS Substrat1, 
                       sers.ELPROVFISKE_DIM.SUBSTR2 AS Substrat2, 
                       sers.ELPROVFISKE_DIM.SUBSTR3 AS Substrat3, 
                       sers.PROVFISKE_SYFTE_DIM.PRFSYFTE_BESKRIVNING AS Syfte, 
                       sers.PROVFISKE_SYFTE_DIM.PRFSYFTE_KOD AS Syfteskod, 
                       sers.TYPAVPOP_DIM.TYPAVPOP_BESKRIVNING AS "Typ av population", 
-                      sers.ELFISKE_FANGST_FACT.OPLUS AS "Täthet årsungar", 
-                      sers.ELFISKE_FANGST_FACT.STORFISK AS "Täthet äldre än årsungar", 
+                      sers.ELFISKE_FANGST_FACT.OPLUS AS "TÃ¤thet Ã¥rsungar", 
+                      sers.ELFISKE_FANGST_FACT.STORFISK AS "TÃ¤thet Ã¤ldre Ã¤n Ã¥rsungar", 
 					  sers.ELFISKE_FANGST_FACT.ELFFANGST_SKAPAD AS UppdateradDatum, 
-                      sers.PROVFISKE_UTFORARE_DIM.PRFUTF_BESKRIVNING AS Urförare, 
-					  sers.PROVFISKE_UTFORARE_DIM.PRFUTF_KOD AS "Utförare kod", 
+                      sers.PROVFISKE_UTFORARE_DIM.PRFUTF_BESKRIVNING AS UrfÃ¶rare, 
+					  sers.PROVFISKE_UTFORARE_DIM.PRFUTF_KOD AS "UtfÃ¶rare kod", 
                       sers.VATTENDRAG_DIM.VATTENDRAG_NR AS VattendragPK, 
                       sers.ELFISKE_LOKAL_DIM.XKOORVDR AS "Vattendrag xkoord", 
                       sers.ELFISKE_LOKAL_DIM.YKOORVDR AS "Vattendrag ykoord", 
                       sers.VATTENDRAG_DIM.VATTENDRAG_NAMN AS Vattendragsnamn, 
                       sers.ELPROVFISKE_DIM.VATTENHA AS Vattenhastighet, 
-                      sers.ELPROVFISKE_DIM.VATTENNI AS Vattennivå, 
+                      sers.ELPROVFISKE_DIM.VATTENNI AS VattennivÃ¥, 
                       sers.VATTENDRAGBREDD_DIM.VDRAGBREDD_BESKRIVNING AS "Vattendragsbredd klasser", 
                       sers.ELPROVFISKE_DIM.BREDD AS "Vattendragsbredd lokal", 
                       sers.VATTENDRAGBREDD_DIM.VDRAGBREDD_SORTERING AS "Vattendragsbredd sortering", 
@@ -294,7 +296,7 @@ SELECT    			  sers.ELFISKE_ALTITUD_DIM.ALTITUD_BESKRIVNING AS Altitudintervall,
                       sers.ELFISKE_LOKAL_DIM.ELFLOK_S99TM_N_VDR AS "SSTM99_N Vattendrag" ,
                       sers.ELFISKE_LOKAL_DIM.ELFLOK_S99TM_E_VDR AS "SSTM99_E Vattendrag",
                       sers.ELFISKE_LOKAL_DIM.ELFLOK_EU_CD_LOK AS "EU_CD lokal", 
-                      sers.ELPROVFISKE_DIM.UTFORARE AS "Utförare", 
+                      sers.ELPROVFISKE_DIM.UTFORARE AS "UtfÃ¶rare", 
                       CASE ANSVARIG.PRFUTF_KOD WHEN '?' THEN '' ELSE ANSVARIG.PRFUTF_BESKRIVNING END AS  Ansvarig,
                       sers.ELFISKE_LOKAL_DIM.XKOORVDR AS "Vattendrag xkoord_RT90", 
                       sers.ELFISKE_LOKAL_DIM.YKOORVDR AS "Vattendrag ykoord_RT90",
@@ -332,39 +334,39 @@ SELECT
             WHEN 0 THEN '0+'
             WHEN 1 THEN '>0+'
             ELSE CAST(sers.ELFISKE_UTFISKE_FACT.ALDERSTA AS varchar(3)) 
-            END AS "Ålder", 
+            END AS "Ã¶lder", 
             		  sers.ELFISKE_UTFISKE_FACT.UTFISKE1 AS "Antal utfiske 1", 
                       sers.ELFISKE_UTFISKE_FACT.UTFISKE2 AS  "Antal utfiske 2", 
                       sers.ELFISKE_UTFISKE_FACT.UTFISKE3 AS  "Antal utfiske 3", 
                       sers.ELFISKE_UTFISKE_FACT.UTFISKE4 AS  "Antal utfiske 4",             
- 					  sers.ELFISKE_ALTITUD_DIM.ALTITUD_BESKRIVNING AS Altitudintervall, sers.ELFISKE_LOKAL_DIM.ANDSJOPR AS "Andel sjö i avrinningsomr", 
-                      sers.ELPROVFISKE_DIM.ANSVARIG AS "Ansvarig utförare", 
+ 					  sers.ELFISKE_ALTITUD_DIM.ALTITUD_BESKRIVNING AS Altitudintervall, sers.ELFISKE_LOKAL_DIM.ANDSJOPR AS "Andel sjÃ¶ i avrinningsomr", 
+                      sers.ELPROVFISKE_DIM.ANSVARIG AS "Ansvarig utfÃ¶rare", 
                       sers.ELPROVFISKE_DIM.ANTUTFIS AS "Antal utfisken", 
                       sers.SOTVATTENARTER_DIM.ARTER_NAMN AS Art, 
                       sers.SOTVATTENARTER_DIM.ARTER_NYCKEL AS ArtPK, 
                       sers.ELPROVFISKE_DIM.AREA AS "Avfiskad yta", 
-                      sers.ELFISKE_LOKAL_DIM.AVRIOMRK AS "Avrinningsområdes klass", 
-                      sers.ELFISKE_AVROMRKLASS_DIM.AVROMRKLASS_NAMN AS Avrinningsområdesklass, 
+                      sers.ELFISKE_LOKAL_DIM.AVRIOMRK AS "AvrinningsomrÃ¥des klass", 
+                      sers.ELFISKE_AVROMRKLASS_DIM.AVROMRKLASS_NAMN AS AvrinningsomrÃ¥desklass, 
                       sers.ELFISKE_LOKAL_DIM.ELFLOK_XKOORLOK AS "Elfiskelokal xkoord_RT90", 
                       sers.ELFISKE_LOKAL_DIM.ELFLOK_YKOORLOK AS "Elfiskelokal ykoord_RT90", 
                       sers.DAG_DATUM_DIM.DAG_DATUM AS Fiskedatum, 
-                      sers.DAG_DATUM_DIM.AAR_NR AS Fiskeår, 
+                      sers.DAG_DATUM_DIM.AAR_NR AS FiskeÃ¥r, 
                       sers.FISKREGION_DIM.FISKREGION_KOD AS Fiskregionnr, 
                       sers.HUVUDAVROMR_DIM.HUVUDAVROMR_NR AS Huvudavrinningsnr, 
                       sers.HUVUDAVROMR_DIM.HUVUDAVROMR_NAMN AS Huvudavrinningsomr, 
-                      sers.ELFISKE_LOKAL_DIM.HOH AS "Höjd över havet", 
+                      sers.ELFISKE_LOKAL_DIM.HOH AS "HÃ¶jd Ã¶ver havet", 
                       sers.ELFISKE_LOKAL_DIM.LAENK_KOMMNAMN AS Kommun, 
                       sers.ELFISKE_LOKAL_DIM.LAENK_KOMMKOD AS Kommunnr, 
                       sers.FISKREGION_DIM.FISKREGION_BESKRIVNING AS "Limnologisk ekoregion", 
                       sers.ELPROVFISKE_DIM.LOKALBRE AS Lokalbredd, 
-                      sers.ELPROVFISKE_DIM.LANGD AS Lokallängd, 
+                      sers.ELPROVFISKE_DIM.LANGD AS LokallÃ¤ngd, 
                       sers.ELFISKE_LOKAL_DIM.ELFLOK_LOKALNAMN AS Lokalnamn, 
                       sers.ELFISKE_LOKAL_DIM.ELFLOK_LOKALNR AS Lokalnr, 
                       sers.ELFISKE_LOKAL_DIM.ELFLOK_NYCKEL AS LokalPK, 
-                      sers.ELFISKE_LOKAL_DIM.LAEN_LAENNAMN AS Län, 
-                      sers.ELFISKE_LOKAL_DIM.LAEN_LAENSKOD AS Länskod, 
-                      sers.DAG_DATUM_DIM.MANAD_TEXT AS Månad, 
-                      sers.DAG_DATUM_DIM.MANAD_NR AS Månadsnr, 
+                      sers.ELFISKE_LOKAL_DIM.LAEN_LAENNAMN AS LÃ¤n, 
+                      sers.ELFISKE_LOKAL_DIM.LAEN_LAENSKOD AS LÃ¤nskod, 
+                      sers.DAG_DATUM_DIM.MANAD_TEXT AS MÃ¥nad, 
+                      sers.DAG_DATUM_DIM.MANAD_NR AS MÃ¥nadsnr, 
                       sers.ELFISKE_UTFISKE_FACT.ELFISK_NYCKEL AS ProvfiskePK, 
                       sers.ELPROVFISKE_DIM.SUBSTR1 AS Substrat1, 
                       sers.ELPROVFISKE_DIM.SUBSTR2 AS Substrat2, 
@@ -373,14 +375,14 @@ SELECT
                       sers.PROVFISKE_SYFTE_DIM.PRFSYFTE_KOD AS Syfteskod, 
                       sers.TYPAVPOP_DIM.TYPAVPOP_BESKRIVNING AS "Typ av population",
                       sers.ELFISKE_UTFISKE_FACT.ELFUTF_SKAPAD AS UppdateradDatum, 
-                      sers.PROVFISKE_UTFORARE_DIM.PRFUTF_BESKRIVNING AS Urförare, 
-                      sers.PROVFISKE_UTFORARE_DIM.PRFUTF_KOD AS "Utförare kod", 
+                      sers.PROVFISKE_UTFORARE_DIM.PRFUTF_BESKRIVNING AS UrfÃ¶rare, 
+                      sers.PROVFISKE_UTFORARE_DIM.PRFUTF_KOD AS "UtfÃ¶rare kod", 
                       sers.VATTENDRAG_DIM.VATTENDRAG_NR AS VattendragPK, 
                       sers.ELFISKE_LOKAL_DIM.XKOORVDR AS "Vattendrag xkoord_RT90", 
                       sers.ELFISKE_LOKAL_DIM.YKOORVDR AS "Vattendrag ykoord_RT90", 
                       sers.VATTENDRAG_DIM.VATTENDRAG_NAMN AS Vattendragsnamn, 
                       sers.ELPROVFISKE_DIM.VATTENHA AS Vattenhastighet, 
-                      sers.ELPROVFISKE_DIM.VATTENNI AS Vattennivå, 
+                      sers.ELPROVFISKE_DIM.VATTENNI AS VattennivÃ¥, 
                       sers.VATTENDRAGBREDD_DIM.VDRAGBREDD_BESKRIVNING AS "Vattendragsbredd klasser", 
                       sers.ELPROVFISKE_DIM.BREDD AS "Vattendragsbredd lokal", 
                       sers.VATTENDRAGBREDD_DIM.VDRAGBREDD_SORTERING AS "Vattendragsbredd sortering", 
@@ -394,7 +396,7 @@ SELECT
                       sers.ELFISKE_LOKAL_DIM.ELFLOK_S99TM_N_VDR AS "Vattendrag S99TM_N" ,
                       sers.ELFISKE_LOKAL_DIM.ELFLOK_S99TM_E_VDR AS "Vattendrag S99TM_E",
                       sers.ELFISKE_LOKAL_DIM.ELFLOK_EU_CD_LOK AS "EU_CD lokal", 
-                      sers.ELPROVFISKE_DIM.UTFORARE AS "Utförare",
+                      sers.ELPROVFISKE_DIM.UTFORARE AS "UtfÃ¶rare",
                       CASE  sers.ELPROVFISKE_DIM.ANSVARIG WHEN '?' THEN ' ' ELSE sers.ELPROVFISKE_DIM.ANSVARIG END AS Ansvarig
                                      
 FROM         sers.ELFISKE_UTFISKE_FACT INNER JOIN
@@ -571,7 +573,7 @@ CREATE INDEX elfish_length_geom_ix ON sers.eel_length USING gist (geom);
 /*
 SELECT *
 FROM eel_dens ed 
-where watercourse_name = 'Kävlingeån'
+where watercourse_name = 'Kï¿½vlingeï¿½n'
 
 SELECT COUNT(*)
 FROM
@@ -601,14 +603,14 @@ select
 from 
 rawdata.elfiskefangst_isa ei2 
 where 
-fiskart='Ål'),
+fiskart='ï¿½l'),
 eel_utf as ( -- electrofishing operations where eels have been caught
 select 
 *
 from 
 rawdata.elfiskeutftotal_isa ei3
 where 
-fiskart = 'Ål'),
+fiskart = 'ï¿½l'),
 eel_env as ( -- environmental variables for electrofishing
 select 
 *
@@ -681,7 +683,7 @@ select distinct xkoorlok, ykoorlok, fiskedat
 from
 rawdata.elfiskelangder_isa ei) A
 
--- zero occations with keys in elfiskeländger that do not exist in density table
+-- zero occations with keys in elfiskelï¿½ndger that do not exist in density table
 select count(*)
 from
 (select distinct xkoorlok, ykoorlok, fiskedat 
@@ -763,7 +765,7 @@ where lokalid='654280-129370' and fiskedat='1991-09-19 00:00:00.000';
 select lokalid, fiskedat, count(*)
 from
 rawdata.elfiskeutftotal_isa ei
-where fiskart ='Ål'
+where fiskart ='ï¿½l'
 group by lokalid, fiskedat
 order by count(*) desc
 */

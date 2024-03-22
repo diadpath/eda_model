@@ -1,6 +1,6 @@
 ---
 title: "ANALYSIS OF RIVER WIDTH IN SWEDEN"
-author: "Torbj?rn and C?dric"
+author: "Torbjörn Säterberg"
 date: "14 december 2022"
 editor: visual
 output: html_document
@@ -14,14 +14,14 @@ output: html_document
 #|results: hide
 #| label: load-packages
 require("RPostgres", quietly = TRUE)
-require("sqldf", quietly = TRUE)
 library("sp", quietly = TRUE)
-library("rgdal", quietly = TRUE)
 library("sf", quietly = TRUE)
 library(mgcv, quietly=TRUE)
 library(itsadug, quietly=TRUE)
 library(mgcViz, quietly=TRUE)
 library(ggforce, quietly=TRUE)
+library(SpatialKDE)
+library(tmap)
 rivernetwork <- "RIOS"
 source("../../S4/init.r")
 	
@@ -33,37 +33,39 @@ source("../../S4/init.r")
 #|eval: TRUE
 #|results: hide
 # loading all emus    
-rios_dist <- new('BaseEdaRiosRiversegments', 
+rios_dist <- new('BaseEdaRiosRiversegmentsNondendritic', 
     baseODBC = "baseODBCrios", 
     schema = "dbeel_rivers", 		
-	table = "rn", 
+	  table = "rn", 
     prkey = "idsegment",
     zonegeo = 'Sweden',
-	  basin=as.character(NULL),
-        emu=as.character(NULL))
-system.time(rios_dist  <- loaddb(rios_dist))
+    name_attr="fk_gml_id_wcls", # name of stream
+    type_attr="fictitious", # type of segment(e.g. channel, stream etc.) 
+    major_types=list(FALSE,TRUE))
+system.time(rios_dist  <- loaddbnondendritic(rios_dist))
 ```
 
 # Open database connection
 
 ```{r database connection}
-con <- DBI::dbConnect(drv=RPostgres::Postgres(), 
-               dbname=  getOption("sqldf.RPostgreSQL.dbname"),
-               host=  getOption("sqldf.RPostgreSQL.host"),
-               user=  getOption("sqldf.RPostgreSQL.user"),
-               port=  getOption("sqldf.RPostgreSQL.port"),
-               password=  getOption("sqldf.RPostgreSQL.password"))
+    con <- DBI::dbConnect(
+      drv = RPostgres::Postgres(),
+      host = getOption("eda.host"),
+      dbname = getOption("eda.dbname"),
+      user = getOption("eda.user"),
+      password = getOption("eda.password")
+    )
 ```
 
 # Load river width data
 
-We are here using two data sources: (i) river inventory data(LST) and (ii) river width data from the electrofishing data base SERS.
+We are here using  data sources: (i) river inventory data(LST) and (ii) river width data from the electrofishing data base SERS.
 
 The data sets have been snapped to the base river network(See snap_riverwidth_data.sql and CREATE_EEL_ELECTROFISHING_TABLE.sql)
 
 ## Extract river width data from database
 
-```{sql postgis loaddata, connection=con, echo=FALSE, eval=FALSE, output.var= rwdata}
+```{sql postgis loaddata, connection=con, echo=FALSE, eval=FALSE, output.var= rw}
 
 -- use this chunk if we want to use all data
 /*WITH 
@@ -100,87 +102,78 @@ width;
 
 -- use this chunk if we only want to use data for cases where GIS-polygons are not avalaible
 WITH 
-raw_width as(
-SELECT srn.idsegment, srn.geom, srna.shreeve, srna.strahler, srna.basin,
-       CASE 
-       WHEN rs1.river_width_loc IS NOT NULL THEN rs1.river_width_loc
-       WHEN rs1.river_width_loc IS NULL AND rs1.full_width_pass<>'N' AND rs1.river_width IS NOT NULL THEN rs1.river_width
-       END width_ef, 
-       rs2.breddmedel width_bk 
-       FROM sweden.rn srn
-       LEFT JOIN sweden.rna srna 
-       ON srn.idsegment=srna.idsegment
-       LEFT JOIN 
-       (select *
-       from 
-       rawdata.eel_dens
-       except -- exclude Electrofishing points where we already have polygons
-       select rs.* 
-		from 
-		(select *
-		from
-		rawdata.watercourse w 
-		where geometrytype(w.geometry)='POLYGON') as wc, rawdata.eel_dens rs
-		where ST_Intersects(st_transform(rs.snapped_geom,3006),wc.geometry)) as rs1 -- points from electrofishing data were we do not have polygon data
-       on srn.idsegment=rs1.idsegment -- OK  
-       left join
-       (select *
-       from 
-       rawdata.prota_inv_str_punkt
-       except -- exclude river inventory points where we already have polygons
-       select rs.* 
-		from 
-		(select *
-		from
-		rawdata.watercourse w 
-		where geometrytype(w.geometry)='POLYGON') as wc, rawdata.prota_inv_str_punkt rs
-		where ST_Intersects(st_transform(rs.snapped_geom,3006),wc.geometry)) as rs2 
-       ON srn.idsegment=rs2.idsegment), --OK
-avg_width as( -- this part calculates average river widths
-SELECT idsegment, AVG(width_ef) width_ef, AVG(width_bk) width_bk
-       FROM raw_width
+ef_width AS ( -- average width for river segments based on SERS data
+SELECT idsegment,
+	   AVG(
+	   CASE 
+       WHEN ef.full_width_pass='N' THEN ef.river_width_loc
+       WHEN ef.full_width_pass<>'N' THEN ef.river_width
+       END) width, 
+       'ef' AS dataset
+       FROM 
+       rawdata.eel_dens ef
        GROUP BY idsegment),
-"width" as(
-SELECT DISTINCT ON (rw.idsegment) rw.idsegment, rw.geom, ST_X(ST_centroid(rw.geom)) X, ST_Y(ST_centroid(rw.geom)) Y, rw.shreeve, rw.strahler, rw.basin, aw.width_ef, aw.width_bk 
+
+bk_width AS( -- average width for river segments based on biotopkartering data
+SELECT idsegment, AVG(breddmedel) width, 'bk' AS dataset
 FROM 
-raw_width rw
-LEFT JOIN avg_width aw
-ON rw.idsegment=aw.idsegment)
-SELECT rwdata.*
-FROM 
-width rwdata
-LEFT JOIN sweden.rn srn
-ON rwdata.idsegment=srn.idsegment 
-WHERE rwdata.width_ef IS NOT NULL OR rwdata.width_bk IS NOT NULL AND srn.fictitious IS NOT TRUE; -- filter data where we have width data
+rawdata.prota_inv_str_punkt
+GROUP BY idsegment),
+wc_width AS( -- average width for river segments based on combining watercourses and riversegments
+SELECT DISTINCT ON(wc.gml_id) ST_AREA(wc.geometry), SUM(wcl.length) length, ST_AREA(wc.geometry)/SUM(wcl.length) width,
+wc.gml_id, wcl.fk_gml_id_wcls   
+FROM alt_insp.watercourse wc
+JOIN alt_insp.watercourselink wcl
+on wc.gml_id  = wcl.fk_gml_id_wc 
+WHERE wcl.length<>0
+GROUP BY wc.gml_id, wcl.fk_gml_id_wcls 
+ORDER BY wc.gml_id, SUM(wcl.length) DESC),
+
+wc_width_join_rn AS( -- join idsegments(prkey) to width data
+SELECT rn.idsegment, wc.width, 'wc' AS dataset
+FROM alt_insp.watercourselink w 
+JOIN sweden.rn rn
+ON w.gml_id=rn.gml_id
+JOIN wc_width wc
+ON w.fk_gml_id_wc=wc.gml_id AND w.fk_gml_id_wcls=wc.fk_gml_id_wcls)
+
+SELECT * -- SELECT data from 
+FROM ef_width
+UNION 
+SELECT * 
+FROM bk_width
+UNION 
+SELECT * 
+FROM wc_width_join_rn;
 ```
 
-## Extract river width data from database
+## Extract river network data from database
 
 ```{sql loaddata, connection=con, echo=FALSE, eval=FALSE, output.var= rn_rna}
-SELECT *
+SELECT rn.idsegment, rn.fictitious, ST_X(ST_Centroid(rn.geom)) x, ST_Y(ST_Centroid(rn.geom)) y, 
+rna.basin, rna.strahler, rna.shreeve
 FROM
-sweden.rn srn
-LEFT JOIN sweden.rna srna on srn.idsegment=srna.idsegment;
+sweden.rn rn
+LEFT JOIN sweden.rna rna 
+ON rn.idsegment=rna.idsegment;
 
 ```
 
-## Re-arrange mean river width data into long format
-
-```{r mean river width per segment}
-
-# rearrange to long format
-rwdata_long <- pivot_longer(rwdata,cols=c("width_ef","width_bk"))
-rwdata_long <- rwdata_long %>% mutate(inv_type=recode_factor(name,width_ef="Electrofishing", width_bk="Inventory"))
+## Join river network and river width data
+```{r join_rn_rw}
+rn_rw_long <- rn_rna %>% inner_join(rw, by = "idsegment")
+rn_rw_wide <- pivot_wider(rn_rw_long,names_from =dataset,values_from = width)
+rn_rw_long_sf <- st_as_sf(rn_rw_long,coords = c("x","y")) %>% st_set_crs(3035)
 
 ```
 
 # Initial plots
 
-Here we plot data from river inventory data from l?nsstyrelsen and river width data from the electrofishing database SERS. Distributions from the different sources are compared and shreeve order is compared for river segments associated with the two data sources.
+Here we plot data from river inventory data from länsstyrelsen and river width data from the electrofishing database SERS. Distributions from the different sources are compared and shreeve order is compared for river segments associated with the two data sources.
 
 ## Summary total data sets
 
--   Somewhat broader rivers in the l?nsstyrelsen data than in the electorfishing data.
+-   Somewhat broader rivers in the länsstyrelsen data than in the electorfishing data.
 
 -   Higher shreeve rank in inventoried river segments as compared to overall distribution of shreeve rank in the river network.
 
@@ -189,33 +182,103 @@ Here we plot data from river inventory data from l?nsstyrelsen and river width d
 ```{r initial plots}
 
 # density plot of river width data
-ggplot(data=rwdata_long, aes(x=value,color=name)) + geom_density() + ggtitle("River width all data") + xlim(0,50)
+ggplot(data=rn_rw_long, aes(x=width,color=dataset)) + geom_density() + ggtitle("River width all data") + xlim(0,50)
 
 # histogram of river width data 
-ggplot(data=rwdata_long, aes(x=value,fill=inv_type,y=..density..)) + geom_histogram(alpha=0.5, binwidth=1,position="identity") + ggtitle("River width all data") + xlim(0,50)
+ggplot(data=rn_rw_long, aes(x=width,fill=dataset,y=..density..)) + geom_histogram(alpha=0.5, binwidth=1,position="identity") + ggtitle("River width all data") + xlim(0,50)
 
 # density plot of shreeve river rank
-ggplot(data=subset(rwdata_long,!is.na(value)), aes(x=shreeve,color=name)) + geom_density() + geom_density(data=rn_rna,color="black") + ggtitle("Shreeve all data") + xlim(0,20)
+ggplot(data=rn_rw_long, aes(x=log(shreeve),color=dataset)) + geom_density() + geom_density(data=rn_rna,color="black") + ggtitle("Shreeve all data") + xlim(0,20)
 
 # histogram of shreeve river rank
-ggplot(data=subset(rwdata_long,!is.na(value)), aes(x=shreeve,fill=inv_type, y=..density..)) + geom_histogram(alpha=0.5, binwidth=1,position="identity") + geom_histogram(data=rn_rna,alpha=0.5, binwidth=1, position="identity", aes(x=shreeve, fill="Total Shreeve dist")) + scale_fill_manual(values=c("blue", "red", "black")) + ggtitle("Shreeve all data") +xlim(-0.5,20) 
+ggplot(data=rn_rw_long, aes(x=shreeve,fill=dataset, y=..density..)) + geom_histogram(alpha=0.5, binwidth=1,position="identity") + geom_histogram(data=rn_rna,alpha=0.5, binwidth=1, position="identity", aes(x=shreeve, fill="Total Shreeve dist")) + scale_fill_manual(values=c("blue", "red", "grey","black")) + ggtitle("Shreeve all data") +xlim(-0.5,20) 
 
 # scatterplot of riverwidth as a function of shreve order of river segments
-ggplot(data=subset(rwdata_long,!is.na(value)), aes(x=log(shreeve), y=log(value))) +   geom_point() +
+ggplot(data=rn_rw_long, aes(x=log(shreeve), y=log(width))) +   geom_point() +
   geom_density_2d_filled(alpha = 0.4) +
-  geom_density_2d(colour = "black") + facet_wrap(vars(inv_type))
+  geom_density_2d(colour = "black") + facet_wrap(vars(dataset))
+
+# scatterplot of riverwidth as a function of shreve order of river segments
+ggplot(data=rn_rw_long, aes(x=strahler, y=log(width))) +   geom_point() +
+  geom_density_2d_filled(alpha = 0.4) +
+  geom_density_2d(colour = "black") + facet_wrap(vars(dataset))
+
+# scatterplot of riverwidth as a function of shreve order of river segments
+ggplot(data=rn_rw_long, aes(x=strahler, y=log(shreeve))) +   geom_point() +
+  geom_density_2d_filled(alpha = 0.4) +
+  geom_density_2d(colour = "black") + facet_wrap(vars(dataset))
 
 # scatterplot of riverwidth as a function of x-coordinate of river segments
-ggplot(data=subset(rwdata_long,!is.na(value)), aes(x=log(x), y=log(value))) +   geom_point() +
+ggplot(data=rn_rw_long, aes(x=log(x), y=log(width))) +   geom_point() +
   geom_density_2d_filled(alpha = 0.4) +
-  geom_density_2d(colour = "black") + facet_wrap(vars(inv_type))
+  geom_density_2d(colour = "black") + facet_wrap(vars(dataset))
 
 # scatterplot of riverwidth as a function of y-coordinate of river segments
-ggplot(data=subset(rwdata_long,!is.na(value)), aes(x=log(y), y=log(value))) +   geom_point() +
+ggplot(data=rn_rw_long, aes(x=log(y), y=log(width))) + geom_point() +
   geom_density_2d_filled(alpha = 0.4) +
-  geom_density_2d(colour = "black") + facet_wrap(vars(inv_type))
+  geom_density_2d(colour = "black") + facet_wrap(vars(dataset))
+
+# Spatial resolution(river width data)
+band_width <- 37500
+kde <- rn_rw_long_sf %>% filter(dataset=="ef") %>% select(geometry) %>%
+  kde(band_width = band_width, kernel = "triweight", cell_size=25000)
+
+tm_shape(kde) +
+  tm_polygons(col = "kde_value", palette = "viridis") +
+   tm_layout(main.title= "Spatial resolution river width data(SERS)", 
+            title.position = c('left','top'),
+            main.title.size = 0.5)
+
+tm_shape(rn_rw_long_sf %>% filter(dataset=="ef")) +
+  tm_bubbles(size = 0.1, col = "red") +
+     tm_layout(main.title= "Spatial resolution river width data(SERS)", 
+            title.position = c('left','top'),
+            main.title.size = 0.5)
+
+# Spatial resolution(river width data)
+band_width <- 37500
+kde <- rn_rw_long_sf %>% filter(dataset=="bk") %>% select(geometry) %>%
+  kde(band_width = band_width, kernel = "triweight", cell_size=25000)
+
+tm_shape(kde) +
+  tm_polygons(col = "kde_value", palette = "viridis") +
+   tm_layout(main.title= "Spatial resolution river width data(LST)", 
+            title.position = c('left','top'),
+            main.title.size = 0.5)
+
+tm_shape(rn_rw_long_sf %>% filter(dataset=="bk")) +
+  tm_bubbles(size = 0.1, col = "red") +
+     tm_layout(main.title= "Spatial resolution river width data(LST)", 
+            title.position = c('left','top'),
+            main.title.size = 0.5)
+
+# Spatial resolution(widths from watercourse GIS layer)
+band_width <- 37500
+kde <- rn_rw_long_sf %>% filter(dataset=="wc") %>% select(geometry) %>%
+  kde(band_width = band_width, kernel = "triweight", cell_size=25000)
+
+tm_shape(kde) +
+  tm_polygons(col = "kde_value", palette = "viridis") +
+   tm_layout(main.title= "Spatial resolution river width data(wc polygons)", 
+            title.position = c('left','top'),
+            main.title.size = 0.5)
+
+tm_shape(rn_rw_long_sf %>% filter(dataset=="wc")) +
+  tm_bubbles(size = 0.1, col = "red") +
+     tm_layout(main.title= "Spatial resolution river width data(wc polygons)", 
+            title.position = c('left','top'),
+            main.title.size = 0.5)
+
+rn_rw_long %>% group_by(dataset) %>% summarize(mean(width,na.rm=TRUE),mean(shreeve,na.rm=TRUE),mean(strahler,na.rm=TRUE))
 
 ```
+
+```{r}
+
+
+
+```
+
 
 ## Summary of per basin figures
 

@@ -3,12 +3,12 @@
 -- Snap riverwidth data                                                                             --
 --  																								--
 -- This script is used to merge a GIS-layer from LST and											--
--- its associated rawdata retrieved from LST Jönköping(see mail from Joel Jansson Lst Jönköping)	--
+-- its associated rawdata retrieved from LST Jï¿½nkï¿½ping(see mail from Joel Jansson Lst Jï¿½nkï¿½ping)	--
 --																									--
--- @ Torbjörn Säterberg(torbjorn.saterberg@slu.se) 2022-12-15										--
+-- @ Torbjï¿½rn Sï¿½terberg(torbjorn.saterberg@slu.se) 2022-12-15										--
 ------------------------------------------------------------------------------------------------------
 
--- make a table with rawdata retrieved from Joel Jansson Lst Jönköping
+-- make a table with rawdata retrieved from Joel Jansson Lst Jï¿½nkï¿½ping
 drop table if exists rawdata.Biotopkartering_ProtokollA;
 CREATE TABLE rawdata.Biotopkartering_ProtokollA(
 LanNamn varchar(500),
@@ -24,7 +24,7 @@ InmDatum date,
 "dbo_ProtokollA.VattendragsID" int,
 UndID int,
 StrNr int,
-MaxförInvDatum	date,
+Maxfï¿½rInvDatum	date,
 LokaltVdrag varchar(500),
 DelomrOringProd int,
 Langd int,
@@ -340,7 +340,7 @@ add column block int2,
 add column tackningtotal int2,
 add column vattenforingklass bpchar(1);
 
--- Add data from excel-file (Joel Andersson LST Jönköping) to prota_inv_str GIS-layer 
+-- Add data from excel-file (Joel Andersson LST Jï¿½nkï¿½ping) to prota_inv_str GIS-layer 
 UPDATE rawdata.prota_inv_str_punkt 
 SET 
 --"Protokoll A" = predictors."Protokoll A",
@@ -361,7 +361,7 @@ block = predictors.block,
 tackningtotal = predictors.tackningtotal,
 vattenforingklass = predictors.vattenforingklass 
 FROM 
-(select distinct on ("Protokoll A") -- only select unique observations from .Biotopkartering_ProtokollA(see mail from Joel Jansson Lst Jönköping)
+(select distinct on ("Protokoll A") -- only select unique observations from .Biotopkartering_ProtokollA(see mail from Joel Jansson Lst Jï¿½nkï¿½ping)
 "Protokoll A",
 langdmanuell, 
 breddmax,
@@ -419,6 +419,8 @@ pisp2.punkttyp = snapped_inventory.punkttyp;
 -- delete some values that are completely off
 delete from rawdata.prota_inv_str_punkt 
 where gid in (22905, 101444, 53820, 32723, 80815);
+
+
 
 /*
 -- 
