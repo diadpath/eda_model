@@ -12,6 +12,15 @@ getUsername <- function(){
   name <- Sys.info()[["user"]]
   return(name)
 }
+
+#to load .Rdata object and change its name
+loadRData <- function(fileName){
+#loads an RData file, and returns it
+    load(fileName)
+    get(ls()[ls() != "fileName"])
+}
+
+
 #memory.l
 if (!grepl("report_loire", getwd())) {
   if(getUsername() == 'marion.legrand'){
@@ -1439,8 +1448,8 @@ ggplot(frsppt)+
 # Lower densities in France
 dev.off()
 
-png(str_c(imgwd,"density_per_country_per_method.png"),7,7,units="in",res=300)
-ggplot(frsppt)+
+png(str_c(imgwd,"density_per_country_per_method_2.png"),7,7,units="in",res=300)
+ggplot(frsppt[!is.na(frsppt$ef_fishingmethod),])+
 		stat_density(aes(x=log(densCS),fill=country),position="dodge",alpha=0.5) +
 		scale_fill_manual(values=c("FR"=bluesudo,"SP"=orangesudo,"PT"=greensudo)) +
 		facet_wrap( ~ ef_fishingmethod) +
@@ -2422,6 +2431,21 @@ legend("topright", legend = c("model", "data"), fill = grey(c(0.9, 0.3)))
 dev.off()
 
 
+# emu_FR
+
+ddd_FR <- ddd[substr(ddd$emu,1,2)=='FR',]
+ddd_FR$emu <- as.factor(as.character(ddd_FR$emu))
+png(filename=str_c(imgwd,"model_delta_scatterplot_emu_FR.png"),7,7,units="in",res=300)
+graphics::layout(1)
+par(mar = c(5, 10, 0.5, 0.5))
+result_emu = data.frame(data = tapply(ddd_FR$densCS>0, ddd_FR$emu, mean, 
+				na.rm = TRUE), model = tapply(ddd_FR$p, ddd_FR$emu, mean, na.rm = TRUE))
+barplot(t(as.matrix(result_emu * 100)), beside = TRUE, las = 1, horiz = TRUE, 
+		xlab = "occurence (%)", col = grey(c(0.3, 0.9)))
+legend("topright", legend = c("model", "data"), fill = grey(c(0.9, 0.3)))
+dev.off()
+
+
 #load_library("plotly")
 ## cumheightdam
 #plot_ly(ddd, x= ~distanceseakm., y=~altitudem., type="scatter", mode = "markers",	
@@ -2911,6 +2935,21 @@ graphics::layout(1)
 par(mar = c(5, 10, 0.5, 0.5))
 result_emu = data.frame(data = tapply(ddg$densCS, ddg$emu, mean, 
 				na.rm = TRUE), model = tapply(ddg$pgamma, ddg$emu, mean, na.rm = TRUE))
+barplot(t(as.matrix(result_emu)), beside = TRUE, las = 1, horiz = TRUE,  
+		xlab = expression('Density (>0)'~(Gamma)), col = grey(c(0.3, 0.9)))
+legend("topright", legend = c("model", "data"), fill = grey(c(0.9, 0.3)))
+dev.off()
+
+# emu_FR
+
+ddg_FR <- ddg[substr(ddg$emu,1,2)=='FR',]
+ddg_FR$emu <- as.factor(as.character(ddg_FR$emu))
+
+png(filename=str_c(imgwd,"model_gamma_scatterplot_emu_FR.png"),7,7,units="in",res=300)
+graphics::layout(1)
+par(mar = c(5, 10, 0.5, 0.5))
+result_emu = data.frame(data = tapply(ddg_FR$densCS, ddg_FR$emu, mean, 
+				na.rm = TRUE), model = tapply(ddg_FR$pgamma, ddg_FR$emu, mean, na.rm = TRUE))
 barplot(t(as.matrix(result_emu)), beside = TRUE, las = 1, horiz = TRUE,  
 		xlab = expression('Density (>0)'~(Gamma)), col = grey(c(0.3, 0.9)))
 legend("topright", legend = c("model", "data"), fill = grey(c(0.9, 0.3)))
@@ -8258,7 +8297,7 @@ View(rn_rna_predict[rn_rna_predict$coeffwettedsurfaceother>1,c("idsegment","wett
 #gamma, 
 #density,
 #density025
-#density0975
+#density975
 #nyellow_r
 #nyellow_o
 #nyellow,
@@ -8285,9 +8324,9 @@ load(file = paste(modelwd,"model_delta_2023.RData",sep = ""))
 load(file = paste(modelwd,"model_gamma_2023.RData",sep = "")) 
 load(file = paste(ddatawd,"ddd_delta_gamma1.Rdata",sep = "")) 
 #load(str_c(modelwd,"calibration_dataset_delta_gamma2020.Rdata"))
-
-years <- 1985:2021
 load(file=file.path(ddatawd,"rn_rna.Rdata")) #rn_rna, rn_rnag
+
+years <- 1985:1986#2021
 # this chunk uses the dataset generated befor
 
 stopifnot(nrow(rn_rna)==nrow(rn_rnag))
@@ -8298,6 +8337,8 @@ load(file=file.path(ddatawd,"rn_rna_predict.Rdata"))
 if ("coeffwettedsurfaceother" %in% colnames(rn_rna)) rn_rna<-select(rn_rna,-coeffwettedsurfaceother)
 rn_rna_predictshort <- rn_rna_predict[,c("idsegment","coeffwettedsurfaceother")]
 rn_rna <- left_join(rn_rna,rn_rna_predictshort)
+rm(rn_rna_predictshort)
+rm(rn_rna_predict)
 
 # this function generates bootstrap from ci of prediction
 # ci is not possible currently with newdata not null in predictions from VGAM
@@ -8306,13 +8347,13 @@ rn_rna <- left_join(rn_rna,rn_rna_predictshort)
 # View(rn_rna[rn_rna$country=='FR',c("idsegment","wettedsurfaceotherm2","coeffwettedsurfaceother")])
 pred_boot <- function(years, datag= rn_rnag, datapa=rn_rna){
   #datapa = rn_rna;datag = rn_rnag
-	modelyear <- array(0, dim=c(14, nrow(datapa), length(years)))
+	modelyear <- array(0, dim=c(21, nrow(datapa), length(years)))
 	dimnames(modelyear)[[1]] <- c(
 			"delta",
 			"gamma", 
 			"density",
 			"density025",
-			"density0975",
+			"density975",
 			"nyellow_r",
 			"nyellow_o",
 			"nyellow",
@@ -8321,11 +8362,17 @@ pred_boot <- function(years, datag= rn_rnag, datapa=rn_rna){
 			"nsilver",
 			"sex_ratio",  
 			"byellow",
-			"bsilver")
+			"bsilver",
+			"bmale",
+			"bfemale",
+			"nmale",
+			"nfemale",
+			"idsegment",
+			"emu",
+			"country")
 	dimnames(modelyear)[[3]]<-years
 	for (i in 1:length(years)){
 	  # i=1
-		cat(str_c(years[i],"\n"))
 		datapa$year <- years[i]
 		datag$year <- years[i]
 		# 	hydraulicdensityperm2. --> ok
@@ -8342,18 +8389,41 @@ pred_boot <- function(years, datag= rn_rnag, datapa=rn_rna){
 		modelyear["delta",,i] <-  colMeans(pred_pa_boot)
 		modelyear["gamma",,i] <-  colMeans(pred_g_boot)	
 		modelyear["density",,i] <- density
-		modelyear["density025",,i] <- apply(pred,2,quantile,probs=0.025, na.rm=TRUE)	
-		modelyear["density0975",,i] <- apply(pred, 2, quantile, probs=0.975,na.rm=TRUE)
-		modelyear["nyellow_r",,i] <- density * datapa$wettedsurfacem2 * datapa$isnotdry  
-		modelyear["nyellow_o",,i] <- density * datapa$wettedsurfaceotherm2  * 
-				datapa$isnotdry  * datapa$coeffwettedsurfaceother
-		modelyear["nyellow",,i] <-  coalesce(modelyear["nyellow_r",,i],0)+
-				coalesce(modelyear["nyellow_o",,i],0)
+		density025 <- apply(pred,2,quantile,probs=0.025, na.rm=TRUE)	
+		modelyear["density025",,i] <- density025
+		density975 <- apply(pred,2,quantile,probs=0.975, na.rm=TRUE)	
+		modelyear["density975",,i] <- density975
+    modelyear["nyellow_r",,i] <- density * datapa$wettedsurfacem2 * datapa$isnotdry  
+    modelyear["nyellow_o",,i] <- density * datapa$wettedsurfaceotherm2  * 
+    datapa$isnotdry  * datapa$coeffwettedsurfaceother
+    modelyear["nyellow",,i] <-  coalesce(modelyear["nyellow_r",,i],0)+
+    coalesce(modelyear["nyellow_o",,i],0)
 	}
 	return(modelyear)
 }
-system.time(modelyear <- pred_boot(years)) # 15721
-save(modelyear, file= str_c(ddatawd, "modelyear1_2023.Rdata"))
+for(i in 1:length(years))
+{
+  cat(str_c(years[i]," delta gamma \n"))
+  modelyear <- pred_boot(years[i])
+  save(modelyear, file= str_c(ddatawd, paste0("modelyear_deltagamma_med_",years[i],"_2023.Rdata"))) 
+  #UPDATE NYELLOW with density025 (to have CI 95%)
+  modelyear["nyellow_r",,1] <- modelyear["nyellow_r",,1] * modelyear["density025",,1] / modelyear["density",,1]
+  modelyear["nyellow_o",,1] <- modelyear["nyellow_o",,1] * modelyear["density025",,1] / modelyear["density",,1]
+  modelyear["nyellow",,1] <-  coalesce(modelyear["nyellow_r",,1],0) + coalesce(modelyear["nyellow_o",,1],0)
+  save(modelyear, file= str_c(ddatawd, paste0("modelyear_deltagamma_025_",years[i],"_2023.Rdata"))) 
+  #UPDATE NYELLOW with density975 (to have CI 95%)
+  modelyear["nyellow_r",,1] <- modelyear["nyellow_r",,1] * modelyear["density975",,1] / modelyear["density025",,1]
+  modelyear["nyellow_o",,1] <- modelyear["nyellow_o",,1] * modelyear["density975",,1] / modelyear["density025",,1]
+  modelyear["nyellow",,1] <-  coalesce(modelyear["nyellow_r",,1],0) + coalesce(modelyear["nyellow_o",,1],0)
+  save(modelyear, file= str_c(ddatawd, paste0("modelyear_deltagamma_975_",years[i],"_2023.Rdata"))) 
+  rm(modelyear)#to free memory
+}
+rm(model_delta)
+rm(model_gamma)
+rm(ddd_delta_gamma1)
+rm(rn_rna)
+rm(rn_rnag)
+rm(vvv)
 #save(modelyear, file= str_c(ddatawd, "modelyear.Rdata"))
 
 
@@ -8371,11 +8441,11 @@ save(modelyear, file= str_c(ddatawd, "modelyear1_2023.Rdata"))
 ################################
 
 # this must be run after the first part which takes 5 hours after purging the R (stop and restart)
-years <- 1985:2021#1985:2021
+years <- 1985#:1986#2021
 if("mgcv" %in% (.packages())){
   detach("package:mgcv", unload=TRUE) 
 }
-load(file= str_c(ddatawd, "modelyear1_2023.Rdata"))
+# load(file= str_c(ddatawd, "modelyear1_2023.Rdata"))
 load(file=file.path(ddatawd,"rn_rna_mu.Rdata")) # rn_rna_mu
 load(file=file.path(modelwd,"best_model_multinom_2023.Rdata")) 
 load(file=file.path(modelwd,"silver_mod_size.Rdata"))
@@ -8397,7 +8467,8 @@ rn_rna <- rn_rna_predict[, c("idsegment",
 				"wettedsurfaceotherm2",
 				"coeffwettedsurfaceother",
 				"isnotdry",
-				"density")]
+				"density",
+				"emu")]
 rn_rna <- rn_rna %>% mutate(
 		wettedsurfacem2 = coalesce(wettedsurfacem2, 0),
 		wettedsurfaceotherm2 = coalesce(wettedsurfaceotherm2, 0)
@@ -8411,33 +8482,41 @@ rn_rna$coeffwettedsurfaceother[is.na(rn_rna$coeffwettedsurfaceother)]<-1
 # summary(rn_rna$lriverwidthm.)
 
 
-rm(rn_rnag,rn_rna_predict)
-rm(vvv)			
-gc()
+rm(rn_rna_predict)
+# gc()
 
-View(rn_rna[rn_rna$country=='FR',c("idsegment","wettedsurfaceotherm2","coeffwettedsurfaceother")])
+# View(rn_rna[rn_rna$country=='FR',c("idsegment","wettedsurfaceotherm2","coeffwettedsurfaceother")])
 
-pred_multinom <- function(years, rn_rna_mu, rn_rna, modelyear, density){	
-	for (i in 1:dim(modelyear)[[3]]){
-		cat(years[i])
+pred_multinom <- function(year, rn_rna_mu, rn_rna, density="density"){	
+  for (i in 1:length(year)){
+    # i=1;year=1985;density="density"
 		# first predict size structure, this changes depending on the year
         if (density == "density") {
-		rn_rna_mu$pdeltagamma <- as.numeric(modelyear["density",,i])
-		rn_rna$pdeltagamma <- as.numeric(modelyear["density",,i])
+              # i=1;year=1985;density="density"
+			      cat(str_c(year[i]," mean density\n"))
+            load(file= str_c(ddatawd, paste0("modelyear_deltagamma_med_",year[i],"_2023.Rdata"))) 
+        		rn_rna_mu$pdeltagamma <- as.numeric(modelyear["density",,i])
+        		rn_rna$pdeltagamma <- as.numeric(modelyear["density",,i])
          } else if (density == "density025"){
+           cat(str_c(year[i]," CI 2.5% density\n"))
+           load(file= str_c(ddatawd, paste0("modelyear_deltagamma_025_",year[i],"_2023.Rdata"))) 
            rn_rna_mu$pdeltagamma <- as.numeric(modelyear["density025",,i])
            rn_rna$pdeltagamma <- as.numeric(modelyear["density025",,i])  
-         } else if (density == "density0975"){
-           rn_rna_mu$pdeltagamma <- as.numeric(modelyear["density0975",,i])
-           rn_rna$pdeltagamma <- as.numeric(modelyear["density0975",,i]) 
+         } else if (density == "density975"){
+           cat(str_c(year[i]," CI 97.5% density\n"))
+           load(file= str_c(ddatawd, paste0("modelyear_deltagamma_975_",year[i],"_2023.Rdata"))) 
+           rn_rna_mu$pdeltagamma <- as.numeric(modelyear["density975",,i])
+           rn_rna$pdeltagamma <- as.numeric(modelyear["density975",,i]) 
          }
 		rn_rna_mu$pdeltagamma <- Hmisc::impute(rn_rna_mu$pdeltagamma)
-		rn_rna_mu$year <- years[i]
+		rn_rna_mu$year <- year[i]
 		# rn_rna_mu must be exactly the same as prediction so the joining with country is done later
+		cat(str_c(year[i]," multinom predict\n"))
 		pmu =predict.vgam(best_model_multinom, newdata = rn_rna_mu, type = "response") # no se fit
 		colnames(pmu) <- paste0("pmu_", colnames(pmu)) # one column for each class size
 		pmu <- as.data.frame(pmu)
 		rn_rna_mu2 <- cbind(rn_rna_mu[,c("idsegment", "pdeltagamma"),drop=FALSE], pmu)
+		rm(pmu)
 		#change version alpha
 		rn_rna_mu2$pdeltagamma[as.numeric(modelyear["delta",,i]<0.01)] <- 0
 		rn_rna_mu2 <- rn_rna_mu2 %>% 
@@ -8454,7 +8533,12 @@ pred_multinom <- function(years, rn_rna_mu, rn_rna, modelyear, density){
 								"wettedsurfacem2",
 								"wettedsurfaceotherm2",
 								"coeffwettedsurfaceother",
-								"isnotdry")],
+								"isnotdry",
+								"distanceseakm.",
+								"dist_from_gibraltar_km",								
+								"altitudem",
+								"strahler",
+								"emu")],
 				rn_rna_mu2 , by= "idsegment")
 		rn_rna_mu2 <- mutate(rn_rna_mu2, country= recode(country, "SP"="SPPT", "PT"="SPPT"))
 		rn_rna_mu2 <- inner_join(rn_rna_mu2, table_weight_yellow, by = "country")
@@ -8481,7 +8565,7 @@ pred_multinom <- function(years, rn_rna_mu, rn_rna, modelyear, density){
 		
 		# second predict the silver (also depends on pdeltagamma)
 		# note we don't need pmu_1
-		rn_rna_silver <- left_join(rn_rna[,
+		rn_rna_silver <- rn_rna_mu2[,
 						c("idsegment", 
 								"country", 
 								"wettedsurfacem2", 
@@ -8491,12 +8575,10 @@ pred_multinom <- function(years, rn_rna_mu, rn_rna, modelyear, density){
 								"distanceseakm.",
 								"dist_from_gibraltar_km",								
 								"altitudem",
-								"strahler"
-						)], rn_rna_mu2[,
-						c("idsegment", 
+								"strahler", 
 								"pdeltagamma", 
-								"pmu_2", "pmu_3", "pmu_4", "pmu_5", "pmu_6")		
-				], by="idsegment")
+								"pmu_2", "pmu_3", "pmu_4", "pmu_5", "pmu_6")]
+		rm(rn_rna_mu2)
 		rn_rna_silver$month2 <-"9"
 		# this will be merged back later
 		rn_rna_silver <- rn_rna_silver[complete.cases(rn_rna_silver), ]
@@ -8507,7 +8589,7 @@ pred_multinom <- function(years, rn_rna_mu, rn_rna, modelyear, density){
 				cols = starts_with("pmu_"),
 				names_to = "size",
 				values_to = "pmu") # predictions multinom
-		
+	rm(rn_rna_silver)	
 		
 # the columns were starting with "pmu" which was handy to select columns in the pivot function
 # but in the silver mod the names are different
@@ -8525,9 +8607,11 @@ pred_multinom <- function(years, rn_rna_mu, rn_rna, modelyear, density){
 # e.g perc male might be something like 20 % in each size classe
 # 0.2 *0.1 + 0.2 *0.1 + 0.2 *0 + 0.2*0 + 0.2*0=20 %
 # the sum is done  by idsegment
+		cat(str_c(year[i]," multinom predict size \n"))
 		pr <- predict(silver_mod_size, newdata=rn_rna_silver_l, type= "response")
 		rn_rna_silver_l$pf <- pr[,"female"] 
 		rn_rna_silver_l$pm <- pr[,"male"]
+		rm(pr)
 # the third column "yellow" is not used
 		
 # regrouping by idsegment and summing over size classes to get female and male percentage
@@ -8555,6 +8639,7 @@ pred_multinom <- function(years, rn_rna_mu, rn_rna, modelyear, density){
 						values_from=c("pf.pmu","pm.pmu"), 
 						names_prefix ="",
 						names_sep ="") 
+		rm(rn_rna_silver_l)
 		
 		# males in one class over 450, all other classes dropped
 		rn_rna_silver_sexe_detail$pm.pmu4 = 
@@ -8579,13 +8664,15 @@ pred_multinom <- function(years, rn_rna_mu, rn_rna, modelyear, density){
 										"wettedsurfacem2", 
 										"wettedsurfaceotherm2", 
 										"coeffwettedsurfaceother",
-										"isnotdry"
+										"isnotdry",
+										"emu"
 								)],rn_rna_silver_sexe_detail, by= "idsegment")
 		# join weights
 		rn_rna_silver_sexe_detail <- left_join(rn_rna_silver_sexe_detail,
 				table_weight_silver,
 				by="country")
 		# final calculations	
+		cat(str_c(year[i]," multinom final calc \n"))
 		rn_rna_silver_sexe_detail <-
 				rn_rna_silver_sexe_detail %>%		
 				mutate(
@@ -8657,38 +8744,105 @@ pred_multinom <- function(years, rn_rna_mu, rn_rna, modelyear, density){
 				rn_rna_silver_sexe,
 				by = "idsegment"
 		)
+		rm(rn_rna_silver_sexe)
+		rm(rn_rna_silver_sexe_detail)
 #		stopifnot(all.equal(head(rn_rna_predict$pdeltagamma * 
 #						rn_rna_predict$psilver * 
 #						coalesce(rn_rna_predict$wettedsurfacem2, 0) *
 #						rn_rna_predict$isnotdry  ) ,
 #		head(rn_rna_predict$nr)
 #		))
+		
 		modelyear["nsilver_r",,i] <- rn_rna_predict$nsilver_r				
 		modelyear["nsilver_o",,i] <- rn_rna_predict$nsilver_o
 		modelyear["nsilver",,i] <-  rn_rna_predict$nsilver
 		modelyear["sex_ratio",,i] <- rn_rna_predict$nmale/rn_rna_predict$nfemale
-		modelyear["sex_ratio",,i] <- rn_rna_predict$nmale/rn_rna_predict$nfemale
+		# modelyear["sex_ratio",,i] <- rn_rna_predict$nmale/rn_rna_predict$nfemale
 		modelyear["bsilver",,i] <-  rn_rna_predict$bsilver
+		modelyear["bmale",,i] <-  rn_rna_predict$bmale
+		modelyear["bfemale",,i] <-  rn_rna_predict$bfemale
+		modelyear["nmale",,i] <-  rn_rna_predict$nmale
+		modelyear["nfemale",,i] <-  rn_rna_predict$nfemale
+		modelyear["country",,i] <-  rn_rna_predict$country
+		modelyear["emu",,i] <-  rn_rna_predict$emu
+		modelyear["idsegment",,i] <-  rn_rna_predict$idsegment
 		
-		gc()
+		rm(rn_rna_predict)
 	}
 	return(modelyear)
 }
 
-system.time(modelyear <- pred_multinom(years, rn_rna_mu, rn_rna, modelyear))/60
-system.time(modelyear025 <- pred_multinom(years, rn_rna_mu, rn_rna, modelyear ,density="density025"))/60
-system.time(modelyear0975 <- pred_multinom(years, rn_rna_mu, rn_rna, modelyear, "density09725"))/60
-save(modelyear, file= str_c(ddatawd, "modelyear_2023.Rdata"))
-load(file= str_c(ddatawd, "modelyear_2023.Rdata"))
+for (i in 1:length(years))
+{
+  # i=1
+  modelyear_med <- pred_multinom(years[i], rn_rna_mu, rn_rna, density="density")
+  save(modelyear_med, file= str_c(ddatawd, paste0("modelyear_complete_med_",years[i],"_2023.Rdata")))
+  rm(modelyear_med)
+  modelyear025 <- pred_multinom(years[i], rn_rna_mu, rn_rna, density="density025")
+  save(modelyear025, file= str_c(ddatawd, paste0("modelyear_complete_025_",years[i],"_2023.Rdata")))
+  rm(modelyear025)
+  modelyear975 <- pred_multinom(years[i], rn_rna_mu, rn_rna, "density975")
+  save(modelyear975, file= str_c(ddatawd, paste0("modelyear_complete_975_",years[i],"_2023.Rdata")))
+  rm(modelyear975)
+}
+rm(rn_rna)
+rm(rn_rna_mu)
+rm(silver_mod_size)
+rm(table_weight_silver)
+rm(table_weight_yellow)
 
-# ATTENTION perc_female is female / yellow + male + female 
-# ATTENTION weights are in g
-nnn <- match("2021",dimnames(modelyear)[3][[1]])
+# load(file= str_c(ddatawd, "modelyear_2023.Rdata"))
+# 
+# # ATTENTION perc_female is female / yellow + male + female 
+# # ATTENTION weights are in g
+# nnn <- match("2021",dimnames(modelyear)[3][[1]])
+# 
+# 
+# nsilver<- colSums(modelyear["nsilver",,], na.rm=TRUE)/10^6 
+# plot(dimnames(modelyear)[3][[1]], nsilver )
+# modelyear[,1:100,17]
+
+```
+
+##Bind all bootstrap files in 1 file
+```{r bootstrap_bind, echo=FALSE, eval=FALSE}
+library(abind)
+
+#to load all modelyear by year and calc type (CI or med)
+bind_modelyear_array <- function(period,modelname){
+  progress_bar <- txtProgressBar(min=0, max=length(period), style = 3, width = 50, char="=")
+  binded_array <- loadRData(file= str_c(ddatawd, paste0(modelname,period[1],"_2023.Rdata"))) 
+  setTxtProgressBar(progress_bar, value = 1)
+  #loop over all years specified and bind it
+  for (i in 2:length(period))
+  {
+    # i=2
+    temp <- loadRData( file= str_c(ddatawd, paste0(modelname,period[i],"_2023.Rdata")))
+    binded_array <- abind(binded_array,temp,along=3)
+    rm(temp)
+    setTxtProgressBar(progress_bar, value = i)
+  }
+  close(progress_bar)
+  return(binded_array)
+}
 
 
-nsilver<- colSums(modelyear["nsilver",,], na.rm=TRUE)/10^6 
-plot(dimnames(modelyear)[3][[1]], nsilver )
-modelyear[,1:100,17]
+array_to_bind <- c(#"modelyear_complete_med_",
+                   "modelyear_complete_025_"#,
+                   #"modelyear_complete_975_"
+                   )
+years <- 1985:2021
+
+for (j in 1:length(array_to_bind)){
+  cat(str_c(array_to_bind[j], " ", years[1]," to ",years[length(years)], "\n"))
+  modelyear_final <- bind_modelyear_array(years,array_to_bind[j])
+  save(modelyear_final, file= str_c(ddatawd, 
+                                    paste0(array_to_bind[j],years[1],"_to_",years[length(years)],"_2023.Rdata")))
+  rm(modelyear_final)
+}
+
+
+
 ```
 
 ## Fecundity data
@@ -9355,7 +9509,7 @@ fun_modelyear_long <- function(
 
 eda_data_long_list <- mapply(fun_modelyear_long,
 		var=c("nsilver","nyellow","nsilver_r","nsilver_o","byellow","bsilver",
-				"delta","gamma","density","density025","density0975","sex_ratio"),				
+				"delta","gamma","density","density025","density975","sex_ratio"),				
 		SIMPLIFY = FALSE)
 eda_data_long <- eda_data_long_list[["nsilver"]] %>% rename(nsilver=the_var)
 eda_data_long <- cbind(eda_data_long,"nyellow"=eda_data_long_list[["nyellow"]]$the_var)
@@ -9367,7 +9521,7 @@ eda_data_long <- cbind(eda_data_long,"delta"=eda_data_long_list[["delta"]]$the_v
 eda_data_long <- cbind(eda_data_long,"gamma"=eda_data_long_list[["gamma"]]$the_var)
 eda_data_long <- cbind(eda_data_long,"density"=eda_data_long_list[["density"]]$the_var)
 eda_data_long <- cbind(eda_data_long,"density025"=eda_data_long_list[["density025"]]$the_var)
-eda_data_long <- cbind(eda_data_long,"density0975"=eda_data_long_list[["density0975"]]$the_var)
+eda_data_long <- cbind(eda_data_long,"density975"=eda_data_long_list[["density975"]]$the_var)
 eda_data_long <- cbind(eda_data_long,"sex_ratio"=eda_data_long_list[["sex_ratio"]]$the_var)
 save(eda_data_long, file = file.path(ddatawd,"eda_data_long.Rdata"))
 rm(modelyear)
@@ -9441,7 +9595,7 @@ pred_boot <- function(years, datag= rn_rnag, datapa=rn_rna){
 			"gamma", 
 			"density",
 			"density025",
-			"density0975",
+			"density975",
 			"nyellow_r",
 			"nyellow_o",
 			"nyellow",
@@ -9467,7 +9621,7 @@ pred_boot <- function(years, datag= rn_rnag, datapa=rn_rna){
 		modelyear["gamma",,i] <-  colMeans(pred_g_boot)	
 		modelyear["density",,i] <- density
 		modelyear["density025",,i] <- apply(pred,2,quantile,probs=0.025, na.rm=TRUE)	
-		modelyear["density0975",,i] <- apply(pred, 2, quantile, probs=0.975,na.rm=TRUE)
+		modelyear["density975",,i] <- apply(pred, 2, quantile, probs=0.975,na.rm=TRUE)
 		modelyear["nyellow_r",,i] <- density * datapa$wettedsurfacem2 * datapa$isnotdry  
 		modelyear["nyellow_o",,i] <- density * datapa$wettedsurfaceotherm2  * datapa$isnotdry * datapa$coeffwettedsurfaceother 
 		modelyear["nyellow",,i] <- coalesce(modelyear["nyellow_r",,i],0)+
@@ -9863,7 +10017,7 @@ fun_modelyear <- function(var="nsilver",
 
 eda_data_nat <- mapply(fun_modelyear,
 		var=c("nsilver","nyellow","nsilver_r","nsilver_o","byellow","bsilver",
-				"delta","density","density025","density0975","sex_ratio"),
+				"delta","density","density025","density975","sex_ratio"),
 		summary_func=c(rep("sum",6), rep("mean",5)),
 		na.rm=TRUE,
 		SIMPLIFY = FALSE)
@@ -9908,7 +10062,7 @@ write.csv(surf_per_emu_watertype,  str_c(tablewd,"surf_per_emu_watertype0.csv"))
 load(file= str_c(ddatawd, "modelyear23nodam.Rdata"))
 eda_data_nat_no_dam <- mapply(fun_modelyear,
 		var=c("nsilver","nyellow","nsilver_r","nsilver_o","byellow","bsilver",
-				"delta","density","density025","density0975","sex_ratio"),
+				"delta","density","density025","density975","sex_ratio"),
 		summary_func=c(rep("sum",6), rep("mean",5)),
 		na.rm=TRUE,
 		SIMPLIFY = FALSE)
@@ -10005,7 +10159,7 @@ fun_modelyear_long <- function(
 
 eda_data_long_list <- mapply(fun_modelyear_long,
 		var=c("nsilver","nyellow","nsilver_r","nsilver_o","byellow","bsilver",
-				"delta","gamma","density","density025","density0975","sex_ratio"),				
+				"delta","gamma","density","density025","density975","sex_ratio"),				
 		SIMPLIFY = FALSE)
 eda_data_long <- eda_data_long_list[["nsilver"]] %>% rename(nsilver=the_var)
 eda_data_long <- cbind(eda_data_long,"nyellow"=eda_data_long_list[["nyellow"]]$the_var)
@@ -10017,7 +10171,7 @@ eda_data_long <- cbind(eda_data_long,"delta"=eda_data_long_list[["delta"]]$the_v
 eda_data_long <- cbind(eda_data_long,"gamma"=eda_data_long_list[["gamma"]]$the_var)
 eda_data_long <- cbind(eda_data_long,"density"=eda_data_long_list[["density"]]$the_var)
 eda_data_long <- cbind(eda_data_long,"density025"=eda_data_long_list[["density025"]]$the_var)
-eda_data_long <- cbind(eda_data_long,"density0975"=eda_data_long_list[["density0975"]]$the_var)
+eda_data_long <- cbind(eda_data_long,"density975"=eda_data_long_list[["density975"]]$the_var)
 eda_data_long <- cbind(eda_data_long,"sex_ratio"=eda_data_long_list[["sex_ratio"]]$the_var)
 save(eda_data_long, file = file.path(ddatawd,"eda_data_long_nodam.Rdata"))
 #load(file = file.path(ddatawd,"eda_data_long_nodam.Rdata"))
@@ -10270,7 +10424,7 @@ DBI::dbExecute(con,"UPDATE  dbeel_rivers.silver_upstream_nodam set geom=rn.geom 
 ```
 
 ## Additional results or data for annexes
- ### Main model
+### Main model
 ```{r result_exploration, echo=FALSE, eval=FALSE}
 load(file=str_c(ddatawd, "rn_rna_predict.Rdata")) # 512711
 load(file=str_c(ddatawd, "table_weight_silver.Rdata"))
@@ -11080,46 +11234,154 @@ bind_rows(
 				booktabs=TRUE,
 				include.rownames = FALSE)
 
-## A tibble: 3 x 2
-#country avg_density
-#<fct>         <dbl>
-#1 FR          0.0168 # very close to 1.63 OK
-#2 PT          0.0470 
-#3 SP          0.00739
+#########################################################################
+########## NEW TABLE with CI, based upon Bootstrap dataset ##############
+#########################################################################
+#we build a dataset that contains med and CI95% values of density, abundance and biomass for yellow and silver eels
+#data are grouped by EMU
+#this is done only for FR but could easily be updated with the filter() function
+#to prevent R to crash beacause of lack of memory, we work on eacy annualy dataset individually and then bind the results together
 
+#first specify the years
+years <- 1985:1986
 
-#AVERAGE DENSITY PRODUCTION
-# per country
-# per sudoe
-# per seaidsegment
-# per emu
+#create a dataset which will saved grouped results
 
-#AVERAGE DENSITY < 10 km from the sea
-# per country
-# per sudoe
-# per seaidsegment
-# per emu
+final_table <- data.frame(matrix(ncol = 41, nrow = 0))
+progress_bar <- txtProgressBar(min=0, max=length(years), style = 3, width = 50, char="=")
+for(i in 1:length(years))
+{
+  # i=1
+  #the names of files
+  #med values
+  rdata_med <- str_c(ddatawd,paste0("modelyear_complete_med_",years[i],"_2023.Rdata"))
+  #CI 2.5%
+  rdata_025 <- str_c(ddatawd,paste0("modelyear_complete_025_",years[i],"_2023.Rdata"))
+  #CI 97.5%
+  rdata_975 <- str_c(ddatawd,paste0("modelyear_complete_975_",years[i],"_2023.Rdata"))
+  
+  #load data in 3 distinct arrays, transformed into data.frame (because we have only 1 year)
+  data_med <- as.data.frame(t(loadRData(rdata_med)[,,1]))
+  data_025 <- as.data.frame(t(loadRData(rdata_025)[,,1]))
+  data_975 <- as.data.frame(t(loadRData(rdata_975)[,,1]))
+  
+  #all datasets are ordered by idsegment, so we could bind them on the 1st dimension 
+  #we first remove duplicated columns and then rename columns (name of values) to add CI suffix 
+  col_to_removes <- which(colnames(data_025) %in% c("delta", "gamma", "density", "density025","density975","idsegment","emu","country","sexratio"))
+  data_025 <- data_025[,-col_to_removes]
+  colnames(data_025) <- paste(colnames(data_025) , "025", sep="_")
+  data_975 <- data_975[,-col_to_removes]
+  colnames(data_975) <- paste(colnames(data_975) , "975", sep="_")
+  
+  #bind arrays
+  data_med_CI <- cbind(cbind(data_med,data_025),data_975)
+  rm(data_med,data_025,data_975)#to free memory
 
-# BIOMASS
+  #change type of column to numeric (they are all in character)
+  data_med_CI <- data_med_CI %>%
+                    mutate(across(colnames(data_med_CI)[-which(colnames(data_med_CI) %in% c("idsegment","emu","country"))], as.numeric))
+  
+  #group by emu's
+  temp <- data_med_CI %>%
+        filter(country=='FR',
+               substr(emu,1,2)=='FR') %>%
+        group_by(emu) %>%
+          summarize("density"=mean(density, na.rm=TRUE),
+                    "density025"=mean(density025, na.rm=TRUE),
+                    "density975"=mean(density975, na.rm=TRUE),
+    								"nyellow_r"=round(sum(nyellow_r, na.rm=TRUE)/10^6, 3),	
+    								"nyellow_r_025"=round(sum(nyellow_r_025, na.rm=TRUE)/10^6, 3),
+    								"nyellow_r_975"=round(sum(nyellow_r_975, na.rm=TRUE)/10^6, 3),
+    								"nyellow_o"=round(sum(nyellow_o, na.rm=TRUE)/10^6,3),		
+    								"nyellow_o_025"=round(sum(nyellow_o_025, na.rm=TRUE)/10^6, 3),
+    								"nyellow_o_975"=round(sum(nyellow_o_975, na.rm=TRUE)/10^6, 3),
+    								"nyellow"=round(sum(nyellow, na.rm=TRUE)/10^6,3),
+      							"nyellow_025"=round(sum(nyellow_025, na.rm=TRUE)/10^6, 3),
+    								"nyellow_975"=round(sum(nyellow_975, na.rm=TRUE)/10^6, 3),
+      							"nsilver_r"=round(sum(nsilver_r, na.rm=TRUE)/10^6, 3),	
+    								"nsilver_r_025"=round(sum(nsilver_r_025, na.rm=TRUE)/10^6, 3),
+    								"nsilver_r_975"=round(sum(nsilver_r_975, na.rm=TRUE)/10^6, 3),
+    								"nsilver_o"=round(sum(nsilver_o, na.rm=TRUE)/10^6,3),		
+    								"nsilver_o_025"=round(sum(nsilver_o_025, na.rm=TRUE)/10^6, 3),
+    								"nsilver_o_975"=round(sum(nsilver_o_975, na.rm=TRUE)/10^6, 3),
+    								"nsilver"=round(sum(nsilver, na.rm=TRUE)/10^6,3),
+      							"nsilver_025"=round(sum(nsilver_025, na.rm=TRUE)/10^6, 3),
+    								"nsilver_975"=round(sum(nsilver_975, na.rm=TRUE)/10^6, 3),
+    								"nmale"=round(sum(nmale, na.rm=TRUE)/10^6,3),
+      							"nmale_025"=round(sum(nmale_025, na.rm=TRUE)/10^6, 3),
+    								"nmale_975"=round(sum(nmale_975, na.rm=TRUE)/10^6, 3),
+    								"nfemale"=round(sum(nfemale, na.rm=TRUE)/10^6,3),
+      							"nfemale_025"=round(sum(nfemale_025, na.rm=TRUE)/10^6, 3),
+    								"nfemale_975"=round(sum(nfemale_975, na.rm=TRUE)/10^6, 3),
+      							"byellow"=round(sum(byellow, na.rm=TRUE)/10^6,3),
+      							"byellow_025"=round(sum(byellow_025, na.rm=TRUE)/10^6, 3),
+    								"byellow_975"=round(sum(byellow_975, na.rm=TRUE)/10^6, 3),
+      							"bsilver"=round(sum(bsilver, na.rm=TRUE)/10^6,3),
+      							"bsilver_025"=round(sum(bsilver_025, na.rm=TRUE)/10^6, 3),
+    								"bsilver_975"=round(sum(bsilver_975, na.rm=TRUE)/10^6, 3),
+    								"bmale"=round(sum(bmale, na.rm=TRUE)/10^6,3),
+      							"bmale_025"=round(sum(bmale_025, na.rm=TRUE)/10^6, 3),
+    								"bmale_975"=round(sum(bmale_975, na.rm=TRUE)/10^6, 3),
+    								"bfemale"=round(sum(bfemale, na.rm=TRUE)/10^6,3),
+      							"bfemale_025"=round(sum(bfemale_025, na.rm=TRUE)/10^6, 3),
+    								"bfemale_975"=round(sum(bfemale_975, na.rm=TRUE)/10^6, 3)
+          )
+  
+  temp <- cbind("years"=as.matrix(rep(years[i],nrow(temp))),temp)
 
+  final_table <- rbind.data.frame(final_table,temp)
+  setTxtProgressBar(progress_bar, value = i)
+}
 
+close(progress_bar)
 
-# NB SILVER PER HA surface basin
-
-
-# NB SILVER PER CLASS dam height
-
-# NB SILVER PER CLASS distance sea
-
-# AVERAGE male percentage / female percentage
-
-# effect of dams on river accessibility
-
-#  delta * perc class taille 150 ~ distance_sea - logistic model - d50
-#  delta * perc class taille 150-300 ~ distance_sea - logistic model - d50
-#  delta * perc class taille 300-450 ~ distance_sea - logistic model - d50
-
-
+#add summary per year
+final_table <- rbind.data.frame(final_table,
+                                temp <- final_table %>%
+                                  group_by(years) %>%
+                                  summarize("emu" = "All",
+                                            "density"=mean(density, na.rm=TRUE),
+                                            "density025"=mean(density025, na.rm=TRUE),
+                                            "density975"=mean(density975, na.rm=TRUE),
+                                  					"nyellow_r"=sum(nyellow_r, na.rm=TRUE),	
+                                  					"nyellow_r_025"=round(mean(nyellow_r_025, na.rm=TRUE),
+                                  					"nyellow_r_975"=round(mean(nyellow_r_975, na.rm=TRUE),
+                                  					"nyellow_o"=sum(nyellow_o, na.rm=TRUE),		
+                                  					"nyellow_o_025"=round(mean(nyellow_o_025, na.rm=TRUE),
+                                  					"nyellow_o_975"=round(mean(nyellow_o_975, na.rm=TRUE),
+                                  					"nyellow"=sum(nyellow, na.rm=TRUE),
+                                  					"nyellow_025"=round(mean(nyellow_025, na.rm=TRUE),
+                                  					"nyellow_975"=round(mean(nyellow_975, na.rm=TRUE),
+                                  					"nsilver_r"=sum(nsilver_r, na.rm=TRUE),	
+                                  					"nsilver_r_025"=round(mean(nsilver_r_025, na.rm=TRUE),
+                                  					"nsilver_r_975"=round(mean(nsilver_r_975, na.rm=TRUE),
+                                  					"nsilver_o"=sum(nsilver_o, na.rm=TRUE),		
+                                  					"nsilver_o_025"=round(mean(nsilver_o_025, na.rm=TRUE),
+                                  					"nsilver_o_975"=round(mean(nsilver_o_975, na.rm=TRUE),
+                                  					"nsilver"=sum(nsilver, na.rm=TRUE),
+                                  					"nsilver_025"=round(mean(nsilver_025, na.rm=TRUE),
+                                  					"nsilver_975"=round(mean(nsilver_975, na.rm=TRUE),
+                                  					"nmale"=sum(nmale, na.rm=TRUE),
+                                  					"nmale_025"=round(mean(nmale_025, na.rm=TRUE),
+                                  					"nmale_975"=round(mean(nmale_975, na.rm=TRUE),
+                                  					"nfemale"=sum(nfemale, na.rm=TRUE),
+                                  					"nfemale_025"=round(mean(nfemale_025, na.rm=TRUE),
+                                  					"nfemale_975"=round(mean(nfemale_975, na.rm=TRUE),
+                                  					"byellow"=sum(byellow, na.rm=TRUE),
+                                  					"byellow_025"=round(mean(byellow_025, na.rm=TRUE),
+                                  					"byellow_975"=round(mean(byellow_975, na.rm=TRUE),
+                                  					"bsilver"=sum(bsilver, na.rm=TRUE),
+                                  					"bsilver_025"=round(mean(bsilver_025, na.rm=TRUE),
+                                  					"bsilver_975"=round(mean(bsilver_975, na.rm=TRUE),
+                                  					"bmale"=sum(bmale, na.rm=TRUE),
+                                  					"bmale_025"=round(mean(bmale_025, na.rm=TRUE),
+                                  					"bmale_975"=round(mean(bmale_975, na.rm=TRUE),
+                                  					"bfemale"=sum(bfemale, na.rm=TRUE),
+                                  					"bfemale_025"=round(mean(bfemale_025, na.rm=TRUE),3),
+                                  					"bfemale_975"=round(mean(bfemale_975, na.rm=TRUE),3))
+            )
+  
+  
 save(vvv, file=paste0(ddatawd,"vvv_2023.Rdata"))
 
 ```
@@ -11636,7 +11898,7 @@ fun_modelyear <- function(var="nsilver",
 
 eda_data_all <- mapply(fun_modelyear,
 		var=c("nsilver","nyellow","nyellow_o","nyellow_r","nsilver_r","nsilver_o","byellow","bsilver",
-				"delta","density","density025","density0975","sex_ratio"),
+				"delta","density","density025","density975","sex_ratio"),
 		summary_func=c(rep("sum",8), rep("mean",5)),
 		is_sudo_only=FALSE,
 		na.rm=TRUE,
@@ -11651,7 +11913,7 @@ eda_data_sudo_only <- mapply(fun_modelyear,
 		      "nsilver_o",#for other water surfaces
 		      "byellow",
 		      "bsilver",
-				"delta","density","density025","density0975","sex_ratio"),
+				"delta","density","density025","density975","sex_ratio"),
 		summary_func=c(rep("sum",8), rep("mean",5)),
 		is_sudo_only=TRUE,
 		na.rm=TRUE,
@@ -11789,19 +12051,19 @@ table(eda_data_all_2023$var)
 #density
 eda_data_all_FR_d <- bind_rows(
                         eda_data_all_2023 %>%
-                          filter(geo_level=="country" & geo_label=="FR" & var %in% c("density","density025","density0975")) ,
+                          filter(geo_level=="country" & geo_label=="FR" & var %in% c("density","density025","density975")) ,
                         eda_data_all_2021 %>%
-                          filter(geo_level=="country" & geo_label=="FR" & var %in% c("density","density025","density0975"))) %>%
+                          filter(geo_level=="country" & geo_label=="FR" & var %in% c("density","density025","density975"))) %>%
                   pivot_wider(names_from="var",values_from="value")
 
-# summary(eda_data_all_FR_d$density0975)
+# summary(eda_data_all_FR_d$density975)
 
 png(file=paste(imgwd,"eels_density_1985_2023.png",sep=""), 10,10,units="in",res=300)
 #nsilver & nyellow 1985 --> 2001
 p <- ggplot(data=eda_data_all_FR_d,aes(x=year,y = density, group=run_eda, fill=run_eda)) +
   geom_point(size=1) +
   geom_line() +
-  geom_ribbon(aes(ymin=density025, ymax=density0975),alpha=0.2) +
+  geom_ribbon(aes(ymin=density025, ymax=density975),alpha=0.2) +
   # geom_point(data=eda_data_all_FR[eda_data_all_FR$var=="nyellow",],aes(y=value),size=1,color="darkblue")+
   labs(x="Year",y="Density",fill="EDA run") +
   # scale_color_manual(labels = c("2017","2019"), 
