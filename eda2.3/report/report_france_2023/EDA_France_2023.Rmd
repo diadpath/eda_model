@@ -8861,7 +8861,7 @@ pred_multinom_silver <- function(p_rn_rna_mu){
   				"bfemale" = bfemaler + bfemalew,
   				"nmale" = nmaler + nmalew,
   				"nfemale" = nfemaler + nfemalew,
-  				"sex_ratio" = nmale/nfemale
+  				"sex_ratio" = nmale/nfemale,
   				
   				"nsilver_r"= nmaler + nfemaler,
   				"bsilver_r"= bmaler + bfemaler,
