@@ -276,7 +276,7 @@ round-pad = false}%
  
  %pour les tableaux
  \renewcommand{\thetable}{\Roman{chapter}.\arabic{table}.}
- \captionsetup[table]{name = Tableau,tableposition=top}
+ \captionsetup[table]{name = Table,tableposition=top}
  
 % % -------Sommaire------------- %
  \addto\captionsfrench{\renewcommand{\contentsname}{Sommaire}}
@@ -353,7 +353,7 @@ round-pad = false}%
 %\addto{\captionsfrench}{\renewcommand{\abstractname}{Resume}}
 %\addto{\captionsfrench}{\renewcommand{\glossaryname}{Glossaire}}
 %\addto{\captionsfrench}{\renewcommand{\tablename}{Tableau}}
-
+\renewcommand{\bibsection}{\section*{References}}
 
 % ======================commandes perso===================================
 \newcommand{\TODO}[2][mauvefonce]{\textcolor{#1}{TODO : #2}}
@@ -375,12 +375,20 @@ round-pad = false}%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % FIN DU CHARGEMENT DES PACKAGE
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% change table of contents names
+\renewcommand{\contentsname}{Table of contents}
+% include references in table of contents
+\usepackage[nottoc]{tocbibind}
+
 \begin{document}
 \SweaveOpts{concordance=TRUE}
 
-%\SweaveOpts{concordance=TRUE}
 \bibliographystyle{cjfas}
 \input{EDA_title.tex}
+
+\clearpage
+\pagestyle{standard_style}
+\tableofcontents
 
 \clearpage
 \pagestyle{standard_style}
@@ -467,11 +475,11 @@ applied to the \glspl{riversegment}.
 \end{figure}
 %==========================================================================
 
-In 2022, a previous SUDOANG project \citep{mateo_Escapement_2022} was carried out to collect a set of data 
+In 2022, a previous SUDOANG project \citep{briand_EelDensityAnalysis_} was carried out to collect a set of data 
 on the eel stock and river characteristics, thanks to the
 contribution of the SUDOE water managers and SUDOANG researchers. Data from
 River basin network for eels in the pilot basins has also
-fed the model. This report updates the previous results \citep{mateo_Escapement_2022} with new data collected in France between 2018 and 2023. The results are further discussed and detailed in summary table. Due to lack of data for Spain and Portugal in this new dataset, making assumptions of eels abundance in those country would be strongly biased. We thus decided to include previous spanish and portuguese data, along with a complete french dataset from 1985 to 2023, to calibrate EDA model. But predictions are only presented and discussed for France.
+fed the model. This report updates the previous results \citep{briand_EelDensityAnalysis_} with new data collected in France between 2018 and 2023. The results are further discussed and detailed in summary table. Due to lack of data for Spain and Portugal in this new dataset, making assumptions of eels abundance in those country would be strongly biased. We thus decided to include previous spanish and portuguese data, along with a complete french dataset from 1985 to 2023, to calibrate EDA model. But predictions are only presented and discussed for France.
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -908,7 +916,7 @@ EDA2.3 version 2024 dataset and the estuaries still needed to be separated in th
 downstream part of rivers. For Spain and Portugal, estuaries corresponded to the
 \gls{wise} transitional waters. We included the lagoons in Spain, Portugal and
 France. In France, main lagoons were identified by management units from the
-IFREMER source layer. Some areas were not evaluated by the model. A synthetic listing of waterbodies which were not included in EDA2.3 version 2024 is presented in tables \ref{table_uga_not_included} and \ref{table_uga_not_included_2}. A additional 243.14 \si{\kilo\metre\squared}, attached to the Seine Normandie mangement unit, were excluded (source from CMAP eel habitats "core" - UGA).
+IFREMER source layer. Some areas were not evaluated by the model. A synthetic listing of waterbodies which were not included in EDA2.3 version 2024 is presented in tables \ref{table_uga_not_included} and \ref{table_uga_not_included_2}. A additional 243.14 \si{\kilo\metre\squared}, attached to the Seine Normandie mangement unit, were excluded (source CMAP eel habitats "core" - UGA).
 
 \input{table/table_uga_not_included.tex}
 
@@ -1100,7 +1108,7 @@ removing size data outside the range \numrange[range-phrase = --]{50}{1400}
 
 \subsection{Dam data}
 
-Previous dams assessment in France, Spain and Portugal were documented in the previous report \citep{mateo_Escapement_2022}. No updates were done for the current report.
+Previous dams assessment in France, Spain and Portugal were documented in the previous report \citep{briand_EelDensityAnalysis_}. No updates were done for the current report.
 
 In France dam height were log transformed. Linear model of dam height was fitted
 according to dam type, dam height, log(terrain slope+1), log(river median flow +1) 
@@ -1519,7 +1527,7 @@ downstream course of a large basin was expected to be much larger. The expected 
 
 The construction of the river network dataset and associated variables was
 described in the eel Atlas\footnote{The eel Atlas can be downloaded at
-\href{https://hal.science/hal-03589288}{Hal.science}}.
+\href{https://hal.science/POLE_MIGRATEURS_AMPHIHALINS/hal-03589288v1}{Hal Pole Migrateurs}}.
 
 \section{Dam dataset}
 
@@ -2504,7 +2512,7 @@ and along the $CHAN$ zone (Figure \ref{silvering_distancegibraltar}).
     }%
      \caption[Silver eel model, density, dist sea, dist Gibraltar]{Proportions
      of undifferentiated, male and females predicted for 
-     3 body length classes (300, 600 and 800 mm) by the \gls{multinomial} silver
+     length classes by the \gls{multinomial} silver
      GAM model. (a) Response for density, (b) distance to the sea, (c) distance to Gibraltar.
     }%
     \label{silvering_distancesea_density_gibraltar}
@@ -2638,12 +2646,12 @@ The number of \gls{silver_eel} (in million) in France was \Sexpr{round(vvv$resul
 
 \input{table/table_result_silver_per_country_FR.tex}
 
-We made a comparison of predictions with runs of EDA2.3 in 2021 \citep{mateo_Escapement_2022} and current model(EDA 2.3, verison 2024). The results are presented in Figures \ref{silver_abundance_2021_2023} and \ref{silver_abundance_2021_2023_emu}.
+We made a comparison of predictions with runs of EDA2.3 in 2021 \citep{briand_EelDensityAnalysis_} and current model(EDA 2.3, verison 2024). The results are presented in Figures \ref{silver_abundance_2021_2023} and \ref{silver_abundance_2021_2023_emu}.
 
 \begin{figure}[H]
   \begin{center}
-    \includegraphics[width=0.5\textwidth]{eels_silver_abundance_1985_2023.png}
-    \caption[Silver eels abundance]{Silver eels abundance. Predictions of annual silver eels abundance in France with runs of EDA2.3 in 2021 \citep{mateo_Escapement_2022} and current model(EDA 2.3, version 2024).}
+    \includegraphics[width=0.8\textwidth]{eels_silver_abundance_1985_2023.png}
+    \caption[Silver eels abundance]{Silver eels abundance. Predictions of annual silver eels abundance in France with runs of EDA2.3 in 2021 \citep{briand_EelDensityAnalysis_} and current model(EDA 2.3, version 2024).}
     \label{silver_abundance_2021_2023}
   \end{center}
 \end{figure}
@@ -2651,8 +2659,8 @@ We made a comparison of predictions with runs of EDA2.3 in 2021 \citep{mateo_Esc
 
 \begin{figure}[H]
   \begin{center}
-    \includegraphics[width=0.5\textwidth]{eels_silver_abundance_1985_2023_FR_emu.png}
-    \caption[Silver eels abundance per EMU]{Silver eels abundance per EMU. Predictions of annual silver eels abundance for each EMUs in France with runs of EDA2.3 in 2021 \citep{mateo_Escapement_2022} and current model(EDA 2.3, version 2024).}
+    \includegraphics[width=0.9\textwidth]{eels_silver_abundance_1985_2023_FR_emu.png}
+    \caption[Silver eels abundance per EMU]{Silver eels abundance per EMU. Predictions of annual silver eels abundance for each EMUs in France with runs of EDA2.3 in 2021 \citep{briand_EelDensityAnalysis_} and current model(EDA 2.3, version 2024).}
     \label{silver_abundance_2021_2023_emu}
   \end{center}
 \end{figure}
@@ -2954,7 +2962,7 @@ The \gls{multinomial} predicted that
 the proportion of eels < 150 mm decreased continuously with distance from the sea, and the proportion of 150-300 mm decreased more rapidely  beyond 300 km from the sea. The proportion of eel classes
 300-450 increased moderatly, and it was very slowly for 450-00 600-750 and >750 mm. When combined with the $\Delta
 \Gamma$ model, these results were in adequation with previous run of the EDA model \citep{briand_eel_2018}
-(EDA2.2) and \citep{mateo_Escapement_2022} (EDA 2.3).
+(EDA2.2) and \citep{briand_EelDensityAnalysis_} (EDA 2.3).
 
 \subsection{Year effect}
 
@@ -3027,6 +3035,9 @@ productivity.
 
 The lack of data limited the post calibration to eel observations and estimations during 2015. A better post calibration of model could be done when a spatially and temporally larger dataset would be available. Further, post-calibration relied on a statistical method which appeared to be quite sensitive to initial parameters and outliers in the observations. The use of a more robust method, like hierarchical bayesian, could enhanced model fit with extended water surfaces.
 
+\section{EDA 2.3 runs : 2021 vs 2024}
+
+The two last versions of EDA 2.3 runs, 2021 and current, relied on the same model construction and parameters. However the datasets were very different for France data which ended in various differences in the results. The current EDA run (2024) relied on an extensive dataset of 45814 electrofishing operations in France while it was 32819 in the 2021 run. Another big difference came from the dataset of size and weight measurements with 628499 and 274645 measures of size and weight in current run while they were 151148 and 125467 respectively in 2021. For the current version we indeed took into account two datasets (ASPE and RSA) which include all the electrofishing occuring in France since the 1980's which was not the case in 2021. For instance in the current dataset we had 33\% and 29\%  of yellow eels in the 150-300mm and 300-450mm ranges respectively in 2024 while they were 15\% and 7\% in 2021. This difference had certainly a noticeable effect on the models, especially the multinomial model. This could indeed explained why in the present run of EDA, we predicted approximately 72\% of yellow eels in the 150-450mm range for 2015 while it was 58\% for 2015 in the previous run. We also predicted that when density is higher (between 0.6 and 0.8 in per meter squared), the proportion of small individual (0-150mm) is lower in the present run (<35\% for 2021 predictions) than in the previous run (>60\% for 2015 prediction). We also highlighted some differences for the silvering model. While effects of distance to the sea and distance from Gilbratar were the same on proportion of male/female/immature per size class, it was not the wase for the effect of density. Female were dominant in the upper size classes (600 to >750mm) in both versions of EDA runs but with different effect of density. In the current versions, we witness a density depend effect on the presence of silvering female while it was not the case in the previous run. On the contrary, for the lower classes (150 to 600), when density increased, the proportion of male was also on the rise. The 150-450m range accounting for almost 2/3 of the dataset in the current version and being greatly dominated by male individuals, it is thus not surprising that we predicted that male silver eels exceeded female silver eels in both abundance (9.28 and 0.7 million respectively) and biomass (786 and 475 tons respectively). 
 
 \chapter{Annexes}
 
@@ -3036,12 +3047,12 @@ The lack of data limited the post calibration to eel observations and estimation
 
 \input{table/table_weight_silver_per_size_class.tex}
 \begin{landscape}
-\input{table/table_weight_yellow_eel.tex}
-\input{table/table_weight_silver_eel.tex}
+\input{table/table_weight_yellow_eel_FR.tex}
+\input{table/table_weight_silver_eel_FR.tex}
 \end{landscape}
 \clearpage
 \begin{landscape}
-\input{table/table_weight_silver_eel_size.tex}
+\input{table/table_weight_silver_eel_size_FR.tex}
 \end{landscape}
 
 \section{Plot of observed and predicted values against response variables}
@@ -3052,7 +3063,7 @@ included in the $\Delta$ model (Figure \ref{model_delta_scatterplot_emu}).
 
 \begin{figure}[htpb]
   \begin{center}
-    \includegraphics[width=0.8\textwidth]{model_delta_scatterplot_emu.png}
+    \includegraphics[width=0.8\textwidth]{model_delta_scatterplot_emu_FR.png}
     \caption[model $\Delta$ \gls{EMU} ]{$\Delta$ model average response and
     observed values per \gls{EMU}.}
     \label{model_delta_scatterplot_emu}
@@ -3099,7 +3110,7 @@ included in the $\Delta$ model (Figure \ref{model_delta_scatterplot_emu}).
 
 \begin{figure}[htpb]
   \begin{center}
-    \includegraphics[width=\textwidth]{model_gamma_scatterplot_emu.png}
+    \includegraphics[width=\textwidth]{model_gamma_scatterplot_emu_FR.png}
     \caption[$\Gamma$ model \gls{EMU}]{$\Gamma$ model average response and
     observed values per \gls{EMU}.}
     \label{model_gamma_scatterplot_emu}
@@ -3390,17 +3401,17 @@ corresponds to N = \Sexpr{vvv$silver$diav_step2}.
 \clearpage
 \section{Results per Country}
 Additional results for model transport.
-\input{table/table_result_silver_per_country_transport.tex}
+\input{table/table_result_silver_per_country_transport_FR.tex}
 
 
 \section{Results per EMU}
-\input{table/table_result_yellow_emu.tex}
-\input{table/table_result_silver_per_emu.tex}
-\input{table/table_result_silver_per_emu_transport.tex}
+\input{table/table_result_yellow_emu_FR.tex}
+\input{table/table_result_silver_per_emu_FR.tex}
+\input{table/table_result_silver_per_emu_transport_FR.tex}
 \section{Results per SUDOE area}
-\input{table/table_result_yellow_sudoe_area.tex}
-\input{table/table_result_silver_per_sudoe_area.tex}
-\input{table/table_result_silver_per_sudoe_area_transport.tex}
+\input{table/table_result_yellow_sudoe_area_FR.tex}
+\input{table/table_result_silver_per_sudoe_area_FR.tex}
+\input{table/table_result_silver_per_sudoe_area_transport_FR.tex}
 \section{Model comparison}
 \begin{landscape}
 \input{table/table_comparison_model.tex}
