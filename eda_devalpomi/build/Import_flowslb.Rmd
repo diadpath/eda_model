@@ -343,12 +343,12 @@ listres <- mapply(fngethydro, code_site, SIMPLIFY=FALSE) #Attention à passer si
 # concatenation from list to table format :
 tableau_debit_loire_bretagne <- do.call(rbind, listres)
 # save the data
-save(tableau_debit_loire_bretagne, file =str_c(datawd, "devalpomi/data/tableau_debit_loire_bretagne.Rdata"))
+save(tableau_debit_loire_bretagne, file =str_c(ddatawd, "eda_devalpomi/data/tableau_debit_loire_bretagne.Rdata"))
 ```
 
 **If some station are not integrated it will pop up in red here**
 ```{r printtable, echo=FALSE, as.is=TRUE}
-load( file =str_c(datawd, "devalpomi/data/tableau_debit_loire_bretagne.Rdata"))
+load( file =str_c(ddatawd, "eda_devalpomi/data/tableau_debit_loire_bretagne.Rdata"))
 #filter rows wich do not appear in tableau_debit_loire_bretagne (when the query is wrong it returns zero lines so the station is missing)
 wrong_row <-which(!debits_classes$code_site %in% tableau_debit_loire_bretagne$code_site) # Tout va bien on n'a plus de station manquante
 kbl(debits_classes %>%select(-xl2,-yl2))  %>%		
@@ -429,7 +429,7 @@ selected the right month [issue
 8](https://forgemia.inra.fr/pole-migrateurs/eda/eda_model/-/issues/8)
 
 ```{r calcul_quantile_flow, echo=TRUE, eval=TRUE}
-load( file =str_c(datawd, "devalpomi/data/tableau_debit_loire_bretagne.Rdata"))
+load( file =str_c(ddatawd, "eda_devalpomi/data/tableau_debit_loire_bretagne.Rdata"))
 tableau_debit_loire_bretagne_1 <- tableau_debit_loire_bretagne %>% 
 		mutate(Q = resultat_obs_elab /1000) %>%
 		rename(code_hydro_station=code_site, date=date_obs_elab) %>%		
