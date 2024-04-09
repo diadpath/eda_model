@@ -1,53 +1,43 @@
 ---
-title: "ANALYSIS OF RIVER WIDTH IN SWEDEN"
+title: "Estimate_river_widths"
 author: "Torbjörn Säterberg"
-date: "14 december 2022"
+date: today  
+format: html
+embed-resources: true
 editor: visual
-output: html_document
-# bibliography: estimate_river_width.bib
+code-fold: true
+execute:
+  warning: false
+  message: false
 ---
 
 # load R-packages
 
 ```{r init}
 #|eval: TRUE
+#|error: true
 #|results: hide
 #| label: load-packages
-require("RPostgres", quietly = TRUE)
-library("sp", quietly = TRUE)
-library("sf", quietly = TRUE)
-library(mgcv, quietly=TRUE)
-library(itsadug, quietly=TRUE)
-library(mgcViz, quietly=TRUE)
-library(ggforce, quietly=TRUE)
-library(SpatialKDE)
-library(tmap)
-rivernetwork <- "RIOS"
-source("../../S4/init.r")
-	
+require("RPostgres", quietly = TRUE) # postgres functionality in R
+library("sp", quietly = TRUE) # spatial data in R
+library("sf", quietly = TRUE) # spatial functionality in R
+library(mgcv, quietly=TRUE) # gam models
+library(itsadug, quietly=TRUE)  # interpreting time series etc. using gamms
+library(mgcViz, quietly=TRUE) # visualize hgam models
+library(ggforce, quietly=TRUE)  # added functionality to ggplot
+library(SpatialKDE) # making spatial density estimates
+library(tmap) # creating beautiful maps 
+library(tidybayes) # working with posterior draws for bayesian models
+library(flextable) # plotting nice tables
+library(brms) # multilevel models in a bayesian context(similar to lmer)
+rivernetwork <- "RIOS" # load EDA methods
+source("../../S4/init.r") # load EDA methods
 ```
 
-# load from EDA database
-
-```{r load}
-#|eval: TRUE
-#|results: hide
-# loading all emus    
-rios_dist <- new('BaseEdaRiosRiversegmentsNondendritic', 
-    baseODBC = "baseODBCrios", 
-    schema = "dbeel_rivers", 		
-	  table = "rn", 
-    prkey = "idsegment",
-    zonegeo = 'Sweden',
-    name_attr="fk_gml_id_wcls", # name of stream
-    type_attr="fictitious", # type of segment(e.g. channel, stream etc.) 
-    major_types=list(FALSE,TRUE))
-system.time(rios_dist  <- loaddbnondendritic(rios_dist))
-```
 
 # Open database connection
 
-```{r database connection}
+```{r database connection, message=NA}
     con <- DBI::dbConnect(
       drv = RPostgres::Postgres(),
       host = getOption("eda.host"),
@@ -59,48 +49,14 @@ system.time(rios_dist  <- loaddbnondendritic(rios_dist))
 
 # Load river width data
 
-We are here using  data sources: (i) river inventory data(LST) and (ii) river width data from the electrofishing data base SERS.
+We are here using three data sources on river width: (i) river inventory data(LST), (ii) river width data from the electrofishing data base SERS and (iii) river width data extracted through spatial queries from the swedish
+river network(polygon area/total segment length for watercourse).
 
 The data sets have been snapped to the base river network(See snap_riverwidth_data.sql and CREATE_EEL_ELECTROFISHING_TABLE.sql)
 
 ## Extract river width data from database
 
-```{sql postgis loaddata, connection=con, echo=FALSE, eval=FALSE, output.var= rw}
-
--- use this chunk if we want to use all data
-/*WITH 
-raw_width as(
-SELECT srn.idsegment, srn.geom, srna.shreeve, srna.strahler, srna.basin,
-       CASE 
-       WHEN rs.Lokalbre <> -9 THEN rs.Lokalbre
-       WHEN rs.Lokalbre = -9 AND rs.Bredd <>-9 THEN rs.Bredd
-       END width_ef, 
-       pisp.breddmedel width_bk 
-       FROM sweden.rn srn 
-       LEFT JOIN sweden.rna srna 
-       ON srn.idsegment=srna.idsegment
-       LEFT JOIN rawdata.eel_dens_elfish rs
-       ON srn.idsegment=rs.idsegment
-       LEFT JOIN rawdata.prota_inv_str_punkt pisp
-       ON srn.idsegment=pisp.idsegment),
-avg_width as(
-SELECT idsegment, AVG(width_ef) width_ef, AVG(width_bk) width_bk
-       FROM raw_width
-       GROUP BY idsegment),
-"width" as(
-SELECT DISTINCT ON (rw.idsegment) rw.idsegment, rw.geom, ST_X(ST_centroid(rw.geom)) X,
-ST_Y(ST_centroid(rw.geom)) Y, rw.shreeve, rw.strahler, rw.basin, aw.width_ef, aw. width_bk 
-FROM 
-raw_width rw
-LEFT JOIN avg_width aw
-ON rw.idsegment=aw.idsegment)
-SELECT *
-FROM 
-width;
-*/
-
-
--- use this chunk if we only want to use data for cases where GIS-polygons are not avalaible
+```{sql, connection="con", output.var= "rw"}
 WITH 
 ef_width AS ( -- average width for river segments based on SERS data
 SELECT idsegment,
@@ -113,7 +69,6 @@ SELECT idsegment,
        FROM 
        rawdata.eel_dens ef
        GROUP BY idsegment),
-
 bk_width AS( -- average width for river segments based on biotopkartering data
 SELECT idsegment, AVG(breddmedel) width, 'bk' AS dataset
 FROM 
@@ -128,7 +83,6 @@ on wc.gml_id  = wcl.fk_gml_id_wc
 WHERE wcl.length<>0
 GROUP BY wc.gml_id, wcl.fk_gml_id_wcls 
 ORDER BY wc.gml_id, SUM(wcl.length) DESC),
-
 wc_width_join_rn AS( -- join idsegments(prkey) to width data
 SELECT rn.idsegment, wc.width, 'wc' AS dataset
 FROM alt_insp.watercourselink w 
@@ -136,8 +90,7 @@ JOIN sweden.rn rn
 ON w.gml_id=rn.gml_id
 JOIN wc_width wc
 ON w.fk_gml_id_wc=wc.gml_id AND w.fk_gml_id_wcls=wc.fk_gml_id_wcls)
-
-SELECT * -- SELECT data from 
+SELECT * -- SELECT all data
 FROM ef_width
 UNION 
 SELECT * 
@@ -149,9 +102,10 @@ FROM wc_width_join_rn;
 
 ## Extract river network data from database
 
-```{sql loaddata, connection=con, echo=FALSE, eval=FALSE, output.var= rn_rna}
+```{sql, connection="con", output.var= "rn_rna"} 
+--,max.print=-1
 SELECT rn.idsegment, rn.fictitious, ST_X(ST_Centroid(rn.geom)) x, ST_Y(ST_Centroid(rn.geom)) y, 
-rna.basin, rna.strahler, rna.shreeve
+rna.basin, rna.strahler, rna.shreeve, rna.medianflowm3ps
 FROM
 sweden.rn rn
 LEFT JOIN sweden.rna rna 
@@ -169,17 +123,10 @@ rn_rw_long_sf <- st_as_sf(rn_rw_long,coords = c("x","y")) %>% st_set_crs(3035)
 
 # Initial plots
 
-Here we plot data from river inventory data from länsstyrelsen and river width data from the electrofishing database SERS. Distributions from the different sources are compared and shreeve order is compared for river segments associated with the two data sources.
+Here we plot all river width data from river inventory data from länsstyrelsen(bk), river width data from the electrofishing database SERS(ef) and river width data extracted from parts of the swedish river network(wc). Plots visualise difference among the data sets. 
 
-## Summary total data sets
-
--   Somewhat broader rivers in the länsstyrelsen data than in the electorfishing data.
-
--   Higher shreeve rank in inventoried river segments as compared to overall distribution of shreeve rank in the river network.
-
--   Rivers are broader in the north
-
-```{r initial plots}
+```{r}
+#| warnings: false
 
 # density plot of river width data
 ggplot(data=rn_rw_long, aes(x=width,color=dataset)) + geom_density() + ggtitle("River width all data") + xlim(0,50)
@@ -198,15 +145,35 @@ ggplot(data=rn_rw_long, aes(x=log(shreeve), y=log(width))) +   geom_point() +
   geom_density_2d_filled(alpha = 0.4) +
   geom_density_2d(colour = "black") + facet_wrap(vars(dataset))
 
-# scatterplot of riverwidth as a function of shreve order of river segments
+# scatterplot of riverwidth as a function of strahler order of river segments
 ggplot(data=rn_rw_long, aes(x=strahler, y=log(width))) +   geom_point() +
   geom_density_2d_filled(alpha = 0.4) +
   geom_density_2d(colour = "black") + facet_wrap(vars(dataset))
 
-# scatterplot of riverwidth as a function of shreve order of river segments
+# scatterplot of riverwidth as a function of water discharge
+ggplot(data=rn_rw_long, aes(x=log(medianflowm3ps), y=log(width))) +   geom_point() +
+  geom_density_2d_filled(alpha = 0.4) +
+  geom_density_2d(colour = "black") + facet_wrap(vars(dataset))
+
+# scatterplot of shreve order as a function of strahler order of river segments
 ggplot(data=rn_rw_long, aes(x=strahler, y=log(shreeve))) +   geom_point() +
   geom_density_2d_filled(alpha = 0.4) +
   geom_density_2d(colour = "black") + facet_wrap(vars(dataset))
+
+# scatterplot with all riverwidth as a function of strahler order in one panel
+ggplot(data=rn_rw_long, aes(x=strahler, y=log(width), colour=dataset)) +   geom_point() +
+  geom_point(alpha = 0.4) +
+  geom_density_2d(colour = "black")
+
+# scatterplot with all riverwidth as a function of shreve order in one panel
+ggplot(data=rn_rw_long, aes(x=log(shreeve), y=log(width), colour=dataset)) +   geom_point() +
+  geom_point(alpha = 0.4) +
+  geom_density_2d(colour = "black")
+
+# scatterplot with all riverwidth as a function of waterflow in one panel
+ggplot(data=rn_rw_long, aes(x=log(medianflowm3ps), y=log(width), colour=dataset)) +   geom_point() +
+  geom_point(alpha = 0.4) +
+  geom_density_2d(colour = "black")
 
 # scatterplot of riverwidth as a function of x-coordinate of river segments
 ggplot(data=rn_rw_long, aes(x=log(x), y=log(width))) +   geom_point() +
@@ -272,44 +239,187 @@ tm_shape(rn_rw_long_sf %>% filter(dataset=="wc")) +
 rn_rw_long %>% group_by(dataset) %>% summarize(mean(width,na.rm=TRUE),mean(shreeve,na.rm=TRUE),mean(strahler,na.rm=TRUE))
 
 ```
+## Summary total data sets
+
+-   Somewhat broader rivers in the länsstyrelsen data(bk) than in the electorfishing data(ef).
+
+- Much broader rivers in the GIS-data(wc) as compared to the other data sets.
+
+-   Higher shreeve rank in inventoried river segments as compared to overall distribution of shreeve rank in the river network.
+
+-   Rivers are somewhat broader in the north
+
+- Spatial coverage of river width data differs across the data sets. This is clearly so in the river inventory data. The data coverage of the electrofishing data is dense on the west side of Sweden.
+
+
+# Plots for one basin
+The figures above indicate a high variability in river width based on stream order only. This
+variability may be reduced if one considers data from within catchment areas. Also, differences
+in width data may be due to the differences in spatial coverage of data sets. For example, width data
+from länsstyrelsen is most densly collected in central sweden and mainly collected in the
+south west of sweden in the SERS database. 
 
 ```{r}
+#| warning: false
 
+rn_rw_basin <- rn_rw_long %>% filter(basin=="108000")
+rn_rw_basin_sf <- st_as_sf(rn_rw_basin,coords = c("x","y")) %>% st_set_crs(3035)
 
+# histogram of river width data 
+ggplot(data=rn_rw_basin, aes(x=width,fill=dataset,y=..density..)) + geom_histogram(alpha=0.5, binwidth=1,position="identity") + ggtitle("River width all data") + xlim(0,50)
+
+# density plot of shreeve river rank
+ggplot(data=rn_rw_basin, aes(x=log(shreeve),color=dataset)) + geom_density() + geom_density(data=rn_rna,color="black") + ggtitle("Shreeve all data") + xlim(0,20)
+
+# histogram of shreeve river rank
+ggplot(data=rn_rw_basin, aes(x=shreeve,fill=dataset, y=..density..)) + geom_histogram(alpha=0.5, binwidth=1,position="identity") + geom_histogram(data=rn_rna,alpha=0.5, binwidth=1, position="identity", aes(x=shreeve, fill="Total Shreeve dist")) + scale_fill_manual(values=c("blue", "red", "grey","black")) + ggtitle("Shreeve all data") +xlim(-0.5,20) 
+
+# scatterplot of riverwidth as a function of shreve order of river segments
+ggplot(data=rn_rw_basin, aes(x=log(shreeve), y=log(width))) +   geom_point() +
+  geom_density_2d_filled(alpha = 0.4) +
+  geom_density_2d(colour = "black") + facet_wrap(vars(dataset))
+
+# scatterplot of riverwidth as a function of shreve order of river segments
+ggplot(data=rn_rw_basin, aes(x=strahler, y=log(width))) +   geom_point() +
+  geom_density_2d_filled(alpha = 0.4) +
+  geom_density_2d(colour = "black") + facet_wrap(vars(dataset))
+
+# scatterplot of shreve as a function of strahler order of river segments
+ggplot(data=rn_rw_basin, aes(x=strahler, y=log(shreeve))) +   geom_point() +
+  geom_density_2d_filled(alpha = 0.4) +
+  geom_density_2d(colour = "black") + facet_wrap(vars(dataset))
+
+# scatterplot of riverwidth as a function of waterflow
+ggplot(data=rn_rw_basin, aes(x=log(medianflowm3ps), y=log(width))) +   geom_point() +
+  geom_density_2d_filled(alpha = 0.4) +
+  geom_density_2d(colour = "black") + facet_wrap(vars(dataset))
+
+# scatterplot with all riverwidth as a function of strahler order in one panel
+ggplot(data=rn_rw_basin, aes(x=strahler, y=log(width), colour=dataset)) +   geom_point() +
+  geom_point(alpha = 0.4) +
+  geom_density_2d(colour = "black")
+
+# scatterplot with all riverwidth as a function of shreve order in one panel
+ggplot(data=rn_rw_basin, aes(x=log(shreeve), y=log(width), colour=dataset)) +   geom_point() +
+  geom_point(alpha = 0.4) +
+  geom_density_2d(colour = "black")
+
+# scatterplot with all riverwidth as a function of waterflow in one panel
+ggplot(data=rn_rw_basin, aes(x=log(medianflowm3ps), y=log(width), colour=dataset)) +   geom_point() +
+  geom_point(alpha = 0.4) +
+  geom_density_2d(colour = "black")
+
+# scatterplot of riverwidth as a function of x-coordinate of river segments
+ggplot(data=rn_rw_basin, aes(x=log(x), y=log(width))) +   geom_point() +
+  geom_density_2d_filled(alpha = 0.4) +
+  geom_density_2d(colour = "black") + facet_wrap(vars(dataset))
+
+# scatterplot of riverwidth as a function of y-coordinate of river segments
+ggplot(data=rn_rw_basin, aes(x=log(y), y=log(width))) + geom_point() +
+  geom_density_2d_filled(alpha = 0.4) +
+  geom_density_2d(colour = "black") + facet_wrap(vars(dataset))
+
+# Spatial resolution(river width data)
+band_width <- 37500
+kde <- rn_rw_basin_sf %>% filter(dataset=="ef") %>% select(geometry) %>%
+  kde(band_width = band_width, kernel = "triweight", cell_size=25000)
+
+tm_shape(kde) +
+  tm_polygons(col = "kde_value", palette = "viridis") +
+   tm_layout(main.title= "Spatial resolution river width data(SERS)", 
+            title.position = c('left','top'),
+            main.title.size = 0.5)
+
+tm_shape(rn_rw_basin_sf %>% filter(dataset=="ef")) +
+  tm_bubbles(size = 0.1, col = "red") +
+     tm_layout(main.title= "Spatial resolution river width data(SERS)", 
+            title.position = c('left','top'),
+            main.title.size = 0.5)
+
+# Spatial resolution(river width data)
+band_width <- 37500
+kde <- rn_rw_basin_sf %>% filter(dataset=="bk") %>% select(geometry) %>%
+  kde(band_width = band_width, kernel = "triweight", cell_size=25000)
+
+tm_shape(kde) +
+  tm_polygons(col = "kde_value", palette = "viridis") +
+   tm_layout(main.title= "Spatial resolution river width data(LST)", 
+            title.position = c('left','top'),
+            main.title.size = 0.5)
+
+tm_shape(rn_rw_basin_sf %>% filter(dataset=="bk")) +
+  tm_bubbles(size = 0.1, col = "red") +
+     tm_layout(main.title= "Spatial resolution river width data(LST)", 
+            title.position = c('left','top'),
+            main.title.size = 0.5)
+
+# Spatial resolution(widths from watercourse GIS layer)
+band_width <- 37500
+kde <- rn_rw_basin_sf %>% filter(dataset=="wc") %>% select(geometry) %>%
+  kde(band_width = band_width, kernel = "triweight", cell_size=25000)
+
+tm_shape(kde) +
+  tm_polygons(col = "kde_value", palette = "viridis") +
+   tm_layout(main.title= "Spatial resolution river width data(wc polygons)", 
+            title.position = c('left','top'),
+            main.title.size = 0.5)
+
+tm_shape(rn_rw_basin_sf %>% filter(dataset=="wc")) +
+  tm_bubbles(size = 0.1, col = "red") +
+     tm_layout(main.title= "Spatial resolution river width data(wc polygons)", 
+            title.position = c('left','top'),
+            main.title.size = 0.5)
+
+rn_rw_basin %>% group_by(dataset) %>% summarize(mean(width,na.rm=TRUE),mean(shreeve,na.rm=TRUE),mean(strahler,na.rm=TRUE))
 
 ```
 
+# Figures at river basin level
+```{r}
+moddata <- rn_rw_long %>% filter(!is.na(width),shreeve!=0, width!=0, width<100)
+```
 
-## Summary of per basin figures
+### Extract data on main catchment areas from database
+```{sql, connection="con", output.var= "basins"}
+SELECT localid, text, geometry
+FROM
+svar_2022.riverbasin; 
+```
 
--   Inventoried river widths variable across basins
+```{r}
+# Create a sf object of data
+basins <- basins %>% mutate(geometry=st_as_sfc(geometry)) %>% st_as_sf() %>% mutate(localid=as.factor(localid))
+```
 
--   In some basins there are few unique observations of river width. This is problematic if we want to do an analysis per basin.
 
--   Sampled segments have higher river widths than the general distribution within basins.
+```{r}
+#| warning: false
 
--   In some basins there are few unique observations of shreeve rank. This is problematic if we want to do an analysis per basin.
-
-```{r initial plots}
+#------------------------#
+# HARO - main catchments #
+#------------------------#
+tm_shape(basins) + tm_borders() + tm_fill("localid") + tm_layout(main.title="HARO", legend.outside=TRUE)
 
 #-----------------------#
 # River width per basin #
 #-----------------------#
-ggplot(data=subset(rwdata_long,!is.na(value)),
-                            aes(x=value,y=..density..)) +
-       geom_histogram(binwidth=1,position="identity") +
-       facet_wrap_paginate(~basin,nrow=3,ncol=3) -> width_per_basin
+ggplot(data=moddata,
+                            aes(x=width,y=..density..,fill=dataset)) +
+       geom_histogram(binwidth=1,position="identity",alpha=0.5) +
+       facet_wrap_paginate(~basin, nrow=3,ncol=3,scales="free_x") +
+       xlim(0,50) -> width_per_basin
 
 # number of plots
 nb_pages <- n_pages(width_per_basin)
 
 # plot 9 basins at a time
 for(i in 1:nb_pages){
-ggplot(data=subset(rwdata_long,!is.na(value)),
-                            aes(x=value,y=..density..)) +
-       geom_histogram(binwidth=1,position="identity") +
+ggplot(data=moddata,
+                            aes(x=width,y=..density.., fill=dataset)) +
+       geom_histogram(binwidth=1,position="identity",alpha=0.5) +
        facet_wrap_paginate(~basin,nrow=3,ncol=3,scales="free_x",page=i) +
-       ggtitle("River width per basin") -> 
+       ggtitle("River width per basin") +
+       xlim(0,50) ->
        width_per_basin
   print(width_per_basin)
 }
@@ -317,454 +427,471 @@ ggplot(data=subset(rwdata_long,!is.na(value)),
 #-------------------#
 # shreeve per basin #
 #-------------------#
-ggplot(data=subset(rwdata_long,!is.na(value)),
-                            aes(x=shreeve,y=..density..)) +
-       geom_histogram(binwidth=1,position="identity") +
-       facet_wrap_paginate(~basin,nrow=3,ncol=3) -> shreeve_per_basin
+ggplot(data=moddata,
+                            aes(x=log(shreeve),y=..density.., fill=dataset)) +
+       geom_histogram(binwidth=1,position="identity",alpha=0.5) +
+       facet_wrap_paginate(~basin,nrow=3,ncol=3) +
+        xlim(0,5) -> shreeve_per_basin
 
 # number of plots
 nb_pages <- n_pages(shreeve_per_basin)
 
 # plot 9 basins at a time
 for(i in 1:nb_pages){
-ggplot(data=subset(rwdata_long,!is.na(value)),
-                            aes(x=shreeve,y=..density..,fill= "Shreeve sampled river segment" )) +
+ggplot(data=moddata,aes(x=log(shreeve),y=..density..,fill= dataset)) +
        geom_histogram(alpha=0.5, binwidth=1,position="identity") +
-       geom_histogram(data=rwdata,alpha=0.5, binwidth=1, position="identity",
-                      aes(x=shreeve, y=..density.., fill="Total Shreeve dist")) +
-       scale_fill_manual(values=c("blue", "black")) +
-       facet_wrap_paginate(~basin,nrow=3,ncol=3,scales="free_x",page=i) +
-       ggtitle("Shreeve per basin") -> 
+       geom_histogram(data=rn_rna, alpha=0.5, binwidth=1, position="identity",
+                      aes(x=log(shreeve), y=..density.., fill="Total Shreeve dist")) +
+      # scale_fill_manual(values=c("blue", "black")) +
+       facet_wrap_paginate(~basin,nrow=3,ncol=3,page=i) +
+       xlim(0,5) +
+       ggtitle("Shreeve per basin") ->
        shreeve_per_basin
 
   print(shreeve_per_basin)
 }
 
+#-----------------------------------------------#
+# width as a function of shreve order per basin #
+#-----------------------------------------------#
+ggplot(data=moddata, aes(x=log(shreeve),y=log(width), colour=dataset)) +
+       geom_point(alpha=0.5) +
+       geom_smooth(method=lm) +
+       geom_smooth(method="gam", formula = y ~ s(x, bs= "cs",k=3), color="black") +
+       facet_wrap_paginate(~basin,nrow=3,ncol=3,scales="free_y") +
+       xlim(0,5) -> width_VS_shreeve_per_basin
 
+# number of plots
+nb_pages <- n_pages(width_VS_shreeve_per_basin)
 
-#save workspace
-save.image("river_width.RData")
+# plot 9 basins at a time
+for(i in 1:nb_pages){
+ggplot(data=moddata, aes(x=log(shreeve),y=log(width), colour=dataset)) +
+       geom_point(alpha=0.5) +
+       geom_smooth(method=lm) +
+       geom_smooth(method="gam", formula = y ~ s(x, bs= "cs",k=3), color="black") +
+       ggtitle("Width VS. shreve") +
+       facet_wrap_paginate(~basin,nrow=3,ncol=3,page=i,scales="free_y") +
+       xlim(0,5) -> width_VS_shreeve_per_basin
+  print(width_VS_shreeve_per_basin)
+}
 
+#-------------------------------------------------#
+# width as a function of strahler order per basin #
+#-------------------------------------------------#
+ggplot(data=moddata, aes(x=strahler,y=log(width), colour=dataset)) +
+       geom_point(alpha=0.5) +
+       geom_smooth(method=lm) +
+       geom_smooth(method="gam", formula = y ~ s(x, bs= "cs",k=3), color="black") +
+       facet_wrap_paginate(~basin,nrow=3,ncol=3,scales="free_y") +
+       xlim(0,5) -> width_VS_strahler_per_basin
+
+# number of plots
+nb_pages <- n_pages(width_VS_strahler_per_basin)
+
+# plot 9 basins at a time
+for(i in 1:nb_pages){
+ggplot(data=moddata, aes(x=strahler,y=log(width), colour=dataset)) +
+       geom_point(alpha=0.5) +
+       geom_smooth(method=lm) +
+       geom_smooth(method="gam", formula = y ~ s(x, bs= "cs",k=3), color="black") +
+       facet_wrap_paginate(~basin,nrow=3,ncol=3,page=i, scales="free_y") +
+       xlim(0,5) -> width_VS_strahler_per_basin
+print(width_VS_strahler_per_basin)
+}
+
+#--------------------------------------------#
+# width as a function of discharge per basin #
+#--------------------------------------------#
+ggplot(data=moddata, aes(x=log(medianflowm3ps),y=log(width), colour=dataset)) +
+       geom_point(alpha=0.5) +
+       geom_smooth(method=lm) +
+       geom_smooth(method="gam", formula = y ~ s(x, bs= "cs",k=3), color="black") +
+       facet_wrap_paginate(~basin,nrow=3,ncol=3, scales="free_y") +
+       xlim(0,5) -> width_VS_flow_per_basin
+
+# number of plots
+nb_pages <- n_pages(width_VS_flow_per_basin)
+
+# plot 9 basins at a time
+for(i in 1:nb_pages){
+ggplot(data=moddata, aes(x=log(medianflowm3ps),y=log(width), colour=dataset)) +
+       geom_point(alpha=0.5) +
+       geom_smooth(method=lm) +
+       geom_smooth(method="gam", formula = y ~ s(x, bs= "cs",k=3), color="black") +
+       facet_wrap_paginate(~basin,nrow=3,ncol=3,page=i,scales="free_y") +
+       xlim(0,5) -> width_VS_flow_per_basin
+print(width_VS_flow_per_basin)
+}
 ```
+
+
+
+## Summary of per basin figures
+
+-   Inventoried river widths variable across basins
+
+-   In some basins there are few unique observations of river width. This is problematic if we want to do an analysis per basin. An idea here is to use a mixed modelling approach, treating basins as a random effect/factor, when fitting a model with river width as a function of river order. 
+
+-   Sampled segments have higher river widths than the general distribution within basins.
+
+-  We exclude data from watercourse (wc - Polygon data from the Swedish river network) as it seems like the polygons are "almost" representing lakes in some places and each polygon also covers many segments with different river orders, which adds variability to the data. Also, the polygon data is likely skewed towards
+larger rivers.
+
+## Exclude watercource data(wc)
+```{r}
+moddata <- moddata %>% filter(dataset!='wc')
+```
+
+
+## Check number of riverwidth datapoints per basin
+```{r}
+# Check how many basins there are in the river network
+length(unique(rn_rna$basin)) #124
+
+# Check how many basins have width data
+length(unique(moddata$basin)) # 123
+
+# Which basin does not have width data
+setdiff(unique(rn_rna$basin),unique(moddata$basin)) ## basin 114115 (this only include 8 segments in rn)
+
+ft <- moddata %>% group_by(basin,dataset) %>% summarize(n=n()) %>% ungroup() %>% pivot_wider(names_from=dataset, values_from=n)
+
+flextable(ft)
+```
+
 
 # Modelling river width
 
-In order to predict total eel abundance in the Swedish river network we estimate river widths for river segments using a statistical model fitted to river widths data. As a first attempt we use shreeve order and basins to model river widths. It is hard to adequately model river width. Using basins makes to small areas and it is unclear how extrapolate river width data within basins(some only include one river width observation). Therefore, we use x and y-coordinates to account for spatial effects(the specific mechanism by which width of river segments is affected is not of interest here).
+In order to predict total eel abundance in the Swedish river network we estimate river widths for river segments using a statistical model fitted to river width data. As a first attempt we use shreeve order and basins to model river widths. I
 
 -   After initial tests it appears as if the l?nsstyrelsen data(Str?ckans medelbredd vid normal l?gvattenf?ring anges i meter (en decimal). Om det inte r?der normal l?gvattenf?ring g?rs en bed?mning var niv?n ligger d?. Bredden m?ts eller uppskattas i f?lt. Det rekommenderas att bredden m?ts p? minst fem (helst tio) representativa sektioner inom str?ckan d? det oftast blir stora avvikelser vid uppskattning.) is more difficult to model. Checks show that the l?nsstyrelsen data is more often associated with riversegments for which we have GIS-polygons. Excluding those segments nevertheless result in skewed residuals (a strong non-normal pattern).
 
 -   A second attempt uses data for river segments that do not have associated GIS-polygons(see alternative codes for extracting river width data above).
 
-```{r model river width}
+## Mixed modelling approach
 
-# load data
-#load("river_width.RData")
-
-gamdata <- rwdata_long %>% filter(!is.na(value),value!=0, shreeve!=0,shreeve!=1)
-
-# full model log width as a function of linear effects of log(shreeve) and log(y-koordinate) + smooth terms
-mod1 <- gam(value~ log(shreeve)*log(y)+s(log(shreeve)) + s(log(y)),data=gamdata,family=Gamma(link="inverse"), method="REML")
-
-# additive smooth effects of log shreeeve and log y-coordinate
-mod2 <- gam(value ~ s(I(log(shreeve))) + te(I(log(y)),I(log(x))), family=Gamma(link="inverse"), data=subset(gamdata,inv_type=="Electrofishing"), method="REML")
-summary(mod2)
-
-mod3 <- glm(value ~ log(shreeve) + log(y) + log(x), family=Gamma(link="log"), data=gamdata)
-summary(mod3)
-
-# smooth effect of log y-coordinate on log width
-mod3 <- gam(log(value) ~ s(log(y)),data=gamdata,method="REML")
-summary(mod3)
-
-# smooth effect of log shreeve on log width
-mod4 <- gam(log(value) ~ s(log(shreeve)),data=gamdata,method="REML")
-summary(mod4)
-
-# linear and intection term of log shreeve and log y-coordinate on log width
-mod5 <- glm(log(value) ~ log(shreeve)*log(y),data=gamdata)
-summary(mod5)
-
-# additive effects of log shreeve and log y-coordinate on log width
-mod6 <- glm(log(value) ~ log(shreeve) + log(y),data=gamdata)
-summary(mod6)
-
-# linear effect of log shreeve on log width
-mod7 <- glm(log(value) ~ log(shreeve),data=gamdata)
-summary(mod7)
-
-# linear effect of log y-coordinate on log width
-mod8 <- glm(log(value) ~ log(y),data=gamdata)
-summary(mod8)
-
-# intercept only model
-mod9 <- glm(log(value) ~ 1, data=gamdata)
-summary(mod9)
-
-AIC_summary <- AIC(mod1,mod2,mod3,mod4,mod5,mod6,mod7,mod8,mod9)
-
-
-#check residual patterns
-A <- getViz(mod2,nsim=200)
-check.gamViz(A)
+```{r}
+#| warnings: false
+fit <- brm(width ~ log(shreeve) + (log(shreeve) | basin), data = moddata, family=brmsfamily("lognormal"),cores=getOption("mc.cores",4),
+           backend="cmdstanr", file="C:/Torbjorn_R/stanfit_allwidth.RDS")
 
 ```
 
-<!-- To choose the grouping of basins, the availability of data has been considered as well as the precipitation level. The runoff is avalaible in the swicca EU project. However as this data is not downloadable as a raster is has been downloaded as an image to help build off diagnostic. [SWICCA project](http://swicca.eu/climate-impacts-maps/) -->
-
-<!-- [//]: # (In Qgis the image has been adjusted using the freehand raster georeferencer) -->
-
-<!-- ![Basins according to runoff (swicca project)][basins_and_runoff] -->
-
-<!-- | grouped basins         | comments                | -->
-
-<!-- | ---------------------- | ---------------------------------- | -->
-
-<!-- | MIAO-LIMIA-MINHO-VOUGA-MONDEGO | Those basins are in the indermediate part of Portugal where there is an intermeditate water runoff. It would have been preferable to split some of those e.g "MIAO-LIMIA-MINHO" on one hand "VOUGA - MONDEGO" on the other hand but we didn't have enough data to get a correct fit. | -->
-
-<!--   | GUADALQUIVIR - ANDALUCIA - GUADIANA - TAJO |  correspond to the driest part, thanks to the work of University of Cordoba we have plenty of data available. | -->
-
-<!--   | DUERO |  It was possible to combine Spanish and Portugese data  | -->
-
-<!--   |  <- JUCAR-SEGURA | Few electrofishing data there, but a rather similar river -->
-
-<!-- width so these are grouped | | EBRO | It's quite obvious that some of the -->
-
-<!-- largest surface correspond to small river width, in that case the width is the -->
-
-<!-- width of the electrofished area and not the width of the stream. These points -->
-
-<!-- have been removed from the dataset | -->
-
-<!-- As gam may tend to impose local variations due to incomplete data, or data grouped from several basins, the scam package has been used. Here it imposes a monotone increasing and convex P-splines. The river width recorded using google tend to be larger than those recorded during electrofishing, perhaps because the electrofishing width was to the width of the whole stream in the downstream part. The use of raster calculated width for the largest parts will partly solve this problem. But also imposing a convex and increasing trend is probably better adapted in most cases. -->
-
-<!-- ```{r plots  , echo=FALSE,fig.dim=c(7,5)} -->
-
-<!-- load(file=str_c(ddatawd,"WW2.Rdata")) -->
-
-<!-- options(warn=-1) -->
-
-<!-- ggplot(WW2,aes(x=lS,y=lW))+geom_point(alpha=0.5,aes(color=source))+geom_density_2d(col="pink")+ -->
-
-<!--        geom_smooth(method = lm)+ geom_smooth(method = "gam", formula = y ~ s(x, bs = "cs",k=3),color="purple")+ -->
-
-<!--        facet_wrap(~basin_rn)+  ggtitle("Unconstrained gam model") -->
-
-<!-- # using scam to impose monotone increasing trend -->
-
-<!-- ggplot(WW2,aes(x=lS,y=lW))+geom_point(alpha=0.5,aes(color=source))+geom_density_2d(col="pink")+ -->
-
-<!--        geom_smooth(method = lm,col="black",lty=2)+ geom_smooth(method = "scam", formula = y ~ s(x,k=4,bs="micx",m=2),color="purple")+ -->
-
-<!--        facet_wrap(~basin_rn)+ -->
-
-<!--    ggtitle("Shape of the gam constrained with the scam package") -->
-
-<!-- # setting a point near (0,0) to force the shape of the curve -->
-
-<!-- ggplot(WW4,aes(x=lS,y=lW))+geom_point(alpha=0.5,aes(color=source))+geom_density_2d(col="pink")+ -->
-
-<!--        geom_smooth(method = lm,col="black",lty=2)+ geom_smooth(method = "scam", formula = y ~ s(x,k=4,bs="micx",m=2),color="purple")+ -->
-
-<!--        facet_wrap(~basin_rn)+ -->
-
-<!--        ggtitle("Shape of the gam constrained with the scam package") -->
-
-<!-- options(warn=0) -->
-
-<!-- ``` -->
-
-<!-- The model selected does not use the shreeve index as the latter is largerly correlated by surface upstream. -->
-
-<!-- ```{r model, echo=TRUE, eval=TRUE} -->
-
-<!-- load(file=str_c(ddatawd,"WW2.Rdata")) -->
-
-<!-- load(file=str_c(ddatawd,"WW4.Rdata")) -->
-
-<!-- # the best model is obtained without a common intecept -->
-
-<!-- g0 <- glm(lW~lS,data=WW2); AIC(g0)  -->
-
-<!-- g1 <- glm(lW~lS*basin_rn,data=WW2); AIC(g1)# 17579 -->
-
-<!-- g2 <- glm(lW~lS*basin_rn+shreeve,data=WW2);AIC(g2) # 17641 -->
-
-<!-- gm0<-mgcv::gam(lW~basin_rn+s(lS,by=basin_rn,k=4),data=WW2) ; AIC(gm0) # 16765 -->
-
-<!-- gm1<-mgcv::gam(lW~basin_rn+ti(lS,lshreeve,by=basin_rn,k=c(3,3)),data=WW2); AIC(gm1) -->
-
-<!-- # much worse -->
-
-<!-- vis.gam(gm1,view=c("lS","lshreeve"),color="heat",theta=-35,phi=40);title("log(width)~log(S)+log(shreeve)") -->
-
-<!-- vis.gam(gm0,theta=-50,phi=40);title("log(width)~log(S) by basin") -->
-
-<!-- # there is a problem as shreeve does not mean the same in Portugal and Spain and we have had -->
-
-<!-- # to mix up the two countries -->
-
-<!-- cor(WW2$lshreeve,WW2$lS) # 0.97 -->
-
-<!-- #plot(g1,id.n = 5, labels.id = WW2$id) # much better with new basins -->
-
-<!-- #summary(g0) -->
-
-<!-- # does not fit takes ages, the ggplot works by adding a split strategy -->
-
-<!-- t1<-Sys.time()   -->
-
-<!-- # this model better at first glance poses a problem for small stream (never goes to low values) -->
-
-<!-- scam0<-scam(lW~s(lS,k=4,bs="micx",m=1,by=basin_rn),data=WW2);   -->
-
-<!-- paste("time for model (mins)",round(difftime(Sys.time(),t1,units="mins"),2)) -->
-
-<!-- summary(scam0) -->
-
-<!-- save(scam0,file=str_c(ddatawd,"scam0.Rdata")) -->
-
-<!-- h0 <- glm(lW~lS,data=WW4); AIC(h0) #27492 -->
-
-<!-- h1 <- glm(lW~lS*basin_rn,data=WW4); AIC(h1)# 25736 -->
-
-<!-- h2 <- glm(lW~lS*basin_rn+shreeve,data=WW4);AIC(h2) # 25468 -->
-
-<!-- gmh0<-mgcv::gam(lW~basin_rn+s(lS,by=basin_rn,k=4),data=WW4) ;AIC(gmh0)#17862 -->
-
-<!-- save(gmh0,file=str_c(ddatawd,"gmh0.Rdata")) -->
-
-<!-- E<-resid(gmh0) -->
-
-<!-- boxplot(E~WW4$basin_rn,main="Residuals per basin") -->
-
-<!-- # model predictions (without the log scale) -->
-
-<!-- newdata <- expand.grid("basin_rn"=levels(WW2$basin_rn), -->
-
-<!--                        lS=seq(12.5,20,by=0.1)) -->
-
-<!-- newdata$S=exp(newdata$lS)/10^6 -->
-
-<!-- newdata$p <- predict(gmh0,newdata=newdata) -->
-
-<!-- newdata$pW <-exp(newdata$p) -->
-
-<!-- WW4$S <- WW4$S/10^6 -->
-
-<!-- ggplot(WW4)+ -->
-
-<!--   geom_point(aes(x=S,y=W,color=source),alpha=0.5) + -->
-
-<!--   geom_density_2d(col="pink", aes(x=S,y=W)) + -->
-
-<!--   geom_line(aes(x=S,y=pW,color=source),alpha=0.5,color="purple",data=newdata)+ -->
-
-<!--   facet_wrap(~basin_rn)+ -->
-
-<!--   scale_x_continuous(name = "Surface (10^6 m2)", limits=c(0,500))+ -->
-
-<!--   scale_y_continuous(name = "River width (m)", limits=c(0,50)) -->
-
-<!-- ``` -->
-
-<!-- ```{r predictions, echo=FALSE, eval=FALSE} -->
-
-<!-- require(mgcv) -->
-
-<!-- load(file=str_c(ddatawd,"gmh0.Rdata")) -->
-
-<!-- load(file = paste(ddatawd,"rios_spain.RData",sep = ""))             -->
-
-<!-- rios_sp <- rios@data                                        -->
-
-<!-- load(file = paste(ddatawd,"rios_portugal.RData",sep = "")) -->
-
-<!-- rios_pt<-rios@data -->
-
-<!-- # rios<-rbind(rios_sp[,c("idsegment","shreeve","basin","surfacebvm2")], -->
-
-<!-- #      rios_pt[,c("idsegment","shreeve","basin","surfacebvm2")]) -->
-
-<!-- rios<-rbind(rios_sp, -->
-
-<!--        rios_pt) -->
-
-<!-- rios$lS <- log(rios$surfacebvm2) -->
-
-<!-- #rios[is.na(rios$basin),] -->
-
-<!-- #unique(rios$basin) -->
-
-<!-- #table(rios$basin) -->
-
-<!-- #sum(is.na(rios$basin)) # now zero -->
-
-<!-- # rios[is.na(rios$basin),] # nothing now -->
-
-<!-- path<-"C:/workspace/EDAdata/report2.3/data/basin_width_groups.xlsx" -->
-
-<!-- basin_width_groups <- read_excel(path, sheet=1, skip=0)  -->
-
-<!-- basin_width_groups <- basin_width_groups[,c(2,3)] -->
-
-<!-- colnames(basin_width_groups) <- c("basin","basin_rn") -->
-
-<!-- rios <-dplyr::left_join(rios,basin_width_groups,by="basin") -->
-
-<!-- # View(test[,c("basin","basin_rn")]) -->
-
-<!-- # describe(test$basin_rn) -->
-
-<!-- rios$S <- rios$surfacebvm2 # NA in portugal -->
-
-<!-- rios[is.na(rios$S),] -->
-
-<!-- rios[rios$S==0,c("idsegment","surfacebvm2","path","surfaceunitbvm2")] -->
-
-<!-- paste0("('",paste(rios[rios$S==0,c("idsegment")],collapse="','"),"')") -->
-
-<!-- # TEMP CORRECTION THESE SEGMENTS HAVE BEEN REMOVED OR CORRECTED THE DATABASE (see downstream_routing_corrections.sql)  -->
-
-<!-- # REMOVE IN THE NEXT RUN -->
-
-<!-- rios <- rios[!rios$idsegment %in% c('PT9280','PT68560'),] -->
-
-<!-- rios$isendoreic <- as.logical(rios$isendoreic) -->
-
-<!-- rios[rios$idsegment %in% c('PT16120','PT16628','PT16629', -->
-
-<!--                'PT16705','PT16706','PT16966','PT16968','PT16969','PT62200','PT63880', -->
-
-<!--                'PT63884','PT63951','PT64000'),"isendoreic"] <-TRUE -->
-
-<!-- rios$isendoreic[is.na(rios$isendoreic)] <- FALSE -->
-
-<!-- rios[rios$idsegment %in% c('SP161479','SP161478','SP160918','SP161476','SP1112'),"surfacebvm2"] <- 65844*10^6 -->
-
-<!-- rios[rios$idsegment %in% c('PT34661'),"surfacebvm2"] <- 12315014.1 -->
-
-<!-- rios$S <- rios$surfacebvm2 -->
-
-<!-- rios$lS <- log(rios$surfacebvm2) -->
-
-<!-- rios <- rios[!rios$isendoreic,] -->
-
-<!-- rios[rios$S==0,] -->
-
-<!-- rios$lS <- log(rios$S) -->
-
-<!-- rios[is.na(rios$lS),] -->
-
-<!-- range(WW4$lS) -->
-
-<!-- range(rios$lS) -->
-
-<!-- rios$basin_rn[is.na(rios$basin_rn)]<-"CUENCAS INTERNAS PAIS VASCO" # 3 lines Bidassoa -->
-
-<!-- rios$basin_rn <- as.factor(rios$basin_rn) -->
-
-<!-- unique(rios$basin_rn) -->
-
-<!-- rios$pred_river_width <- exp(predict(gmh0,newdata=rios)) -->
-
-<!-- ggplot(rios)+ -->
-
-<!--   geom_histogram(aes(x=pred_river_width,fill=basin_rn,color=basin_rn))+ -->
-
-<!--   facet_wrap(~basin_rn,scales="free") -->
-
-<!-- unique(rios$riverwidthmsource) -->
-
-<!-- #rios$riverwidthmsource -->
-
-<!-- #result <- rios[is.na(rios$riverwidthmsource),c("idsegment","pred_river_width","riverwidthmsource","basin_rn")] -->
-
-<!-- result <- rios[substring(rios$riverwidthmsource,1,10)=='Prediction',c("idsegment","pred_river_width","riverwidthmsource","basin_rn")] -->
-
-<!-- # r$riverwidthmsource <- str_c("Prediction using scam(lW~s(lS,k=4,bs='micx',m=1,by=basin_rn) where lS = log(surface) and basin=",result$basin_rn) -->
-
-<!-- sqldf("DROP TABLE IF EXISTS riverwidth_spain_portugal") -->
-
-<!-- sqldf("CREATE TABLE riverwidth_spain_portugal AS SELECT * FROM result") -->
-
-<!-- ## missing replacement where MERIT AND NA . ... Now these have been replaced but with wrong (log values) -->
-
-<!-- #result <- rios[substring(rios$riverwidthmsource,1,5)=='MERIT'& is.na(rios$riverwidthm),c("idsegment","pred_river_width","riverwidthmsource","basin_rn")] -->
-
-<!-- #result$riverwidthmsource <- str_c("Prediction using scam(lW~s(lS,k=4,bs='micx',m=1,by=basin_rn) where lS = log(surface) and basin=",result$basin_rn) -->
-
-<!-- #sqldf("DROP TABLE IF EXISTS riverwidth_merit_not_updated") -->
-
-<!-- #sqldf("CREATE TABLE riverwidth_merit_not_updated AS SELECT * FROM result") -->
-
-<!-- # -->
-
-<!-- ## missing data -->
-
-<!-- #rios_source <- sqldf("select idsegment, riverwidthm, riverwidthmsource from spain.rna where riverwidthm is NULL") -->
-
-<!-- # -->
-
-<!-- #result2 <- rios[rios$idsegment%in%rios_source$idsegment,c("idsegment","pred_river_width","riverwidthmsource","basin_rn")] -->
-
-<!-- #result2$riverwidthmsource <- str_c("Prediction using scam(lW~s(lS,k=4,bs='micx',m=1,by=basin_rn) where lS = log(surface) and basin=",result2$basin_rn) -->
-
-<!-- #sqldf("DROP TABLE IF EXISTS riverwidth_merit_not_updated") -->
-
-<!-- #sqldf("CREATE TABLE riverwidth_merit_not_updated AS SELECT * FROM result2") -->
-
-<!-- # -->
-
-<!-- ## same for portugal ... missing data -->
-
-<!-- # -->
-
-<!-- #rios_source <- sqldf("select idsegment, riverwidthm, riverwidthmsource from portugal.rna where riverwidthm is NULL") -->
-
-<!-- # -->
-
-<!-- #result2 <- rios[rios$idsegment%in%rios_source$idsegment,c("idsegment","pred_river_width","riverwidthmsource","basin_rn")] -->
-
-<!-- #result2$riverwidthmsource <- str_c("Prediction using scam(lW~s(lS,k=4,bs='micx',m=1,by=basin_rn) where lS = log(surface) and basin=",result2$basin_rn) -->
-
-<!-- #sqldf("DROP TABLE IF EXISTS riverwidth_portugal_bis") -->
-
-<!-- #sqldf("CREATE TABLE riverwidth_portugalbis AS SELECT * FROM result2") -->
-
-<!-- ``` -->
-
-<!-- The final predictions for the Spanish and Portugese river network are as following : -->
-
-<!-- ![river_width_final][river_width_final] -->
-
-<!-- ```{sql write, eval=FALSE} -->
-
-<!-- reindex table spain.rna; -- necessary for not like statements (bug) -->
-
-<!-- VACUUM ANALYSE spain.rna; -->
-
-<!-- BEGIN; -->
-
-<!-- with notmerit AS( -->
-
-<!-- select idsegment from spain.rna where riverwidthmsource NOT LIKE '%MERIT%') -->
-
-<!-- UPDATE spain.rna set riverwidthm=pred_river_width::numeric  -->
-
-<!--  from public.riverwidth_spain_portugal, notmerit -->
-
-<!--  WHERE rna.idsegment=riverwidth_spain_portugal.idsegment -->
-
-<!--  AND rna.idsegment IN (select idsegment FROM notmerit); -->
-
-<!--  COMMIT; -->
-
-<!-- ``` -->
-
-<!-- # References -->
-
-<!-- [basins_and_runoff]:C:/workspace/EDAdata/report2.3/images/water_runoff_swicca.PNG "Basins and runoff(swicca project)" -->
-
-<!-- [avalaible_data]:C:/workspace/EDAdata/report2.3/images/available_width.png "Map of available for river with" -->
-
-<!-- [river_width_final]:C:/workspace/EDAdata/report2.3/images/river_width_final.png "Map of river width according to the MERIT Hydro wordwide river width computation" -->
+## Check model fit
+```{r}
+
+re_model_only <- crossing(log_shreeve = seq(min(log(moddata$shreeve)), 
+                                max(log(moddata$shreeve)), length.out=100),
+                          basins = unique(moddata$basin)) %>%
+  add_fitted_draws(fit,
+                   scale = "response", n = 1e3)
+
+ggplot(re_model_only,
+       aes(x = log_shreeve, y = .value)) +
+  facet_wrap(~basins) +
+  stat_interval() 
+
+```
+
+## Plot river width predictions and observations
+```{r}
+pred_mat <- moddata %>%
+  group_by(basin) %>%
+  data_grid(shreeve = exp(seq_range(log(shreeve), n = 100))) %>%
+  ungroup()
+
+
+# predictions at ordinary scale
+pred_data <-predict(fit, newdata=pred_mat, probs=c(0.025,0.5,0.975), allow_new_levels=TRUE) %>%
+  as_tibble() %>%
+  add_column(pred_mat,.before=TRUE) 
+
+ggplot(pred_data) +
+  geom_point(data=moddata,aes(x=shreeve,y=width),colour="red") +
+    geom_ribbon(fill="grey70",alpha=0.5,aes(x=shreeve,y=Q50,ymin=Q2.5,ymax=Q97.5)) +
+  geom_line(linewidth=1.2,aes(x=shreeve,y=Q50,ymin=Q2.5,ymax=Q97.5)) +
+  facet_wrap_paginate(~basin,nrow=3,ncol=3,scales="free") -> width_pred_per_basin
+
+# number of plots
+nb_pages <- n_pages(width_pred_per_basin)
+
+# plot 9 basins at a time
+for(i in 1:nb_pages){
+ggplot(pred_data) +
+  geom_point(data=moddata,aes(x=shreeve,y=width),colour="red") +
+    geom_ribbon(fill="grey70",alpha=0.5,aes(x=shreeve,y=Q50,ymin=Q2.5,ymax=Q97.5)) +
+  geom_line(linewidth=1.2,aes(x=shreeve,y=Q50,ymin=Q2.5,ymax=Q97.5)) +
+  facet_wrap_paginate(~basin,nrow=3,ncol=3,page=i,scales="free") -> width_pred_per_basin
+print(width_pred_per_basin)
+}
+
+# predictions at log scale
+pred_data <-predict(fit, transform=log, newdata=pred_mat, probs=c(0.025,0.5,0.975), allow_new_levels=TRUE) %>%
+  as_tibble() %>%
+  add_column(pred_mat,.before=TRUE) 
+
+ggplot(pred_data) +
+  geom_point(data=moddata,aes(x=log(shreeve),y=log(width)),colour="red") +
+    geom_ribbon(fill="grey70",alpha=0.5,aes(x=log(shreeve),y=Q50,ymin=Q2.5,ymax=Q97.5)) +
+  geom_line(linewidth=1.2,aes(x=log(shreeve),y=Q50,ymin=Q2.5,ymax=Q97.5)) +
+  facet_wrap_paginate(~basin,nrow=3,ncol=3,scales="free") -> width_pred_per_basin
+
+# number of plots
+nb_pages <- n_pages(width_pred_per_basin)
+
+# plot 9 basins at a time
+for(i in 1:nb_pages){
+ggplot(pred_data) +
+  geom_point(data=moddata,aes(x=log(shreeve),y=log(width)),colour="red") +
+    geom_ribbon(fill="grey70",alpha=0.5,aes(x=log(shreeve),y=Q50,ymin=Q2.5,ymax=Q97.5)) +
+  geom_line(linewidth=1.2,aes(x=log(shreeve),y=Q50,ymin=Q2.5,ymax=Q97.5)) +
+  facet_wrap_paginate(~basin,nrow=3,ncol=3,page=i,scales="free") -> width_pred_per_basin
+print(width_pred_per_basin)
+}
+
+```
+## Make predictions
+```{r}
+
+# data to predict
+newdata <- rn_rna %>% filter(fictitious==FALSE) %>% select(idsegment, basin, shreeve) %>% head(5000) 
+
+# predictions
+pred <- predict(fit,newdata=newdata,allow_new_levels=TRUE,sample_new_levels="uncertainty")
+
+
+```
+
+# Detailed figure on Electrofishing widths only
+```{r}
+#| warning: false
+
+
+efdata <- moddata %>% filter(dataset=="ef")
+
+#-----------------------#
+# River width per basin #
+#-----------------------#
+ggplot(data=efdata,                        aes(x=width,y=..density..,fill=dataset)) +
+       geom_histogram(binwidth=1,position="identity",alpha=0.5) +
+       facet_wrap_paginate(~basin, nrow=3,ncol=3,scales="free_x") +
+       xlim(0,50) -> width_per_basin
+
+# number of plots
+nb_pages <- n_pages(width_per_basin)
+
+# plot 9 basins at a time
+for(i in 1:nb_pages){
+ggplot(data=efdata,
+                            aes(x=width,y=..density.., fill=dataset)) +
+       geom_histogram(binwidth=1,position="identity",alpha=0.5) +
+       facet_wrap_paginate(~basin,nrow=3,ncol=3,scales="free_x",page=i) +
+       ggtitle("River width per basin") +
+       xlim(0,50) ->
+       width_per_basin
+  print(width_per_basin)
+}
+
+#-------------------#
+# shreeve per basin #
+#-------------------#
+ggplot(data=efdata,
+                            aes(x=log(shreeve),y=..density.., fill=dataset)) +
+       geom_histogram(binwidth=1,position="identity",alpha=0.5) +
+       facet_wrap_paginate(~basin,nrow=3,ncol=3) +
+        xlim(0,5) -> shreeve_per_basin
+
+# number of plots
+nb_pages <- n_pages(shreeve_per_basin)
+
+# plot 9 basins at a time
+for(i in 1:nb_pages){
+ggplot(data=efdata,aes(x=log(shreeve),y=..density..,fill= dataset)) +
+       geom_histogram(alpha=0.5, binwidth=1,position="identity") +
+       geom_histogram(data=rn_rna, alpha=0.5, binwidth=1, position="identity",
+                      aes(x=log(shreeve), y=..density.., fill="Total Shreeve dist")) +
+      # scale_fill_manual(values=c("blue", "black")) +
+       facet_wrap_paginate(~basin,nrow=3,ncol=3,page=i) +
+       xlim(0,5) +
+       ggtitle("Shreeve per basin") ->
+       shreeve_per_basin
+
+  print(shreeve_per_basin)
+}
+
+#-----------------------------------------------#
+# width as a function of shreve order per basin #
+#-----------------------------------------------#
+ggplot(data=efdata, aes(x=log(shreeve),y=log(width), colour=dataset)) +
+       geom_point(alpha=0.5) +
+       geom_smooth(method=lm) +
+       geom_smooth(method="gam", formula = y ~ s(x, bs= "cs",k=3), color="black") +
+       facet_wrap_paginate(~basin,nrow=3,ncol=3,scales="free_y") +
+       xlim(0,5) -> width_VS_shreeve_per_basin
+
+# number of plots
+nb_pages <- n_pages(width_VS_shreeve_per_basin)
+
+# plot 9 basins at a time
+for(i in 1:nb_pages){
+ggplot(data=efdata, aes(x=log(shreeve),y=log(width), colour=dataset)) +
+       geom_point(alpha=0.5) +
+       geom_smooth(method=lm) +
+       geom_smooth(method="gam", formula = y ~ s(x, bs= "cs",k=3), color="black") +
+       ggtitle("Width VS. shreve") +
+       facet_wrap_paginate(~basin,nrow=3,ncol=3,page=i,scales="free_y") +
+       xlim(0,5) -> width_VS_shreeve_per_basin
+  print(width_VS_shreeve_per_basin)
+}
+
+#-------------------------------------------------#
+# width as a function of strahler order per basin #
+#-------------------------------------------------#
+ggplot(data=efdata, aes(x=strahler,y=log(width), colour=dataset)) +
+       geom_point(alpha=0.5) +
+       geom_smooth(method=lm) +
+       geom_smooth(method="gam", formula = y ~ s(x, bs= "cs",k=3), color="black") +
+       facet_wrap_paginate(~basin,nrow=3,ncol=3,scales="free_y") +
+       xlim(0,5) -> width_VS_strahler_per_basin
+
+# number of plots
+nb_pages <- n_pages(width_VS_strahler_per_basin)
+
+# plot 9 basins at a time
+for(i in 1:nb_pages){
+ggplot(data=efdata, aes(x=strahler,y=log(width), colour=dataset)) +
+       geom_point(alpha=0.5) +
+       geom_smooth(method=lm) +
+       geom_smooth(method="gam", formula = y ~ s(x, bs= "cs",k=3), color="black") +
+       facet_wrap_paginate(~basin,nrow=3,ncol=3,page=i, scales="free_y") +
+       xlim(0,5) -> width_VS_strahler_per_basin
+print(width_VS_strahler_per_basin)
+}
+
+#--------------------------------------------#
+# width as a function of discharge per basin #
+#--------------------------------------------#
+ggplot(data=efdata, aes(x=log(medianflowm3ps),y=log(width), colour=dataset)) +
+       geom_point(alpha=0.5) +
+       geom_smooth(method=lm) +
+       geom_smooth(method="gam", formula = y ~ s(x, bs= "cs",k=3), color="black") +
+       facet_wrap_paginate(~basin,nrow=3,ncol=3, scales="free_y") +
+       xlim(0,5) -> width_VS_flow_per_basin
+
+# number of plots
+nb_pages <- n_pages(width_VS_flow_per_basin)
+
+# plot 9 basins at a time
+for(i in 1:nb_pages){
+ggplot(data=efdata, aes(x=log(medianflowm3ps),y=log(width), colour=dataset)) +
+       geom_point(alpha=0.5) +
+       geom_smooth(method=lm) +
+       geom_smooth(method="gam", formula = y ~ s(x, bs= "cs",k=3), color="black") +
+       facet_wrap_paginate(~basin,nrow=3,ncol=3,page=i,scales="free_y") +
+       xlim(0,5) -> width_VS_flow_per_basin
+print(width_VS_flow_per_basin)
+}
+```
+
+
+## Mixed modelling approach
+
+```{r}
+#| warnings: false
+fit_shreve <- brm(width ~ log(shreeve) + (log(shreeve) | basin), data = efdata, family=brmsfamily("lognormal"),cores=getOption("mc.cores",4),
+           backend="cmdstanr", file="C:/Torbjorn_R/stanfit_efwidth.RDS")
+
+fit_strahler <- brm(width ~ as.factor(strahler) + (as.factor(strahler) | basin), data = efdata, family=brmsfamily("lognormal"),cores=getOption("mc.cores",4),
+           backend="cmdstanr", file="C:/Torbjorn_R/stanfit_strahler.RDS")
+
+loo_compare(fit_shreve,fit_strahler)
+```
+
+## Plot river width predictions and observations
+```{r}
+pred_mat <- efdata %>%
+  group_by(basin) %>%
+  data_grid(shreeve = exp(seq_range(log(shreeve), n = 100))) %>%
+  ungroup()
+
+
+# predictions at ordinary scale
+pred_data <-predict(fit, newdata=pred_mat, probs=c(0.025,0.5,0.975), allow_new_levels=TRUE) %>%
+  as_tibble() %>%
+  add_column(pred_mat,.before=TRUE) 
+
+ggplot(pred_data) +
+  geom_point(data=efdata,aes(x=shreeve,y=width),colour="red") +
+    geom_ribbon(fill="grey70",alpha=0.5,aes(x=shreeve,y=Q50,ymin=Q2.5,ymax=Q97.5)) +
+  geom_line(linewidth=1.2,aes(x=shreeve,y=Q50,ymin=Q2.5,ymax=Q97.5)) +
+  facet_wrap_paginate(~basin,nrow=3,ncol=3,scales="free") -> width_pred_per_basin
+
+# number of plots
+nb_pages <- n_pages(width_pred_per_basin)
+
+# plot 9 basins at a time
+for(i in 1:nb_pages){
+ggplot(pred_data) +
+  geom_point(data=efdata,aes(x=shreeve,y=width),colour="red") +
+    geom_ribbon(fill="grey70",alpha=0.5,aes(x=shreeve,y=Q50,ymin=Q2.5,ymax=Q97.5)) +
+  geom_line(linewidth=1.2,aes(x=shreeve,y=Q50,ymin=Q2.5,ymax=Q97.5)) +
+  facet_wrap_paginate(~basin,nrow=3,ncol=3,page=i,scales="free") -> width_pred_per_basin
+print(width_pred_per_basin)
+}
+
+# predictions at log scale
+pred_data <-predict(fit, transform=log, newdata=pred_mat, probs=c(0.025,0.5,0.975), allow_new_levels=TRUE) %>%
+  as_tibble() %>%
+  add_column(pred_mat,.before=TRUE) 
+
+ggplot(pred_data) +
+  geom_point(data=efdata,aes(x=log(shreeve),y=log(width)),colour="red") +
+    geom_ribbon(fill="grey70",alpha=0.5,aes(x=log(shreeve),y=Q50,ymin=Q2.5,ymax=Q97.5)) +
+  geom_line(linewidth=1.2,aes(x=log(shreeve),y=Q50,ymin=Q2.5,ymax=Q97.5)) +
+  facet_wrap_paginate(~basin,nrow=3,ncol=3,scales="free") -> width_pred_per_basin
+
+# number of plots
+nb_pages <- n_pages(width_pred_per_basin)
+
+# plot 9 basins at a time
+for(i in 1:nb_pages){
+ggplot(pred_data) +
+  geom_point(data=efdata,aes(x=log(shreeve),y=log(width)),colour="red") +
+    geom_ribbon(fill="grey70",alpha=0.5,aes(x=log(shreeve),y=Q50,ymin=Q2.5,ymax=Q97.5)) +
+  geom_line(linewidth=1.2,aes(x=log(shreeve),y=Q50,ymin=Q2.5,ymax=Q97.5)) +
+  facet_wrap_paginate(~basin,nrow=3,ncol=3,page=i,scales="free") -> width_pred_per_basin
+print(width_pred_per_basin)
+}
+```
+
+## Model checking
+```{r}
+loo(fit) # two values with bad pareto values
+pp_check(fit) # posterior predictive check for full data set
+A <- pp_check(fit, type="dens_overlay_grouped",group="basin") + facet_wrap_paginate(~group,nrow=3,ncol=3,scales="free")
+
+# number of plots
+nb_pages <- n_pages(A)
+
+# plot 9 basins at a time
+for(i in 1:nb_pages){
+pp_check(fit, type="dens_overlay_grouped",group="basin") + facet_wrap_paginate(~group,nrow=3,ncol=3,page=i,scales="free") ->
+ppc_per_basin
+print(ppc_per_basin)  
+}
+
+A <- pp_check(fit, type="stat_grouped",group="basin",stat="median") + facet_wrap_paginate(~group,nrow=3,ncol=3,scales="free")
+
+# number of plots
+nb_pages <- n_pages(A)
+
+# plot 9 basins at a time
+for(i in 1:nb_pages){
+pp_check(fit, type="stat_grouped",group="basin",stat="median") + facet_wrap_paginate(~group,nrow=3,ncol=3,page=i,scales="free") ->
+ppc_per_basin
+print(ppc_per_basin)  
+}
+
+
+```
