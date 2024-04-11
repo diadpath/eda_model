@@ -1886,7 +1886,7 @@ save(ddd,ddg,tdd, tdg, ddgfr,dddfr, file= str_c(modelwd,"calibration_dataset_del
 ```
 
 
-###Fonction de test des modï¿½les
+###Fonction de test des modeles
 <!-- fonction de test des modï¿½les -->
 ```{r funmodel}
 # var : the list of variables for which we will test concurrent models
@@ -2502,7 +2502,7 @@ load(str_c(modelwd,"calibration_dataset_delta_gamma_2023.Rdata"))
 load(file = paste0(modelwd, "model_delta_2023.RData"))
 load(file=str_c(modelwd,"dddd_2023.Rdata"))
 require(PresenceAbsence)
-threshold=0.4 
+threshold=0.5 
 
 # TODO find why missing cumulated height.....
 DATA=data.frame(ddd[,"op_id"],ddd$densCS>0,predict(model_delta,type="response"))
@@ -8048,6 +8048,7 @@ deval6[deval6$site=="Loire","lagune"]<-NA
 # pulled out from next function to do the calculation once coeff are set
 
 save(deval6, file=str_c(ddatawd, "temp_deval6.Rdata"))
+# load(file=str_c(ddatawd, "temp_deval6.Rdata"))
 #avec le vecteur de coeff co, on multiplie les surfaces en eau des type others par le coefficient de productivitï¿½ correspondant
 fnpr <- 	 function(co, 
 		adj_ri=FALSE, 
@@ -8196,7 +8197,7 @@ ggplot(dat)+
 		theme_bw()
 
 dev.off()
-png(file=paste(imgwd,"fig_comp_eda2.3_no_opim.png",sep=""), 7,7,units="in",res=300)
+png(file=paste(imgwd,"fig_comp_eda2.3_no_opim_without_labels.png",sep=""), 7,7,units="in",res=300)
 ggplot(dat0)+
 		geom_point(aes(x=effectif_estime,y=pr,color=site, size=effectif_estime))+
 		#geom_smooth(aes(x=effectif_estime,y=estim_eda),method = "lm", se = TRUE,data=deval2)+
@@ -8210,7 +8211,29 @@ ggplot(dat0)+
 		ylab( expression(paste("Pred (EDA) ",Ns[BV~t])))+
 		scale_colour_hue(iconv("River","UTF8"))+
 		scale_size_continuous("Obs ",range=c(1,10))+
-		ggrepel::geom_label_repel(aes(x=effectif_estime,y=pr,label=site)) +
+		# ggrepel::geom_label_repel(aes(x=effectif_estime,y=pr,label=site)) +
+		theme_bw()
+
+dev.off()
+
+png(file=paste(imgwd,"fig_comp_eda2.3_final_2023.png",sep=""), width = 7, height = 7,units="in",res=300)
+ggplot(dat)+
+		geom_point(aes(x=effectif_estime,y=pr,color=site),size=4)+
+    geom_point(data=dat0,aes(x=effectif_estime,y=pr,color=site),shape=1,alpha=0.7,size=4)+
+		#geom_smooth(aes(x=effectif_estime,y=estim_eda),method = "lm", se = TRUE,data=deval2)+
+		#annotate("segment",x=9, xend = 124, y = 39, yend = 39)+
+		
+		#geom_abline(intercept=0, slope=0.64)+# does not work !!! see git
+		scale_x_log10(breaks=c(10,100,1000,10000,100000),minor_breaks=NULL,labels=c("10","100",expression(10^3),expression(10^4),expression(10^5)),,limits = c(100, 2e6),expand = c(0, 0))+
+		scale_y_log10(breaks=c(10,100,1000,10000,100000),labels=c("10","100",expression(10^3),expression(10^4),expression(10^5)),limits = c(100, 2e6),expand = c(0, 0))+	geom_abline(intercept=0, slope=1, lty=2)+
+		xlab( expression(paste("Obs ",italic(Ns)[BV~t])))+
+		ylab( expression(paste("Pred (EDA) ",Ns[BV~t])))+
+    labs(color = "Rivières\n") +
+		# scale_colour_hue(iconv("River","UTF8"))+
+		# scale_size_continuous("Obs ",range=c(1,10))+
+    scale_color_brewer(palette = "Paired") +
+    scale_color_discrete(labels=c('High Program', 'Low Program'))
+		# ggrepel::geom_label_repel(aes(x=effectif_estime,y=pr,label=site)) +
 		theme_bw()
 
 dev.off()
@@ -8279,109 +8302,36 @@ View(rn_rna_predict[rn_rna_predict$coeffwettedsurfaceother>1,c("idsegment","wett
 				"coefficient")])
 ```
 
-## Bootstrap predicition of silvering and multinomial models
-```{r predictions_rn_rna_ci, echo=FALSE, eval=FALSE }
-# ATTENTION THIS PREDICTION IS SLIGHTLY DIFFERENT FROM THE CHUNKs
-# PREDICTION rn_rna and PREDICTION rn_rna_ci
-# here we take the bootstrap and the density from the center of the boot
-# This is different from the other prediction
-# unfortunately, biomass also come from there, so bsilver and byellow come
-# from a slightly different calculation
+##Fonctions de boostraping sur modele EDA
+<!-- fonction de test des modï¿½les -->
+```{r funbootstrap}
+#3 functions
+require (abind)
 
+#first one is for boostraping (predictions, ) on delta gamma models
+#arguments : year to work on (not a vector, just on year), datasets for delta (datapa) and gamma (datag) models,
+             # posterior matrix of coefficients to build posterior distribution of proba and density from delta and 
+             # gamma models 
+              # number of repetitions are defined in mx_coef_d and mx_coef_g and should be set to 1001 (other wise multiple
+              # modifications must be made in several script dealing with bootstraping and resultss)
 
-#########################
-# Predict temportal trend and confidence intervals
-# note this is based on "density" not density2 so it does not include the transport
-###########################
-#delta,
-#gamma, 
-#density,
-#density025
-#density975
-#nyellow_r
-#nyellow_o
-#nyellow,
-#nsilver_r
-#nsilver_o
-#nsilver,
-#sex_ratio
-#byellow
-#bsilver
-#ADDED FOR MARIE AND HILAIRE
+#output : an array of three dimensions : values (ex : density), idsegment of prediction, repetition (for posterior distribution) 
+#
 
-# sex_ratio = nb_male / nb_female
-#nsilver = nmale+ nfemale = sex_ratio*nbfemale + nb_female = nb_female(sex_ratio+1)
-#nsilver = nmale+ nfemale = nbmale + nb_male/sex_ratio = nb_male (sex_ratio + 1) /sex_ratio
-#nb_female = nsilver/(sex_ratio+1)
-#nb_male = nsilver*sex_ratio/(sex_ratio+1)
-
-# psilver does not vary with time
-# invisible(utils::memory.limit(64000))
-
-
-############################################################################################
-# UPDATE MARCH 2024
-
-# To produce CI 95 of density, abundance and biomasse of eels, we need to simulate dsitribution around paramters of models
-# We found a reliable solution only for delta/gamma models
-# WE first drawn X samples of parameters in gaussian law, for each parameter with covar matrix of paramters to simulate variability
-# We then estimate probability and density for delta and gamma models for each segments
-# Due to memory limitations, we need to work with blocks of segments and limited size of samples of parameters (1000)
-# Variabilty of parameters with multinomials models (vgam package) is currently unavailable
-# so this solution only takes account of delta gamma variability
-############################################################################################
-
-load_library("mgcv")
-load(file = paste(modelwd,"model_delta_2023.RData",sep = "")) 
-load(file = paste(modelwd,"model_gamma_2023.RData",sep = "")) 
-load(file = paste(ddatawd,"ddd_delta_gamma1.Rdata",sep = "")) 
-#load(str_c(modelwd,"calibration_dataset_delta_gamma2020.Rdata"))
-load(file=file.path(ddatawd,"rn_rna.Rdata")) #rn_rna, rn_rnag
-
-
-# this chunk uses the dataset generated befor
-
-stopifnot(nrow(rn_rna)==nrow(rn_rnag))
-
-
-#we get final coefficent of surfaces from last rn_rna_predict run.
-load(file=file.path(ddatawd,"rn_rna_predict.Rdata"))
-if ("coeffwettedsurfaceother" %in% colnames(rn_rna)) rn_rna<-select(rn_rna,-coeffwettedsurfaceother)
-rn_rna_predictshort <- rn_rna_predict[,c("idsegment","coeffwettedsurfaceother")]
-rn_rna <- left_join(rn_rna,rn_rna_predictshort)
-rm(rn_rna_predictshort)
-rm(rn_rna_predict)
-
-#filter to France
-rn_rna <- rn_rna[rn_rna$country=="FR",]
-rn_rnag <- rn_rnag[rn_rnag$country=="FR",]
-
-n_j <- 1000 #nb of segmetns par blocks of idsegments
-n_blocks <- 10#round(nrow(rn_rna)/n_j,0) +ifelse(nrow(rn_rna)%%n_j,1,0)#nb of blocks of segments
-years <- 1985#:1987#2021
-
-set.seed(4560)
-# generate samples for each coefficients using the mean and covariance from the model
-# Gaussian approximation method
-n <- 1001#number of sets of coefficients drawn from a multinomial distribution
-coef_delta <- rmvn(n, coef(model_delta), vcov(model_delta))
-save(coef_delta,file= str_c(ddatawd,paste0("coef_delta_forIC_2023.Rdata")))
-coef_gamma <- rmvn(n, coef(model_gamma), vcov(model_gamma))
-save(coef_gamma,file= str_c(ddatawd,paste0("coef_gamma_forIC_2023.Rdata")))
-# Metropolitan Hasting method should be more accurate but longer and 2 paramters need to be dialed first (t.df and rw.scale)
-# betas_mh <- gam.mh(model_delta,thin=2,ns=100,rw.scale = 0.042, t.df=100)
-# betas_mh_coef <- betas_mh$bs
-
-#function that compute density samples for each segments
+# boostraping (predictions, ) on delta gamma models
 pred_boot <- function(years, datag= rn_rnag, datapa=rn_rna, mx_coef_d,mx_coef_g){
+  
   #datapa = rn_rna[1:1000,];datag = rn_rnag[1:1000,];mx_coef_d = coef_delta;mx_coef_g = coef_gamma
   # modelyear dimensions :
   #   1 = values
   #   2 = idsegment
   #   3 = years
   #   4 = rep of values (= nb reps in mx_coef_d and mx_coef_g)
-  # modelyear(n_values,n_idsegment,n_years,n_rep_density)
-	modelyear <- array(0, dim=c(7, nrow(datapa), length(years),dim(mx_coef_d)[1]))
+  # modelyear(n_values,n_idsegment,n_rep_density)
+  
+  #First we defined the resulting array
+  #we limit the values to keep because with all the n rep (1001) and the qty of idsegement (>100000 for France), the files are big
+	modelyear <- array(0, dim=c(7, nrow(datapa), dim(mx_coef_d)[1]))
 	dimnames(modelyear)[[1]] <- c(
 			"delta",
 			"gamma", 
@@ -8405,16 +8355,11 @@ pred_boot <- function(years, datag= rn_rnag, datapa=rn_rna, mx_coef_d,mx_coef_g)
 			# "emu",
 			# "country"
 			)
-	dimnames(modelyear)[[3]]<-years
-	for (i in 1:length(years)){
-	  # i=1
-		datapa$year <- years[i]
-		datag$year <- years[i]
-		# 	hydraulicdensityperm2. --> ok
-		# 	country2 --> ok
-		# 	lddws --> ok
-		# 	ef_fishingmethod --> ok
-		
+  
+	  # datasets for predictions, set new yea
+		datapa$year <- years
+		datag$year <- years
+
 		
 		#generate samples of density (delta *gamma)
 		#1) Draws in the model_delta 
@@ -8442,28 +8387,29 @@ pred_boot <- function(years, datag= rn_rnag, datapa=rn_rna, mx_coef_d,mx_coef_g)
     # # # Get intervals for the curve on the response scale...
     # g_ic95 <- as.data.frame(t(linv(apply(fits,1,quantile,probs=c(.025,.5,.975)))))
     # colnames(g_ic95) <- c("low","med","high")
-    
-    
-#     d_ic95_mh <- as.data.frame(t(linv(apply(fits_mh,1,quantile,probs=c(.025,.5,.975)))))
-#     colnames(d_ic95_mh) <- c("low","med","high")
-#     end_time <- Sys.time()
-#     cat(str_c(years[i]," delta gamma with MH : ",round(difftime(end_time, start_time, units = "sec"),1)," sec. \n"))
 
-		modelyear["delta",,i,] <-  d_sample
-		modelyear["gamma",,i,] <-  g_sample
-		temp <- d_sample*g_sample
-		modelyear["density",,i,] <- temp
-    modelyear["nyellow_r",,i,] <- temp * datapa$wettedsurfacem2 * datapa$isnotdry
-    modelyear["nyellow_o",,i,] <- temp * datapa$wettedsurfaceotherm2  *
-    datapa$isnotdry  * datapa$coeffwettedsurfaceother
-    modelyear["nyellow",,i,] <-  coalesce(modelyear["nyellow_r",,i,],0)+
-    coalesce(modelyear["nyellow_o",,i,],0)
-    modelyear["idsegment",,i,] <- matrix(rep(datapa$idsegment,dim(mx_coef_d)[1]),nrow=length(datapa$idsegment),ncol=dim(mx_coef_d)[1])
-    # modelyear["emu",,i,] <- matrix(rep(datapa$emu,dim(mx_coef_d)[1]),nrow=length(datapa$idsegment),ncol=dim(mx_coef_d)[1])
-    # modelyear["country",,i,] <- matrix(rep(datapa$country,dim(mx_coef_d)[1]),nrow=length(datapa$idsegment),ncol=dim(mx_coef_d)[1])
+
+		modelyear["delta",,] <-  round(d_sample,5)
+		modelyear["gamma",,] <-  round(g_sample,5)
+		temp <- round(d_sample*g_sample,5)
+		modelyear["density",,] <- round(temp,5)
+    modelyear["nyellow_r",,] <- round(temp * datapa$wettedsurfacem2 * datapa$isnotdry,1)
+    modelyear["nyellow_o",,] <- round(temp * datapa$wettedsurfaceotherm2  *
+    datapa$isnotdry  * datapa$coeffwettedsurfaceother,1)
+    modelyear["nyellow",,] <-  round(coalesce(modelyear["nyellow_r",,],0)+
+    coalesce(modelyear["nyellow_o",,],0),1)
+    modelyear["idsegment",,] <- matrix(rep(datapa$idsegment,dim(mx_coef_d)[1]),nrow=length(datapa$idsegment),ncol=dim(mx_coef_d)[1])
+    #add a rep dimension to posterio draws
+    #nrep = nrwo in coef matrices
+    newnames <- dimnames(modelyear[,,])
+    newnames[[1]] <- c(newnames[[1]],"rep")
+    nrep <- nrow(mx_coef_d)
+    modelyear <- abind(modelyear[,,],matrix(rep(1:nrep,dim(modelyear)[2]),ncol=nrep, byrow = T),along=1,new.names=newnames)
+      
     rm(temp)
     rm(d_sample)
     rm(g_sample)
+    
     #OLD versions of predictions
 		# pred_pa <- predict(model_delta, datapa, type='link', se.fit=TRUE)
 		# pred_pa_boot <- model_delta$family$linkinv(mapply(function(m,s) rnorm(nrep,m,s),pred_pa$fit, pred_pa$se.fit))
@@ -8484,126 +8430,13 @@ pred_boot <- function(years, datag= rn_rnag, datapa=rn_rna, mx_coef_d,mx_coef_g)
     #     datapa$isnotdry  * datapa$coeffwettedsurfaceother
     #     modelyear["nyellow",,i] <-  coalesce(modelyear["nyellow_r",,i],0)+
     #     coalesce(modelyear["nyellow_o",,i],0)
- 	}
+ 	
 	return(modelyear)
+
 }
 
-
-#loop over each year
-#separate dataset of segments in blocks
-#calculta density samples for each blocks of segments
-j <- 1#to split data.frame of idsegments
-for(i in 1:length(years))
-{
-  # i=1
-  start_time_tot <- Sys.time()
-  j <- 1
-  for (k in 1:n_blocks)
-  {
-    # k=1
-    start_time <- Sys.time()
-    end_j <- min((j+n_j-1),nrow(rn_rna))
-    modelyear <- pred_boot(years[i],rn_rnag[j:end_j,],rn_rna[j:end_j,],coef_delta,coef_gamma)
-    save(modelyear, file= str_c(ddatawd, paste0("modelyear_deltagamma_full_sample_block_",k,"_",years[i],"_2023.Rdata"))) 
-    # #UPDATE NYELLOW with density025 (to have CI 95%)
-    # modelyear["nyellow_r",,1] <- modelyear["nyellow_r",,1] * modelyear["density025",,1] / modelyear["density",,1]
-    # modelyear["nyellow_o",,1] <- modelyear["nyellow_o",,1] * modelyear["density025",,1] / modelyear["density",,1]
-    # modelyear["nyellow",,1] <-  coalesce(modelyear["nyellow_r",,1],0) + coalesce(modelyear["nyellow_o",,1],0)
-    # save(modelyear, file= str_c(ddatawd, paste0("modelyear_deltagamma_025_",years[i],"_2023.Rdata"))) 
-    # #UPDATE NYELLOW with density975 (to have CI 95%)
-    # modelyear["nyellow_r",,1] <- modelyear["nyellow_r",,1] * modelyear["density975",,1] / modelyear["density025",,1]
-    # modelyear["nyellow_o",,1] <- modelyear["nyellow_o",,1] * modelyear["density975",,1] / modelyear["density025",,1]
-    # modelyear["nyellow",,1] <-  coalesce(modelyear["nyellow_r",,1],0) + coalesce(modelyear["nyellow_o",,1],0)
-    # save(modelyear, file= str_c(ddatawd, paste0("modelyear_deltagamma_975_",years[i],"_2023.Rdata"))) 
-    rm(modelyear)#to free memory
-    j <- end_j+1
-    end_time <- Sys.time()
-    cat(str_c(years[i]," delta gamma ", years[i] ,", block ",k," : ",round(difftime(end_time, start_time, units = "mins"),1)," min. \n"))
-  }
-  end_time_tot <- Sys.time()
-  cat(str_c(years[i]," delta gamma ", years[i] ," : ",round(difftime(end_time_tot, start_time_tot, units = "mins"),1)," min. \n"))
-}
-
-rm(model_delta)
-rm(model_gamma)
-rm(coef_delta)
-rm(coef_gamma)
-rm(ddd_delta_gamma1)
-rm(rn_rna)
-rm(rn_rnag)
-rm(vvv)
-gc()
-
-#save(modelyear, file= str_c(ddatawd, "modelyear.Rdata"))
-
-################################
-# SECOND PART OF PREDICTION
-################################
-
-# this must be run after the first part which takes 5 hours after purging the R (stop and restart)
-# years <- 1985:1987#:1986#2021
-if("mgcv" %in% (.packages())){
-  detach("package:mgcv", unload=TRUE) 
-}
-# load(file= str_c(ddatawd, "modelyear1_2023.Rdata"))
-load(file=file.path(ddatawd,"rn_rna_mu.Rdata")) # rn_rna_mu
-load(file=file.path(modelwd,"best_model_multinom_2023.Rdata")) 
-load(file=file.path(modelwd,"silver_mod_size.Rdata"))
-load(file=str_c(ddatawd, "rn_rna_predict.Rdata"))
-load(file = str_c(ddatawd, "table_weight_yellow.Rdata"))
-load(file = str_c(ddatawd, "table_weight_silver.Rdata"))
-# missing values in Portugal screw up the results..... 
-table_weight_silver[2,4]<- table_weight_silver[3,4]
-table_weight_silver[2,5]<- table_weight_silver[3,5]
-#load(file= str_c(ddatawd, "modelyear.Rdata"))
-# limit the columns from rn_rna
-rn_rna <- rn_rna_predict[, c("idsegment", 
-				"country",
-				"distanceseakm.",
-				"dist_from_gibraltar_km",								
-				"altitudem",
-				"strahler",
-				"wettedsurfacem2",
-				"wettedsurfaceotherm2",
-				"coeffwettedsurfaceother",
-				"isnotdry",
-				"density",
-				"emu")]
-rn_rna <- rn_rna %>% mutate(
-		wettedsurfacem2 = coalesce(wettedsurfacem2, 0),
-		wettedsurfaceotherm2 = coalesce(wettedsurfaceotherm2, 0)
-)
-rn_rna<- rn_rna%>%rename("pdeltagamma"="density")
-rn_rna$coeffwettedsurfaceother[is.na(rn_rna$coeffwettedsurfaceother)]<-1
-
-# summary(rn_rna$pdeltagamma)
-# summary(rn_rna$distanceseakm.)
-# summary(rn_rna$ef_fishingmethod)
-# summary(rn_rna$lriverwidthm.)
-
-
-rm(rn_rna_predict)
-#filter to France
-rn_rna_mu <- rn_rna_mu %>%
-    inner_join(rn_rna[,c("idsegment",
-								"country", 
-								"wettedsurfacem2",
-								"wettedsurfaceotherm2",
-								"coeffwettedsurfaceother",
-								"isnotdry",
-								"dist_from_gibraltar_km",								
-								"altitudem",
-								"strahler",
-								"emu")], 
-								by = "idsegment")
-rn_rna_mu <- rn_rna_mu[rn_rna_mu$country=="FR",]
-rm(rn_rna)
-gc()
-
-# View(rn_rna[rn_rna$country=='FR',c("idsegment","wettedsurfaceotherm2","coeffwettedsurfaceother")])
-#A SEPARER EN DEUX FONCTIONS
-# créer un objet model_year dans la fonction pour sauvegarder les résutlats du modèle
-pred_multinom_size <- function(year, p_rn_rna_mu){#, density="density"){	
+# boostraping (predictions, ) on multinomial size model
+pred_multinom_size <- function(year, p_rn_rna_mu, p_n_rep){#, density="density"){	
   # for (i in 1:length(year)){
     # i=1;year=1985;density="density"; p_rn_rna_mu = t_rn_rna_mu
     
@@ -8649,43 +8482,46 @@ pred_multinom_size <- function(year, p_rn_rna_mu){#, density="density"){
 						pmu_6  =  "pmu_6 - >=750") 		%>%
 		  mutate(country= recode(country, "SP"="SPPT", "PT"="SPPT")) %>%
 		  inner_join(table_weight_yellow, by = "country")
-		
-		# rn_rna_mu2 <- inner_join(rn_rna[, c("idsegment",
-		# 						"country", 
-		# 						"wettedsurfacem2",
-		# 						"wettedsurfaceotherm2",
-		# 						"coeffwettedsurfaceother",
-		# 						"isnotdry",
-		# 						"distanceseakm.",
-		# 						"dist_from_gibraltar_km",								
-		# 						"altitudem",
-		# 						"strahler",
-		# 						"emu")],
-		# 		rn_rna_mu2 , by= "idsegment")
-		# rn_rna_mu2 <- mutate(rn_rna_mu2, country= recode(country, "SP"="SPPT", "PT"="SPPT"))
-		# rn_rna_mu2 <- inner_join(rn_rna_mu2, table_weight_yellow, by = "country")
 
 		p_rn_rna_mu <-
 				p_rn_rna_mu %>% mutate(
-				    byellowr = (pdeltagamma * pmu_1 * w1 * wettedsurfacem2 * isnotdry) +
+				    byellowr = as.integer(round((pdeltagamma * pmu_1 * w1 * wettedsurfacem2 * isnotdry) +
             						(pdeltagamma * pmu_2 * w2 * wettedsurfacem2 * isnotdry) +
             						(pdeltagamma * pmu_3 * w3 * wettedsurfacem2 * isnotdry) +
             						(pdeltagamma * pmu_4 * w4 * wettedsurfacem2 * isnotdry) +
             						(pdeltagamma * pmu_5 * w5 * wettedsurfacem2 * isnotdry) +
-            						(pdeltagamma * pmu_6 * w6 * wettedsurfacem2 * isnotdry),
-				    byelloww = (pdeltagamma * pmu_1 * w1 * wettedsurfaceotherm2 * isnotdry * coeffwettedsurfaceother) +
+            						(pdeltagamma * pmu_6 * w6 * wettedsurfacem2 * isnotdry))),
+				    byelloww = as.integer(round((pdeltagamma * pmu_1 * w1 * wettedsurfaceotherm2 * isnotdry * coeffwettedsurfaceother) +
             						(pdeltagamma * pmu_2 * w2 * wettedsurfaceotherm2 * isnotdry * coeffwettedsurfaceother) +
             						(pdeltagamma * pmu_3 * w3 * wettedsurfaceotherm2 * isnotdry * coeffwettedsurfaceother) +
             						(pdeltagamma * pmu_4 * w4 * wettedsurfaceotherm2 * isnotdry * coeffwettedsurfaceother) +
             						(pdeltagamma * pmu_5 * w5 * wettedsurfaceotherm2 * isnotdry * coeffwettedsurfaceother) +
-            						(pdeltagamma * pmu_6 * w6 * wettedsurfaceotherm2 * isnotdry * coeffwettedsurfaceother),
-						byellow = byellowr + byelloww)
-  # }
+            						(pdeltagamma * pmu_6 * w6 * wettedsurfaceotherm2 * isnotdry * coeffwettedsurfaceother))),
+						byellow = as.integer(round(byellowr + byelloww))
+						                           )
+		#discard columns to decrease size of files
+		 p_rn_rna_mu[,c("country","wettedsurfacem2","wettedsurfaceotherm2","isnotdry","coeffwettedsurfaceother","w1","w2","w3","w4","w5","w6")] <- NULL
+    
+    #reformated columns to decrease size of files
+    p_rn_rna_mu <- p_rn_rna_mu %>%
+      mutate(
+        #add one column to dataframe to keep original order of bootstrapping (with rep value)
+        rep = rep(1:p_n_rep,length(unique(p_rn_rna_mu$idsegment))),
+        pdeltagamma = round(pdeltagamma, 3),
+        pmu_1 = round(pmu_1, 3),
+        pmu_2 = round(pmu_2, 3),
+        pmu_3 = round(pmu_3, 3),
+        pmu_4 = round(pmu_4, 3),
+        pmu_5 = round(pmu_5, 3),
+        pmu_6 = round(pmu_6, 3)
+      ) 
+    
 		return(p_rn_rna_mu)
 }
 
-pred_multinom_silver <- function(p_rn_rna_mu){
-  # p_rn_rna_mu <- modelyear_size
+# boostraping (predictions, ) on multinomial silver model
+pred_multinom_silver <- function(p_rn_rna_mu,p_n_rep){
+  # p_rn_rna_mu <- modelyear_size;p_n_rep = nrep
   # second predict the silver (also depends on pdeltagamma)
   # note we don't need pmu_1
   p_rn_rna_mu$pmu_1 <- NULL
@@ -8705,7 +8541,7 @@ pred_multinom_silver <- function(p_rn_rna_mu){
   # rm(rn_rna_mu2)
   p_rn_rna_mu$month2 <-"9"
   # this will be merged back later
-  p_rn_rna_mu <- p_rn_rna_mu[complete.cases(p_rn_rna_mu), ]
+  # p_rn_rna_mu <- p_rn_rna_mu[complete.cases(p_rn_rna_mu), ]
   p_rn_rna_mu$altitudem. <- pmin(p_rn_rna_mu$altitudem, 400)
   # now predictions are in different columns, pass it to long format
   # rn_rna_silver_l => rn_rna_silver_long
@@ -8740,9 +8576,9 @@ pred_multinom_silver <- function(p_rn_rna_mu){
   # regrouping by idsegment and summing over size classes to get female and male percentage
   rn_rna_silver_sexe <-
   		p_rn_rna_mu %>%
-  		select("idsegment","pdeltagamma","pf", "pm", "pmu","delta") %>% 
+  		select("idsegment","pdeltagamma","pf", "pm", "pmu","delta","rep") %>% 
   		mutate("pf.pmu" = pf * pmu, "pm.pmu" = pm * pmu) %>%
-  		group_by(idsegment,pdeltagamma,delta) %>%			
+  		group_by(idsegment,rep,pdeltagamma,delta) %>%			
   		dplyr::summarize(perc_male = sum(pm.pmu), perc_female = sum(pf.pmu), .groups="drop") 
   
   rn_rna_silver_sexe$psilver <- rowSums(rn_rna_silver_sexe[,c("perc_male","perc_female")])
@@ -8753,7 +8589,7 @@ pred_multinom_silver <- function(p_rn_rna_mu){
   		p_rn_rna_mu %>%
   		select("idsegment", "pf", "pm", "pmu","size",
   		       "pdeltagamma",
-  		       "delta",
+  		       "delta","rep",
   								"country", 
   								"wettedsurfacem2", 
   								"wettedsurfaceotherm2", 
@@ -8766,7 +8602,7 @@ pred_multinom_silver <- function(p_rn_rna_mu){
   						"5 - [600-750[" = "5",
   						"6 - >=750"= "6")) %>%
   		mutate("pf.pmu"=pf * pmu,"pm.pmu"=pm * pmu) %>%
-  		pivot_wider(id_cols=c("idsegment","delta","pdeltagamma",
+  		pivot_wider(id_cols=c("idsegment","delta","pdeltagamma","rep",
   		                      "country",
   		                      "wettedsurfacem2", 
         										"wettedsurfaceotherm2", 
@@ -8876,42 +8712,687 @@ pred_multinom_silver <- function(p_rn_rna_mu){
   rn_rna_silver_sexe_detail <- rn_rna_silver_sexe_detail %>% 
     inner_join(
   		rn_rna_silver_sexe,
-  		by = c("idsegment","delta","pdeltagamma")
+  		by = c("idsegment","delta","pdeltagamma","rep")
   )
   rm(rn_rna_silver_sexe)
-  # # rm(rn_rna_silver_sexe_detail)
-  # #		stopifnot(all.equal(head(rn_rna_predict$pdeltagamma * 
-  # #						rn_rna_predict$psilver * 
-  # #						coalesce(rn_rna_predict$wettedsurfacem2, 0) *
-  # #						rn_rna_predict$isnotdry  ) ,
-  # #		head(rn_rna_predict$nr)
-  # #		))
-  # 
-  # modelyear["nsilver_r",,i] <- rn_rna_predict$nsilver_r				
-  # modelyear["nsilver_o",,i] <- rn_rna_predict$nsilver_o
-  # modelyear["nsilver",,i] <-  rn_rna_predict$nsilver
-  # modelyear["sex_ratio",,i] <- rn_rna_predict$nmale/rn_rna_predict$nfemale
-  # # modelyear["sex_ratio",,i] <- rn_rna_predict$nmale/rn_rna_predict$nfemale
-  # modelyear["bsilver",,i] <-  rn_rna_predict$bsilver
-  # modelyear["bmale",,i] <-  rn_rna_predict$bmale
-  # modelyear["bfemale",,i] <-  rn_rna_predict$bfemale
-  # modelyear["nmale",,i] <-  rn_rna_predict$nmale
-  # modelyear["nfemale",,i] <-  rn_rna_predict$nfemale
-  # modelyear["country",,i] <-  rn_rna_predict$country
-  # modelyear["emu",,i] <-  rn_rna_predict$emu
-  # modelyear["idsegment",,i] <-  rn_rna_predict$idsegment
+
+  #discarde columns
+    rn_rna_silver_sexe_detail[,c("country","delta","wettedsurfacem2","wettedsurfaceotherm2","isnotdry","coeffwettedsurfaceother",
+                        "w2_male","w3_male","w4_male","w4_female","w5_female","w6_female",
+                        "nmaler2","nmalew2","nmaler3","nmalew3","nmaler4","nmalew4",
+                        "nfemaler3","nfemalew3","nfemaler4","nfemalew4","nfemaler5","nfemalew5","nfemaler6","nfemalew6",
+                        "bmaler2","bmalew2","bmaler3","bmalew3","bmaler4","bmalew4",
+                        "bfemaler3","bfemalew3","bfemaler4","bfemalew4","bfemaler5","bfemalew5","bfemaler6","bfemalew6")] <- NULL
+    
+    #reformate columns
+    rn_rna_silver_sexe_detail <- rn_rna_silver_sexe_detail %>%
+      mutate(
+        #add one column to dataframe to keep original order of bootstrapping (with rep value)
+        # rep = rep(1:p_n_rep,length(unique(rn_rna_silver_sexe_detail$idsegment))),
+        pdeltagamma = round(pdeltagamma, 3),
+        pf.pmu3 = round(pf.pmu3, 3),
+        pf.pmu4 = round(pf.pmu4, 3),
+        pf.pmu5 = round(pf.pmu5, 3),
+        pf.pmu6 = round(pf.pmu6, 3),
+        pm.pmu2 = round(pm.pmu2, 3),
+        pm.pmu3 = round(pm.pmu3, 3),
+        pm.pmu4 = round(pm.pmu4, 3),
+        nmaler = round(nmaler,1),
+        nmalew = round(nmalew,1),
+        nmale = round(nmale,1),
+        nfemaler = round(nfemaler,1),
+        nfemalew = round(nfemalew,1),
+        nfemale = round(nfemale,1),
+        bmaler = round(bmaler,1),
+        bmalew = round(bmalew,1),
+        bmale = round(bmale,1),
+        bfemaler = round(bfemaler),
+        bfemalew = round(bfemalew),
+        bfemale = round(bfemale),
+        nsilver_r = round(nsilver_r,1),
+        nsilver_o = round(nsilver_o,1),
+        nsilver = round(nsilver,1),
+        bsilver_r = round(bsilver_r,1),
+        bsilver_o = round(bsilver_o,1),
+        bsilver = round(bsilver,1),
+        perc_male= round(perc_male,3),
+        perc_female= round(perc_female,3),
+        psilver= round(psilver,3),
+      )
   
   return(rn_rna_silver_sexe_detail)
 }
+```
 
+## Bootstrap predicition of silvering and multinomial models
+```{r predictions_rn_rna_ci, echo=FALSE, eval=FALSE }
+# ATTENTION THIS PREDICTION IS SLIGHTLY DIFFERENT FROM THE CHUNKs
+# PREDICTION rn_rna and PREDICTION rn_rna_ci
+# here we take the bootstrap and the density from the center of the boot
+# This is different from the other prediction
+# unfortunately, biomass also come from there, so bsilver and byellow come
+# from a slightly different calculation
+
+
+#########################
+# Predict temportal trend and confidence intervals
+# note this is based on "density" not density2 so it does not include the transport
+###########################
+#delta,
+#gamma, 
+#density,
+#density025
+#density975
+#nyellow_r
+#nyellow_o
+#nyellow,
+#nsilver_r
+#nsilver_o
+#nsilver,
+#sex_ratio
+#byellow
+#bsilver
+#ADDED FOR MARIE AND HILAIRE
+
+# sex_ratio = nb_male / nb_female
+#nsilver = nmale+ nfemale = sex_ratio*nbfemale + nb_female = nb_female(sex_ratio+1)
+#nsilver = nmale+ nfemale = nbmale + nb_male/sex_ratio = nb_male (sex_ratio + 1) /sex_ratio
+#nb_female = nsilver/(sex_ratio+1)
+#nb_male = nsilver*sex_ratio/(sex_ratio+1)
+
+# psilver does not vary with time
+# invisible(utils::memory.limit(64000))
+
+
+############################################################################################
+# UPDATE MARCH 2024
+
+# To produce CI 95 of density, abundance and biomasse of eels, we need to simulate dsitribution around paramters of models
+# We found a reliable solution only for delta/gamma models
+# WE first drawn X samples of parameters in gaussian law, for each parameter with covar matrix of paramters to simulate variability
+# We then estimate probability and density for delta and gamma models for each segments
+# Due to memory limitations, we need to work with blocks of segments and limited size of samples of parameters (1000)
+# Variabilty of parameters with multinomials models (vgam package) is currently unavailable
+# so this solution only takes account of delta gamma variability
+############################################################################################
+
+load_library("mgcv")
+load(file = paste(modelwd,"model_delta_2023.RData",sep = ""))
+load(file = paste(modelwd,"model_gamma_2023.RData",sep = ""))
+load(file = paste(ddatawd,"ddd_delta_gamma1.Rdata",sep = "")) 
+#load(str_c(modelwd,"calibration_dataset_delta_gamma2020.Rdata"))
+load(file=file.path(ddatawd,"rn_rna.Rdata")) #rn_rna, rn_rnag
+
+
+# this chunk uses the dataset generated befor
+
+stopifnot(nrow(rn_rna)==nrow(rn_rnag))
+
+
+#we get final coefficent of surfaces from last rn_rna_predict run.
+load(file=file.path(ddatawd,"rn_rna_predict.Rdata"))
+if ("coeffwettedsurfaceother" %in% colnames(rn_rna)) rn_rna<-select(rn_rna,-coeffwettedsurfaceother)
+rn_rna_predictshort <- rn_rna_predict[,c("idsegment","coeffwettedsurfaceother")]
+rn_rna <- left_join(rn_rna,rn_rna_predictshort)
+rm(rn_rna_predictshort)
+rm(rn_rna_predict)
+
+#filter to France
+rn_rna <- rn_rna[rn_rna$country=="FR",]
+rn_rnag <- rn_rnag[rn_rnag$country=="FR",]
+
+n_j <- 1000 #nb of segmetns par blocks of idsegments
+n_blocks <- round(nrow(rn_rna)/n_j,0) +ifelse(nrow(rn_rna)%%n_j,1,0)#nb of blocks of segments
+years <- 1987#1991:1992#:1997
+
+  ####### COMPUTATION of posterior matrices of delta and gamma coefficients
+  ####### Below is the code to compute matrix of coefficient (2 methods)
+  ####### on 2024/04/12 : matrix were built with Gaussian approximation because the methode seems robust and quite straightforward. MH method is probably better but require to define two priors (rw.scale and t.df) which we didn't know and very few documentation on it.
+  ####### nrep = 1001 coefficients for each predictions (limited because of time of computation and size required)
+    
+  # set.seed(4560)
+  # # generate samples for each coefficients using the mean and covariance from the model
+  # # Gaussian approximation method
+  # n <- 1001#number of sets of coefficients drawn from a multinomial distribution
+  # coef_delta <- rmvn(n, coef(model_delta), vcov(model_delta))
+  # save(coef_delta,file= str_c(ddatawd,paste0("coef_delta_forIC_2023.Rdata")))
+  # coef_gamma <- rmvn(n, coef(model_gamma), vcov(model_gamma))
+  # save(coef_gamma,file= str_c(ddatawd,paste0("coef_gamma_forIC_2023.Rdata")))
+  # # Metropolitan Hasting method should be more accurate but longer and 2 paramters need to be dialed first (t.df and rw.scale)
+  # # betas_mh <- gam.mh(model_delta,thin=2,ns=100,rw.scale = 0.042, t.df=100)
+  # # betas_mh_coef <- betas_mh$bs
+  load(file= str_c(ddatawd,paste0("coef_gamma_forIC_2023.Rdata")))
+  load(file= str_c(ddatawd,paste0("coef_delta_forIC_2023.Rdata")))
+  #number of repetitions for each posterior draw
+  nrep=nrow(coef_delta)
+
+# #function that compute density samples for each segments
+# pred_boot <- function(years, datag= rn_rnag, datapa=rn_rna, mx_coef_d,mx_coef_g){
+#   #datapa = rn_rna[1:1000,];datag = rn_rnag[1:1000,];mx_coef_d = coef_delta;mx_coef_g = coef_gamma
+#   # modelyear dimensions :
+#   #   1 = values
+#   #   2 = idsegment
+#   #   3 = years
+#   #   4 = rep of values (= nb reps in mx_coef_d and mx_coef_g)
+#   # modelyear(n_values,n_idsegment,n_years,n_rep_density)
+# 	modelyear <- array(0, dim=c(7, nrow(datapa), length(years),dim(mx_coef_d)[1]))
+# 	dimnames(modelyear)[[1]] <- c(
+# 			"delta",
+# 			"gamma", 
+# 			"density",
+# 			# "density025",
+# 			# "density975",
+# 			"nyellow_r",
+# 			"nyellow_o",
+# 			"nyellow",
+# 			# "nsilver_r",
+# 			# "nsilver_o",
+# 			# "nsilver",
+# 			# "sex_ratio",  
+# 			# "byellow",
+# 			# "bsilver",
+# 			# "bmale",
+# 			# "bfemale",
+# 			# "nmale",
+# 			# "nfemale",
+# 			"idsegment"#,
+# 			# "emu",
+# 			# "country"
+# 			)
+# 	dimnames(modelyear)[[3]]<-years
+# 	for (i in 1:length(years)){
+# 	  # i=1
+# 		datapa$year <- years[i]
+# 		datag$year <- years[i]
+# 		# 	hydraulicdensityperm2. --> ok
+# 		# 	country2 --> ok
+# 		# 	lddws --> ok
+# 		# 	ef_fishingmethod --> ok
+# 		
+# 		
+# 		#generate samples of density (delta *gamma)
+# 		#1) Draws in the model_delta 
+# 		# build the prediction matrix with new dataset
+#     # a matrix is returned which yields the values of the linear predictor
+#     Lp_mat <- predict(model_delta, datapa, type="lpmatrix")
+#     #and simulate new expected values with random values of coeff and smooth term matrix
+#     fits = Lp_mat %*% t(mx_coef_d)
+#     #model delta is evaluated in a binomial distribution,
+#     #so we need to transform in probability scale
+#     linv <- model_delta$family$linkinv
+#     d_sample <- linv(fits)
+#     # # # Get intervals for the curve on the response scale...
+#     # d_ic95 <- as.data.frame(t(linv(apply(fits,1,quantile,probs=c(.025,.5,.975)))))
+#     # colnames(d_ic95) <- c("low","med","high")
+# 
+#     #2) Draws in the model_gamma
+#     Lp_mat <- predict(model_gamma, datapa, type="lpmatrix")
+#     #and simulate new expected values with random values of coeff and smooth term matrix
+#     fits = Lp_mat %*% t(mx_coef_g)
+#     #model delta is evaluated in a binomial distribution,
+#     #so we need to transform in probability scale
+#     linv <- model_gamma$family$linkinv
+#     g_sample <- linv(fits)
+#     # # # Get intervals for the curve on the response scale...
+#     # g_ic95 <- as.data.frame(t(linv(apply(fits,1,quantile,probs=c(.025,.5,.975)))))
+#     # colnames(g_ic95) <- c("low","med","high")
+#     
+#     
+# #     d_ic95_mh <- as.data.frame(t(linv(apply(fits_mh,1,quantile,probs=c(.025,.5,.975)))))
+# #     colnames(d_ic95_mh) <- c("low","med","high")
+# #     end_time <- Sys.time()
+# #     cat(str_c(years[i]," delta gamma with MH : ",round(difftime(end_time, start_time, units = "sec"),1)," sec. \n"))
+# 
+# 		modelyear["delta",,i,] <-  d_sample
+# 		modelyear["gamma",,i,] <-  g_sample
+# 		temp <- d_sample*g_sample
+# 		modelyear["density",,i,] <- temp
+#     modelyear["nyellow_r",,i,] <- temp * datapa$wettedsurfacem2 * datapa$isnotdry
+#     modelyear["nyellow_o",,i,] <- temp * datapa$wettedsurfaceotherm2  *
+#     datapa$isnotdry  * datapa$coeffwettedsurfaceother
+#     modelyear["nyellow",,i,] <-  coalesce(modelyear["nyellow_r",,i,],0)+
+#     coalesce(modelyear["nyellow_o",,i,],0)
+#     modelyear["idsegment",,i,] <- matrix(rep(datapa$idsegment,dim(mx_coef_d)[1]),nrow=length(datapa$idsegment),ncol=dim(mx_coef_d)[1])
+#     # modelyear["emu",,i,] <- matrix(rep(datapa$emu,dim(mx_coef_d)[1]),nrow=length(datapa$idsegment),ncol=dim(mx_coef_d)[1])
+#     # modelyear["country",,i,] <- matrix(rep(datapa$country,dim(mx_coef_d)[1]),nrow=length(datapa$idsegment),ncol=dim(mx_coef_d)[1])
+#     rm(temp)
+#     rm(d_sample)
+#     rm(g_sample)
+#     #OLD versions of predictions
+# 		# pred_pa <- predict(model_delta, datapa, type='link', se.fit=TRUE)
+# 		# pred_pa_boot <- model_delta$family$linkinv(mapply(function(m,s) rnorm(nrep,m,s),pred_pa$fit, pred_pa$se.fit))
+# 		# pred_g <- predict(model_gamma,  datag, type='link', se.fit=TRUE)
+# 		# pred_g_boot <- model_gamma$family$linkinv(mapply(function(m,s) rnorm(nrep,m,s),pred_g$fit, pred_g$se.fit))
+# 		# pred <- pred_pa_boot * pred_g_boot # dim(nrow(data),500)
+#     # 		density <- apply(pred,2,quantile,probs=0.5, na.rm=TRUE)	#plutôt que mean, c'est plus correct
+#     # 		modelyear["delta",,i] <-  apply(pred_pa_boot,2,quantile,probs=0.5, na.rm=TRUE)
+#     # 		modelyear["gamma",,i] <-  apply(pred_g_boot,2,quantile,probs=0.5, na.rm=TRUE)
+#     # 		rm(pred_pa,pred_pa_boot,pred_g,pred_g_boot)
+#     # 		modelyear["density",,i] <- density
+#     # 		density025 <- apply(pred,2,quantile,probs=0.025, na.rm=TRUE)	
+#     # 		modelyear["density025",,i] <- density025
+#     # 		density975 <- apply(pred,2,quantile,probs=0.975, na.rm=TRUE)	
+#     # 		modelyear["density975",,i] <- density975
+#     #     modelyear["nyellow_r",,i] <- density * datapa$wettedsurfacem2 * datapa$isnotdry  
+#     #     modelyear["nyellow_o",,i] <- density * datapa$wettedsurfaceotherm2  * 
+#     #     datapa$isnotdry  * datapa$coeffwettedsurfaceother
+#     #     modelyear["nyellow",,i] <-  coalesce(modelyear["nyellow_r",,i],0)+
+#     #     coalesce(modelyear["nyellow_o",,i],0)
+#  	}
+# 	return(modelyear)
+# }
+
+
+#loop over each year
+#separate dataset of segments in blocks
+#calculta density samples for each blocks of segments
+j <- 1#to split data.frame of idsegments
+for(i in 1:length(years))
+{
+  # i=1
+  start_time_tot <- Sys.time()
+  j <- 1
+  for (k in 1:n_blocks)
+  {
+    # k=2
+    start_time <- Sys.time()
+    end_j <- min((j+n_j-1),nrow(rn_rna))
+    modelyear <- pred_boot(years[i],rn_rnag[j:end_j,],rn_rna[j:end_j,],coef_delta,coef_gamma)
+    save(modelyear, file= str_c(ddatawd, paste0("modelyear_deltagamma_full_sample_block_",k,"_",years[i],"_2023.Rdata"))) 
+    rm(modelyear)#to free memory
+    j <- end_j+1
+    end_time <- Sys.time()
+    cat(str_c(years[i]," delta gamma ", years[i] ,", block ",k," : ",round(difftime(end_time, start_time, units = "mins"),1)," min. \n"))
+  }
+  end_time_tot <- Sys.time()
+  cat(str_c(years[i]," delta gamma ", years[i] ," : ",round(difftime(end_time_tot, start_time_tot, units = "mins"),1)," min. \n"))
+}
+
+rm(model_delta)
+rm(model_gamma)
+rm(coef_delta)
+rm(coef_gamma)
+rm(ddd_delta_gamma1)
+rm(rn_rna)
+rm(rn_rnag)
+rm(vvv)
 gc()
+
+#save(modelyear, file= str_c(ddatawd, "modelyear.Rdata"))
+
+################################
+# SECOND PART OF PREDICTION
+################################
+
+# this must be run after the first part which takes 5 hours after purging the R (stop and restart)
+# years <- 1985:1987#:1986#2021
+if("mgcv" %in% (.packages())){
+  detach("package:mgcv", unload=TRUE) 
+}
+# load(file= str_c(ddatawd, "modelyear1_2023.Rdata"))
+load(file=file.path(ddatawd,"rn_rna_mu.Rdata")) # rn_rna_mu
+load(file=file.path(modelwd,"best_model_multinom_2023.Rdata")) 
+load(file=file.path(modelwd,"silver_mod_size.Rdata"))
+load(file=str_c(ddatawd, "rn_rna_predict.Rdata"))
+load(file = str_c(ddatawd, "table_weight_yellow.Rdata"))
+load(file = str_c(ddatawd, "table_weight_silver.Rdata"))
+# missing values in Portugal screw up the results..... 
+table_weight_silver[2,4]<- table_weight_silver[3,4]
+table_weight_silver[2,5]<- table_weight_silver[3,5]
+#load(file= str_c(ddatawd, "modelyear.Rdata"))
+# limit the columns from rn_rna
+rn_rna <- rn_rna_predict[, c("idsegment", 
+				"country",
+				"distanceseakm.",
+				"dist_from_gibraltar_km",								
+				"altitudem",
+				"strahler",
+				"wettedsurfacem2",
+				"wettedsurfaceotherm2",
+				"coeffwettedsurfaceother",
+				"isnotdry",
+				"density",
+				"emu")]
+rn_rna <- rn_rna %>% mutate(
+		wettedsurfacem2 = coalesce(wettedsurfacem2, 0),
+		wettedsurfaceotherm2 = coalesce(wettedsurfaceotherm2, 0)
+)
+rn_rna<- rn_rna%>%rename("pdeltagamma"="density")
+rn_rna$coeffwettedsurfaceother[is.na(rn_rna$coeffwettedsurfaceother)]<-1
+
+# summary(rn_rna$pdeltagamma)
+# summary(rn_rna$distanceseakm.)
+# summary(rn_rna$ef_fishingmethod)
+# summary(rn_rna$lriverwidthm.)
+
+
+rm(rn_rna_predict)
+#filter to France
+rn_rna_mu <- rn_rna_mu %>%
+    inner_join(rn_rna[,c("idsegment",
+								"country", 
+								"wettedsurfacem2",
+								"wettedsurfaceotherm2",
+								"coeffwettedsurfaceother",
+								"isnotdry",
+								"dist_from_gibraltar_km",								
+								"altitudem",
+								"strahler",
+								"emu")], 
+								by = "idsegment")
+rn_rna_mu <- rn_rna_mu[rn_rna_mu$country=="FR",]
+rm(rn_rna)
+gc()
+
+
+# pred_multinom_size <- function(year, p_rn_rna_mu){#, density="density"){	
+#   # for (i in 1:length(year)){
+#     # i=1;year=1985;density="density"; p_rn_rna_mu = t_rn_rna_mu
+#     
+#     #OLDVERSION
+# # 		# first predict size structure, this changes depending on the year
+# #         if (density == "density") {
+# #               # i=1;year=1985;density="density"
+# # 			      cat(str_c(year[i]," mean density\n"))
+# #             load(file= str_c(ddatawd, paste0("modelyear_deltagamma_med_",year[i],"_2023.Rdata"))) 
+# #         		rn_rna_mu$pdeltagamma <- as.numeric(modelyear["density",,i])
+# #         		rn_rna$pdeltagamma <- as.numeric(modelyear["density",,i])
+# #          } else if (density == "density025"){
+# #            cat(str_c(year[i]," CI 2.5% density\n"))
+# #            load(file= str_c(ddatawd, paste0("modelyear_deltagamma_025_",year[i],"_2023.Rdata"))) 
+# #            rn_rna_mu$pdeltagamma <- as.numeric(modelyear["density025",,i])
+# #            rn_rna$pdeltagamma <- as.numeric(modelyear["density025",,i])  
+# #          } else if (density == "density975"){
+# #            cat(str_c(year[i]," CI 97.5% density\n"))
+# #            load(file= str_c(ddatawd, paste0("modelyear_deltagamma_975_",year[i],"_2023.Rdata"))) 
+# #            rn_rna_mu$pdeltagamma <- as.numeric(modelyear["density975",,i])
+# #            rn_rna$pdeltagamma <- as.numeric(modelyear["density975",,i]) 
+# #          }
+# 		p_rn_rna_mu$year <- year
+# 		# rn_rna_mu must be exactly the same as prediction so the joining with country is done later
+# 		pmu =predict.vgam(best_model_multinom, newdata = p_rn_rna_mu, type = "response") # no se fit
+# 		colnames(pmu) <- paste0("pmu_", colnames(pmu)) # one column for each class size
+# 		pmu <- as.data.frame(pmu)
+# 		#on garde la densité car le modèle silver en aura besoin
+# 		#when delta is < to 1% we consider that density is null
+# 		p_rn_rna_mu[which(p_rn_rna_mu$delta <0.01),]$pdeltagamma <- 0
+# 		p_rn_rna_mu <- cbind.data.frame(p_rn_rna_mu[,c("idsegment", "country","year","pdeltagamma","delta",
+# 		                                               "wettedsurfacem2","wettedsurfaceotherm2","isnotdry",
+# 		                                               "coeffwettedsurfaceother"),drop=FALSE], pmu)
+# 		rm(pmu)
+# 
+# 		p_rn_rna_mu <- p_rn_rna_mu %>% 
+# 				rename(
+# 						pmu_1 =  "pmu_1 - <150",
+# 						pmu_2 =  "pmu_2 - [150-300[",
+# 						pmu_3 =  "pmu_3 - [300-450[",
+# 						pmu_4 =  "pmu_4 - [450-600[",
+# 						pmu_5 =  "pmu_5 - [600-750[",
+# 						pmu_6  =  "pmu_6 - >=750") 		%>%
+# 		  mutate(country= recode(country, "SP"="SPPT", "PT"="SPPT")) %>%
+# 		  inner_join(table_weight_yellow, by = "country")
+# 		
+# 		# rn_rna_mu2 <- inner_join(rn_rna[, c("idsegment",
+# 		# 						"country", 
+# 		# 						"wettedsurfacem2",
+# 		# 						"wettedsurfaceotherm2",
+# 		# 						"coeffwettedsurfaceother",
+# 		# 						"isnotdry",
+# 		# 						"distanceseakm.",
+# 		# 						"dist_from_gibraltar_km",								
+# 		# 						"altitudem",
+# 		# 						"strahler",
+# 		# 						"emu")],
+# 		# 		rn_rna_mu2 , by= "idsegment")
+# 		# rn_rna_mu2 <- mutate(rn_rna_mu2, country= recode(country, "SP"="SPPT", "PT"="SPPT"))
+# 		# rn_rna_mu2 <- inner_join(rn_rna_mu2, table_weight_yellow, by = "country")
+# 
+# 		p_rn_rna_mu <-
+# 				p_rn_rna_mu %>% mutate(
+# 				    byellowr = (pdeltagamma * pmu_1 * w1 * wettedsurfacem2 * isnotdry) +
+#             						(pdeltagamma * pmu_2 * w2 * wettedsurfacem2 * isnotdry) +
+#             						(pdeltagamma * pmu_3 * w3 * wettedsurfacem2 * isnotdry) +
+#             						(pdeltagamma * pmu_4 * w4 * wettedsurfacem2 * isnotdry) +
+#             						(pdeltagamma * pmu_5 * w5 * wettedsurfacem2 * isnotdry) +
+#             						(pdeltagamma * pmu_6 * w6 * wettedsurfacem2 * isnotdry),
+# 				    byelloww = (pdeltagamma * pmu_1 * w1 * wettedsurfaceotherm2 * isnotdry * coeffwettedsurfaceother) +
+#             						(pdeltagamma * pmu_2 * w2 * wettedsurfaceotherm2 * isnotdry * coeffwettedsurfaceother) +
+#             						(pdeltagamma * pmu_3 * w3 * wettedsurfaceotherm2 * isnotdry * coeffwettedsurfaceother) +
+#             						(pdeltagamma * pmu_4 * w4 * wettedsurfaceotherm2 * isnotdry * coeffwettedsurfaceother) +
+#             						(pdeltagamma * pmu_5 * w5 * wettedsurfaceotherm2 * isnotdry * coeffwettedsurfaceother) +
+#             						(pdeltagamma * pmu_6 * w6 * wettedsurfaceotherm2 * isnotdry * coeffwettedsurfaceother),
+# 						byellow = byellowr + byelloww)
+#   # }
+# 		return(p_rn_rna_mu)
+# }
+
+# pred_multinom_silver <- function(p_rn_rna_mu){
+#   # p_rn_rna_mu <- modelyear_size
+#   # second predict the silver (also depends on pdeltagamma)
+#   # note we don't need pmu_1
+#   p_rn_rna_mu$pmu_1 <- NULL
+#   # rn_rna_silver <- rn_rna_mu2[,
+#   # 				c("idsegment", 
+#   # 						"country", 
+#   # 						"wettedsurfacem2", 
+#   # 						"wettedsurfaceotherm2",
+#   # 						"coeffwettedsurfaceother",
+#   # 						"isnotdry",
+#   # 						"distanceseakm.",
+#   # 						"dist_from_gibraltar_km",								
+#   # 						"altitudem",
+#   # 						"strahler", 
+#   # 						"pdeltagamma", 
+#   # 						"pmu_2", "pmu_3", "pmu_4", "pmu_5", "pmu_6")]
+#   # rm(rn_rna_mu2)
+#   p_rn_rna_mu$month2 <-"9"
+#   # this will be merged back later
+#   p_rn_rna_mu <- p_rn_rna_mu[complete.cases(p_rn_rna_mu), ]
+#   p_rn_rna_mu$altitudem. <- pmin(p_rn_rna_mu$altitudem, 400)
+#   # now predictions are in different columns, pass it to long format
+#   # rn_rna_silver_l => rn_rna_silver_long
+#   p_rn_rna_mu <- pivot_longer(p_rn_rna_mu, 
+#   		cols = starts_with("pmu_"),
+#   		names_to = "size",
+#   		values_to = "pmu") # predictions multinom
+#   
+#   # the columns were starting with "pmu" which was handy to select columns in the pivot function
+#   # but in the silver mod the names are different
+#   p_rn_rna_mu <- 	p_rn_rna_mu %>%	
+#   		mutate(size = recode(size,
+#   						pmu_2 = "2 - [150-300[",
+#   						pmu_3 = "3 - [300-450[",
+#   						pmu_4 = "4 - [450-600[",
+#   						pmu_5 = "5 - [600-750[",
+#   						pmu_6 = "6 - >=750")) 	 
+#   
+#   # prediction for a given size class of the percentage of silver male, immature,
+#   # or silver females given the attributes of the idsegment
+#   # the final proportion is sum_tau(p_mu*p_silv) (p_silv is pf (female) or pm (male)
+#   # e.g perc male might be something like 20 % in each size classe
+#   # 0.2 *0.1 + 0.2 *0.1 + 0.2 *0 + 0.2*0 + 0.2*0=20 %
+#   # the sum is done  by idsegment
+#   pr <- predict(silver_mod_size, newdata=p_rn_rna_mu, type= "response")
+#   p_rn_rna_mu$pf <- pr[,"female"] 
+#   p_rn_rna_mu$pm <- pr[,"male"]
+#   rm(pr)
+#   gc()
+#   # the third column "yellow" is not used
+#   
+#   # regrouping by idsegment and summing over size classes to get female and male percentage
+#   rn_rna_silver_sexe <-
+#   		p_rn_rna_mu %>%
+#   		select("idsegment","pdeltagamma","pf", "pm", "pmu","delta") %>% 
+#   		mutate("pf.pmu" = pf * pmu, "pm.pmu" = pm * pmu) %>%
+#   		group_by(idsegment,pdeltagamma,delta) %>%			
+#   		dplyr::summarize(perc_male = sum(pm.pmu), perc_female = sum(pf.pmu), .groups="drop") 
+#   
+#   rn_rna_silver_sexe$psilver <- rowSums(rn_rna_silver_sexe[,c("perc_male","perc_female")])
+#   
+#   # now details per size class
+#   
+#   rn_rna_silver_sexe_detail <-				
+#   		p_rn_rna_mu %>%
+#   		select("idsegment", "pf", "pm", "pmu","size",
+#   		       "pdeltagamma",
+#   		       "delta",
+#   								"country", 
+#   								"wettedsurfacem2", 
+#   								"wettedsurfaceotherm2", 
+#   								"coeffwettedsurfaceother",
+#   								"isnotdry") %>% 
+#   		mutate(size= recode(size,
+#   						"2 - [150-300[" = "2" ,
+#   						"3 - [300-450[" = "3" ,
+#   						"4 - [450-600[" = "4",
+#   						"5 - [600-750[" = "5",
+#   						"6 - >=750"= "6")) %>%
+#   		mutate("pf.pmu"=pf * pmu,"pm.pmu"=pm * pmu) %>%
+#   		pivot_wider(id_cols=c("idsegment","delta","pdeltagamma",
+#   		                      "country",
+#   		                      "wettedsurfacem2", 
+#         										"wettedsurfaceotherm2", 
+#         										"coeffwettedsurfaceother",
+#         										"isnotdry"), 
+#   		            names_from="size", 
+#       						values_from=c("pf.pmu","pm.pmu"), 
+#       						names_prefix ="",
+#       						names_sep ="") 
+#   rm(p_rn_rna_mu)
+#   
+#   # males in one class over 450, all other classes dropped
+#   rn_rna_silver_sexe_detail$pm.pmu4 = 
+#   		rn_rna_silver_sexe_detail$pm.pmu4 +
+#   		rn_rna_silver_sexe_detail$pm.pmu5 +
+#   		rn_rna_silver_sexe_detail$pm.pmu6
+#   rn_rna_silver_sexe_detail <- rn_rna_silver_sexe_detail[,
+#   		-match(c("pm.pmu5","pm.pmu6"),colnames(rn_rna_silver_sexe_detail))]
+#   
+#   # females in in class pmu_3 is the sum of female2 and female3 and female2 is dropped
+#   rn_rna_silver_sexe_detail$pf.pmu3 = 
+#   		rn_rna_silver_sexe_detail$pf.pmu3 +
+#   		rn_rna_silver_sexe_detail$pf.pmu2 
+#   rn_rna_silver_sexe_detail <- rn_rna_silver_sexe_detail[,
+#   		-match("pf.pmu2",colnames(rn_rna_silver_sexe_detail))]
+#   
+#   # # join rn_rna to get back country (for weights), and stuff to calculate numbers
+#   # rn_rna_silver_sexe_detail <- 
+#   # 		inner_join(rn_rna_mu2[,c("idsegment",
+#   # 								"pdeltagamma",
+#   # 								"country", 
+#   # 								"wettedsurfacem2", 
+#   # 								"wettedsurfaceotherm2", 
+#   # 								"coeffwettedsurfaceother",
+#   # 								"isnotdry",
+#   # 								"emu"
+#   # 						)],rn_rna_silver_sexe_detail, by= "idsegment")
+#   # join weights
+#   rn_rna_silver_sexe_detail <- left_join(rn_rna_silver_sexe_detail,
+#   		table_weight_silver,
+#   		by="country")
+#   # final calculations	
+#   rn_rna_silver_sexe_detail <-
+#   		rn_rna_silver_sexe_detail %>%		
+#   		mutate(
+#   				"nmaler2" = pdeltagamma * pm.pmu2 * wettedsurfacem2 * isnotdry ,
+#   				"nmalew2" = pdeltagamma * pm.pmu2 * wettedsurfaceotherm2 * isnotdry * coeffwettedsurfaceother ,
+#   				"bmaler2" = nmaler2 * w2_male,
+#   				"bmalew2" = nmalew2 * w2_male,
+#   				
+#   				"nmaler3" = pdeltagamma * pm.pmu3 * wettedsurfacem2 * isnotdry,
+#   				"nmalew3" = pdeltagamma * pm.pmu3 * wettedsurfaceotherm2 * isnotdry * coeffwettedsurfaceother,
+#   				"bmaler3" = nmaler3 * w3_male,
+#   				"bmalew3" = nmalew3 * w3_male,
+#   				
+#   				"nmaler4" = pdeltagamma * pm.pmu4 * wettedsurfacem2 * isnotdry,
+#   				"nmalew4" = pdeltagamma * pm.pmu4 * wettedsurfaceotherm2 * isnotdry * coeffwettedsurfaceother,
+#   				"bmaler4" = nmaler4 * w4_male,
+#   				"bmalew4" = nmalew4 * w4_male,
+#   				
+#   				"nfemaler3" = pdeltagamma * pf.pmu3 * wettedsurfacem2 * isnotdry,
+#   				"nfemalew3" = pdeltagamma * pf.pmu3 * wettedsurfaceotherm2 * isnotdry * coeffwettedsurfaceother,
+#   				"bfemaler3" = nfemaler3 * w3_male, # NO VALUE
+#   				"bfemalew3" = nfemalew3 * w3_male,   # NO VALUE
+#   				
+#   				"nfemaler4" = pdeltagamma * pf.pmu4 * wettedsurfacem2 * isnotdry,
+#   				"nfemalew4" = pdeltagamma * pf.pmu4 * wettedsurfaceotherm2 * isnotdry * coeffwettedsurfaceother,
+#   				"bfemaler4" = nfemaler4 * w4_female,
+#   				"bfemalew4" = nfemalew4 * w4_female,
+#   				
+#   				"nfemaler5" = pdeltagamma * pf.pmu5 * wettedsurfacem2 * isnotdry,
+#   				"nfemalew5" = pdeltagamma * pf.pmu5 * wettedsurfaceotherm2 * isnotdry * coeffwettedsurfaceother,
+#   				"bfemaler5" = nfemaler5 * w5_female,
+#   				"bfemalew5" = nfemalew5 * w5_female,
+#   				
+#   				"nfemaler6" = pdeltagamma * pf.pmu6 * wettedsurfacem2 * isnotdry,
+#   				"nfemalew6" = pdeltagamma * pf.pmu6 * wettedsurfaceotherm2 * isnotdry * coeffwettedsurfaceother,
+#   				"bfemaler6" = nfemaler6 * w6_female,
+#   				"bfemalew6" = nfemalew6 * w6_female,
+#   				
+#   				"nmaler"= nmaler2+nmaler3+nmaler4,
+#   				"nmalew"= nmalew2+nmalew3+nmalew4,
+#   				"nfemaler"= nfemaler3+nfemaler4+nfemaler5+nfemaler6,
+#   				"nfemalew"= nfemalew3+nfemalew4+nfemalew5+nfemalew6,
+#   				
+#   				"bmaler"= bmaler2+bmaler3+bmaler4,
+#   				"bmalew"= bmalew2+bmalew3+bmalew4,
+#   				"bfemaler"= bfemaler3+bfemaler4+bfemaler5+bfemaler6,
+#   				"bfemalew"= bfemalew3+bfemalew4+bfemalew5+bfemalew6,
+#   				
+#   				"bmale" = bmaler + bmalew,
+#   				"bfemale" = bfemaler + bfemalew,
+#   				"nmale" = nmaler + nmalew,
+#   				"nfemale" = nfemaler + nfemalew,
+#   				"sex_ratio" = nmale/nfemale,
+#   				
+#   				"nsilver_r"= nmaler + nfemaler,
+#   				"bsilver_r"= bmaler + bfemaler,
+#   				"nsilver_o"= nmalew + nfemalew,
+#   				"bsilver_o"= bmalew + bfemalew,
+#   				
+#   				"nsilver" = nsilver_r + nsilver_o,
+#   				"bsilver" = bsilver_r + bsilver_o)	
+#   
+#   
+#   # columns after join are in the order of rn_rna
+#   rn_rna_silver_sexe_detail <- rn_rna_silver_sexe_detail %>% 
+#     inner_join(
+#   		rn_rna_silver_sexe,
+#   		by = c("idsegment","delta","pdeltagamma")
+#   )
+#   rm(rn_rna_silver_sexe)
+#   # # rm(rn_rna_silver_sexe_detail)
+#   # #		stopifnot(all.equal(head(rn_rna_predict$pdeltagamma * 
+#   # #						rn_rna_predict$psilver * 
+#   # #						coalesce(rn_rna_predict$wettedsurfacem2, 0) *
+#   # #						rn_rna_predict$isnotdry  ) ,
+#   # #		head(rn_rna_predict$nr)
+#   # #		))
+#   # 
+#   # modelyear["nsilver_r",,i] <- rn_rna_predict$nsilver_r				
+#   # modelyear["nsilver_o",,i] <- rn_rna_predict$nsilver_o
+#   # modelyear["nsilver",,i] <-  rn_rna_predict$nsilver
+#   # modelyear["sex_ratio",,i] <- rn_rna_predict$nmale/rn_rna_predict$nfemale
+#   # # modelyear["sex_ratio",,i] <- rn_rna_predict$nmale/rn_rna_predict$nfemale
+#   # modelyear["bsilver",,i] <-  rn_rna_predict$bsilver
+#   # modelyear["bmale",,i] <-  rn_rna_predict$bmale
+#   # modelyear["bfemale",,i] <-  rn_rna_predict$bfemale
+#   # modelyear["nmale",,i] <-  rn_rna_predict$nmale
+#   # modelyear["nfemale",,i] <-  rn_rna_predict$nfemale
+#   # modelyear["country",,i] <-  rn_rna_predict$country
+#   # modelyear["emu",,i] <-  rn_rna_predict$emu
+#   # modelyear["idsegment",,i] <-  rn_rna_predict$idsegment
+#   
+#   return(rn_rna_silver_sexe_detail)
+# }
+
 
 #Multinom size computation
 for (i in 1:length(years))
 {
   # i=1
   start_time_tot <- Sys.time()
-  for (k in 1:n_blocks)
+  for (k in 1:1)#n_blocks)
   {
     #k=1
     start_time <- Sys.time()
@@ -8919,14 +9400,14 @@ for (i in 1:length(years))
     #load modelyear of block segments to store results
     load(file= str_c(ddatawd, paste0("modelyear_deltagamma_full_sample_block_",k,"_",years[i],"_2023.Rdata"))) 
     #keep only densities and idsegment
-    t_modelyear_density <- as.data.frame(cbind.data.frame(modelyear[c("idsegment"),,i,1],as.numeric(modelyear[c("density"),,i,]))) %>%
+    t_modelyear_density <- as.data.frame(cbind.data.frame(modelyear[c("idsegment"),,1],as.numeric(modelyear[c("density"),,]))) %>%
                             pivot_longer(cols = -c(1),
                                         names_to = "Vc",
                                         values_to = "density") %>%
                         select (1,3) %>%
                         rename("idsegment1"=1) %>%
                         arrange(idsegment1) 
-    t_modelyear_delta <- as.data.frame(cbind.data.frame(modelyear[c("idsegment"),,i,1],as.numeric(modelyear[c("delta"),,i,]))) %>%
+    t_modelyear_delta <- as.data.frame(cbind.data.frame(modelyear[c("idsegment"),,1],as.numeric(modelyear[c("delta"),,]))) %>%
                             pivot_longer(cols = -c(1),
                                         names_to = "Vc",
                                         values_to = "delta") %>%
@@ -8937,7 +9418,7 @@ for (i in 1:length(years))
     t_rn_rna_mu <- rn_rna_mu[which(rn_rna_mu$idsegment %in% idsegments),]
     #each line of segment is repeated X times, X = number of samples for density for a segment (cf prediction on delta/gamma), to store draws of pdeltagamma and delta values
     t_rn_rna_mu <- t_rn_rna_mu %>%
-      slice(rep(row_number(), dim(modelyear)[4])) %>%
+      slice(rep(row_number(), dim(modelyear)[3])) %>%
       arrange(idsegment) 
     # rm(modelyear)#to free memory
     
@@ -8959,17 +9440,10 @@ for (i in 1:length(years))
     rm(t_modelyear_delta)
     rm(t_modelyear_density)
     #perform prediction on multinomial model
-    modelyear_size <- pred_multinom_size(years[i], t_rn_rna_mu)
+    modelyear_size <- pred_multinom_size(years[i], t_rn_rna_mu,nrep)
     rm(t_rn_rna_mu)
-    
+
     save(modelyear_size, file= str_c(ddatawd, paste0("modelyear_multinom_size_block_",k,"_",years[i],"_2023.Rdata")))
-    # rm(modelyear_med)
-    # modelyear025 <- pred_multinom(years[i], rn_rna_mu, rn_rna, density="density025")
-    # save(modelyear025, file= str_c(ddatawd, paste0("modelyear_complete_025_",years[i],"_2023.Rdata")))
-    # rm(modelyear025)
-    # modelyear975 <- pred_multinom(years[i], rn_rna_mu, rn_rna, "density975")
-    # save(modelyear975, file= str_c(ddatawd, paste0("modelyear_complete_975_",years[i],"_2023.Rdata")))
-    # rm(modelyear975)
     rm(modelyear_size)#to free memory
     end_time <- Sys.time()
     cat(str_c(years[i]," Multinom size ", years[i] ,", block ",k," : ",round(difftime(end_time, start_time, units = "mins"),1)," min. \n"))
@@ -8986,33 +9460,31 @@ for (i in 1:length(years))
 {
   # i=1
   start_time_tot <- Sys.time()
-  for (k in 1:n_blocks)
+  for (k in 1:1)#n_blocks)
   {
     #k=1
     start_time <- Sys.time()
     # end_j <- min((j+n_j-1),nrow(rn_rna_mu))
     #load load prvious results from size model
-    load(file= str_c(ddatawd, paste0("modelyear_multinom_size_block_",k,"_",years[i],"_2023.Rdata"))) 
+    load(file= str_c(ddatawd, paste0("modelyear_multinom_size_block_",k,"_",years[i],"_2023.Rdata")))
+    # load(file= str_c(tempwd, paste0("modelyear_multinom_size_block_",k,"_",years[i],"_2023.Rdata"))) 
   
     #some data are missig for silver model
     modelyear_size <-     modelyear_size %>%
       inner_join(rn_rna_mu[,c("idsegment","distanceseakm.",
 								"dist_from_gibraltar_km",								
 								"altitudem",
-								"strahler")],by="idsegment") %>%
-      select(-c(w1:byellow))
+								"strahler",
+								"country", 
+  								"wettedsurfacem2", 
+  								"wettedsurfaceotherm2", 
+  								"coeffwettedsurfaceother",
+  								"isnotdry")],by="idsegment") 
 
     #perform prediction on multinomial model
-    modelyear_silver <- pred_multinom_silver(modelyear_size)
+    modelyear_silver <- pred_multinom_silver(modelyear_size,nrep)
     
     save(modelyear_silver, file= str_c(ddatawd, paste0("modelyear_multinom_silver_block_",k,"_",years[i],"_2023.Rdata")))
-    # rm(modelyear_med)
-    # modelyear025 <- pred_multinom(years[i], rn_rna_mu, rn_rna, density="density025")
-    # save(modelyear025, file= str_c(ddatawd, paste0("modelyear_complete_025_",years[i],"_2023.Rdata")))
-    # rm(modelyear025)
-    # modelyear975 <- pred_multinom(years[i], rn_rna_mu, rn_rna, "density975")
-    # save(modelyear975, file= str_c(ddatawd, paste0("modelyear_complete_975_",years[i],"_2023.Rdata")))
-    # rm(modelyear975)
     rm(modelyear_silver)#to free memory
     rm(modelyear_size)
     end_time <- Sys.time()
@@ -9028,21 +9500,12 @@ rm(silver_mod_size)
 rm(table_weight_silver)
 rm(table_weight_yellow)
 
-# load(file= str_c(ddatawd, "modelyear_2023.Rdata"))
-# 
-# # ATTENTION perc_female is female / yellow + male + female 
-# # ATTENTION weights are in g
-# nnn <- match("2021",dimnames(modelyear)[3][[1]])
-# 
-# 
-# nsilver<- colSums(modelyear["nsilver",,], na.rm=TRUE)/10^6 
-# plot(dimnames(modelyear)[3][[1]], nsilver )
-# modelyear[,1:100,17]
-
 ```
 
-##Bind all bootstrap files in 1 file
-```{r bootstrap_bind, echo=FALSE, eval=FALSE}
+##Bind all bootstrap files in 1 file (multiple version)
+```{r bootstrap_bind_old_version, echo=FALSE, eval=FALSE}
+#This chunk is the old version of binder when all results were saved in one single file for each year.
+#no posterior distribution for each variable (density, abundance, biomass)
 library(abind)
 
 #to load all modelyear by year and calc type (CI or med)
@@ -9068,7 +9531,7 @@ array_to_bind <- c(#"modelyear_complete_med_",
                    "modelyear_complete_025_"#,
                    #"modelyear_complete_975_"
                    )
-years <- 1985:2021
+years <- 1991:1992
 
 for (j in 1:length(array_to_bind)){
   cat(str_c(array_to_bind[j], " ", years[1]," to ",years[length(years)], "\n"))
@@ -12066,7 +12529,7 @@ rnloc <- rn_rna %>%
 		rename(zone=area_sudo) 
 rm(rn_rna)
 
-load(file= str_c(ddatawd, "modelyear_2023.Rdata"))
+load(file= str_c(ddatawd, "modelyear_2023_save_report.Rdata"))
 
 
 

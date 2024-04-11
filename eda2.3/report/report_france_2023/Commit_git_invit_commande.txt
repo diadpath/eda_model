@@ -1,0 +1,8 @@
+$ git fetch
+
+$ git merge --no-ff --no-commit origin/france2023
+
+
+$ git commit -m "message commit"
+
+$ git push
