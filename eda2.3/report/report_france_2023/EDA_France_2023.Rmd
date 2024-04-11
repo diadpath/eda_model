@@ -8357,20 +8357,23 @@ rn_rna <- rn_rna[rn_rna$country=="FR",]
 rn_rnag <- rn_rnag[rn_rnag$country=="FR",]
 
 n_j <- 1000 #nb of segmetns par blocks of idsegments
-n_blocks <- 10#round(nrow(rn_rna)/n_j,0) +ifelse(nrow(rn_rna)%%n_j,1,0)#nb of blocks of segments
-years <- 1985#:1987#2021
+n_blocks <- round(nrow(rn_rna)/n_j,0) +ifelse(nrow(rn_rna)%%n_j,1,0)#nb of blocks of segments
+years <- 1991:1992#:1997
 
-set.seed(4560)
-# generate samples for each coefficients using the mean and covariance from the model
-# Gaussian approximation method
-n <- 1001#number of sets of coefficients drawn from a multinomial distribution
-coef_delta <- rmvn(n, coef(model_delta), vcov(model_delta))
-save(coef_delta,file= str_c(ddatawd,paste0("coef_delta_forIC_2023.Rdata")))
-coef_gamma <- rmvn(n, coef(model_gamma), vcov(model_gamma))
-save(coef_gamma,file= str_c(ddatawd,paste0("coef_gamma_forIC_2023.Rdata")))
-# Metropolitan Hasting method should be more accurate but longer and 2 paramters need to be dialed first (t.df and rw.scale)
-# betas_mh <- gam.mh(model_delta,thin=2,ns=100,rw.scale = 0.042, t.df=100)
-# betas_mh_coef <- betas_mh$bs
+# set.seed(4560)
+# # generate samples for each coefficients using the mean and covariance from the model
+# # Gaussian approximation method
+# n <- 1001#number of sets of coefficients drawn from a multinomial distribution
+# coef_delta <- rmvn(n, coef(model_delta), vcov(model_delta))
+# save(coef_delta,file= str_c(ddatawd,paste0("coef_delta_forIC_2023.Rdata")))
+# coef_gamma <- rmvn(n, coef(model_gamma), vcov(model_gamma))
+# save(coef_gamma,file= str_c(ddatawd,paste0("coef_gamma_forIC_2023.Rdata")))
+# # Metropolitan Hasting method should be more accurate but longer and 2 paramters need to be dialed first (t.df and rw.scale)
+# # betas_mh <- gam.mh(model_delta,thin=2,ns=100,rw.scale = 0.042, t.df=100)
+# # betas_mh_coef <- betas_mh$bs
+load(file= str_c(ddatawd,paste0("coef_gamma_forIC_2023.Rdata")))
+load(file= str_c(ddatawd,paste0("coef_delta_forIC_2023.Rdata")))
+
 
 #function that compute density samples for each segments
 pred_boot <- function(years, datag= rn_rnag, datapa=rn_rna, mx_coef_d,mx_coef_g){
@@ -8500,7 +8503,7 @@ for(i in 1:length(years))
   j <- 1
   for (k in 1:n_blocks)
   {
-    # k=1
+    # k=2
     start_time <- Sys.time()
     end_j <- min((j+n_j-1),nrow(rn_rna))
     modelyear <- pred_boot(years[i],rn_rnag[j:end_j,],rn_rna[j:end_j,],coef_delta,coef_gamma)
@@ -8919,14 +8922,14 @@ for (i in 1:length(years))
     #load modelyear of block segments to store results
     load(file= str_c(ddatawd, paste0("modelyear_deltagamma_full_sample_block_",k,"_",years[i],"_2023.Rdata"))) 
     #keep only densities and idsegment
-    t_modelyear_density <- as.data.frame(cbind.data.frame(modelyear[c("idsegment"),,i,1],as.numeric(modelyear[c("density"),,i,]))) %>%
+    t_modelyear_density <- as.data.frame(cbind.data.frame(modelyear[c("idsegment"),,1,1],as.numeric(modelyear[c("density"),,1,]))) %>%
                             pivot_longer(cols = -c(1),
                                         names_to = "Vc",
                                         values_to = "density") %>%
                         select (1,3) %>%
                         rename("idsegment1"=1) %>%
                         arrange(idsegment1) 
-    t_modelyear_delta <- as.data.frame(cbind.data.frame(modelyear[c("idsegment"),,i,1],as.numeric(modelyear[c("delta"),,i,]))) %>%
+    t_modelyear_delta <- as.data.frame(cbind.data.frame(modelyear[c("idsegment"),,1,1],as.numeric(modelyear[c("delta"),,1,]))) %>%
                             pivot_longer(cols = -c(1),
                                         names_to = "Vc",
                                         values_to = "delta") %>%
@@ -8961,7 +8964,7 @@ for (i in 1:length(years))
     #perform prediction on multinomial model
     modelyear_size <- pred_multinom_size(years[i], t_rn_rna_mu)
     rm(t_rn_rna_mu)
-    
+
     save(modelyear_size, file= str_c(ddatawd, paste0("modelyear_multinom_size_block_",k,"_",years[i],"_2023.Rdata")))
     # rm(modelyear_med)
     # modelyear025 <- pred_multinom(years[i], rn_rna_mu, rn_rna, density="density025")
@@ -8992,7 +8995,9 @@ for (i in 1:length(years))
     start_time <- Sys.time()
     # end_j <- min((j+n_j-1),nrow(rn_rna_mu))
     #load load prvious results from size model
-    load(file= str_c(ddatawd, paste0("modelyear_multinom_size_block_",k,"_",years[i],"_2023.Rdata"))) 
+    load(file= str_c(ddatawd, paste0("modelyear_multinom_size_block_",k,"_",years[i],"_2023.Rdata")))
+    # load(file= str_c(tempwd, paste0("modelyear_multinom_size_block_",k,"_",years[i],"_2023.Rdata"))) 
+
   
     #some data are missig for silver model
     modelyear_size <-     modelyear_size %>%
@@ -9006,6 +9011,7 @@ for (i in 1:length(years))
     modelyear_silver <- pred_multinom_silver(modelyear_size)
     
     save(modelyear_silver, file= str_c(ddatawd, paste0("modelyear_multinom_silver_block_",k,"_",years[i],"_2023.Rdata")))
+     # save(modelyear_silver, file= str_c(tempwd, paste0("modelyear_multinom_silver_block_",k,"_",years[i],"_2023.Rdata")))
     # rm(modelyear_med)
     # modelyear025 <- pred_multinom(years[i], rn_rna_mu, rn_rna, density="density025")
     # save(modelyear025, file= str_c(ddatawd, paste0("modelyear_complete_025_",years[i],"_2023.Rdata")))
@@ -9041,8 +9047,10 @@ rm(table_weight_yellow)
 
 ```
 
-##Bind all bootstrap files in 1 file
-```{r bootstrap_bind, echo=FALSE, eval=FALSE}
+##Bind all bootstrap files in 1 file (multiple version)
+```{r bootstrap_bind_old_version, echo=FALSE, eval=FALSE}
+#This chunk is the old version of binder when all results were saved in one single file for each year.
+#no posterior distribution for each variable (density, abundance, biomass)
 library(abind)
 
 #to load all modelyear by year and calc type (CI or med)
@@ -9068,7 +9076,7 @@ array_to_bind <- c(#"modelyear_complete_med_",
                    "modelyear_complete_025_"#,
                    #"modelyear_complete_975_"
                    )
-years <- 1985:2021
+years <- 1991:1992
 
 for (j in 1:length(array_to_bind)){
   cat(str_c(array_to_bind[j], " ", years[1]," to ",years[length(years)], "\n"))
@@ -12066,7 +12074,7 @@ rnloc <- rn_rna %>%
 		rename(zone=area_sudo) 
 rm(rn_rna)
 
-load(file= str_c(ddatawd, "modelyear_2023.Rdata"))
+load(file= str_c(ddatawd, "modelyear_2023_save_report.Rdata"))
 
 
 
