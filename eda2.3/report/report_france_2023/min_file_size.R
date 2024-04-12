@@ -12,6 +12,7 @@ file_size <- "modelyear_multinom_size_block_#nblock#_#year#_2023.Rdata"
 file_silver <- "modelyear_multinom_silver_block_#nblock#_#year#_2023.Rdata"
 nblocks = 115
 years <- c(2017:2021)
+
 nrep <- 1001 #nb of predictions for each idsegments (defined in EDA Bootstrap chunk)
 
 

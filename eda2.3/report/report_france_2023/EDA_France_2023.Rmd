@@ -8316,17 +8316,12 @@ require (abind)
               # modifications must be made in several script dealing with bootstraping and resultss)
 
 #output : an array of three dimensions : values (ex : density), idsegment of prediction, repetition (for posterior distribution) 
-#
+
 
 # boostraping (predictions, ) on delta gamma models
 pred_boot <- function(years, datag= rn_rnag, datapa=rn_rna, mx_coef_d,mx_coef_g){
   
   #datapa = rn_rna[1:1000,];datag = rn_rnag[1:1000,];mx_coef_d = coef_delta;mx_coef_g = coef_gamma
-  # modelyear dimensions :
-  #   1 = values
-  #   2 = idsegment
-  #   3 = years
-  #   4 = rep of values (= nb reps in mx_coef_d and mx_coef_g)
   # modelyear(n_values,n_idsegment,n_rep_density)
   
   #First we defined the resulting array
@@ -8440,25 +8435,6 @@ pred_multinom_size <- function(year, p_rn_rna_mu, p_n_rep){#, density="density")
   # for (i in 1:length(year)){
     # i=1;year=1985;density="density"; p_rn_rna_mu = t_rn_rna_mu
     
-    #OLDVERSION
-# 		# first predict size structure, this changes depending on the year
-#         if (density == "density") {
-#               # i=1;year=1985;density="density"
-# 			      cat(str_c(year[i]," mean density\n"))
-#             load(file= str_c(ddatawd, paste0("modelyear_deltagamma_med_",year[i],"_2023.Rdata"))) 
-#         		rn_rna_mu$pdeltagamma <- as.numeric(modelyear["density",,i])
-#         		rn_rna$pdeltagamma <- as.numeric(modelyear["density",,i])
-#          } else if (density == "density025"){
-#            cat(str_c(year[i]," CI 2.5% density\n"))
-#            load(file= str_c(ddatawd, paste0("modelyear_deltagamma_025_",year[i],"_2023.Rdata"))) 
-#            rn_rna_mu$pdeltagamma <- as.numeric(modelyear["density025",,i])
-#            rn_rna$pdeltagamma <- as.numeric(modelyear["density025",,i])  
-#          } else if (density == "density975"){
-#            cat(str_c(year[i]," CI 97.5% density\n"))
-#            load(file= str_c(ddatawd, paste0("modelyear_deltagamma_975_",year[i],"_2023.Rdata"))) 
-#            rn_rna_mu$pdeltagamma <- as.numeric(modelyear["density975",,i])
-#            rn_rna$pdeltagamma <- as.numeric(modelyear["density975",,i]) 
-#          }
 		p_rn_rna_mu$year <- year
 		# rn_rna_mu must be exactly the same as prediction so the joining with country is done later
 		pmu =predict.vgam(best_model_multinom, newdata = p_rn_rna_mu, type = "response") # no se fit
@@ -8525,20 +8501,6 @@ pred_multinom_silver <- function(p_rn_rna_mu,p_n_rep){
   # second predict the silver (also depends on pdeltagamma)
   # note we don't need pmu_1
   p_rn_rna_mu$pmu_1 <- NULL
-  # rn_rna_silver <- rn_rna_mu2[,
-  # 				c("idsegment", 
-  # 						"country", 
-  # 						"wettedsurfacem2", 
-  # 						"wettedsurfaceotherm2",
-  # 						"coeffwettedsurfaceother",
-  # 						"isnotdry",
-  # 						"distanceseakm.",
-  # 						"dist_from_gibraltar_km",								
-  # 						"altitudem",
-  # 						"strahler", 
-  # 						"pdeltagamma", 
-  # 						"pmu_2", "pmu_3", "pmu_4", "pmu_5", "pmu_6")]
-  # rm(rn_rna_mu2)
   p_rn_rna_mu$month2 <-"9"
   # this will be merged back later
   # p_rn_rna_mu <- p_rn_rna_mu[complete.cases(p_rn_rna_mu), ]
@@ -8628,19 +8590,7 @@ pred_multinom_silver <- function(p_rn_rna_mu,p_n_rep){
   		rn_rna_silver_sexe_detail$pf.pmu2 
   rn_rna_silver_sexe_detail <- rn_rna_silver_sexe_detail[,
   		-match("pf.pmu2",colnames(rn_rna_silver_sexe_detail))]
-  
-  # # join rn_rna to get back country (for weights), and stuff to calculate numbers
-  # rn_rna_silver_sexe_detail <- 
-  # 		inner_join(rn_rna_mu2[,c("idsegment",
-  # 								"pdeltagamma",
-  # 								"country", 
-  # 								"wettedsurfacem2", 
-  # 								"wettedsurfaceotherm2", 
-  # 								"coeffwettedsurfaceother",
-  # 								"isnotdry",
-  # 								"emu"
-  # 						)],rn_rna_silver_sexe_detail, by= "idsegment")
-  # join weights
+
   rn_rna_silver_sexe_detail <- left_join(rn_rna_silver_sexe_detail,
   		table_weight_silver,
   		by="country")
