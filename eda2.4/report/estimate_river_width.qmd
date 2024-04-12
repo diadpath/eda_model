@@ -6,14 +6,29 @@ format: html
 embed-resources: true
 editor: visual
 code-fold: true
-execute:
+output: 
   warning: false
   message: false
+lang: sv  
 ---
 
-# load R-packages
+# Introduction
 
-```{r init}
+This report is used to estimate river widths for the Swedish river network using data from three sources.
+
+-   River inventory data from [Länsstyrelsen](https://biotopkartering.lansstyrelsen.se/)
+
+-   River width data from the swedish electrofishing data base [SERS](https://www.slu.se/institutioner/akvatiska-resurser/databaser/elfiskeregistret/)
+
+-   River width data extracted through spatial queries from the swedish river network [hydrografi i nätverk](https://www.lantmateriet.se/sv/geodata/vara-produkter/Hydrografi-i-natverk/) (polygon area/total segment length for watercourse).
+
+The data sets have been snapped to the swedish river network (See snap_riverwidth_data.sql and CREATE_EEL_ELECTROFISHING_TABLE.sql in eda2.4/sql folder)
+
+River widths are not included in the swedish river network [hydrografi i nätverk](https://www.lantmateriet.se/sv/geodata/vara-produkter/Hydrografi-i-natverk/) but are needed in order to predict eel abundance($EelAbu = eelDens(eels*m^{-2})*area(m^{2})$). Hence river widths are modeled using the three data sources above. This report is used to both evaluate data quality of river widht data and estimate river widths for the swedish river network.
+
+## Load R-packages
+
+```{r}
 #|eval: TRUE
 #|error: true
 #|results: hide
@@ -30,12 +45,14 @@ library(tmap) # creating beautiful maps
 library(tidybayes) # working with posterior draws for bayesian models
 library(flextable) # plotting nice tables
 library(brms) # multilevel models in a bayesian context(similar to lmer)
+library(bayesplot) # plotting bayesian models
+library(future) # parallell computing 
+library(modelr) # modeling functions with pipe
 rivernetwork <- "RIOS" # load EDA methods
 source("../../S4/init.r") # load EDA methods
 ```
 
-
-# Open database connection
+## Open connection to EDA database
 
 ```{r database connection, message=NA}
     con <- DBI::dbConnect(
@@ -47,14 +64,21 @@ source("../../S4/init.r") # load EDA methods
     )
 ```
 
-# Load river width data
+## Load river width data
 
-We are here using three data sources on river width: (i) river inventory data(LST), (ii) river width data from the electrofishing data base SERS and (iii) river width data extracted through spatial queries from the swedish
-river network(polygon area/total segment length for watercourse).
+We are here using three data sources on river width:
+
+i.  River inventory data ([Länsstyrelse](https://biotopkartering.lansstyrelsen.se/))
+
+ii. River width data from the electrofishing data base [SERS](https://www.slu.se/institutioner/akvatiska-resurser/databaser/elfiskeregistret/)
+
+iii. River width data extracted through spatial queries from the [swedish river network](https://www.lantmateriet.se/sv/geodata/vara-produkter/Hydrografi-i-natverk/)(polygon area/total segment length for watercourse).
 
 The data sets have been snapped to the base river network(See snap_riverwidth_data.sql and CREATE_EEL_ELECTROFISHING_TABLE.sql)
 
 ## Extract river width data from database
+
+Here we extract data from the three data sources. Mean river width values per river segments are used in the data analysis.
 
 ```{sql, connection="con", output.var= "rw"}
 WITH 
@@ -102,18 +126,25 @@ FROM wc_width_join_rn;
 
 ## Extract river network data from database
 
-```{sql, connection="con", output.var= "rn_rna"} 
---,max.print=-1
+Here we extract data from the full river network to use as predictors of river widths. Variables considered are:
+
+-   Shreve river order
+
+-   Strahler river order
+
+-   ;edian flow in [subbasins](https://vattenwebb.smhi.se/modelregion/) projected onto the river network(See Create_Sweden_rna_table.sql in folder eda2.4/sql)
+
+```{sql, connection="con", output.var= "rn_rna"}
 SELECT rn.idsegment, rn.fictitious, ST_X(ST_Centroid(rn.geom)) x, ST_Y(ST_Centroid(rn.geom)) y, 
 rna.basin, rna.strahler, rna.shreeve, rna.medianflowm3ps
 FROM
 sweden.rn rn
 LEFT JOIN sweden.rna rna 
 ON rn.idsegment=rna.idsegment;
-
 ```
 
-## Join river network and river width data
+### Join river network and river width data
+
 ```{r join_rn_rw}
 rn_rw_long <- rn_rna %>% inner_join(rw, by = "idsegment")
 rn_rw_wide <- pivot_wider(rn_rw_long,names_from =dataset,values_from = width)
@@ -121,9 +152,11 @@ rn_rw_long_sf <- st_as_sf(rn_rw_long,coords = c("x","y")) %>% st_set_crs(3035)
 
 ```
 
-# Initial plots
+# Exploratory plots
 
-Here we plot all river width data from river inventory data from länsstyrelsen(bk), river width data from the electrofishing database SERS(ef) and river width data extracted from parts of the swedish river network(wc). Plots visualise difference among the data sets. 
+Here we plot all river width data from river inventory data from [Länsstyrelse](https://biotopkartering.lansstyrelsen.se/)(bk), river width data from the electrofishing database [SERS](https://www.slu.se/institutioner/akvatiska-resurser/databaser/elfiskeregistret/) and river width data extracted from parts of the swedish river network [hydrografi i nätverk](https://www.lantmateriet.se/sv/geodata/vara-produkter/Hydrografi-i-natverk/) (polygon area/total segment length for watercourse). Plots visualise difference among the data sets.
+
+The plots visualize relationships between variables as well as the spatial coverage of the different data sets.
 
 ```{r}
 #| warnings: false
@@ -239,25 +272,24 @@ tm_shape(rn_rw_long_sf %>% filter(dataset=="wc")) +
 rn_rw_long %>% group_by(dataset) %>% summarize(mean(width,na.rm=TRUE),mean(shreeve,na.rm=TRUE),mean(strahler,na.rm=TRUE))
 
 ```
-## Summary total data sets
 
--   Somewhat broader rivers in the länsstyrelsen data(bk) than in the electorfishing data(ef).
+## Summary exploratory plots
 
-- Much broader rivers in the GIS-data(wc) as compared to the other data sets.
+-   Somewhat broader rivers in the länsstyrelsen data(bk) than in the electorfishing data(ef). Also many more outliers in the länstyrelsen data.
 
--   Higher shreeve rank in inventoried river segments as compared to overall distribution of shreeve rank in the river network.
+-   Much broader rivers in the GIS-data(wc) than in the other data sets. Note also that these estimates of river widths are sometimes based on long parts of rivers (i.e. many river segments with different river orders). This adds variability to the data and questions the usage of this data set.
 
--   Rivers are somewhat broader in the north
+-   Higher shreve rank in inventoried river segments as compared to overall distribution of shreve rank in the river network.
 
-- Spatial coverage of river width data differs across the data sets. This is clearly so in the river inventory data. The data coverage of the electrofishing data is dense on the west side of Sweden.
+-   Rivers are somewhat broader in the north. However, the exploratory plots do not indicate a large effect of latitude on river widhts
 
+-   Spatial coverage of river width data differs across the data sets. This is clearly so in the river inventory data from länsstyrelsen. The data coverage of the electrofishing data is dense on the west side of Sweden.
 
-# Plots for one basin
-The figures above indicate a high variability in river width based on stream order only. This
-variability may be reduced if one considers data from within catchment areas. Also, differences
-in width data may be due to the differences in spatial coverage of data sets. For example, width data
-from länsstyrelsen is most densly collected in central sweden and mainly collected in the
-south west of sweden in the SERS database. 
+-   Overall, the exploratory plots suggest that the electrofishing data may be the most useful data set due to its spatial coverage, and low occurence of extreme values.
+
+# Plots for one basin(HARO 108 - Göta älv)
+
+The figures above indicate a relatively high variability in river width based on stream order only. This variability may be reduced if one considers data from within catchment areas. Also, differences in width data may be due to the differences in spatial coverage of data sets. For example, width data from länsstyrelsen is most densly collected in central sweden and mainly collected in the south west of sweden in the SERS database. Figures below display relationships between various variables for the Göta älv river basin, a basin with relatively densly collected data for all three data sources.
 
 ```{r}
 #| warning: false
@@ -374,12 +406,22 @@ rn_rw_basin %>% group_by(dataset) %>% summarize(mean(width,na.rm=TRUE),mean(shre
 
 ```
 
-# Figures at river basin level
+# Exploratory plots at river basin level
+
+Here we display data at the main catchment level. We first filter data to exclude a few segments with no shreve order, zero width and broad river observation.
+
+## Filter out data(LST and EF data)
+
 ```{r}
-moddata <- rn_rw_long %>% filter(!is.na(width),shreeve!=0, width!=0, width<100)
+moddata <- rn_rw_long %>% filter(!is.na(width),shreeve!=0, width!=0, width<100, dataset!='wc')
 ```
 
-### Extract data on main catchment areas from database
+## Filter out data (EF data only)
+
+```{r}
+efdata <- moddata %>% filter(dataset=="ef") # filter out electrofishing data only
+```
+
 ```{sql, connection="con", output.var= "basins"}
 SELECT localid, text, geometry
 FROM
@@ -391,6 +433,9 @@ svar_2022.riverbasin;
 basins <- basins %>% mutate(geometry=st_as_sfc(geometry)) %>% st_as_sf() %>% mutate(localid=as.factor(localid))
 ```
 
+## Plots(LST and EF data)
+
+Visualisation of data from the Länstyrelsen and electrofishing data set.
 
 ```{r}
 #| warning: false
@@ -525,155 +570,17 @@ print(width_VS_flow_per_basin)
 }
 ```
 
+## Figures at river basin level (Electrofishing data only)
 
+Visualisation of data from the electrofishing data set only.
 
-## Summary of per basin figures
-
--   Inventoried river widths variable across basins
-
--   In some basins there are few unique observations of river width. This is problematic if we want to do an analysis per basin. An idea here is to use a mixed modelling approach, treating basins as a random effect/factor, when fitting a model with river width as a function of river order. 
-
--   Sampled segments have higher river widths than the general distribution within basins.
-
--  We exclude data from watercourse (wc - Polygon data from the Swedish river network) as it seems like the polygons are "almost" representing lakes in some places and each polygon also covers many segments with different river orders, which adds variability to the data. Also, the polygon data is likely skewed towards
-larger rivers.
-
-## Exclude watercource data(wc)
-```{r}
-moddata <- moddata %>% filter(dataset!='wc')
-```
-
-
-## Check number of riverwidth datapoints per basin
-```{r}
-# Check how many basins there are in the river network
-length(unique(rn_rna$basin)) #124
-
-# Check how many basins have width data
-length(unique(moddata$basin)) # 123
-
-# Which basin does not have width data
-setdiff(unique(rn_rna$basin),unique(moddata$basin)) ## basin 114115 (this only include 8 segments in rn)
-
-ft <- moddata %>% group_by(basin,dataset) %>% summarize(n=n()) %>% ungroup() %>% pivot_wider(names_from=dataset, values_from=n)
-
-flextable(ft)
-```
-
-
-# Modelling river width
-
-In order to predict total eel abundance in the Swedish river network we estimate river widths for river segments using a statistical model fitted to river width data. As a first attempt we use shreeve order and basins to model river widths. I
-
--   After initial tests it appears as if the l?nsstyrelsen data(Str?ckans medelbredd vid normal l?gvattenf?ring anges i meter (en decimal). Om det inte r?der normal l?gvattenf?ring g?rs en bed?mning var niv?n ligger d?. Bredden m?ts eller uppskattas i f?lt. Det rekommenderas att bredden m?ts p? minst fem (helst tio) representativa sektioner inom str?ckan d? det oftast blir stora avvikelser vid uppskattning.) is more difficult to model. Checks show that the l?nsstyrelsen data is more often associated with riversegments for which we have GIS-polygons. Excluding those segments nevertheless result in skewed residuals (a strong non-normal pattern).
-
--   A second attempt uses data for river segments that do not have associated GIS-polygons(see alternative codes for extracting river width data above).
-
-## Mixed modelling approach
-
-```{r}
-#| warnings: false
-fit <- brm(width ~ log(shreeve) + (log(shreeve) | basin), data = moddata, family=brmsfamily("lognormal"),cores=getOption("mc.cores",4),
-           backend="cmdstanr", file="C:/Torbjorn_R/stanfit_allwidth.RDS")
-
-```
-
-## Check model fit
-```{r}
-
-re_model_only <- crossing(log_shreeve = seq(min(log(moddata$shreeve)), 
-                                max(log(moddata$shreeve)), length.out=100),
-                          basins = unique(moddata$basin)) %>%
-  add_fitted_draws(fit,
-                   scale = "response", n = 1e3)
-
-ggplot(re_model_only,
-       aes(x = log_shreeve, y = .value)) +
-  facet_wrap(~basins) +
-  stat_interval() 
-
-```
-
-## Plot river width predictions and observations
-```{r}
-pred_mat <- moddata %>%
-  group_by(basin) %>%
-  data_grid(shreeve = exp(seq_range(log(shreeve), n = 100))) %>%
-  ungroup()
-
-
-# predictions at ordinary scale
-pred_data <-predict(fit, newdata=pred_mat, probs=c(0.025,0.5,0.975), allow_new_levels=TRUE) %>%
-  as_tibble() %>%
-  add_column(pred_mat,.before=TRUE) 
-
-ggplot(pred_data) +
-  geom_point(data=moddata,aes(x=shreeve,y=width),colour="red") +
-    geom_ribbon(fill="grey70",alpha=0.5,aes(x=shreeve,y=Q50,ymin=Q2.5,ymax=Q97.5)) +
-  geom_line(linewidth=1.2,aes(x=shreeve,y=Q50,ymin=Q2.5,ymax=Q97.5)) +
-  facet_wrap_paginate(~basin,nrow=3,ncol=3,scales="free") -> width_pred_per_basin
-
-# number of plots
-nb_pages <- n_pages(width_pred_per_basin)
-
-# plot 9 basins at a time
-for(i in 1:nb_pages){
-ggplot(pred_data) +
-  geom_point(data=moddata,aes(x=shreeve,y=width),colour="red") +
-    geom_ribbon(fill="grey70",alpha=0.5,aes(x=shreeve,y=Q50,ymin=Q2.5,ymax=Q97.5)) +
-  geom_line(linewidth=1.2,aes(x=shreeve,y=Q50,ymin=Q2.5,ymax=Q97.5)) +
-  facet_wrap_paginate(~basin,nrow=3,ncol=3,page=i,scales="free") -> width_pred_per_basin
-print(width_pred_per_basin)
-}
-
-# predictions at log scale
-pred_data <-predict(fit, transform=log, newdata=pred_mat, probs=c(0.025,0.5,0.975), allow_new_levels=TRUE) %>%
-  as_tibble() %>%
-  add_column(pred_mat,.before=TRUE) 
-
-ggplot(pred_data) +
-  geom_point(data=moddata,aes(x=log(shreeve),y=log(width)),colour="red") +
-    geom_ribbon(fill="grey70",alpha=0.5,aes(x=log(shreeve),y=Q50,ymin=Q2.5,ymax=Q97.5)) +
-  geom_line(linewidth=1.2,aes(x=log(shreeve),y=Q50,ymin=Q2.5,ymax=Q97.5)) +
-  facet_wrap_paginate(~basin,nrow=3,ncol=3,scales="free") -> width_pred_per_basin
-
-# number of plots
-nb_pages <- n_pages(width_pred_per_basin)
-
-# plot 9 basins at a time
-for(i in 1:nb_pages){
-ggplot(pred_data) +
-  geom_point(data=moddata,aes(x=log(shreeve),y=log(width)),colour="red") +
-    geom_ribbon(fill="grey70",alpha=0.5,aes(x=log(shreeve),y=Q50,ymin=Q2.5,ymax=Q97.5)) +
-  geom_line(linewidth=1.2,aes(x=log(shreeve),y=Q50,ymin=Q2.5,ymax=Q97.5)) +
-  facet_wrap_paginate(~basin,nrow=3,ncol=3,page=i,scales="free") -> width_pred_per_basin
-print(width_pred_per_basin)
-}
-
-```
-## Make predictions
-```{r}
-
-# data to predict
-newdata <- rn_rna %>% filter(fictitious==FALSE) %>% select(idsegment, basin, shreeve) %>% head(5000) 
-
-# predictions
-pred <- predict(fit,newdata=newdata,allow_new_levels=TRUE,sample_new_levels="uncertainty")
-
-
-```
-
-# Detailed figure on Electrofishing widths only
 ```{r}
 #| warning: false
-
-
-efdata <- moddata %>% filter(dataset=="ef")
 
 #-----------------------#
 # River width per basin #
 #-----------------------#
-ggplot(data=efdata,                        aes(x=width,y=..density..,fill=dataset)) +
+ggplot(data=efdata, aes(x=width,y=..density..,fill=dataset)) +
        geom_histogram(binwidth=1,position="identity",alpha=0.5) +
        facet_wrap_paginate(~basin, nrow=3,ncol=3,scales="free_x") +
        xlim(0,50) -> width_per_basin
@@ -794,27 +701,70 @@ print(width_VS_flow_per_basin)
 }
 ```
 
+## Summary of per basin figures
 
-## Mixed modelling approach
+-   Inventoried river widths variable across basins
+
+-   In some basins there are few unique observations of river width. This is problematic if we want to do an analysis per basin. An idea here is to use a mixed modelling approach, treating basins as a random effect/factor, when fitting a model with river width as a function of different predictors.
+
+-   We exclude data from watercourse (wc - Polygon data from the Swedish river network) as it seems like the polygons are "almost" representing lakes in some places and each polygon also covers many segments with different river orders, which adds variability to the data. Also, the polygon data is likely skewed towards larger rivers.
+
+-   Consider also using only electrofishing data only as widths here are not represented by river segments that are part of polygons. However, the electrofishing data may also be skewed towards less broad rivers and do not represent the overall distribution of river segments.
+
+-   Median flow appears to be a not so relevant predictor of river width (we therefore do not consider this predictor any more). This may not be unexpected as flows are based on outlets per subbasin. Hence, river segments within one subbasin are assumed to have the same flow, which is not true.
+
+### Check number of riverwidth datapoints per basin
+
+```{r}
+# Check how many basins there are in the river network
+length(unique(rn_rna$basin)) #124
+
+# Check how many basins have width data
+length(unique(moddata$basin)) # 121
+
+# Which basin does not have width data
+setdiff(unique(rn_rna$basin),unique(moddata$basin)) ## basin 114115 (this only include 8 segments in rn)
+
+ft <- moddata %>% group_by(basin,dataset) %>% summarize(n=n()) %>% ungroup() %>% pivot_wider(names_from=dataset, values_from=n)
+
+flextable(ft)
+```
+
+# Modelling river width
+
+In order to predict total eel abundance in the Swedish river network we estimate river widths for river segments using a statistical model fitted to river width data. Based on the reasoning above, we only consider river order measures(strahler and shreve order) and basins as predictors of river width.
+
+-   After initial tests it appears as if the länsstyrelsen data (Sträckans medelbredd vid normal lågvattenföring anges i meter (en decimal). Om det inte råder normal lågvattenföring görs en bedömning var nivån ligger då. Bredden mäts eller uppskattas i fält. Det rekommenderas att bredden mäts på minst fem (helst tio) representativa sektioner inom sträckan då det oftast blir stora avvikelser vid uppskattning.) is more difficult to model (high variability of widths at low stream orders for example). Checks also show that the länsstyrelsen data is often associated with riversegments for which we have GIS-polygons(watercourses).
+
+We use a bayesian mixed modelling strategy with basins as a random factor. Partial pooling helps estimate parameters for basins (basins with less dense information borrows information from data extensive basins) with low amount of data.
+
+After discussion between Torbjörn and Rob (2024-04-11) it was decided that we should use both data sets as they both have pros and cons.
+
+## Fit model(LST and EF data)
+
+This model assumes individual slope per basin.
 
 ```{r}
 #| warnings: false
-fit_shreve <- brm(width ~ log(shreeve) + (log(shreeve) | basin), data = efdata, family=brmsfamily("lognormal"),cores=getOption("mc.cores",4),
-           backend="cmdstanr", file="C:/Torbjorn_R/stanfit_efwidth.RDS")
 
-fit_strahler <- brm(width ~ as.factor(strahler) + (as.factor(strahler) | basin), data = efdata, family=brmsfamily("lognormal"),cores=getOption("mc.cores",4),
-           backend="cmdstanr", file="C:/Torbjorn_R/stanfit_strahler.RDS")
+if(!file.exists("C:/Torbjorn_R/stanfit_allwidth.RDS")){ # Model fitting is slow, hence use only if the model has not been fitted 
+fit <- brm(width ~ log(shreeve) + (log(shreeve) | basin), data = moddata, family=brmsfamily("lognormal"),cores=getOption("mc.cores",4),
+           backend="cmdstanr", file="C:/Torbjorn_R/stanfit_allwidth.RDS")
+} else {
+fit <- readRDS("C:/Torbjorn_R/stanfit_allwidth.RDS") # read model fit  
+}
 
-loo_compare(fit_shreve,fit_strahler)
 ```
 
-## Plot river width predictions and observations
+### Plot river width predictions and observations
+
+Predictions are made at both ordinary scale and on the log scale.
+
 ```{r}
-pred_mat <- efdata %>%
+pred_mat <- moddata %>%
   group_by(basin) %>%
   data_grid(shreeve = exp(seq_range(log(shreeve), n = 100))) %>%
   ungroup()
-
 
 # predictions at ordinary scale
 pred_data <-predict(fit, newdata=pred_mat, probs=c(0.025,0.5,0.975), allow_new_levels=TRUE) %>%
@@ -822,7 +772,7 @@ pred_data <-predict(fit, newdata=pred_mat, probs=c(0.025,0.5,0.975), allow_new_l
   add_column(pred_mat,.before=TRUE) 
 
 ggplot(pred_data) +
-  geom_point(data=efdata,aes(x=shreeve,y=width),colour="red") +
+  geom_point(data=moddata,aes(x=shreeve,y=width),colour="red") +
     geom_ribbon(fill="grey70",alpha=0.5,aes(x=shreeve,y=Q50,ymin=Q2.5,ymax=Q97.5)) +
   geom_line(linewidth=1.2,aes(x=shreeve,y=Q50,ymin=Q2.5,ymax=Q97.5)) +
   facet_wrap_paginate(~basin,nrow=3,ncol=3,scales="free") -> width_pred_per_basin
@@ -833,7 +783,7 @@ nb_pages <- n_pages(width_pred_per_basin)
 # plot 9 basins at a time
 for(i in 1:nb_pages){
 ggplot(pred_data) +
-  geom_point(data=efdata,aes(x=shreeve,y=width),colour="red") +
+  geom_point(data=moddata,aes(x=shreeve,y=width),colour="red") +
     geom_ribbon(fill="grey70",alpha=0.5,aes(x=shreeve,y=Q50,ymin=Q2.5,ymax=Q97.5)) +
   geom_line(linewidth=1.2,aes(x=shreeve,y=Q50,ymin=Q2.5,ymax=Q97.5)) +
   facet_wrap_paginate(~basin,nrow=3,ncol=3,page=i,scales="free") -> width_pred_per_basin
@@ -846,7 +796,7 @@ pred_data <-predict(fit, transform=log, newdata=pred_mat, probs=c(0.025,0.5,0.97
   add_column(pred_mat,.before=TRUE) 
 
 ggplot(pred_data) +
-  geom_point(data=efdata,aes(x=log(shreeve),y=log(width)),colour="red") +
+  geom_point(data=moddata,aes(x=log(shreeve),y=log(width)),colour="red") +
     geom_ribbon(fill="grey70",alpha=0.5,aes(x=log(shreeve),y=Q50,ymin=Q2.5,ymax=Q97.5)) +
   geom_line(linewidth=1.2,aes(x=log(shreeve),y=Q50,ymin=Q2.5,ymax=Q97.5)) +
   facet_wrap_paginate(~basin,nrow=3,ncol=3,scales="free") -> width_pred_per_basin
@@ -857,17 +807,20 @@ nb_pages <- n_pages(width_pred_per_basin)
 # plot 9 basins at a time
 for(i in 1:nb_pages){
 ggplot(pred_data) +
-  geom_point(data=efdata,aes(x=log(shreeve),y=log(width)),colour="red") +
+  geom_point(data=moddata,aes(x=log(shreeve),y=log(width)),colour="red") +
     geom_ribbon(fill="grey70",alpha=0.5,aes(x=log(shreeve),y=Q50,ymin=Q2.5,ymax=Q97.5)) +
   geom_line(linewidth=1.2,aes(x=log(shreeve),y=Q50,ymin=Q2.5,ymax=Q97.5)) +
   facet_wrap_paginate(~basin,nrow=3,ncol=3,page=i,scales="free") -> width_pred_per_basin
 print(width_pred_per_basin)
 }
+
 ```
 
-## Model checking
+### Investigate model fit
+
+Here we check model fit using posterior predictive checks. We compare the distribution of data to distribution simulated from the model both at the overall level and on the basin level. We also compare median predictions at basin level to medians from data. We check also effective sample size(value \>0.1 ok), rhat convergence statics (value \<1.01) and bayesian R\^2 values.
+
 ```{r}
-loo(fit) # two values with bad pareto values
 pp_check(fit) # posterior predictive check for full data set
 A <- pp_check(fit, type="dens_overlay_grouped",group="basin") + facet_wrap_paginate(~group,nrow=3,ncol=3,scales="free")
 
@@ -893,5 +846,318 @@ ppc_per_basin
 print(ppc_per_basin)  
 }
 
+# effective sample size
+neff_vals <- neff_ratio(fit)
+flextable(mcmc_neff_data(neff_vals))
+
+# rhat convergence statistics
+rhatval <- brms::rhat(fit)
+flextable(cbind(rownames(as.data.frame(rhatval)),as.data.frame(rhatval)))
+
+# R2 value
+flextable(as.data.frame(bayes_R2(fit)))
+```
+
+### Model fit summary
+
+<!-- Model seems to be ok based on posterior predictive checks and convergence statistics. However, we do k-fold cross validation in order to investigate potential discrepancies between observed and predicted values. -->
+
+### Cross-validation plot(K-fold cross validation plot)
+
+Compare out of sample predictions to observations.
+
+```{r}
+
+# make k-fold cross-validation
+plan(multisession, workers = 4)
+kfold_shreve <- kfold(fit, chains = 1, save_fits = TRUE)
+plan(sequential)
+k_pred <- kfold_predict(kfold_shreve)
+
+# predictions at ordinary scale
+obs <- k_pred$y
+pred <- colMeans(k_pred$yrep) 
+z <- kde2d(obs, pred, n = 50)
+plot(obs,pred) # plot scatter
+contour(z, lwd = 2, add = TRUE,
+        col = hcl.colors(10, "Spectral")) # add contours to plot
+abline(a=0, b=1,col="red") # 1:1 line(prediction observations)
+
+# predictions at log scale
+obs <- log(k_pred$y)
+pred <- colMeans(log(k_pred$yrep)) 
+z <- kde2d(obs, pred, n = 50)
+plot(obs,pred) # plot scatter
+contour(z, lwd = 2, add = TRUE,
+        col = hcl.colors(10, "Spectral")) # add contours to plot
+abline(a=0, b=1,col="red") # 1:1 line(prediction observations)
+```
+
+## Fit model (EF data only)
+
+-   Here we fit two models and compare models using leave-one-out cross validation
+
+    -   Shreve order as a predictor of river width at the basin level
+    -   Strahler order(factor with 8 levels) as a predictor of river width at the basin level
+
+    ```{r}
+    #| warnings: false
+
+    # model with shreve order as predictor(slope per basin)
+    if(!file.exists("C:/Torbjorn_R/stanfit_shreve_ef.RDS")){
+    fit_shreve <- brm(width ~ log(shreeve) + (log(shreeve) | basin), data = efdata, family=brmsfamily("lognormal"),cores=getOption("mc.cores",4),
+               backend="cmdstanr", file="C:/Torbjorn_R/stanfit_shreve_ef.RDS") 
+    }else{
+    fit_shreve <- readRDS(file="C:/Torbjorn_R/stanfit_shreve_ef.RDS")
+    }
+
+    # model with strahler order as predictor(strahler estimates per basin)
+    if(!file.exists("C:/Torbjorn_R/stanfit_strahler.RDS")){
+    fit_strahler <- brm(width ~ as.factor(strahler) + (as.factor(strahler) | basin), data = efdata, family=brmsfamily("lognormal"),cores=getOption("mc.cores",4),
+               backend="cmdstanr", file="C:/Torbjorn_R/stanfit_strahler.RDS")
+    }else{
+    fit_strahler <- readRDS(file="C:/Torbjorn_R/stanfit_strahler.RDS")
+    }
+
+    # model comparison(shreve model is clearly preferable)
+    #print(loo_compare(loo(fit_shreve),loo(fit_strahler)))
+    ```
+
+### Plot river width predictions and observations(EF data)
+
+```{r}
+
+# matrix with explanatory variable to use for predictions
+pred_mat <- efdata %>%
+  group_by(basin) %>%
+  data_grid(shreeve = exp(seq_range(log(shreeve), n = 100))) %>%
+  ungroup()
+
+
+# predict data at ordinary scale
+pred_data <- predict(fit_shreve, newdata=pred_mat, probs=c(0.025,0.5,0.975), allow_new_levels=TRUE) %>%
+  as_tibble() %>%
+  add_column(pred_mat,.before=TRUE) 
+
+#------------------------------------#
+# Plot predictions at ordinary scale #
+#------------------------------------#
+ggplot(pred_data) +
+  geom_point(data=efdata,aes(x=shreeve,y=width),colour="red") +
+    geom_ribbon(fill="grey70",alpha=0.5,aes(x=shreeve,y=Q50,ymin=Q2.5,ymax=Q97.5)) +
+  geom_line(linewidth=1.2,aes(x=shreeve,y=Q50,ymin=Q2.5,ymax=Q97.5)) +
+  facet_wrap_paginate(~basin,nrow=3,ncol=3,scales="free") -> width_pred_per_basin
+
+# number of plots
+nb_pages <- n_pages(width_pred_per_basin)
+
+# plot 9 basins at a time
+for(i in 1:nb_pages){
+ggplot(pred_data) +
+  geom_point(data=efdata,aes(x=shreeve,y=width),colour="red") +
+    geom_ribbon(fill="grey70",alpha=0.5,aes(x=shreeve,y=Q50,ymin=Q2.5,ymax=Q97.5)) +
+  geom_line(linewidth=1.2,aes(x=shreeve,y=Q50,ymin=Q2.5,ymax=Q97.5)) +
+  facet_wrap_paginate(~basin,nrow=3,ncol=3,page=i,scales="free") -> width_pred_per_basin
+print(width_pred_per_basin)
+}
+
+# predict data at log scale
+pred_data <-predict(fit_shreve, transform=log, newdata=pred_mat, probs=c(0.025,0.5,0.975), allow_new_levels=TRUE) %>%
+  as_tibble() %>%
+  add_column(pred_mat,.before=TRUE) 
+
+#----------------------------#
+# Plot log-scale predictions #
+#----------------------------#
+ggplot(pred_data) +
+  geom_point(data=efdata,aes(x=log(shreeve),y=log(width)),colour="red") +
+    geom_ribbon(fill="grey70",alpha=0.5,aes(x=log(shreeve),y=Q50,ymin=Q2.5,ymax=Q97.5)) +
+  geom_line(linewidth=1.2,aes(x=log(shreeve),y=Q50,ymin=Q2.5,ymax=Q97.5)) +
+  facet_wrap_paginate(~basin,nrow=3,ncol=3,scales="free") -> width_pred_per_basin
+
+# number of plots
+nb_pages <- n_pages(width_pred_per_basin)
+
+# plot 9 basins at a time
+for(i in 1:nb_pages){
+ggplot(pred_data) +
+  geom_point(data=efdata,aes(x=log(shreeve),y=log(width)),colour="red") +
+    geom_ribbon(fill="grey70",alpha=0.5,aes(x=log(shreeve),y=Q50,ymin=Q2.5,ymax=Q97.5)) +
+  geom_line(linewidth=1.2,aes(x=log(shreeve),y=Q50,ymin=Q2.5,ymax=Q97.5)) +
+  facet_wrap_paginate(~basin,nrow=3,ncol=3,page=i,scales="free") -> width_pred_per_basin
+print(width_pred_per_basin)
+}
 
 ```
+
+### Investigate model fit
+
+Here we check model fit using posterior predictive checks. We compare the distribution of data to distribution simulated from the model both at the overall level and on the basin level. We also compare median predictions at basin level to medians from data. We check also effective sample size(value \>0.1 ok), rhat convergence statics (value \<1.01) and bayesian R\^2 values.
+
+```{r}
+pp_check(fit_shreve) # posterior predictive check for full data set
+A <- pp_check(fit_shreve, type="dens_overlay_grouped",group="basin") + facet_wrap_paginate(~group,nrow=3,ncol=3,scales="free")
+
+# number of plots
+nb_pages <- n_pages(A)
+
+# plot 9 basins at a time
+for(i in 1:nb_pages){
+pp_check(fit_shreve, type="dens_overlay_grouped",group="basin") + facet_wrap_paginate(~group,nrow=3,ncol=3,page=i,scales="free") ->
+ppc_per_basin
+print(ppc_per_basin)  
+}
+
+A <- pp_check(fit_shreve, type="stat_grouped",group="basin",stat="median") + facet_wrap_paginate(~group,nrow=3,ncol=3,scales="free")
+
+# number of plots
+nb_pages <- n_pages(A)
+
+# plot 9 basins at a time
+for(i in 1:nb_pages){
+pp_check(fit_shreve, type="stat_grouped",group="basin",stat="median") + facet_wrap_paginate(~group,nrow=3,ncol=3,page=i,scales="free") ->
+ppc_per_basin
+print(ppc_per_basin)  
+}
+
+# effective sample size
+neff_vals <- neff_ratio(fit_shreve)
+flextable(mcmc_neff_data(neff_vals))
+
+# rhat convergence statistics
+rhatval <- brms::rhat(fit_shreve)
+flextable(cbind(rownames(as.data.frame(rhatval)),as.data.frame(rhatval)))
+
+# R2 value
+flextable(as.data.frame(bayes_R2(fit_shreve)))
+```
+
+### Model fit summary
+
+Model seems to be ok based on posterior predictive checks and convergence statistics. However, we do k-fold cross validation in order to investigate potential discrepancies between observed and predicted values.
+
+### Cross-validation plot(K-fold cross validation plot)
+
+Compare out of sample predictions to observations.
+
+```{r}
+
+# make k-fold cross-validation
+plan(multisession, workers = 4)
+kfold_shreve <- kfold(fit_shreve, chains = 1, save_fits = TRUE)
+plan(sequential)
+k_pred <- kfold_predict(kfold_shreve)
+
+# predictions at ordinary scale
+obs <- k_pred$y
+pred <- colMeans(k_pred$yrep) 
+z <- kde2d(obs, pred, n = 50)
+plot(obs,pred) # plot scatter
+contour(z, lwd = 2, add = TRUE,
+        col = hcl.colors(10, "Spectral")) # add contours to plot
+abline(a=0, b=1,col="red") # 1:1 line(prediction observations)
+
+# predictions at log scale
+obs <- log(k_pred$y)
+pred <- colMeans(log(k_pred$yrep)) 
+z <- kde2d(obs, pred, n = 50)
+plot(obs,pred) # plot scatter
+contour(z, lwd = 2, add = TRUE,
+        col = hcl.colors(10, "Spectral")) # add contours to plot
+abline(a=0, b=1,col="red") # 1:1 line(prediction observations)
+```
+
+## Comparison between LST-EF and EF data only model
+
+Here we make a comparison between the model predictions for the model fitted to both LST and EF data and the model fitted to EF data only.
+
+### Population level predictions
+
+```{r}
+#----------------#
+# LST + EF model #
+#----------------#
+pred_mat <- moddata %>%
+  group_by(basin) %>%
+  data_grid(shreeve = exp(seq_range(log(shreeve), n = 100))) %>%
+  ungroup()
+
+# predictions at ordinary scale
+pred_data_LST_EF <-predict(fit, newdata=pred_mat, probs=c(0.5), allow_new_levels=TRUE) %>%
+  as_tibble() %>%
+  add_column(pred_mat,.before=TRUE) 
+
+A <- conditional_effects(fit)
+
+#----------#
+# EF model #
+#----------#
+pred_mat <- efdata %>%
+  group_by(basin) %>%
+  data_grid(shreeve = exp(seq_range(log(shreeve), n = 100))) %>%
+  ungroup()
+
+# predictions at ordinary scale
+pred_data_EF <-predict(fit_shreve, newdata=pred_mat, probs=c(0.5), allow_new_levels=TRUE) %>%
+  as_tibble() %>%
+  add_column(pred_mat,.before=TRUE) 
+
+B <- conditional_effects(fit_shreve)
+
+#-----------------------------------#
+# Plot predictions from both models #
+#-----------------------------------#
+ggplot(data=pred_data_LST_EF, aes(x=shreeve,y=Estimate,group=basin)) + 
+  geom_line(alpha=0.3) +
+  geom_line(data=A$shreeve, aes(x=shreeve,y=estimate__),linewidth=1.4) +
+  geom_line(data=pred_data_EF,color="red",alpha=0.3) +
+  geom_line(data=B$shreeve, aes(x=shreeve,y=estimate__), color="red", linewidth=1.4) +
+  ylab("width") +
+  ggtitle("Black(LST & EF); Red(EF)")
+
+ggplot(data=pred_data_LST_EF, aes(x=shreeve,y=Estimate,group=basin)) + 
+  geom_line(alpha=0.3) +
+  geom_line(data=A$shreeve, aes(x=shreeve,y=estimate__),linewidth=5) +
+  geom_line(data=pred_data_EF,color="red",alpha=0.3) +
+  geom_line(data=B$shreeve, aes(x=shreeve,y=estimate__), color="red", linewidth=5) +
+  ylab("width") +
+  xlim(c(0,10)) + 
+  ylim(c(0,20)) +
+  ggtitle("Black(LST & EF); Red(EF)")
+
+ggplot(data=pred_data_LST_EF, aes(x=log(shreeve),y=log(Estimate),group=basin)) + 
+  geom_line(alpha=0.3) +
+  geom_line(data=A$shreeve, aes(x=log(shreeve),y=log(estimate__)),linewidth=1.4) +
+  geom_line(data=pred_data_EF,color="red",alpha=0.3) +
+  geom_line(data=B$shreeve, aes(x=log(shreeve),y=log(estimate__)), color="red", linewidth=1.4) +
+  ylab("log(width)") +
+  ggtitle("Black(LST & EF); Red(EF)")
+
+```
+
+### Summary
+
+For low river orders the models give very similar predictions.
+
+# Predict river width
+
+## Make predictions
+
+```{r}
+
+# data to predict
+
+newdata <- rn_rna %>% filter(fictitious==FALSE) %>% select(idsegment, basin, shreeve) %>% head(5000)
+
+# predictions
+
+pred <- predict(fit,
+                newdata=newdata,
+                summary=TRUE,
+                robust=TRUE, # return median and the median absolute deviation (MAD) a
+                allow_new_levels=TRUE,
+                sample_new_levels="uncertainty")
+
+```
+
+
