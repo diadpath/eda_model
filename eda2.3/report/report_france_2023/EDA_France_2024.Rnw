@@ -479,7 +479,7 @@ In 2022, a previous SUDOANG project \citep{briand_EelDensityAnalysis_} was carri
 on the eel stock and river characteristics, thanks to the
 contribution of the SUDOE water managers and SUDOANG researchers. Data from
 River basin network for eels in the pilot basins has also
-fed the model. This report updates the previous results \citep{briand_EelDensityAnalysis_} with new data collected in France between 2018 and 2023. The results are further discussed and detailed in summary table. Due to lack of data for Spain and Portugal in this new dataset, making assumptions of eels abundance in those country would be strongly biased. We thus decided to include previous spanish and portuguese data, along with a complete french dataset from 1985 to 2023, to calibrate EDA model. But predictions are only presented and discussed for France.
+fed the model. This report updates the previous results \citep{briand_EelDensityAnalysis_} with new data collected in France between 2018 and 2023. The results are further discussed and detailed in summary table. Due to lack of data for Spain and Portugal in this new dataset, making assumptions of eels abundance in those country would be strongly biased. We thus decided to include previous Spanish and Portuguese data, along with a complete French dataset from 1985 to 2023, to calibrate EDA model. But predictions are only presented and discussed for France.
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -840,12 +840,12 @@ equivalent to the discharge calculated from \gls{RHT}. As the SUDOANG river netw
 was more detailed than the RiverATLAS, we selected only
 segments with Shreve index larger than 2. When several segments existed, the closest in term of Strahler rank was selected.
 
-We estimated the probablity for a stream to be temporal with these flow data.
+We estimated the probability for a stream to be temporal with these flow data.
 Most headwater reported in the Spanish database (under Shreve rank 6) had no
 visible riverbed. 
-Further downstream many streams were dry and the situation worsened when looking
-at satellite images from the South of Spain.
-Using data from INSPIRE layer, as a true river dataset, would had been wrong.
+Further downstream many streams were dry, and the situation worsened when
+looking at satellite images from the South of Spain.
+Using data from INSPIRE layer, as a true river dataset, would have been wrong.
 However, only a partial
 dataset describing the temporal status of
 rivers was available, and mostly for the South of Spain. This dataset
@@ -854,9 +854,9 @@ split river segments in 5 classes:
 class (1) streams (permanent) were not flowing to the sea. Consequently, the
 dataset was corrected using Google Maps satellite observations. Streams
 were then classified as temporal when no flow could be projected from the
-RiverATLAS (NULL flow) and when Shreve rank was lower than 6. We assigned temporal class (3) to all rivers with a minimum flow lower than 0.1 \si{\cubic\metre\per\second}
-in the North of Spain and Portugal, and 0.3 \si{\cubic\metre\per\second} in the
-South of Spain and Portugal. All streams segments flowing up a temporal stream categorized were also assigned considered temporal. 
+RiverATLAS (NULL flow) and when Shreve rank was lower than six. We assigned
+temporal class (3) to all rivers with a minimum flow lower than 0.1 \si{\cubic\metre\per\second} in the North of Spain and Portugal, and 0.3 \si{\cubic\metre\per\second} in the
+South of Spain and Portugal. All stream segments flowing up a temporal stream categorized were also assigned considered temporal. 
 For mediterranean region of Spain, we used local expertise and satellite imagery to validate temporal character of streams. 
 Even if upstream rivers were still flowing, there is a great probability that
 eel on their way to upper river would have died in the summer as colonisation is a slow process \citep{ibbotson_colonisation_2002}.
@@ -938,10 +938,13 @@ are not included in EDA2.3 version 2024 is presented in tables
 \begin{figure}[H]
   \begin{center}
   \includegraphics[width=1\textwidth]{figure_uga_not_included.png}
-  \caption[Excluded waterbody units]{Example of waterbody unit not included in
+  \caption[Excluded waterbody units]{Example of waterbody units not included in
   the EDA model in Brittany, France. In purple are the zone where waterbodies
-  were evaluated by the model. In orange, waterbodies excluded from the model due to lack of spatial data.
-  The global french map resulted from the difference between the waterbodies layer and the evaluated areas layer.}
+  were evaluated by the model. In orange, waterbodies excluded from the model
+  due to lack of spatial data. Most of the coastline corresponds to
+  intertidal shores, but these areas are included in the French Eel management
+  plan. The global french map resulted from the difference between the
+  waterbodies layer and layer of the eel management units.}
   \label{figure_uga_not_included}
   \end{center}
 \end{figure}
@@ -956,8 +959,8 @@ associated waterbodies, and the downstream drainage wetted surface corresponding
 of river water surface and associated waterbodies water surface in the basin
 downstream.
 The water surfaces were cumulated for main drain and tributaries \glspl{riversegment} 
-which distance to sea was equal or inferior. With these network we calculated the downstream drainage area 
-\textit{downstdrainagewettedsurface} in
+which distance to sea was equal or inferior. With these networks we calculated
+the downstream drainage area \textit{downstdrainagewettedsurface} in
 \si{m^2}.
 This metric estimated the habitats accessible for eels in the basin, downstream from the current drain.
 The same variable is calculated with the
@@ -1044,7 +1047,7 @@ specific abundance index \gls{omega_eai}) \citep{germis_evaluation_2009, germis_
 In absence of information, the type
 was set to an unknown type of fishing \gls{omega_oth}.
 
-To optimize EDA model adjustement and prediction accuracy, we finally categorised electrofishing methods as follow : 
+To optimize EDA model adjustment and prediction accuracy, we finally categorised electrofishing methods as follow : 
 \begin{itemize}
 \item \textbf{com1}, full (eel specific or not) with one pass, 
 \item \textbf{com2}, full (eel specific or not) with two passes,
@@ -1076,8 +1079,8 @@ on Figure \ref{figure_electrofishing_method}.
 
 Densities are calculated according to the type of sampling as following:
 \begin{description}[noitemsep]
-  \item[Full fishing] For standard full electrofishing \gls{omega_ful} and other electrofishing \gls{omega_oth},
-   the water surface corresponds to the water surface of the station. In
+  \item[Full fishing and other eletrofishing] . For standard full electrofishing
+  \gls{omega_ful} and other electrofishing \gls{omega_oth}, the water surface corresponds to the water surface of the station. In
    France, stations where water surface is reported as larger than 3000 \si{m^2}
    are removed from the dataset, while stations where the surface is too small are
    manually corrected using the same station at other dates. In Spain and Portugal, 
@@ -1092,13 +1095,13 @@ Densities are calculated according to the type of sampling as following:
   % see chuk data_integration
   
     
-  \item[Bank fishing] \gls{omega_bf} It was considered that the water surface
+  \item[Bank fishing] \gls{omega_bf}. It was considered that the water surface
   corresponds to 4 times the length of the station: we consider that an anode placed in the water 0.5 m
   from the bank  will reach an additional distance of 1.5 m from the centre of
   the anode, and that bank fishing is done on the two banks. This kind of
   electrofishing is only reported in France.
   
-  \item[Deep habitat fishing] \gls{omega_dhf} Deep habitat fishing was done by
+  \item[Deep habitat fishing] \gls{omega_dhf} Deep habitat fishing is done by
   point sampling, a surface of 12.5 \si{m^2} (1.5 \si{m} of action radius and
   0.5 \si{m} of electrode move) was used as a reference in the calculation
   \citep{belliard_guide_2008}. This surface was correctly reported in the
@@ -1185,9 +1188,9 @@ especially in large rivers where the access could actually be have
 been unrestricted for eels.
 In cases where this structure was of type \textit{weir} or \textit{dam} and located 
 far downstream in a large river, the height predicted at that
-location could be high. For example, the RhÙne has canals connected to the
+location could be high. For example, the RhÔøΩne has canals connected to the
 estuary that were not integrated in the \gls{RHT} dataset.
-So, the weir simulated an additional barrier blocking the lower RhÙne. These
+So, the weir simulated an additional barrier blocking the lower RhÔøΩne. These
 barriers had to be identified and their heights set to zero (Figure
 \ref{figure_projpb_rhone}).
 
@@ -1204,15 +1207,15 @@ barriers had to be identified and their heights set to zero (Figure
   \end{center}
 \end{figure}
 
-We checked every dams with very large height to verify the accuracy of the height and
+We checked every dam with very large height to verify the accuracy of the height and
 the true nature of these obstacles (as it might have been a penstock pipe).
 Complex dam systems might include several dams in branches of the same river.
 It was then necessary to only keep the dam in the main course. We used a
 hierarchical relationship between the dams and calculated the cumulated height
 from the sea only using the \textit{ancestor} dam. In France, the \gls{ROE}
-database hierarchical structure had been used with recursive queries to
+database hierarchical structure has been used with recursive queries to
 catch all dams or structure related to the main one.
-This hierarchical structure had been added to the dbeel database.
+This hierarchical structure was added to the dbeel database.
 
 Extra dams  present in parallel river branches in the lowest course of the
 rivers where the river network is more often braided, are probably still
@@ -1231,7 +1234,8 @@ The transport of eels is a common practise in
 many Spanish and French catchments. 
 
 We listed all known project of transpot or fish stocking in France for the past 50 years. 
-Consequently we identified several river segment in basins where transport was deemed possible or sure.
+Consequently, we identified several river segment in basins where transport was
+deemed possible or sure.
 All operation from these basins, during these specific years, were excluded from the calibration dataset
 (Figure \ref{figure_transport_zones}).
 We did this step using GIS projection of historical fish stocking operations
@@ -1241,7 +1245,7 @@ we collected all river segments at a distance of 10km (when the location of fish
 stocking was known precisely) or 15km upstream and downstream (when this
 location was only approximate). For these segments, we extended the temporal
 influence of stockings to 12 years after the stocking event, except in the
-RhÙne basin, where all electrofishing operations, regardless of year of
+RhÔøΩne basin, where all electrofishing operations, regardless of year of
 fishing, were isolated from the main calibration dataset.
 
 \begin{figure}[H]
@@ -1256,7 +1260,7 @@ fishing, were isolated from the main calibration dataset.
 \subsection{Silver eel dataset screening}
 \label{par_screening_silvering_data}
 
-An analysis of silver eels invididual measures was done for eels larger than 250
+An analysis of silver eel individual measures was done for eels larger than 250
 mm. They were examined for size structure, weight, size weight relationship, ocular diameter, 
 size of the pectoral fin with several quality checks including the
 shape of the eye and the relation between eye diameter and body size.  
@@ -1339,9 +1343,9 @@ variance of abundance data when null values are overrepresented.
 The Delta model ($\Delta$) estimated eel presence with a binomial model and a logit link function.
 The $\Delta$ model was modelled as a boolean processus. Zero value were associated to absence of eels, one with presence.
 The $\Delta$ model was quite sensitive to the presence of outliers, especially
-very far upstream stations where eels were present, or preence above very high dams.
-An extensive screening of transport operation was thus led (see paragraph
-\ref{par_screening_transport}).
+for stations located far upstream and where eels were present, or when eels were
+present above very high dams. For this reason, we did an extensive screening of
+transport operation (see paragraph \ref{par_screening_transport}).
 
 \subsection{Gamma model}
 
@@ -1605,9 +1609,10 @@ calculated with a linear model according to dam type, dam height, log(terrain
 slope+1), log(river median flow +1) and the \gls{bd_carthage} basin. The dam
 type was modelled as an interaction with \gls{bd_carthage} basin. The model
 explained 30\% of the deviance and all factors were highly significant in the
-model. The model was applied to \Sexpr{gsub("[^0-9.]", "", vvv$dams$pred_perc$FR)}\% of missing values for
+model. The model was applied to \Sexpr{vvv$dams$pred_perc$FR}\% 
+of missing values for
 height, the average height predicted by the model was
-\Sexpr{gsub("[^0-9.]", "", vvv$dams$pred_value$FR)} \si{\metre}.
+\Sexpr{vvv$dams$pred_value$FR} \si{\metre}.
 
 In Spain and Portugal dams of type bridge and culvert were excluded from
 the prediction dataset. For France the dam datatype
@@ -1622,10 +1627,10 @@ from using it in the model. Average height predicted were between 4 and 8
 \si{\metre} for the $dam$ and $weir$ datatype and around 1-1.5 \si{\metre} for the
 $unknown$ type of dam.
 The model was applied to predict missing values of height, representing
-\Sexpr{gsub("[^0-9.]", "", vvv$dams$pred_perc$SP)}\% and \Sexpr{gsub("[^0-9.]", "", vvv$dams$pred_perc$PT)}\% for Spain and
+\Sexpr{vvv$dams$pred_perc$SP}\% and \Sexpr{vvv$dams$pred_perc$PT}\% for Spain and
 Portugal respectively. The average height for missing dams was
-\Sexpr{gsub("[^0-9.]", "", vvv$dams$pred_value$SP)} \si{\metre} in Spain and
-\Sexpr{gsub("[^0-9.]", "", vvv$dams$pred_value$PT)} \si{\metre} in Portugal.
+\Sexpr{vvv$dams$pred_value$SP} \si{\metre} in Spain and
+\Sexpr{vvv$dams$pred_value$PT} \si{\metre} in Portugal.
 
 
 \input{table/table_dam_type.tex}
@@ -1656,14 +1661,14 @@ Portugal respectively. The average height for missing dams was
 The number of electrofishing station was \Sexpr{vvv$survey$portugal$nb_station} (PT),
 \Sexpr{vvv$survey$spain$nb_station} (SP) and 
 \Sexpr{vvv$survey$france$nb_station} (FR) for the three countries.
-For data integration we tried to snap the electrofishing
+For data integration we tried to snap electrofishing
 station to the river network. This was done within a limit distance 
 of 500 \si{\metre}, which
-meant that electrofishing stations located too far from the river were not
-projected. When coming from different sources, the coordinates of the station
-might differ slightly or were duplicated. A comprehensive report on management of duplicated station is done on the GIT report of the initialisation of dbeel database.
-The
-number of projected stations is \Sexpr{vvv$survey$portugal$nb_station_projected}
+means that electrofishing stations located too far from the river were not
+projected. Stations coming from different sources, the
+coordinates of the station might differ slightly or were duplicated, so
+additional work has been carried out to remove duplicates.
+The number of projected stations is \Sexpr{vvv$survey$portugal$nb_station_projected}
 (PT), \Sexpr{vvv$survey$spain$nb_station_projected} (SP) and \Sexpr{vvv$survey$france$nb_station_projected}(FR). A detail of the number of snapped stations per \gls{EMU}
 is provided in Figure \ref{figure_number_stations}.
 
@@ -1680,8 +1685,8 @@ is provided in Figure \ref{figure_number_stations}.
 
 \subsection{Operations}
 A station might be fished several times so the number of operations was larger than
-the number of station. The number of operation (corresponding only to the projected stations)
-was \Sexpr{vvv$survey$portugal$nb_op_projected} (PT),
+the number of stations. The number of operation (corresponding only to the
+projected stations) was \Sexpr{vvv$survey$portugal$nb_op_projected} (PT),
 \Sexpr{vvv$survey$spain$nb_op_projected} (SP) and 
 \Sexpr{vvv$survey$france$nb_op_projected}(FR). Details of operation per \gls{EMU} are
 provided in figure \ref{figure_number_operations}.
@@ -1696,8 +1701,8 @@ provided in figure \ref{figure_number_operations}.
 
 \subsection{Individual measurements and silvering}
 
-After screening and analysis, the size dataset used for model calibration
-included \Sexpr{vvv$multinom$nb} lines (1 line is 1
+After screening and analysis, the dataset of eel size used for model
+calibration included \Sexpr{vvv$multinom$nb} lines (1 line is 1
 individual). The number of stations with size structure data was
 \Sexpr{vvv$survey$portugal$nb_station_size_projected} (PT),
 \Sexpr{vvv$survey$spain$nb_station_size_projected} (SP) and
@@ -1708,7 +1713,7 @@ The number of operations with size structure data was
 \Sexpr{vvv$survey$france$nb_op_size_projected} (FR).
 
 
-Data for \gls{silver_eel} are extracted from an initial database with
+Data for \gls{silver_eel} were extracted from an initial database with
 \Sexpr{vvv$silver$total_number_before} eels with at least one measure (Table
 \ref{table_silver_before} in annex provides details per year and per country). 
 This initial silvering dataset contained
@@ -1740,12 +1745,12 @@ The result of data selection is summarized in Table
 
 \subsection{Mean weight per size class}
 
-Average weight of eels per country were calculated and are shown in Annex in Table
-\ref{table_weight_yellow_eel}. The value of mean weight by 50 cm length class is
-shown in Table \ref{table_weight_silver_per_size_class} in Annex. These results
-were estimated by the quantile regression of $log(weight) ~ log(length)$, which was
-more robust to the presence of outliers \citep{beaulaton_analyse_2015}.
-The mean weight for the 150, 150-3000, \dots, >750 mm size classes are reported
+Average weight of eels per country were calculated and are shown in Table
+\ref{table_weight_yellow_eel} in Annex. Average weight by 50 cm length class is
+reported in Table \ref{table_weight_silver_per_size_class}. These results were
+estimated by the quantile regression of $log(weight) ~ log(length)$,
+which was more robust to the presence of outliers \citep{beaulaton_analyse_2015}.
+The mean weight for the 150, 150-300, \dots, >750 mm size classes are reported
 in Table \ref{table_weight_yellow_eel} in Annex for standing stock of eels and
 Table \ref{table_weight_silver_eel} in Annex for \glspl{silver_eel}. The Table
 for \glspl{silver_eel} is further split per sex in Table \ref{table_weight_silver_eel_size} in
@@ -1764,11 +1769,17 @@ Annex.
 \clearpage
 \subsection{Density and efficiency}
 
-Computation of density was performed using two different methods, depeding on electrofishing method of operation.
-For 2-pass and 3-pass electrofishing, density was assessed using Carle-Strub estimation. Estimation of density for one-pass electrofishing, partial bank, point sampling and deep habitats methods were done using an abundance index, computed as follow : 
+Density was calculated using two different methods, depending on electrofishing
+protocol used. For 2-pass and 3-pass electrofishing, we used Carle-Strub
+estimation. For one-pass electrofishing, partial bank, point sampling and deep
+habitats methods we used an abundance index $Ab$, computed as follow from the
+number caught $N$ and the estimated wetted area of the station $\widehat{W}$:
+
 \begin{equation}
-\mathbb {Ab}_{index}=\frac{{Nb}_{captured}}{{Wetted \, area}_{station}}
+\mathbb {Ab}=\frac{{N}}{{\widehat{W}}}
 \end{equation}
+
+
 
 \begin{figure}[H]
   \begin{center}
@@ -1804,12 +1815,12 @@ The percentage of deviance explained by the model was
  \Sexpr{vvv$delta$perc_deviance}\%.
 In the calibration plot for presence/ absence, the \gls{Kappa} was the highest
 (K=\Sexpr{round(vvv$delta$Kappa[[1]],2)}) for a presence probability of
-40\% (Figure \ref{figure_presence_absence}). This meant that at the 40\%
-threshold, there will be a large proportion
+50\% (Figure \ref{figure_presence_absence}). This means that at the 50\%
+threshold, there was still a large proportion
 (\Sexpr{100*vvv$delta$present_correctly_predicted}\%) of stations where the
 actual presence was correctly predicted. The absence was also well predicted by the
 model (\Sexpr{100*vvv$delta$absents_correctly_predicted}\%).
-Finally, at a 40\% presence probability, the model correctly predicted
+Finally, at a 50\% presence probability, the model correctly predicted
 \Sexpr{100*vvv$delta$correctly_predicted}\% of the operation results in the calibration
 dataset. 
 
@@ -1819,12 +1830,12 @@ dataset.
     \caption[Presence absence $\Delta$ model diagnostics]{Presence absence
   $\Delta$ model diagnostics. From left to right and
   top to bottom, (1) predicted eel presence probabilities histogram, bars
-  ordered according to observed values (2) Calibration graph allows to evaluate the adjustment quality comparing
-  predicted and observed values, (3) Receiver Operating Curve (ROC) (provides a
+  ordered according to observed values (2) Calibration graph allowing to
+  evaluate the adjustment quality comparing predicted and observed values, (3) Receiver Operating Curve (ROC) (provides a
   method of evaluation of the model independent of the threshold, a good model must have a large number of true
   positive values while the number of false positive remains low) (4) Diagram of
   error rate versus threshold provides specificity, sensitivity and \gls{Kappa}
-  curves according to the threshold. The threshold has been set to 0.4.}
+  curves according to the threshold. The threshold has been set to 0.5.}
     \label{figure_presence_absence}
   \end{center}
 \end{figure}
@@ -1884,18 +1895,19 @@ According to the $\Delta$ model, the eel presence probability showed an importan
 from the North along the Atlantic Iberian coast and from the French Mediterranean
 coast to Gibraltar. Presence probabilities were lower in the Mediterranean area
 than on the Atlantic coast. Probability of presence are similar in the french part of Bay of
-Biscay (Atlantic France) and in the Channel but lower iberian bay of Biscay (Atlantic Iberian). They diminish
-further north along the Channel (Figure
+Biscay (Atlantic France) and in the Channel but lower in the Iberian Bay of
+Biscay (Atlantic Iberian). They diminish further north along the Channel (Figure
 \ref{subfigure_response_delta_gibraltar}).
 
 \textbf{The cumulated height of dam}. Among the variables tested for the dam effect
 the best variable was the cumulated height of dam (without power
 transformation), with predicted values for missing height. 
-Eel presence probability decreased linearly until 100m of cumulated dams, then stagnated between 100 and 150m to finally dropped after 
+Eel presence probability decreased linearly until 100m of cumulated dams, then stagnated 
+between 100 and 150m to finally drop after 
 a cumulated value of 150 m (Figures
 \ref{subfigure_response_delta_dsea_csheight}, \ref{subfigure_response_delta_csheight}).
  The response per \gls{sudoe_area} showed that the higher values
- werer observed in the Channel. Responses were quite close between other
+ were observed in the Channel. Responses were quite close between other
  \glspl{EMU} and nearly identical between the model and average observations as the result of the importance of the dam variable in the model (Figure \ref{model_delta_scatterplot_cs_height_10_p}
 in Annex). Note that the large drop beyond 150 m was the consequence of removing
 sites where transport operations were suspected. Without this correction it was
@@ -1907,27 +1919,27 @@ first linearly from 0 to 500 \si{\square\metre}, and then with a less important 
 to 2000 \si{\square\metre}.
 Beyond that surface, the probability did not increase with the stations size (Figure \ref{subfigure_response_delta_wetted_area}).
 
-The \textbf{year effect} The model allowed large degree of freedom
+\textbf{Year effect}. The model allowed large degree of freedom
 and different response per \gls{sudoe_area}. Atlantic
 France $ATL_F$ and $RhinMeu$ showed a slight initial increase in the 1990's followed by 
 a moderate ($ATL_F$) to strong ($RhinMeu$) decrease. $CHAN$, $CANT$ and $MED$ showed no significative trend. In Atlantic Iberia
 $ATL_{IB}$, the dataset covers the period 2015-2018 and showed no significant excpet for an increase
-trend around 2014, time of the recruitment peak. But overall for $ATL_{IB}$, trends before 
-2015 and after 2018 are to be treated with caution because of great uncertainty and possible bias due to lack of data (Figure \ref{figure_response_delta_year}).
+trend around 2014, time of the recruitment peak. But overall, for $ATL_{IB}$,
+trends before 2015 and after 2018 are to be treated with caution because of great uncertainty and possible bias due to lack of data (Figure \ref{figure_response_delta_year}).
  
 The \textbf{downstream drainage wetted area} The downstream drainage area $lwdds$ was the
 indices of "wetness" of the basin downstream (without dimension).
-Contrasted responses were obtained betwween Spain/Portugal and France. In $SPPT$ the probability of presence of
+Contrasted responses were obtained between Spain/Portugal and France. In $SPPT$ the probability of presence of
 eel first increased between 0.2\% (-6) and 1\%
 (-5) of wetted surface. Beyond 1\% the probability of presence decreased
-In France a different trend was observed with an overall non significant signal.
+In France a different trend was observed with an overall non-significant signal.
 
 The response between \textbf{\glspl{sudoe_area}} is contrasted with the
 lowest response in the $MED$ and $ATL_{IB}$, and  going further North, a smal
 increase for $CANT$, $ATL_F$ and $CHAN$. The largest value was observed for $RhinMeu$. 
 
-\textbf{Fishing method} effect was significant in the model. Largest eel presence probabilities were obtained for 
-deep habitat fishing (gm) \gls{omega_dhf}. Lower responses were obtained
+The \textbf{Fishing method} effect was significant in the model. Largest eel
+presence probabilities were obtained for deep habitat fishing (gm) \gls{omega_dhf}. Lower responses were obtained
 for other sampling \gls{omega_oth} and standard electrofishing (com) with one-pass \gls{omega_ful} to a lesser extent. Other methods showed no significant differences from each other(overlapping confidence interval) (Figure
 \ref{subfigure_response_delta_fishing_method}).
 
@@ -1942,7 +1954,7 @@ both the Mediterranean (SPFR-Mediterr) and Atlantic Iberia (SPPT-Atlantic)
 
 \textbf{Hydraulic density} estimated the number of \glspl{riversegment} for the
 downstream basin divided by the surface of the basin. It was highly linked with the structure of the
-river network.This explained difference of results between France and the
+river network.This explains the difference between France and the
 Iberian Peninsula (Figure \ref{subfigure_response_delta_hydraulic_density_perm2}).
 
 
@@ -2001,12 +2013,12 @@ Iberian Peninsula (Figure \ref{subfigure_response_delta_hydraulic_density_perm2}
 
 
 
-\begin{figure}[H]
+\begin{figure}[htbp]
   \begin{center}
     \includegraphics[width=0.6\textwidth]{response_delta_year.png}
     \caption[Response of the $\Delta$ model for year]{Response of the $\Delta$
     model for year. A different response has been obtained for the different
-    \glspl{sudoe_area}. Data are missing after 2018 for Spain and POrtugal so the trends of
+    \glspl{sudoe_area}. Data are missing after 2018 for Spain and Portugal so the trends of
     $ATL_{IB}$ is probably biased. The
     level of the response per \gls{sudoe_area} is provided in Figure
     \ref{subfigure_response_delta_area_sudo}.}
@@ -2018,7 +2030,7 @@ Iberian Peninsula (Figure \ref{subfigure_response_delta_hydraulic_density_perm2}
 Because of lack of data in Spain and Portugal after 2017 and a risk of biased results (as shown above), further prediction of EDA 2.3 model v2024, which were made for 2021, focused only on France results. The eel presence probabilities in 2021 according to the $\Delta$ model are
 shown in Figure \ref{map_delta}. 
 
-\begin{figure}[H]
+\begin{figure}[htbp]
   \begin{center}
   \includegraphics[width=0.8\textwidth]{delta_2023.png}
   \caption[Map of $\Delta$ model response]{Eel presence probability in
@@ -2036,8 +2048,7 @@ probabilities of presence upstream (Figure \ref{map_resid_delta}).
   \begin{center}
     \includegraphics[width=0.8\textwidth]{map_resid_delta_FR.png}
     \caption[$\Delta$ residuals]{Residual of the $\Delta $ model, predicting
-    eel probability of presence in France for 2021. Green points
-    indicate that the actual value observed was larger than prediction.}
+    eel probability of presence in France for 2021.}
     \label{map_resid_delta}
   \end{center}
 \end{figure}
@@ -2049,7 +2060,7 @@ probabilities of presence upstream (Figure \ref{map_resid_delta}).
 
 \section{Gamma model}
 
-After screening, the final dataset for the \gls{gamma} model $\Gamma$ (built only with non null eel densities) included 
+After screening, the final dataset for the \gls{gamma} model $\Gamma$ (built only with non-null eel densities) included 
 \Sexpr{vvv$ddg$nb_station["PT"]} records for Portugal, \Sexpr{vvv$ddg$nb_station["SP"]} for Spain and \Sexpr{vvv$ddg$nb_station["FR"]} for France.
 
 The model explains \Sexpr{vvv$gamma$perc_deviance}\% of the deviance.
@@ -2088,19 +2099,26 @@ to unreferenced transport sectors
 (Figure\ref{subfigure_response_gamma_altitude}).
 
 The \textbf{distance to the sea} was the second best predictor of eel density in the
-model. First, the density sharply rapidely decreased between 0 and 150 km
-and then a plateau followed until approximately 300km where a smooth decline occured (Figures \ref{subfigure_response_gamma_distancesea},
-\ref{model_gamma_scatterplot_pred_distanceseakm} in Annex).
+model. First, the density sharply rapidly decreased between 0 and 150 km
+and then a plateau followed until approximately 300km where a smooth decline
+occurred (Figures \ref{subfigure_response_gamma_distancesea}, \ref{model_gamma_scatterplot_pred_distanceseakm} in Annex).
 
-The \textbf{fishing method} $\omega$. The largest densities were obtained with full electrofishing with two or three passes. The lowest densities were associated with deep habitat fishing. Pther methods were associated with intermediate densities and showed no significant diffenrece.(Figure \ref{subfigure_response_gamma_fishing_method})
+The \textbf{fishing method} $\omega$. The largest densities were obtained with
+full electrofishing with two or three passes. The lowest densities were associated 
+with deep habitat fishing. Other methods were associated with intermediate 
+densities and showed no significant difference.(Figure
+\ref{subfigure_response_gamma_fishing_method})
 
-The interaction between \textbf{year and area\_sudo} highlighted that lowest densities occured in the $MED$ for France.
-A slow decrease was observed for $ATL_F$, $CHAN$ and $CANT$. In $RhinMeu$ the $\Gamma$ response here showed a sharp continuous decline ending with a non signifficant trend after 2015.
-The responses $ATL_IB$ showed no significant response.  It is necessary to remain cautious about the results in Spain and Portugal because of lack of data after 2017 (Figure \ref{subfigure_response_gamma_year}). 
+The interaction between \textbf{year and area\_sudo} highlighted that lowest
+densities occurred in the $MED$ for France.
+A slow decrease was observed for $ATL_F$, $CHAN$ and $CANT$. In $RhinMeu$ the $\Gamma$ response  showed a sharp continuous decline ending with a non significant trend after 2015.
+The responses $ATL_IB$ showed no significant response.  It is necessary to
+remain cautious about the results in Spain and Portugal because data are
+missing after 2017 (Figure \ref{subfigure_response_gamma_year}).
 
 The tensor interaction between \textbf{cumulated dam height}
 and \textbf{distance to the sea} is illustrated in Figure
-\ref{subfigure_response_gamma_dist_height}. It showed that the response in eel density was mostly driven by distance to sea . See also Figure \ref{model_gamma_scatterplot_cs_height_10_p} which
+\ref{subfigure_response_gamma_dist_height}. It showed that the response in eel density was mostly driven by distance to sea. See also Figure \ref{model_gamma_scatterplot_cs_height_10_p} which
 illustrated the small effect of dam on the density of eel within the gamma
 model dataset (positive values of densities).
 
@@ -2256,8 +2274,8 @@ size class.
 The continuous model predictors: year, density and distance to the sea were
 fitted using smooth responses using three degrees of liberty.
 Densities were censored to 100 \si{eels\per100\square\metre}.
-The model was fitted on \Sexpr{vvv$multinom$nb} individual with size values.
-The best model that predicting eel proportion in each size class were made of the
+The model was fitted on \Sexpr{vvv$multinom$nb} individuals with size values.
+The best model that predicted eel proportion in each size class was made of the
 following variables :
 
 \begin{itemize}
@@ -2438,7 +2456,7 @@ The maps of model predictions are shown in Figure \ref{fig_multinom}. We calcula
 
 To estimate the silvering class, the silvering model classified eels into three
 categories: immature, silver male and silver female.
-Before modelling  the  
+Before modelling,  the  
 \Sexpr{vvv$silver_eel$selection_stat[7,4]}
  eels larger than 250mm of the SUDOANG dataset were classified according to the
  silvering status of eels using the Durif index \citep{durif_morphological_2009} (Figure
@@ -2478,7 +2496,7 @@ Using this index, the percentage of \gls{silver_eel} was a bit
 lower at \Sexpr{round(100*vvv$silver$stade_pankhurst[1],0)}\% (instead of
 \Sexpr{vvv$silver$perc_stage["silver"]}\%). 
 
-The percentage of \glspl{silver_eel} within this size class is quite low:
+The percentage of \glspl{silver_eel} within this size class was quite low:
 \Sexpr{round(100*vvv$silver$small_silver[3,2]/sum(vvv$silver$small_silver[,2]),2)}\%,
 all of them being males.
 Male \glspl{silver_eel} were found at a smaller distance to the sea
@@ -2528,9 +2546,8 @@ The proportion of silver (both males and females) increased with size (Figures
   }%
   \caption[Silver eel - length]{Proportions between undifferentiated, male and
   females predicted for body length class by the \gls{multinomial} silver
-  model. Model response (a) using body length as a continous response
-  variable. This results presents an additional model using continuous data for
-  size. Note the shift from male to female around 500 mm. (b) Second model
+  model. Model response (a) using body length as a continuous response
+  variable. Note the shift from male to female around 500 mm. (b) Second model
   using size class, coming from the multinomial size model. This model is used
   for predictions in SUDOANG.}
    \label{silvering_size_structure_model}
@@ -2546,6 +2563,7 @@ proportion of male \glspl{silver_eel} produced than with the small eels. For lar
 The proportions of males and females decreased with distance from the sea. On the opposite, immature class proportion tend to increase with
 distance from the sea (Figure \ref{silvering_distancesea}). This was in
 opposition with the more common idea that the proportion of \gls{silver_eel} increased with distance to the sea.
+
 The proportion of \gls{silver_eel} increased from the Italian frontier in
 France to Spain up to Gibraltar \footnote{negative values of distance to
 Gibraltar correspond to the $MED$ zone.}. This proportion was very large in
@@ -2580,8 +2598,8 @@ and along the $CHAN$ zone (Figure \ref{silvering_distancegibraltar}).
   \end{center}
 \end{figure}
 
-Higher Strahler ranks were associatedwith more silvering male, but its effect was weak
-(Figure \ref{silvering_distancesea_strahler_month}). There was an increased
+Higher Strahler ranks were associated with more silvering male, but its effect
+was weak (Figure \ref{silvering_distancesea_strahler_month}). There was an increased
 chance to be silver in August and a smaller chance in July and the month
 before.
 
@@ -2613,10 +2631,10 @@ The inclusion of the upstream catchment area did not improve the model.
 \end{figure}
 
 
-We mutiplied the $\Delta$ $\Gamma$ \gls{multinomial} and silver eel models to calculte the number of \gls{silver_eel} or sex ratio per river segment (Figures
-\ref{map_psilver}, \ref{map_pmale}). The percentage of eels becoming silver was
-calculated for $\Delta$ model probability >0.01. It showed that the percentage of
-silver is high in inland locations in France (where
+We mutiplied the $\Delta$ $\Gamma$ \gls{multinomial} and silver eel models to
+calculate the number of \gls{silver_eel} or sex ratio per river segment (Figures \ref{map_psilver}, \ref{map_pmale}). The percentage of eels becoming silver was
+calculated for $\Delta$ model probability >0.01. The percentage of
+silver was high in inland locations in France (where
 only large eels are found) (Figure \ref{map_psilver}).
 The percentage of males was higher in the downstream locations where female were rarely dominant (Figure \ref{map_pmale}).
 
@@ -2642,7 +2660,7 @@ The percentage of males was higher in the downstream locations where female were
 
 
 \section{Transport model}
-
+\textcolor{red}{DO WE KEEP THAT PART ?}
 The best model selected were
 $$
 densCS \equiv ef\_wetted\_area + (1| sector)
@@ -2651,8 +2669,8 @@ for the $\Delta$ model and
 $$
 densCS>0 \equiv ef\_wetted\_area + \omega + (1| sector)
 $$
-for the $\Gamma$ model. $\omega$ was to sampling protocol, $ef\_wetted\_area$ the
-surface of the station, and $sector$ the sector identified in
+for the $\Gamma$ model. $\omega$ is the sampling protocol, $ef\_wetted\_area$
+the surface of the station, and $sector$ the sector identified in
 section \ref{par_screening_transport} and Figure \ref{figure_transport_zones}. 
 The probabilities of presence for transport model and densities selected for the transport model are shown in Annex (Figure
 \ref{figure_proba_presence_predicted_transport_model} and
@@ -2732,7 +2750,8 @@ We ran the model by setting the height of dams to 0 to assess the effect of
 dam loss. The percentage of eels that would be gained by removing barriers (according to the model)
 $(Npristine - N)/ N$ in 2021 ranged from approximately 10\% to 100\% in France \glspl{EMU}. 
 Despite being a river with a low number of obstacles, allowing a very
-long free migration to the upper course, the habitat habitat loss in the Loire river was estiamted at 27\%.
+long free migration to the upper course, the habitat loss in the Loire river was
+estimated at 27\%.
 A lower value was found in the Rh√¥ne (11\%), linked with the
 accessibility of the Mediterranean lagoons. (Figure \ref{habitat_loss}). 
 
@@ -2766,7 +2785,7 @@ implementation of the EDA model was the constitution of a consistent three-count
 dataset including the whole river network and its adjoining surfaces and the predictors of 
 the EDA model.
 When predicting the number of eels from density model, a correct assessment of
-the available habitat was paramount to the assessment. The measure of correct
+the available habitat is paramount to the assessment. The measure of correct
 water surface was the main driver of errors when comparing predictions of EDA and
 known \gls{silver_eel} productions. Examples in France and Ireland showed that the
 use of the \gls{CCM}
@@ -2783,6 +2802,11 @@ The collection of information about lakes, reservoirs, ponds, lagoons
 and their chaining with the river network was a major achievement and allowed to
 build spatially consistent predictions of the number of \glspl{silver_eel}. 
 
+It must be noted that the current dataset does not allow to discriminate between
+estuaries and freshwater parts, and that additional work needs to be done to
+integrate the information about estuaries, especially for the largest ones in
+France.
+
 \section{Dry rivers}
 
 Within riverine geographical attributes used in the model, the temporal / permanent status of rivers was very difficult to collect. In the Iberian Peninsula, this
@@ -2792,16 +2816,16 @@ temporal status of rivers, geographical attributes such as water temperature and
 precipitation, the presence of large reservoir upstream, 
 discharge collected from the different source
 \citep{morel_intercontinental_2019,linke_global_2019}, further validated by
-local expertise (University of Cordoba) and satellite imagery had been used.
+local expertise (University of Cordoba) and satellite imagery has been used.
 The Spanish river network used as a basis for building the EDA river network was
 clearly a network of theoretical streams calculated from elevation data. Most
 first or second order streams were simply just thalwegs and do not correspond to
 any physical stream structure.
 In addition, most streams that exists have no water. 
-In building the dataset we hypotethyzed any stream located upstream
-from a dry section would not be suitable habitat for eel. Eels might be able to cross a dry
-section when the stream was flowing in rainy conditions, but the chance that it
-would be stuck and die in a dry section of the stream was probably very high.
+While building the dataset we hypothesized that any stream located upstream
+from a dry section would not be suitable habitat for eel. An eel would
+possibily have been able to cross a dry section when the stream was flowing during the
+rainy conditions, but the chance that it would be stuck and die in a dry section of the stream was probably very high.
 So as a first assessment of eel habitat, the model was probably the best large--scale
 expertise available, especially since migration barriers had been
 included in the assessment. However, when looking at detailed
@@ -2824,8 +2848,9 @@ eel electrofishing, deep habitat sampling, ...) remained localized.
 
 \section{Obstacles}
 
-This model ran on a XXXX (year) version of the obstacle database in France. A more recent database had been available at the start of 2024 and should be 
-take into account for future EDA runs.
+This model ran on a 2019 version of the obstacle database in France. A
+more recent database had been available at the start of 2024 and
+should be taken into account for future EDA runs.
 
 \section{Structure of the model}
 

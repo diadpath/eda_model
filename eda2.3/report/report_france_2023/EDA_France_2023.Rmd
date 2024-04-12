@@ -2502,7 +2502,7 @@ load(str_c(modelwd,"calibration_dataset_delta_gamma_2023.Rdata"))
 load(file = paste0(modelwd, "model_delta_2023.RData"))
 load(file=str_c(modelwd,"dddd_2023.Rdata"))
 require(PresenceAbsence)
-threshold=0.4 
+threshold=0.5 
 
 # TODO find why missing cumulated height.....
 DATA=data.frame(ddd[,"op_id"],ddd$densCS>0,predict(model_delta,type="response"))
@@ -8470,7 +8470,7 @@ pred_boot <- function(years, datag= rn_rnag, datapa=rn_rna, mx_coef_d,mx_coef_g)
 		# pred_g <- predict(model_gamma,  datag, type='link', se.fit=TRUE)
 		# pred_g_boot <- model_gamma$family$linkinv(mapply(function(m,s) rnorm(nrep,m,s),pred_g$fit, pred_g$se.fit))
 		# pred <- pred_pa_boot * pred_g_boot # dim(nrow(data),500)
-    # 		density <- apply(pred,2,quantile,probs=0.5, na.rm=TRUE)	#plutôt que mean, c'est plus correct
+    # 		density <- apply(pred,2,quantile,probs=0.5, na.rm=TRUE)	#plutï¿½t que mean, c'est plus correct
     # 		modelyear["delta",,i] <-  apply(pred_pa_boot,2,quantile,probs=0.5, na.rm=TRUE)
     # 		modelyear["gamma",,i] <-  apply(pred_g_boot,2,quantile,probs=0.5, na.rm=TRUE)
     # 		rm(pred_pa,pred_pa_boot,pred_g,pred_g_boot)
@@ -8602,7 +8602,7 @@ gc()
 
 # View(rn_rna[rn_rna$country=='FR',c("idsegment","wettedsurfaceotherm2","coeffwettedsurfaceother")])
 #A SEPARER EN DEUX FONCTIONS
-# créer un objet model_year dans la fonction pour sauvegarder les résutlats du modèle
+# crï¿½er un objet model_year dans la fonction pour sauvegarder les rï¿½sutlats du modï¿½le
 pred_multinom_size <- function(year, p_rn_rna_mu){#, density="density"){	
   # for (i in 1:length(year)){
     # i=1;year=1985;density="density"; p_rn_rna_mu = t_rn_rna_mu
@@ -8631,7 +8631,7 @@ pred_multinom_size <- function(year, p_rn_rna_mu){#, density="density"){
 		pmu =predict.vgam(best_model_multinom, newdata = p_rn_rna_mu, type = "response") # no se fit
 		colnames(pmu) <- paste0("pmu_", colnames(pmu)) # one column for each class size
 		pmu <- as.data.frame(pmu)
-		#on garde la densité car le modèle silver en aura besoin
+		#on garde la densitï¿½ car le modï¿½le silver en aura besoin
 		#when delta is < to 1% we consider that density is null
 		p_rn_rna_mu[which(p_rn_rna_mu$delta <0.01),]$pdeltagamma <- 0
 		p_rn_rna_mu <- cbind.data.frame(p_rn_rna_mu[,c("idsegment", "country","year","pdeltagamma","delta",
