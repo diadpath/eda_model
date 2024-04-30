@@ -29,6 +29,49 @@ Län VARCHAR,
 
 copy rawdata.hydropower from 'C:\hydrografi_i_natverk\Vattenkraft\vattenkraft 2024-03-06.csv' (FORMAT 'csv', HEADER, delimiter ";", ENCODING 'WIN1252');
 
+-- Add geometry to table (these points are locations of hydropower buildings)
+ALTER TABLE rawdata.hydropower 
+  ADD geom geometry(POINT,4326);
+
+UPDATE rawdata.hydropower 
+SET 
+geom = ST_SetSRID(ST_MakePoint("Long","Lat"),4326);
+
+--------------------------------------------------------------------------
+-- Snap hydropower layer to river network(use only main river segments) --
+--------------------------------------------------------------------------
+--
+-- Here we snap hydropower dams to the main channel of the river network. This is done ti ease calculations using routing algorithms for dams in R.
+--
+CREATE TABLE rawdata.hydropower_snapped as ( 
+SELECT pisp.*, shortest_dist_point.idsegment, ST_Closestpoint(shortest_dist_point.geom, st_transform(pisp.geom::geometry,3035)) snapped_geom
+FROM rawdata.hydropower pisp  
+CROSS JOIN LATERAL (
+SELECT 
+geom, 
+idsegment
+FROM sweden.rn srn
+WHERE NOT issubstream
+ORDER BY ST_Transform(pisp.geom::geometry,3035) <-> srn.geom
+LIMIT 1) shortest_dist_point)
+
+-- correct some wrongly snapped dams
+UPDATE rawdata.hydropower_snapped 
+SET idsegment='SW421698'
+WHERE idsegment='SW460036'; 
+
+
+
+update rawdata.prota_inv_str_punkt pisp2 
+set 
+snapped_geom = snapped_inventory.snapped_geom, 
+idsegment = snapped_inventory.idsegment
+from snapped_inventory
+where 
+pisp2.protaid = snapped_inventory.protaid 
+and 
+pisp2.punkttyp = snapped_inventory.punkttyp;
+
 
 UPDATE svar_2016.flow_temp 
 SET "Datum"=TO_DATE("Datum",'YYYY-MM')
@@ -88,17 +131,6 @@ Belastning_Utanför_Sverige_Fosfor_kg_år VARCHAR
 );
 
 copy svar_2016.Omr_info from 'C:\hydrografi_i_natverk\DARO\Omr_info.csv' (FORMAT 'csv', HEADER, delimiter ";", ENCODING 'WIN1252');
-
-
--- Add geometry to table (these points are locations of hydropower buildings)
-ALTER TABLE rawdata.hydropower 
-  ADD geom geography(POINT,4326);
-
-update rawdata.hydropower 
-set 
-geom = ST_SetSRID(ST_MakePoint("Long","Lat"),4326);
-
-
 
 -- sweden.rna definition
 
@@ -299,11 +331,123 @@ SET slope=s.slope
 FROM slope s
 WHERE rna.idsegment=s.idsegment;
 
+-------------------------------------------------
+-- Obtain cumulative number of hydropower dams --
+-------------------------------------------------
+-- create temporary table with cumulative number of dams using number of dams located on path
+-- idsegments have to be included in dams table for this to work. This query returns a table
+-- with cumulative number of dams for segments having a dam downstream.
+-- Warning!!! slow(6-7hours)
+--
+CREATE table cum_nb_dams AS 
+SELECT rn.idsegment, rn.geom, COUNT(*) cum_nb_dams
+FROM
+sweden.rn AS rn, 
+LATERAL 
+(
+SELECT 
+array_position(string_to_array(rn.path::text,'.'), rd.idsegment) isdaminpath
+FROM 
+rawdata.hydropower_snapped rd
+) X
+WHERE isdaminpath IS NOT NULL 
+GROUP BY
+rn.idsegment;
+
+UPDATE sweden.rna -- first set all to cumnbdams to zero
+SET cumnbdam=0;
+
+UPDATE sweden.rna rna
+SET cumnbdam = cnd.cum_nb_dams -- include non-zero cumnbdams
+FROM cum_nb_dams cnd
+WHERE rna.idsegment =cnd.idsegment; 
+
+-----------------
+-- dist_from_Oslo -
+-----------------
+--
+-- Below we create a predictor called distance to Oslo. 
+-- Here we first(1) create a line along the swedish coast.
+-- (2) The intersection between this line and the intersection point
+-- between the shortest distance from this line and river outlets is
+-- used to calculate distances along the line. 
+
+-- (1) Find line along coast
+CREATE TEMPORARY TABLE swe AS
+SELECT ST_ExteriorRing((ST_Dump(ST_Union(geometry))).geom) as geom 
+FROM svar_2022.drainagebasin d
+LIMIT 1;
+
+CREATE TEMPORARY TABLE split_line AS       
+WITH blade AS (
+SELECT ST_GeomFromText('MULTILINESTRING((262385 6536138, 267620  6539729), (919401 7305241, 922262 7303182))',3006) as ml),
+linegeom AS(
+SELECT (ST_DUMP(ST_SPLIT(s.geom,b.ml))).geom spline
+FROM swe s, blade b),
+split_geom AS (SELECT *--, ROW_NUMBER() OVER(path)
+FROM linegeom), 
+rown_split_geom AS (
+SELECT *, ROW_NUMBER() OVER() row_nb
+FROM split_geom)
+SELECT ST_REVERSE(st_linemerge(st_UNION(spline))) geom
+FROM rown_split_geom
+WHERE row_nb IN(1,3);
+
+CREATE INDEX l_idx on split_line USING GIST(geom);
+
+-- (2) Find outlets
+CREATE TEMPORARY TABLE outlets AS
+SELECT *,st_endpoint(st_linemerge(r.geom)) geometry
+FROM sweden.rn r 
+WHERE issea;
+
+CREATE INDEX out_geom_idx on outlets USING GIST (geometry);
+
+-- (3) calculate distance along coastal line from oslo.
+CREATE TEMPORARY TABLE dist_from_oslo AS
+WITH c_length AS (
+SELECT ST_LENGTH(st_transform(geom,3035))/1000 km
+FROM 
+split_line)
+SELECT ST_LineLocatePoint(st_transform(s.geom,3035), o.geometry)*c_length.km km, o.geometry,o.idsegment
+FROM
+outlets o, split_line s, c_length; 
+
+-- (4) Update rna-table with distance from Oslo
+ALTER TABLE sweden.rna ADD COLUMN dist_from_oslo NUMERIC;
+UPDATE sweden.rna rna
+SET dist_from_oslo=d.km  
+FROM 
+sweden.rn rn
+LEFT JOIN  
+dist_from_oslo d
+ON
+rn.seaidsegment=d.idsegment
+WHERE 
+rna.idsegment=rn.idsegment;
+
+------------------------
+-- Obtain riverwidthm --
+------------------------
+--
+-- River width is estimated using a mixed bayesian model
+-- with width as a function shreeve river order. Code for doing the
+-- analyses are located in eda2.4\report\estimate_river_width.qmd
+-- Here we just populate the sweden.rna table using these estimates
+--
+
+UPDATE sweden.rna rna 
+SET riverwidthm = e.pred
+FROM 
+est_width e
+WHERE 
+rna.idsegment=e.idsegment;
 ---------------------------------------
 -- CReaate view with both rn and rna --
 ---------------------------------------
 
-CREATE OR REPLACE VIEW sweden.rn_rna
+CREATE OR REPLACE DROP VIEW sweden.rn_rna;
+CREATE VIEW sweden.rn_rna
 AS SELECT rn.idsegment,
     rn.source,
     rn.target,
@@ -321,6 +465,7 @@ AS SELECT rn.idsegment,
     rna.altitudem,
     rna.distanceseam,
     rna.distancesourcem,
+    rna.dist_from_oslo,
     rna.cumnbdam,
     rna.medianflowm3ps,
     rna.surfaceunitbvm2,

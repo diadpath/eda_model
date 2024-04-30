@@ -109,6 +109,7 @@ setMethod(
         r.{`type_attr`},
         r.isinlandoutlet,
         r.divergence,
+        r.issubstream,
         r1.basin,
         r1.shreeve,
         r1.strahler,
@@ -227,7 +228,7 @@ setMethod(
     } else {
 
       
-      # Find divergences(bifurcations) and calculate rn charcters
+      # Find divergences(bifurcations) and calculate rn characters
       flow_net_feat <- add_divergence(flow_net, 
                                    coastal_outlet_ids = flow_net$id[flow_net$issea], 
                                    inland_outlet_ids = flow_net$id[(!flow_net$tonode %in% flow_net$fromnode) & !flow_net$issea], 
@@ -237,7 +238,6 @@ setMethod(
         add_toids(return_dendritic = TRUE) |> 
         add_streamorder() |>
         add_pathlength()
-  
 
       # Write to temporary postgres table(div)
       dbWriteTable(con, "div", 
@@ -423,5 +423,64 @@ setMethod(
 
     }
     return(shreve_all_basins)
+  }
+)
+
+setMethod(
+  "find_sub_stream",
+  signature=signature("BaseEdaRiosRiversegmentsNondendritic"),
+  definition = function(object) {
+      
+    # connect to database  
+    con <- DBI::dbConnect(
+      drv = RPostgres::Postgres(),
+      host = getOption("eda.host"),
+      dbname = getOption("eda.dbname"),
+      user = getOption("eda.user"),
+      password = getOption("eda.password")
+    )
+    
+    # IMPORTANT!!! remove table div from database if it exists before running loop! 
+    if(dbExistsTable(con,"substr_temp")){
+      dbRemoveTable(con, "substr_temp")    
+    }
+    
+    # inits
+    basins <- object@basin
+    rn <- object@data
+    substr_data <- c()
+    
+    for(i in 1:length(basins)){
+      
+      # river network for a basin
+      rn_b <- rn[rn$basin==basins[i],]
+      
+      # river network excluding temp substream segments
+      rn_bs <- rn_b[!rn_b$issubstream,] # segments that are not part of the main network
+      
+      # ids of sea segments 
+      seasegments <- c(rn_bs$idsegment[rn_bs$issea], rn_bs$idsegment[rn_bs$isinlandoutlet])
+                              
+      # create a graph from adjancency list
+      g <- graph_from_data_frame(rn_bs[,c("idsegment","nextdownidsegment")], directed=TRUE, vertices=NULL)
+      
+      # find mainstream segments(these segments both belong to )
+      mainstream <- subcomponent(g,seasegments,"all")
+      
+      # find mainstream segments
+      mainstreamsegm <- names(mainstream)
+      
+      if(!all(seasegments %in% mainstreamsegm)) {
+        print("Seasegments are not part of compartments, error in code")
+        break
+      }else{
+        substr_data = rbind(substr_data,
+                            data.frame(idsegment=rn_b$idsegment,issubstream = !(rn_b$idsegment %in% mainstreamsegm))) # append new data
+      }
+    }
+    
+    # Write to temporary postgres table(substr_temp)
+    dbWriteTable(con, "substr_temp", substr_data)  
+    return(substr_data)
   }
 )

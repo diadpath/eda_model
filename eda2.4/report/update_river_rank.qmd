@@ -38,18 +38,11 @@ rios_dist <- new('BaseEdaRiosRiversegmentsNondendritic',
                  type_attr="fictitious", # type of segment(e.g. channel, stream etc.) 
                  major_types=list(FALSE,TRUE))
 
-rios_dist <- new('BaseEdaRiosRiversegmentsNondendritic', 
-                 baseODBC = "baseODBCrios", 
-                 schema = "sweden", 		
-                 table = "rn", 
-                 shp="geom",
-                 prkey = "idsegment",
-                 zonegeo = 'Sweden',
-                 name_attr="fk_gml_id_wcls", # name of stream
-                 type_attr="fictitious", # type of segment(e.g. channel, stream etc.) 
-                 major_types=list(FALSE,TRUE))
 # test git
 system.time(rios_dist  <- loaddbnondendritic(rios_dist))
+rios_dist@type_attr="fk_gml_id_wcls2"
+rios_dist@data$fk_gml_id_wcls2 <- rios_dist@data$fk_gml_id_wcls
+rios_dist@major_types=list(names(sort(table(rios_dist@data$fk_gml_id_wcls),decreasing=TRUE)))
 hydroloom_nondendritic(rios_dist)
 shreve <- shreve_order_nondendritic(rios_dist)
 object <- rios_dist 
@@ -61,5 +54,3 @@ map(rios_dist,var="lengthm")
 
 
 ```
-
-

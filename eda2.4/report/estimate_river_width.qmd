@@ -1147,16 +1147,43 @@ For low river orders the models give very similar predictions.
 
 # data to predict
 
-newdata <- rn_rna %>% filter(fictitious==FALSE) %>% select(idsegment, basin, shreeve) %>% head(5000)
+newdata <- rn_rna %>% filter(fictitious==FALSE, shreeve>0) %>% select(idsegment, basin, shreeve) 
+
+
+
+# Split data into subsets based on the 'group' variable
+data_splits <- split(newdata, newdata$basin)
 
 # predictions
-
+pred_all <- c()
+for(i in 1:length(data_splits)){
+  
+  # Run your analysis on the subset
+  # For example, fitting a linear model
 pred <- predict(fit,
-                newdata=newdata,
+                newdata=data_splits[[i]],
                 summary=TRUE,
                 robust=TRUE, # return median and the median absolute deviation (MAD) a
                 allow_new_levels=TRUE,
-                sample_new_levels="uncertainty")
+                sample_new_levels="gaussian",
+                prob=0.5,
+                cores=4)
+temp <- data.frame(idsegment=data_splits[[i]]$idsegment,pred=pred[,"Estimate"])
+pred_all <- rbind(pred_all,temp)                   
+}
+
+con <- DBI::dbConnect(drv=RPostgres::Postgres(), 
+               dbname=  getOption("eda.dbname"),
+               host=  getOption("eda.host"),
+               user=  getOption("eda.user"),
+               port=  getOption("eda.port"),
+               password=  getOption("eda.password"))
+table <- DBI::Id(
+          schema = "public",
+          table="est_width"
+        )
+DBI::dbWriteTable(con, name= table,  pred_all)
+
 
 ```
 

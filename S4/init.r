@@ -77,6 +77,7 @@ setGeneric("loaddbflow",def=function(object,...) standardGeneric("loaddbflow"))
 setGeneric("loaddbnondendritic",def=function(object,...) standardGeneric("loaddbnondendritic"))
 setGeneric("hydroloom_nondendritic",def=function(object,...) standardGeneric("hydroloom_nondendritic"))
 setGeneric("shreve_order_nondendritic",def=function(object,...) standardGeneric("shreve_order_nondendritic"))
+setGeneric("find_sub_stream",def=function(object,...) standardGeneric("find_sub_stream"))
 
 #source("S4/ConnexionODBC.r") # now loaded from stacomirtools
 #source("S4/RequeteODBC.r")
