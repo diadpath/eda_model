@@ -381,7 +381,7 @@ round-pad = false}%
 \usepackage[nottoc]{tocbibind}
 
 \begin{document}
-%\SweaveOpts{concordance=TRUE}
+\SweaveOpts{concordance=TRUE}
 
 \bibliographystyle{cjfas}
 \input{EDA_title.tex}
@@ -502,7 +502,7 @@ opts_knit$set(eval=FALSE, message=FALSE, warnings=FALSE, error=FALSE)
 @
 
 
-<< init, echo=FALSE, eval=TRUE, include=FALSE, message=FALSE, warnings=F>>=
+<< init, echo=FALSE, eval=TRUE, include=FALSE, message=FALSE, warnings=FALSE>>=
 getUsername <- function(){
 	name <- Sys.info()[["user"]]
 	return(name)
@@ -1188,9 +1188,9 @@ especially in large rivers where the access could actually be have
 been unrestricted for eels.
 In cases where this structure was of type \textit{weir} or \textit{dam} and located 
 far downstream in a large river, the height predicted at that
-location could be high. For example, the Rh�ne has canals connected to the
+location could be high. For example, the Rhone has canals connected to the
 estuary that were not integrated in the \gls{RHT} dataset.
-So, the weir simulated an additional barrier blocking the lower Rh�ne. These
+So, the weir simulated an additional barrier blocking the lower Rhone. These
 barriers had to be identified and their heights set to zero (Figure
 \ref{figure_projpb_rhone}).
 
@@ -1245,7 +1245,7 @@ we collected all river segments at a distance of 10km (when the location of fish
 stocking was known precisely) or 15km upstream and downstream (when this
 location was only approximate). For these segments, we extended the temporal
 influence of stockings to 12 years after the stocking event, except in the
-Rh�ne basin, where all electrofishing operations, regardless of year of
+Rhone basin, where all electrofishing operations, regardless of year of
 fishing, were isolated from the main calibration dataset.
 
 \begin{figure}[H]
@@ -1553,23 +1553,23 @@ eels in 2015.
 These productivities per waterbody type were then multiplied by the
 corresponding wetted area to produce the final predictions.
 
-\subsection{Transport operation}
-\textcolor{red}{DO WE STILL KEEP THIS PARAGRAPH ?
-Some places were excluded from the calibration dataset because eels have been
-transported there (see section \ref{par_screening_transport}, and
-Figure \ref{figure_transport_zones}). A simplified model was using at these sectors with a simplified set of variables.
-Geographical variables such as dam height, cumulated distance to sea, or
-altitude were ignored in the context of transporting. Other variables such as
-sampling protocol ($\omega$) or electrofishing type were still in the model. The
-model was fitted using mixed models (glmer). For the final dataset,
-models including transport were provided. For
-each segment the greatest density or presence probability between the standard and the
-transport models was selected. Indeed, in places where density was expected to be high,
-\textit{e.g.} near the sea, "natural" high densities would occur even if a low
-number of eel was expected from the average density obtained in the transported
-sector. Further upstream, in places where migration was impaired, transport had
-a large impact on presence probabilities and densities and the natural density
-was superseded by the effect of transport.}
+%\subsection{Transport operation}
+% \textcolor{red}{DO WE STILL KEEP THIS PARAGRAPH ?
+% Some places were excluded from the calibration dataset because eels have been
+% transported there (see section \ref{par_screening_transport}, and
+% Figure \ref{figure_transport_zones}). A simplified model was using at these sectors with a simplified set of variables.
+% Geographical variables such as dam height, cumulated distance to sea, or
+% altitude were ignored in the context of transporting. Other variables such as
+% sampling protocol ($\omega$) or electrofishing type were still in the model. The
+% model was fitted using mixed models (glmer). For the final dataset,
+% models including transport were provided. For
+% each segment the greatest density or presence probability between the standard and the
+% transport models was selected. Indeed, in places where density was expected to be high,
+% \textit{e.g.} near the sea, "natural" high densities would occur even if a low
+% number of eel was expected from the average density obtained in the transported
+% sector. Further upstream, in places where migration was impaired, transport had
+% a large impact on presence probabilities and densities and the natural density
+% was superseded by the effect of transport.}
  
 \subsection{Habitat loss}
 
@@ -2659,22 +2659,22 @@ The percentage of males was higher in the downstream locations where female were
 
 
 
-\section{Transport model}
-\textcolor{red}{DO WE KEEP THAT PART ?}
-The best model selected were
-$$
-densCS \equiv ef\_wetted\_area + (1| sector)
-$$
-for the $\Delta$ model and
-$$
-densCS>0 \equiv ef\_wetted\_area + \omega + (1| sector)
-$$
-for the $\Gamma$ model. $\omega$ is the sampling protocol, $ef\_wetted\_area$
-the surface of the station, and $sector$ the sector identified in
-section \ref{par_screening_transport} and Figure \ref{figure_transport_zones}. 
-The probabilities of presence for transport model and densities selected for the transport model are shown in Annex (Figure
-\ref{figure_proba_presence_predicted_transport_model} and
-\ref{figure_dens_predicted_transport_model}).
+% \section{Transport model}
+% \textcolor{red}{DO WE KEEP THAT PART ?}
+% The best model selected were
+% $$
+% densCS \equiv ef\_wetted\_area + (1| sector)
+% $$
+% for the $\Delta$ model and
+% $$
+% densCS>0 \equiv ef\_wetted\_area + \omega + (1| sector)
+% $$
+% for the $\Gamma$ model. $\omega$ is the sampling protocol, $ef\_wetted\_area$
+% the surface of the station, and $sector$ the sector identified in
+% section \ref{par_screening_transport} and Figure \ref{figure_transport_zones}. 
+% The probabilities of presence for transport model and densities selected for the transport model are shown in Annex (Figure
+% \ref{figure_proba_presence_predicted_transport_model} and
+% \ref{figure_dens_predicted_transport_model}).
 
 
 \section{Final calibration of waterbody productivity}
@@ -2682,29 +2682,22 @@ The probabilities of presence for transport model and densities selected for the
 A productivity value of 1 was set for rivers. By comparing the
 actual productivity of different French index rivers in 2015 with the predictions from
 EDA 2.3 in 2015, we estimated that the productivity of large rivers, lakes, lagoon and reservoirs were 
-.15, 0.11, 1 and 0.05 respectively. 
+0.15, 0.11, 1 and 0.05 respectively. 
 The total average productivity of each waterbody type was multiplied by
 these coefficients.
 
 The lake coefficient was mostly driven by the
 results from the Soustons watershed in Southwest France, while the lagoons were
-fitted by the results of Etang de l'Or and Vaccares in the Mediterranean (Figure
-\ref{silvering_comp_eda2.3}).
+fitted by the results of Etang de l'Or and Vaccares in the Mediterranean. The Figure
+\ref{silvering_comp_eda2.3} shows the comparison for 1985-2023 period between EDA 2.3 predicted values of silver eels production after calibration (with 95\% confidence interval)  and estimations based upon capture at several rivers (black dots). Red dots are estimations in 2015 (used for calibration).
 
-\begin{figure}[htb]
- \centering
-   \subfloat[obs - pred before optim][Observed / predicted before optimisation]{
-    \includegraphics[width=0.44\textwidth]{fig_comp_eda2.3_no_opim.png}
-     \label{subfig_comp_eda2.3_no_opim}
-   }%
-   \subfloat[obs - pred after optim][Observed / predicted after optimisation]{
-     \includegraphics[width=0.55\textwidth]{fig_comp_eda2.3.png}
-    \label{subfig_comp_eda2.3_opim}
-  }%
-  \caption[Post Calibration]{Post calibration of productivity for rivers,
-  lakes, lagoons, large rivers, and reservoirs using 11 sites with known
-  \gls{silver_eel} production.}
-   \label{silvering_comp_eda2.3}
+\begin{figure}[htbp]
+  \begin{center}
+  \includegraphics[width=1\textwidth]{fig_comp_obsid_pred_2024.png}
+  \caption[Observations/Predictions]{Results of post calibration of productivity for rivers, lakes, lagoons, large rivers, and reservoirs
+using sites with known silver eels production}
+  \label{silvering_comp_eda2.3}
+  \end{center}
 \end{figure}
 
 
@@ -2722,8 +2715,10 @@ Most eels were produced in "other waterbodies".
 
 The number of \gls{silver_eel} (in million) in France was \Sexpr{round(vvv$result$nsilver_w_country[1]+vvv$result$nsilver_r_country[1],0)} (see Table \ref{table_result_silver_per_country}).
 
-
+\begin{landscape}
 \input{table/table_result_silver_per_country_FR.tex}
+\end{landscape}
+
 
 We made a comparison of predictions with runs of EDA2.3 in 2021 \citep{briand_EelDensityAnalysis_} and current model(EDA 2.3, verison 2024). The results are presented in Figures \ref{silver_abundance_2021_2023} and \ref{silver_abundance_2021_2023_emu}.
 
@@ -2758,9 +2753,9 @@ accessibility of the Mediterranean lagoons. (Figure \ref{habitat_loss}).
 
 \begin{figure}[H]
   \begin{center}
-    \includegraphics[width=0.5\textwidth]{habitat_loss_FR.png}
+    \includegraphics[width=0.7\textwidth]{habitat_loss_FR_2021.png}
     \caption[habitat loss]{Habitat loss. Measure of the effect of dams in the
-    model, the proportion of eel that would be gained by setting all
+    model, the proportion of silver eels abundance that was lost, considering the best scenario by setting all
     dam heights to zero.}
     \label{habitat_loss}
   \end{center}
@@ -3464,43 +3459,65 @@ corresponds to N = \Sexpr{vvv$silver$diav_step2}.
 \input{table/summary_nb_silver_after.tex}
 
 \clearpage
-\section{transport model}
-
-\begin{figure}[H]
-  \begin{center}
-    \includegraphics[width=0.6\textwidth]{proba_presence_predicted_transport_model.png}
-    \caption[Transport model delta]{Predicted presence probability from
-    transport model.}
-    \label{figure_proba_presence_predicted_transport_model}
-  \end{center}
-\end{figure}
-
-\begin{figure}[H]
-  \begin{center}
-    \includegraphics[width=0.6\textwidth]{dens_predicted_transport_model.png}
-    \caption[Predicted density transport model]{Predicted density from transport
-    model.}
-    \label{figure_dens_predicted_transport_model}
-  \end{center}
-\end{figure}
-
-\clearpage
-\section{Results per Country}
-Additional results for model transport.
-\input{table/table_result_silver_per_country_transport_FR.tex}
+% \section{transport model}
+% 
+% \begin{figure}[H]
+%   \begin{center}
+%     \includegraphics[width=0.6\textwidth]{proba_presence_predicted_transport_model.png}
+%     \caption[Transport model delta]{Predicted presence probability from
+%     transport model.}
+%     \label{figure_proba_presence_predicted_transport_model}
+%   \end{center}
+% \end{figure}
+% 
+% \begin{figure}[H]
+%   \begin{center}
+%     \includegraphics[width=0.6\textwidth]{dens_predicted_transport_model.png}
+%     \caption[Predicted density transport model]{Predicted density from transport
+%     model.}
+%     \label{figure_dens_predicted_transport_model}
+%   \end{center}
+% \end{figure}
+% 
+% \clearpage
+% \section{Results per Country}
+% Additional results for model transport.
+% \input{table/table_result_silver_per_country_transport_FR.tex}
 
 
 \section{Results per EMU}
-\input{table/table_result_yellow_emu_FR.tex}
-\input{table/table_result_silver_per_emu_FR.tex}
-\input{table/table_result_silver_per_emu_transport_FR.tex}
-\section{Results per SUDOE area}
-\input{table/table_result_yellow_sudoe_area_FR.tex}
-\input{table/table_result_silver_per_sudoe_area_FR.tex}
-\input{table/table_result_silver_per_sudoe_area_transport_FR.tex}
+
+
+\input{table/table_result_yellow_country_Adour.tex}
+\input{table/table_result_yellow_country_Artois-Picardie.tex}
+\input{table/table_result_yellow_country_Bretagne.tex}
+\input{table/table_result_yellow_country_Corse.tex}
+\input{table/table_result_yellow_country_Garonne.tex}
+\input{table/table_result_yellow_country_Loire.tex}
+\input{table/table_result_yellow_country_Meuse.tex}
+\input{table/table_result_yellow_country_Rhin.tex}
+\input{table/table_result_yellow_country_Rhone.tex}
+\input{table/table_result_yellow_country_Seine-Normandie.tex}
+% verify that each table has 
+% \begin{adjustbox}{width=1.6\textwidth,center=\textwidth} ... \end{adjustbox} 
+% otherwise it's too wide
+\begin{landscape}
+\input{table/table_result_silver_per_country_Adour.tex}
+\input{table/table_result_silver_per_country_Artois-Picardie.tex}
+\input{table/table_result_silver_per_country_Bretagne.tex}
+\input{table/table_result_silver_per_country_Corse.tex}
+\input{table/table_result_silver_per_country_Garonne.tex}
+\input{table/table_result_silver_per_country_Loire.tex}
+\input{table/table_result_silver_per_country_Meuse.tex}
+\input{table/table_result_silver_per_country_Rhin.tex}
+\input{table/table_result_silver_per_country_Rhone.tex}
+\input{table/table_result_silver_per_country_Seine-Normandie.tex}
+\end{landscape}
+
+\clearpage
 \section{Model comparison}
 \begin{landscape}
-\input{table/table_comparison_model.tex}
+\input{table/table_comparison_model_2023.tex}
 \end{landscape}
 \bibliography{EDA_build}{}
 \printglossary[numberedsection]
