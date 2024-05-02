@@ -224,10 +224,10 @@ load(file=paste0(ddatawd,"vvv_2023.Rdata"))
 ```
 
 
-## Chargement des donnï¿½es qui viennent de la dbeel, donnï¿½es anguilles
+## Chargement des donnees qui viennent de la dbeel, donnï¿½es anguilles
 
 ###Fonction de Gestion des outliers
-<!-- fonction de test des modï¿½les -->
+<!-- fonction de test des modeles -->
 ```{r funoutliers}
 ## FOnction de Gestion des outliers
 #here we search for outliers in terms of estimated density
@@ -1110,7 +1110,7 @@ cat (paste("nb row removed",nrinit-nrend,"\n")) # nb row removed 41
 frsppt$emu <- str_replace_all(frsppt$emu, c("Adour" = "FR_Adou",
 				"Artois-Picardie" = "FR_Arto",
 				"Bretagne" = "FR_Bret",
-				"Corse" = "FR_Rhon",
+				"Corse" = "FR_Rhon",#"Corse" = "FR_Cors",#JRT 19/04/24 : for later
 				"Meuse" = "FR_Meus",
 				"Rhin" = "FR_Rhin",
 				"RhoneMediterranee" = "FR_Rhon",
@@ -1753,8 +1753,8 @@ dev.off()
 
 ##Gam
 
-###Prï¿½paration
-<!-- prï¿½pare les donnï¿½es avant le gam -->
+###Preparation
+<!-- prepare les donnes avant le gam -->
 ```{r prepare_data_for_model, echo=FALSE, eval=FALSE}
 
 
@@ -4274,7 +4274,7 @@ table_silv <- inner_join(table_silv,datadam,by='idsegment') # 612102
 table_silv$emu <- str_replace_all(table_silv$emu, c("Adour" = "FR_Adou",
 				"Artois-Picardie" = "FR_Arto",
 				"Bretagne" = "FR_Bre",
-				"Corse" = "FR_Rho",
+				"Corse" = "FR_Rho",#"Corse" = "FR_Cors",#JRT 19/04/24 : for later
 				"Meuse" = "FR_Meu",
 				"Rhin" = "FR_Rhi",
 				"RhoneMediterranee" = "FR_Rho",
@@ -6042,7 +6042,8 @@ names(rn_rna)[names(rn_rna) == 'cumheightdam.y'] <- 'cumheightdam' # 512714
 rn_rna$emu[rn_rna$emu=='ES_Bale'& !is.na(rn_rna$emu)] <- "ES_Vale"
 rn_rna$emu[rn_rna$emu=='ES_Cast'& !is.na(rn_rna$emu)] <- "ES_Vale"
 rn_rna$emu[rn_rna$emu=='ES_Murc'& !is.na(rn_rna$emu)] <- "ES_Vale"
-rn_rna$emu <- str_replace_all(rn_rna$emu, "FR_Cors","FR_Rhon")
+#
+rn_rna$emu <- str_replace_all(rn_rna$emu, "FR_Cors","FR_Rhon")##JRT 19/04/24 : for later, to comment
 rn_rna$emu <- str_replace_all(rn_rna$emu, "ES_Spai","ES_Inne")
 #table(rn_rna$emu)
 
@@ -8026,7 +8027,7 @@ deval6. <- tibble(site=
 						"Sevre Niortaise",
 						"Bages_sigean",
 						"Somme"),
-		#esimation du nombre d'anguilles argentï¿½es produites en sortie des waterbody en 2015
+		#esimation du nombre d'anguilles argentées produites en sortie des waterbody en 2015
 		effectif_estime=c(
 				383,
 				1082,
@@ -8228,7 +8229,7 @@ ggplot(dat)+
 		scale_y_log10(breaks=c(10,100,1000,10000,100000),labels=c("10","100",expression(10^3),expression(10^4),expression(10^5)),limits = c(100, 2e6),expand = c(0, 0))+	geom_abline(intercept=0, slope=1, lty=2)+
 		xlab( expression(paste("Obs ",italic(Ns)[BV~t])))+
 		ylab( expression(paste("Pred (EDA) ",Ns[BV~t])))+
-    labs(color = "Rivières\n") +
+    labs(color = "Rivi?res\n") +
 		# scale_colour_hue(iconv("River","UTF8"))+
 		# scale_size_continuous("Obs ",range=c(1,10))+
     scale_color_brewer(palette = "Paired") +
@@ -8244,7 +8245,7 @@ dev.off()
 load(file=str_c(ddatawd, "rn_rna_predict.Rdata")) # 512711
 # productivity coefficient... if all set to 1 then the productivity is 1
 co=c(
-		"large_river"=0.15,
+		"large_river"=0.55,
 		"lake"=0.11,
 		"lagoon"=1,
 		"reservoir"=0.05,
@@ -8292,17 +8293,17 @@ save()
 
 system.time(dbSendQuery(con,"DROP TABLE if exists dbeel_rivers.exp_temp"))#33
 # to check
-View(rn_rna_predict[rn_rna_predict$coeffwettedsurfaceother>1,c("idsegment","wettedsurfaceotherm2","wettedsurfacem2",
+View(rn_rna_predict[rn_rna_predict$country=='FR',c("idsegment","wettedsurfaceotherm2","wettedsurfacem2",
 				"wettedasurface_riverm2", 
 				"wettedasurface_estuarym2", 
 				"wettedasurface_lagoonm2", 
 				"wettedasurface_reservoirm2", 
 				"wettedasurface_lakem2",
 				"wettedasurface_temp_lakem2",
-				"coefficient")])
+				"coeffwettedsurfaceother")])
 ```
 
-##Fonctions de boostraping sur modele EDA
+##Fonctions de bootstraping sur modele EDA
 <!-- fonction de test des modï¿½les -->
 ```{r funbootstrap}
 #3 functions
@@ -8411,7 +8412,7 @@ pred_boot <- function(years, datag= rn_rnag, datapa=rn_rna, mx_coef_d,mx_coef_g)
 		# pred_g <- predict(model_gamma,  datag, type='link', se.fit=TRUE)
 		# pred_g_boot <- model_gamma$family$linkinv(mapply(function(m,s) rnorm(nrep,m,s),pred_g$fit, pred_g$se.fit))
 		# pred <- pred_pa_boot * pred_g_boot # dim(nrow(data),500)
-    # 		density <- apply(pred,2,quantile,probs=0.5, na.rm=TRUE)	#plutôt que mean, c'est plus correct
+    # 		density <- apply(pred,2,quantile,probs=0.5, na.rm=TRUE)	#plut?t que mean, c'est plus correct
     # 		modelyear["delta",,i] <-  apply(pred_pa_boot,2,quantile,probs=0.5, na.rm=TRUE)
     # 		modelyear["gamma",,i] <-  apply(pred_g_boot,2,quantile,probs=0.5, na.rm=TRUE)
     # 		rm(pred_pa,pred_pa_boot,pred_g,pred_g_boot)
@@ -8433,16 +8434,19 @@ pred_boot <- function(years, datag= rn_rnag, datapa=rn_rna, mx_coef_d,mx_coef_g)
 # boostraping (predictions, ) on multinomial size model
 pred_multinom_size <- function(year, p_rn_rna_mu, p_n_rep){#, density="density"){	
   # for (i in 1:length(year)){
-    # i=1;year=1985;density="density"; p_rn_rna_mu = t_rn_rna_mu
+    # i=1;year=1985;density="density"; p_rn_rna_mu = t_rn_rna_mu;p_n_rep=1001
     
 		p_rn_rna_mu$year <- year
 		# rn_rna_mu must be exactly the same as prediction so the joining with country is done later
 		pmu =predict.vgam(best_model_multinom, newdata = p_rn_rna_mu, type = "response") # no se fit
 		colnames(pmu) <- paste0("pmu_", colnames(pmu)) # one column for each class size
 		pmu <- as.data.frame(pmu)
-		#on garde la densité car le modèle silver en aura besoin
+		#on garde la densit? car le mod?le silver en aura besoin
 		#when delta is < to 1% we consider that density is null
-		p_rn_rna_mu[which(p_rn_rna_mu$delta <0.01),]$pdeltagamma <- 0
+		if(nrow(p_rn_rna_mu[which(p_rn_rna_mu$delta <0.01),])>0)
+		{
+		  p_rn_rna_mu[which(p_rn_rna_mu$delta <0.01),]$pdeltagamma <- 0
+		}
 		p_rn_rna_mu <- cbind.data.frame(p_rn_rna_mu[,c("idsegment", "country","year","pdeltagamma","delta",
 		                                               "wettedsurfacem2","wettedsurfaceotherm2","isnotdry",
 		                                               "coeffwettedsurfaceother"),drop=FALSE], pmu)
@@ -8712,6 +8716,7 @@ pred_multinom_silver <- function(p_rn_rna_mu,p_n_rep){
   
   return(rn_rna_silver_sexe_detail)
 }
+
 ```
 
 ## Bootstrap predicition of silvering and multinomial models
@@ -8769,7 +8774,7 @@ pred_multinom_silver <- function(p_rn_rna_mu,p_n_rep){
 load_library("mgcv")
 load(file = paste(modelwd,"model_delta_2023.RData",sep = ""))
 load(file = paste(modelwd,"model_gamma_2023.RData",sep = ""))
-load(file = paste(ddatawd,"ddd_delta_gamma1.Rdata",sep = "")) 
+# load(file = paste(ddatawd,"ddd_delta_gamma1.Rdata",sep = "")) 
 #load(str_c(modelwd,"calibration_dataset_delta_gamma2020.Rdata"))
 load(file=file.path(ddatawd,"rn_rna.Rdata")) #rn_rna, rn_rnag
 
@@ -8914,7 +8919,7 @@ years <- 1987#1991:1992#:1997
 # 		# pred_g <- predict(model_gamma,  datag, type='link', se.fit=TRUE)
 # 		# pred_g_boot <- model_gamma$family$linkinv(mapply(function(m,s) rnorm(nrep,m,s),pred_g$fit, pred_g$se.fit))
 # 		# pred <- pred_pa_boot * pred_g_boot # dim(nrow(data),500)
-#     # 		density <- apply(pred,2,quantile,probs=0.5, na.rm=TRUE)	#plutôt que mean, c'est plus correct
+#     # 		density <- apply(pred,2,quantile,probs=0.5, na.rm=TRUE)	#plut?t que mean, c'est plus correct
 #     # 		modelyear["delta",,i] <-  apply(pred_pa_boot,2,quantile,probs=0.5, na.rm=TRUE)
 #     # 		modelyear["gamma",,i] <-  apply(pred_g_boot,2,quantile,probs=0.5, na.rm=TRUE)
 #     # 		rm(pred_pa,pred_pa_boot,pred_g,pred_g_boot)
@@ -8962,7 +8967,7 @@ rm(model_delta)
 rm(model_gamma)
 rm(coef_delta)
 rm(coef_gamma)
-rm(ddd_delta_gamma1)
+# rm(ddd_delta_gamma1)
 rm(rn_rna)
 rm(rn_rnag)
 rm(vvv)
@@ -9063,7 +9068,7 @@ gc()
 # 		pmu =predict.vgam(best_model_multinom, newdata = p_rn_rna_mu, type = "response") # no se fit
 # 		colnames(pmu) <- paste0("pmu_", colnames(pmu)) # one column for each class size
 # 		pmu <- as.data.frame(pmu)
-# 		#on garde la densité car le modèle silver en aura besoin
+# 		#on garde la densit? car le mod?le silver en aura besoin
 # 		#when delta is < to 1% we consider that density is null
 # 		p_rn_rna_mu[which(p_rn_rna_mu$delta <0.01),]$pdeltagamma <- 0
 # 		p_rn_rna_mu <- cbind.data.frame(p_rn_rna_mu[,c("idsegment", "country","year","pdeltagamma","delta",
@@ -9342,7 +9347,7 @@ for (i in 1:length(years))
 {
   # i=1
   start_time_tot <- Sys.time()
-  for (k in 1:1)#n_blocks)
+  for (k in 1:n_blocks)
   {
     #k=1
     start_time <- Sys.time()
@@ -9410,7 +9415,7 @@ for (i in 1:length(years))
 {
   # i=1
   start_time_tot <- Sys.time()
-  for (k in 1:1)#n_blocks)
+  for (k in 1:n_blocks)
   {
     #k=1
     start_time <- Sys.time()
@@ -9452,48 +9457,48 @@ rm(table_weight_yellow)
 
 ```
 
-##Bind all bootstrap files in 1 file (multiple version)
-```{r bootstrap_bind_old_version, echo=FALSE, eval=FALSE}
-#This chunk is the old version of binder when all results were saved in one single file for each year.
-#no posterior distribution for each variable (density, abundance, biomass)
-library(abind)
+<!-- ##Bind all bootstrap files in 1 file (multiple version) -->
+<!-- ```{r bootstrap_bind_old_version, echo=FALSE, eval=FALSE} -->
+<!-- #This chunk is the old version of binder when all results were saved in one single file for each year. -->
+<!-- #no posterior distribution for each variable (density, abundance, biomass) -->
+<!-- library(abind) -->
 
-#to load all modelyear by year and calc type (CI or med)
-bind_modelyear_array <- function(period,modelname){
-  progress_bar <- txtProgressBar(min=0, max=length(period), style = 3, width = 50, char="=")
-  binded_array <- loadRData(file= str_c(ddatawd, paste0(modelname,period[1],"_2023.Rdata"))) 
-  setTxtProgressBar(progress_bar, value = 1)
-  #loop over all years specified and bind it
-  for (i in 2:length(period))
-  {
-    # i=2
-    temp <- loadRData( file= str_c(ddatawd, paste0(modelname,period[i],"_2023.Rdata")))
-    binded_array <- abind(binded_array,temp,along=3)
-    rm(temp)
-    setTxtProgressBar(progress_bar, value = i)
-  }
-  close(progress_bar)
-  return(binded_array)
-}
-
-
-array_to_bind <- c(#"modelyear_complete_med_",
-                   "modelyear_complete_025_"#,
-                   #"modelyear_complete_975_"
-                   )
-years <- 1991:1992
-
-for (j in 1:length(array_to_bind)){
-  cat(str_c(array_to_bind[j], " ", years[1]," to ",years[length(years)], "\n"))
-  modelyear_final <- bind_modelyear_array(years,array_to_bind[j])
-  save(modelyear_final, file= str_c(ddatawd, 
-                                    paste0(array_to_bind[j],years[1],"_to_",years[length(years)],"_2023.Rdata")))
-  rm(modelyear_final)
-}
+<!-- #to load all modelyear by year and calc type (CI or med) -->
+<!-- bind_modelyear_array <- function(period,modelname){ -->
+<!--   progress_bar <- txtProgressBar(min=0, max=length(period), style = 3, width = 50, char="=") -->
+<!--   binded_array <- loadRData(file= str_c(ddatawd, paste0(modelname,period[1],"_2023.Rdata")))  -->
+<!--   setTxtProgressBar(progress_bar, value = 1) -->
+<!--   #loop over all years specified and bind it -->
+<!--   for (i in 2:length(period)) -->
+<!--   { -->
+<!--     # i=2 -->
+<!--     temp <- loadRData( file= str_c(ddatawd, paste0(modelname,period[i],"_2023.Rdata"))) -->
+<!--     binded_array <- abind(binded_array,temp,along=3) -->
+<!--     rm(temp) -->
+<!--     setTxtProgressBar(progress_bar, value = i) -->
+<!--   } -->
+<!--   close(progress_bar) -->
+<!--   return(binded_array) -->
+<!-- } -->
 
 
+<!-- array_to_bind <- c(#"modelyear_complete_med_", -->
+<!--                    "modelyear_complete_025_"#, -->
+<!--                    #"modelyear_complete_975_" -->
+<!--                    ) -->
+<!-- years <- 1991:1992 -->
 
-```
+<!-- for (j in 1:length(array_to_bind)){ -->
+<!--   cat(str_c(array_to_bind[j], " ", years[1]," to ",years[length(years)], "\n")) -->
+<!--   modelyear_final <- bind_modelyear_array(years,array_to_bind[j]) -->
+<!--   save(modelyear_final, file= str_c(ddatawd,  -->
+<!--                                     paste0(array_to_bind[j],years[1],"_to_",years[length(years)],"_2023.Rdata"))) -->
+<!--   rm(modelyear_final) -->
+<!-- } -->
+
+
+
+<!-- ``` -->
 
 ## Fecundity data
 ```{r fecundity, echo=FALSE, eval=FALSE}
@@ -10216,12 +10221,11 @@ DBI::dbExecute(con,"UPDATE france.rne SET
 
 # invisible(utils::memory.limit(64000))
 
+rm(vvv)
 load_library("mgcv")
 load(file = paste(modelwd,"model_delta_2023.RData",sep = "")) 
 load(file = paste(modelwd,"model_gamma_2023.RData",sep = "")) 
 #load(str_c(modelwd,"calibration_dataset_delta_gamma2020.Rdata"))
-
-years <- c(1985:2021)
 load(file=file.path(ddatawd,"rn_rna.Rdata")) #rn_rna, rn_rnag
 # this chunk uses the dataset generated befor
 
@@ -10233,82 +10237,81 @@ if ("coeffwettedsurfaceother" %in% colnames(rn_rna)) rn_rna<-select(rn_rna,-coef
 rn_rna_predictshort <- rn_rna_predict[,c("idsegment","coeffwettedsurfaceother")]
 rn_rna <- left_join(rn_rna,rn_rna_predictshort)
 
+rm(rn_rna_predictshort)
+rm(rn_rna_predict)
+
+#filter to France
+rn_rna <- rn_rna[rn_rna$country=="FR",]
+rn_rnag <- rn_rnag[rn_rnag$country=="FR",]
+
 # this function generates bootstrap from ci of prediction
 # ci is not possible currently with newdata not null in predictions from VGAM
 # the calculation is run in two parts as we have to detach mgcv
 rn_rna$cs_height_10_p.<- 0
 rn_rnag$cs_height_10_p.<- 0
-pred_boot <- function(years, datag= rn_rnag, datapa=rn_rna){
-	modelyear <- array(0, dim=c(14, nrow(rn_rna), length(years)))
-	dimnames(modelyear)[[1]] <- c(
-			"delta",
-			"gamma", 
-			"density",
-			"density025",
-			"density975",
-			"nyellow_r",
-			"nyellow_o",
-			"nyellow",
-			"nsilver_r",
-			"nsilver_o",
-			"nsilver",
-			"sex_ratio",  
-			"byellow",
-			"bsilver")
-	dimnames(modelyear)[[3]]<-years
-	for (i in 1:length(years)){
-		cat(str_c(years[i],"\n"))
-		datapa$year <- years[i]
-		datag$year <- years[i]
-		pred_pa <- predict(model_delta, newdata=datapa, type='link', se.fit=TRUE)
-		pred_pa_boot <- model_delta$family$linkinv(mapply(function(m,s) rnorm(200,m,s),pred_pa$fit, pred_pa$se.fit))
-		pred_g <- predict(model_gamma,  newdata=datag, type='link', se.fit=TRUE)
-		pred_g_boot <- model_gamma$family$linkinv(mapply(function(m,s) rnorm(200,m,s),pred_g$fit, pred_g$se.fit))
-		pred <- pred_pa_boot * pred_g_boot # dim(nrow(data),500)
-		
-		density <- colMeans(pred)
-		modelyear["delta",,i] <-  colMeans(pred_pa_boot)
-		modelyear["gamma",,i] <-  colMeans(pred_g_boot)	
-		modelyear["density",,i] <- density
-		modelyear["density025",,i] <- apply(pred,2,quantile,probs=0.025, na.rm=TRUE)	
-		modelyear["density975",,i] <- apply(pred, 2, quantile, probs=0.975,na.rm=TRUE)
-		modelyear["nyellow_r",,i] <- density * datapa$wettedsurfacem2 * datapa$isnotdry  
-		modelyear["nyellow_o",,i] <- density * datapa$wettedsurfaceotherm2  * datapa$isnotdry * datapa$coeffwettedsurfaceother 
-		modelyear["nyellow",,i] <- coalesce(modelyear["nyellow_r",,i],0)+
-				coalesce(modelyear["nyellow_o",,i],0)
-	}
-	return(modelyear)
+
+n_j <- 1000 #nb of segmetns par blocks of idsegments
+n_blocks <- round(nrow(rn_rna)/n_j,0) +ifelse(nrow(rn_rna)%%n_j,1,0)#nb of blocks of segments
+years <- c(2011:2015)#,2021)#1991:1992#:1997
+
+
+load(file= str_c(ddatawd,paste0("coef_gamma_forIC_2023.Rdata")))
+load(file= str_c(ddatawd,paste0("coef_delta_forIC_2023.Rdata")))
+#number of repetitions for each posterior draw
+nrep=nrow(coef_delta)
+  
+j <- 1#to split data.frame of idsegments
+for(i in 1:length(years))
+{
+  # i=1
+  start_time_tot <- Sys.time()
+  j <- 1
+  for (k in 1:n_blocks)
+  {
+    # k=2
+    start_time <- Sys.time()
+    end_j <- min((j+n_j-1),nrow(rn_rna))
+    modelyear <- pred_boot(years[i],rn_rnag[j:end_j,],rn_rna[j:end_j,],coef_delta,coef_gamma)
+    save(modelyear, file= str_c(ddatawd, paste0("modelyear_nodam_deltagamma_full_sample_block_",k,"_",years[i],"_2023.Rdata"))) 
+    rm(modelyear)#to free memory
+    j <- end_j+1
+    end_time <- Sys.time()
+    cat(str_c(years[i]," delta gamma ", years[i] ,", block ",k," : ",round(difftime(end_time, start_time, units = "mins"),1)," min. \n"))
+  }
+  end_time_tot <- Sys.time()
+  cat(str_c(years[i]," delta gamma ", years[i] ," : ",round(difftime(end_time_tot, start_time_tot, units = "mins"),1)," min. \n"))
 }
-system.time(modelyear <- pred_boot(years)) # 13 min
-#save(modelyear, file= str_c(ddatawd, "modelyear.Rdata"))
+
+rm(model_delta)
+rm(model_gamma)
+rm(coef_delta)
+rm(coef_gamma)
+rm(ddd_delta_gamma1)
+rm(rn_rna)
+rm(rn_rnag)
+gc()
 
 
-
-
-
-
-#for (i in 1:length(years)){
-#	modelyear["nyellow",,i] <- coalesce(modelyear["nyellow_r",,i],0)+coalesce(modelyear["nyellow_o",,i], 0)
-#}
-
-save(modelyear, file= str_c(ddatawd, "modelyear1nodams.Rdata"))
 
 ################################
 # SECOND PART OF PREDICTION
 ################################
 
-
-years <- c(1985:2021)
+# this must be run after the first part which takes 5 hours after purging the R (stop and restart)
+# years <- 1985:1987#:1986#2021
 if("mgcv" %in% (.packages())){
   detach("package:mgcv", unload=TRUE) 
 }
-load(file= str_c(ddatawd, "modelyear1nodams.Rdata"))
+# load(file= str_c(ddatawd, "modelyear1_2023.Rdata"))
 load(file=file.path(ddatawd,"rn_rna_mu.Rdata")) # rn_rna_mu
 load(file=file.path(modelwd,"best_model_multinom_2023.Rdata")) 
 load(file=file.path(modelwd,"silver_mod_size.Rdata"))
 load(file=str_c(ddatawd, "rn_rna_predict.Rdata"))
 load(file = str_c(ddatawd, "table_weight_yellow.Rdata"))
 load(file = str_c(ddatawd, "table_weight_silver.Rdata"))
+# missing values in Portugal screw up the results..... 
+table_weight_silver[2,4]<- table_weight_silver[3,4]
+table_weight_silver[2,5]<- table_weight_silver[3,5]
 #load(file= str_c(ddatawd, "modelyear.Rdata"))
 # limit the columns from rn_rna
 rn_rna <- rn_rna_predict[, c("idsegment", 
@@ -10319,283 +10322,157 @@ rn_rna <- rn_rna_predict[, c("idsegment",
 				"strahler",
 				"wettedsurfacem2",
 				"wettedsurfaceotherm2",
+				"coeffwettedsurfaceother",
 				"isnotdry",
-				"coeffwettedsurfaceother"#,
-				#"density"
-						)]
+				"density",
+				"emu")]
 rn_rna <- rn_rna %>% mutate(
 		wettedsurfacem2 = coalesce(wettedsurfacem2, 0),
 		wettedsurfaceotherm2 = coalesce(wettedsurfaceotherm2, 0)
 )
-#rn_rna<- rn_rna%>%rename("pdeltagamma"="density")
+rn_rna<- rn_rna%>%rename("pdeltagamma"="density")
+rn_rna$coeffwettedsurfaceother[is.na(rn_rna$coeffwettedsurfaceother)]<-1
+
+# summary(rn_rna$pdeltagamma)
+# summary(rn_rna$distanceseakm.)
+# summary(rn_rna$ef_fishingmethod)
+# summary(rn_rna$lriverwidthm.)
 
 
-
-rm(rn_rnag,rn_rna_predict)
-rm(vvv)			
-gc()
-
-pred_multinom <- function(years, rn_rna_mu, rn_rna, modelyear){	
-	for (i in 1:dim(modelyear)[[3]]){
-		cat(years[i])
-		# first predict size structure, this changes depending on the year
-		rn_rna_mu$pdeltagamma <- as.numeric(modelyear["density",,i])
-		rn_rna$pdeltagamma <- as.numeric(modelyear["density",,i])
-		rn_rna_mu$pdeltagamma <- Hmisc::impute(rn_rna_mu$pdeltagamma)
-		rn_rna_mu$year <- years[i]
-		# rn_rna_mu must be exactly the same as prediction so the joining with country is done later
-		pmu =predict.vgam(best_model_multinom, newdata = rn_rna_mu, type = "response") # no se fit
-		colnames(pmu) <- paste0("pmu_", colnames(pmu)) # one column for each class size
-		pmu <- as.data.frame(pmu)
-		rn_rna_mu2 <- cbind(rn_rna_mu[,c("idsegment", "pdeltagamma"),drop=FALSE], pmu)
-		rn_rna_mu2$pdeltagamma[as.numeric(modelyear["delta",,i]<0.01)] <- 0
-		rn_rna_mu2 <- rn_rna_mu2 %>% 
-				rename(
-						pmu_1 =  "pmu_1 - <150",
-						pmu_2 =  "pmu_2 - [150-300[",
-						pmu_3 =  "pmu_3 - [300-450[",
-						pmu_4 =  "pmu_4 - [450-600[",
-						pmu_5 =  "pmu_5 - [600-750[",
-						pmu_6  =  "pmu_6 - >=750") 		
-		
-		rn_rna_mu2 <- inner_join(rn_rna[, c("idsegment",
+rm(rn_rna_predict)
+#filter to France
+rn_rna_mu <- rn_rna_mu %>%
+    inner_join(rn_rna[,c("idsegment",
 								"country", 
 								"wettedsurfacem2",
 								"wettedsurfaceotherm2",
+								"coeffwettedsurfaceother",
 								"isnotdry",
-								"coeffwettedsurfaceother")],
-				rn_rna_mu2 , by= "idsegment")
-		rn_rna_mu2 <- mutate(rn_rna_mu2, country= recode(country, "SP"="SPPT", "PT"="SPPT"))
-		rn_rna_mu2 <- inner_join(rn_rna_mu2, table_weight_yellow, by = "country")
-		
-		modelyear["byellow",,i] <-
-				rn_rna_mu2 %>% mutate(
-						byellow1r = pdeltagamma * pmu_1 * w1 * wettedsurfacem2 * isnotdry,
-						byellow2r = pdeltagamma * pmu_2 * w2 * wettedsurfacem2 * isnotdry,
-						byellow3r = pdeltagamma * pmu_3 * w3 * wettedsurfacem2 * isnotdry,
-						byellow4r = pdeltagamma * pmu_4 * w4 * wettedsurfacem2 * isnotdry,
-						byellow5r = pdeltagamma * pmu_5 * w5 * wettedsurfacem2 * isnotdry,
-						byellow6r = pdeltagamma * pmu_6 * w6 * wettedsurfacem2 * isnotdry,
-						byellow1w = pdeltagamma * pmu_1 * w1 * wettedsurfaceotherm2 * isnotdry * coeffwettedsurfaceother,
-						byellow2w = pdeltagamma * pmu_2 * w2 * wettedsurfaceotherm2 * isnotdry * coeffwettedsurfaceother,
-						byellow3w = pdeltagamma * pmu_3 * w3 * wettedsurfaceotherm2 * isnotdry * coeffwettedsurfaceother,
-						byellow4w = pdeltagamma * pmu_4 * w4 * wettedsurfaceotherm2 * isnotdry * coeffwettedsurfaceother,
-						byellow5w = pdeltagamma * pmu_5 * w5 * wettedsurfaceotherm2 * isnotdry * coeffwettedsurfaceother,
-						byellow6w = pdeltagamma * pmu_6 * w6 * wettedsurfaceotherm2 * isnotdry * coeffwettedsurfaceother,
-						byellowr = byellow1r + byellow2r + byellow3r + byellow4r + byellow5r + byellow6r,
-						byelloww = byellow1w + byellow2w + byellow3w + byellow4w + byellow5w + byellow6w,
-						byellow = byellowr + byelloww) %>% pull(byellow)
-		
-		
-		
-		# second predict the silver (also depends on pdeltagamma)
-		# note we don't need pmu_1
-		rn_rna_silver <- left_join(rn_rna[,
-						c("idsegment", 
-								"country", 
-								"wettedsurfacem2", 
-								"wettedsurfaceotherm2", 
-								"isnotdry",
-								"distanceseakm.",
 								"dist_from_gibraltar_km",								
 								"altitudem",
-								"strahler"
-						)], rn_rna_mu2[,
-						c("idsegment", 
-								"pdeltagamma", 
-								"pmu_2", "pmu_3", "pmu_4", "pmu_5", "pmu_6")		
-				], by="idsegment")
-		rn_rna_silver$month2 <-"9"
-		# this will be merged back later
-		rn_rna_silver <- rn_rna_silver[complete.cases(rn_rna_silver), ]
-		rn_rna_silver$altitudem. <- pmin(rn_rna_silver$altitudem, 400)
-# now predictions are in different columns, pass it to long format
-# rn_rna_silver_l => rn_rna_silver_long
-		rn_rna_silver_l <- pivot_longer(rn_rna_silver, 
-				cols = starts_with("pmu_"),
-				names_to = "size",
-				values_to = "pmu") # predictions multinom
-		
-		
-# the columns were starting with "pmu" which was handy to select columns in the pivot function
-# but in the silver mod the names are different
-		rn_rna_silver_l <- 	rn_rna_silver_l %>%	
-				mutate(size = recode(size,
-								pmu_2 = "2 - [150-300[",
-								pmu_3 = "3 - [300-450[",
-								pmu_4 = "4 - [450-600[",
-								pmu_5 = "5 - [600-750[",
-								pmu_6 = "6 - >=750")) 	 
-		
-# prediction for a given size class of the percentage of silver male, immature,
-# or silver females given the attributes of the idsegment
-# the final proportion is sum_tau(p_mu*p_silv) (p_silv is pf (female) or pm (male)
-# e.g perc male might be something like 20 % in each size classe
-# 0.2 *0.1 + 0.2 *0.1 + 0.2 *0 + 0.2*0 + 0.2*0=20 %
-# the sum is done  by idsegment
-		pr <- predict(silver_mod_size, newdata=rn_rna_silver_l, type= "response")
-		rn_rna_silver_l$pf <- pr[,"female"] 
-		rn_rna_silver_l$pm <- pr[,"male"]
-# the third column "yellow" is not used
-		
-# regrouping by idsegment and summing over size classes to get female and male percentage
-		rn_rna_silver_sexe <-
-				rn_rna_silver_l %>%
-				select("idsegment","pf", "pm", "pmu") %>% 
-				mutate("pf.pmu" = pf * pmu, "pm.pmu" = pm * pmu) %>%
-				group_by(idsegment) %>%			
-				summarize(perc_male = sum(pm.pmu), perc_female = sum(pf.pmu), .groups="drop")
-		rn_rna_silver_sexe$psilver <- rowSums(rn_rna_silver_sexe[,c(2,3)])
-		
-# now details per size class
-		
-		rn_rna_silver_sexe_detail <-				
-				rn_rna_silver_l %>%
-				select("idsegment", "pf", "pm", "pmu","size") %>% 
-				mutate(size= recode(size,
-								"2 - [150-300[" = "2" ,
-								"3 - [300-450[" = "3" ,
-								"4 - [450-600[" = "4",
-								"5 - [600-750[" = "5",
-								"6 - >=750"= "6")) %>%
-				mutate("pf.pmu"=pf * pmu,"pm.pmu"=pm * pmu) %>%
-				pivot_wider(id_cols="idsegment", names_from="size", 
-						values_from=c("pf.pmu","pm.pmu"), 
-						names_prefix ="",
-						names_sep ="") 
-		
-		# males in one class over 450, all other classes dropped
-		rn_rna_silver_sexe_detail$pm.pmu4 = 
-				rn_rna_silver_sexe_detail$pm.pmu4 +
-				rn_rna_silver_sexe_detail$pm.pmu5 +
-				rn_rna_silver_sexe_detail$pm.pmu6
-		rn_rna_silver_sexe_detail <- rn_rna_silver_sexe_detail[,
-				-match(c("pm.pmu5","pm.pmu6"),colnames(rn_rna_silver_sexe_detail))]
-		
-		# females in in class pmu_3 is the sum of female2 and female3 and female2 is dropped
-		rn_rna_silver_sexe_detail$pf.pmu3 = 
-				rn_rna_silver_sexe_detail$pf.pmu3 +
-				rn_rna_silver_sexe_detail$pf.pmu2 
-		rn_rna_silver_sexe_detail <- rn_rna_silver_sexe_detail[,
-				-match("pf.pmu2",colnames(rn_rna_silver_sexe_detail))]
-		
-		# join rn_rna to get back country (for weights), and stuff to calculate numbers
-		rn_rna_silver_sexe_detail <- 
-				inner_join(rn_rna[,c("idsegment",
-										"pdeltagamma",
-										"country", 
-										"wettedsurfacem2", 
-										"wettedsurfaceotherm2", 
-										"coeffwettedsurfaceother",
-										"isnotdry"
-								)],rn_rna_silver_sexe_detail, by= "idsegment")
-		# join weights
-		rn_rna_silver_sexe_detail <- left_join(rn_rna_silver_sexe_detail,
-				table_weight_silver,
-				by="country")
-		# final calculations	
-		rn_rna_silver_sexe_detail <-
-				rn_rna_silver_sexe_detail %>%			
-				mutate(
-						"nmaler2" = pdeltagamma * pm.pmu2 * wettedsurfacem2 * isnotdry,
-						"nmalew2" = pdeltagamma * pm.pmu2 * wettedsurfaceotherm2 * isnotdry * coeffwettedsurfaceother,
-						"bmaler2" = nmaler2 * w2_male,
-						"bmalew2" = nmalew2 * w2_male,
-						
-						"nmaler3" = pdeltagamma * pm.pmu3 * wettedsurfacem2 * isnotdry,
-						"nmalew3" = pdeltagamma * pm.pmu3 * wettedsurfaceotherm2 * isnotdry * coeffwettedsurfaceother,
-						"bmaler3" = nmaler3 * w3_male,
-						"bmalew3" = nmalew3 * w3_male,
-						
-						"nmaler4" = pdeltagamma * pm.pmu4 * wettedsurfacem2 * isnotdry,
-						"nmalew4" = pdeltagamma * pm.pmu4 * wettedsurfaceotherm2 * isnotdry * coeffwettedsurfaceother,
-						"bmaler4" = nmaler4 * w4_male,
-						"bmalew4" = nmalew4 * w4_male,
-						
-						"nfemaler3" = pdeltagamma * pf.pmu3 * wettedsurfacem2 * isnotdry,
-						"nfemalew3" = pdeltagamma * pf.pmu3 * wettedsurfaceotherm2 * isnotdry * coeffwettedsurfaceother,
-						"bfemaler3" = nfemaler3 * w3_male, # NO VALUE
-						"bfemalew3" = nfemalew3 * w3_male,   # NO VALUE
-						
-						"nfemaler4" = pdeltagamma * pf.pmu4 * wettedsurfacem2 * isnotdry,
-						"nfemalew4" = pdeltagamma * pf.pmu4 * wettedsurfaceotherm2 * isnotdry * coeffwettedsurfaceother,
-						"bfemaler4" = nfemaler4 * w4_female,
-						"bfemalew4" = nfemalew4 * w4_female,
-						
-						"nfemaler5" = pdeltagamma * pf.pmu5 * wettedsurfacem2 * isnotdry,
-						"nfemalew5" = pdeltagamma * pf.pmu5 * wettedsurfaceotherm2 * isnotdry * coeffwettedsurfaceother,
-						"bfemaler5" = nfemaler5 * w5_female,
-						"bfemalew5" = nfemalew5 * w5_female,
-						
-						"nfemaler6" = pdeltagamma * pf.pmu6 * wettedsurfacem2 * isnotdry,
-						"nfemalew6" = pdeltagamma * pf.pmu6 * wettedsurfaceotherm2 * isnotdry * coeffwettedsurfaceother,
-						"bfemaler6" = nfemaler6 * w6_female,
-						"bfemalew6" = nfemalew6 * w6_female,
-						
-						"nmaler"= nmaler2+nmaler3+nmaler4,
-						"nmalew"= nmalew2+nmalew3+nmalew4,
-						"nfemaler"= nfemaler3+nfemaler4+nfemaler5+nfemaler6,
-						"nfemalew"= nfemalew3+nfemalew4+nfemalew5+nfemalew6,
-						
-						"bmaler"= bmaler2+bmaler3+bmaler4,
-						"bmalew"= bmalew2+bmalew3+bmalew4,
-						"bfemaler"= bfemaler3+bfemaler4+bfemaler5+bfemaler6,
-						"bfemalew"= bfemalew3+bfemalew4+bfemalew5+bfemalew6,
-						
-						"bmale" = bmaler + bmalew,
-						"bfemale" = bfemaler + bfemalew,
-						"nmale" = nmaler + nmalew,
-						"nfemale" = nfemaler + nfemalew,
-						
-						"nsilver_r"= nmaler + nfemaler,
-						"bsilver_r"= bmaler + bfemaler,
-						"nsilver_o"= nmalew + nfemalew,
-						"bsilver_o"= bmalew + bfemalew,
-						
-						"nsilver" = nsilver_r + nsilver_o,
-						"bsilver" = bsilver_r + bsilver_o)	
-		
-		
-		# columns after join are in the order of rn_rna
-		rn_rna_predict <- left_join(
-				left_join(
-						rn_rna[,"idsegment",drop=FALSE],
-						rn_rna_silver_sexe_detail,
-						by = "idsegment"),
-				rn_rna_silver_sexe,
-				by = "idsegment"
-		)
-#		stopifnot(all.equal(head(rn_rna_predict$pdeltagamma * 
-#						rn_rna_predict$psilver * 
-#						coalesce(rn_rna_predict$wettedsurfacem2, 0) *
-#						rn_rna_predict$isnotdry  ) ,
-#		head(rn_rna_predict$nr)
-#		))
-		modelyear["nsilver_r",,i] <- rn_rna_predict$nsilver_r				
-		modelyear["nsilver_o",,i] <- rn_rna_predict$nsilver_o
-		modelyear["nsilver",,i] <-  rn_rna_predict$nsilver
-		modelyear["sex_ratio",,i] <- rn_rna_predict$nmale/rn_rna_predict$nfemale
-		modelyear["bsilver",,i] <-  rn_rna_predict$bsilver
-		
-		gc()
-	}
-	return(modelyear)
+								"strahler",
+								"emu")], 
+								by = "idsegment")
+rn_rna_mu <- rn_rna_mu[rn_rna_mu$country=="FR",]
+rm(rn_rna)
+gc()
+
+#Multinom size computation
+for (i in 1:length(years))
+{
+  # i=1
+  start_time_tot <- Sys.time()
+  for (k in 1:n_blocks)
+  {
+    #k=1
+    start_time <- Sys.time()
+    # end_j <- min((j+n_j-1),nrow(rn_rna_mu))
+    #load modelyear of block segments to store results
+    load(file= str_c(ddatawd, paste0("modelyear_nodam_deltagamma_full_sample_block_",k,"_",years[i],"_2023.Rdata"))) 
+    #keep only densities and idsegment
+    t_modelyear_density <- as.data.frame(cbind.data.frame(modelyear[c("idsegment"),,1],as.numeric(modelyear[c("density"),,]))) %>%
+                            pivot_longer(cols = -c(1),
+                                        names_to = "Vc",
+                                        values_to = "density") %>%
+                        select (1,3) %>%
+                        rename("idsegment1"=1) %>%
+                        arrange(idsegment1) 
+    t_modelyear_delta <- as.data.frame(cbind.data.frame(modelyear[c("idsegment"),,1],as.numeric(modelyear[c("delta"),,]))) %>%
+                            pivot_longer(cols = -c(1),
+                                        names_to = "Vc",
+                                        values_to = "delta") %>%
+                        select (1,3) %>%
+                        rename("idsegment2"=1) %>%
+                        arrange(idsegment2) 
+    idsegments <- t_modelyear_density$idsegment1
+    t_rn_rna_mu <- rn_rna_mu[which(rn_rna_mu$idsegment %in% idsegments),]
+    #each line of segment is repeated X times, X = number of samples for density for a segment (cf prediction on delta/gamma), to store draws of pdeltagamma and delta values
+    t_rn_rna_mu <- t_rn_rna_mu %>%
+      slice(rep(row_number(), dim(modelyear)[3])) %>%
+      arrange(idsegment) 
+    # rm(modelyear)#to free memory
+    
+    t_rn_rna_mu <- cbind.data.frame(t_rn_rna_mu,t_modelyear_density,t_modelyear_delta)
+  if (nrow(t_rn_rna_mu[which(t_rn_rna_mu$idsegment != t_rn_rna_mu$idsegment1), ]) + 
+    nrow(t_rn_rna_mu[which(t_rn_rna_mu$idsegment != t_rn_rna_mu$idsegment2), ]) +
+    nrow(t_rn_rna_mu[which(t_rn_rna_mu$idsegment1 != t_rn_rna_mu$idsegment2), ]) > 0)
+      {
+        stop(paste0("There is a problem with idsegments stored in in modelyear_deltagamma_full_sample_block_",k,"_",years[i],"_2023.Rdata and the ones in rn_rna_mu. They are not the same."))
+  } else {
+    #delete optionnal idsegment columns
+      t_rn_rna_mu$idsegment1 <- NULL
+      t_rn_rna_mu$idsegment2 <- NULL
+      #and rename density column
+      t_rn_rna_mu$pdeltagamma <- NULL
+      t_rn_rna_mu <- t_rn_rna_mu %>% rename("pdeltagamma"="density")
+    }
+    
+    rm(t_modelyear_delta)
+    rm(t_modelyear_density)
+    #perform prediction on multinomial model
+    modelyear_size <- pred_multinom_size(years[i], t_rn_rna_mu,nrep)
+    rm(t_rn_rna_mu)
+
+    save(modelyear_size, file= str_c(ddatawd, paste0("modelyear_nodam_multinom_size_block_",k,"_",years[i],"_2023.Rdata")))
+    rm(modelyear_size)#to free memory
+    end_time <- Sys.time()
+    cat(str_c(years[i]," Multinom size ", years[i] ,", block ",k," : ",round(difftime(end_time, start_time, units = "mins"),1)," min. \n"))
+    gc()
+  }
+  end_time_tot <- Sys.time()
+  cat(str_c(years[i]," Multinom size ", years[i] ," : ",round(difftime(end_time_tot, start_time_tot, units = "mins"),1)," min. \n"))
 }
-system.time(modelyear <- pred_multinom(years, rn_rna_mu, rn_rna, modelyear))/60
-#utilisateur     systeme      ecoule 
-#1.8375000   0.1458333   1.9995000 
-save(modelyear, file= str_c(ddatawd, "modelyear23nodam.Rdata"))
-load(file= str_c(ddatawd, "modelyear23nodam.Rdata"))
+rm(best_model_multinom)
+gc()
 
-# ATTENTION perc_female is female / yellow + male + female 
-nnn <- match("2021",dimnames(modelyear)[3][[1]])
+#Multinom silver computation
+for (i in 1:length(years))
+{
+  # i=1
+  start_time_tot <- Sys.time()
+  for (k in 1:n_blocks)
+  {
+    #k=1
+    start_time <- Sys.time()
+    # end_j <- min((j+n_j-1),nrow(rn_rna_mu))
+    #load load prvious results from size model
+    load(file= str_c(ddatawd, paste0("modelyear_nodam_multinom_size_block_",k,"_",years[i],"_2023.Rdata")))
+    # load(file= str_c(tempwd, paste0("modelyear_multinom_size_block_",k,"_",years[i],"_2023.Rdata"))) 
+  
+    #some data are missig for silver model
+    modelyear_size <-     modelyear_size %>%
+      inner_join(rn_rna_mu[,c("idsegment","distanceseakm.",
+								"dist_from_gibraltar_km",								
+								"altitudem",
+								"strahler",
+								"country", 
+  								"wettedsurfacem2", 
+  								"wettedsurfaceotherm2", 
+  								"coeffwettedsurfaceother",
+  								"isnotdry")],by="idsegment") 
 
-nsilver<- colSums(modelyear["nsilver",,], na.rm=TRUE)/10^6
-colMeans(modelyear["density",,], na.rm=TRUE)
-plot(dimnames(modelyear)[3][[1]], nsilver )
+    #perform prediction on multinomial model
+    modelyear_silver <- pred_multinom_silver(modelyear_size,nrep)
+    
+    save(modelyear_silver, file= str_c(ddatawd, paste0("modelyear_nodam_multinom_silver_block_",k,"_",years[i],"_2023.Rdata")))
+    rm(modelyear_silver)#to free memory
+    rm(modelyear_size)
+    end_time <- Sys.time()
+    cat(str_c(years[i]," Multinom silver ", years[i] ,", block ",k," : ",round(difftime(end_time, start_time, units = "mins"),1)," min. \n"))
+    gc()
+  }
+  end_time_tot <- Sys.time()
+  cat(str_c(years[i]," Multinom silver ", years[i] ," : ",round(difftime(end_time_tot, start_time_tot, units = "mins"),1)," min. \n"))
+}
+# rm(rn_rna)
+rm(rn_rna_mu)
+rm(silver_mod_size)
+rm(table_weight_silver)
+rm(table_weight_yellow)
+
 ```
 
-### Create excel tabs for report
+### Create excel tabs for report (for old version of modelyear)
 ```{r extract_for_nat_report, echo=FALSE, eval=FALSE}
 # require('xlsx')
 # require('rJava')
@@ -11074,7 +10951,850 @@ DBI::dbExecute(con,"UPDATE  dbeel_rivers.silver_upstream_nodam set geom=rn.geom 
 ```
 
 ## Additional results or data for annexes
-### Main model
+### Function to retrieve and work on raw results from Bootstrap
+```{r work_on_bootstrap, echo=FALSE, eval=FALSE}
+
+#this function simply returns the matrix of value, file correspondance
+#it is used by many other functions
+get_value_file_matrix <- function(p_file_name_format){
+    # p_file_name_format = to dstinct from normal (modelyear) or no dam (modelyear_nodam) predictions
+   t_map_values_files <- as.data.frame(matrix(c(
+    #for the following values, summing value has no sens. we need to perform a means of listed values.
+    #thus IC95 would not be relevant
+    #for future updates, to be developped
+    # "density","modelyear_deltagamma_full_sample_block_#nblock#_#year#_2023.Rdata",
+    # "perc_male","modelyear_multinom_silver_block_#nblock#_#year#_2023.Rdata",
+    # "perc_female","modelyear_multinom_silver_block_#nblock#_#year#_2023.Rdata",
+    # "psilver","modelyear_multinom_silver_block_#nblock#_#year#_2023.Rdata",
+    # "sex_ratio","modelyear_multinom_silver_block_#nblock#_#year#_2023.Rdata",
+    #abundance and biomass. summing is relevant
+    "nyellow_o",paste0(p_file_name_format,"_deltagamma_full_sample_block_#nblock#_#year#_2023.Rdata"),
+    "nyellow_r",paste0(p_file_name_format,"_deltagamma_full_sample_block_#nblock#_#year#_2023.Rdata"),
+    "nyellow",paste0(p_file_name_format,"_deltagamma_full_sample_block_#nblock#_#year#_2023.Rdata"),
+    "byellowr",paste0(p_file_name_format,"_multinom_size_block_#nblock#_#year#_2023.Rdata"),
+    "byelloww",paste0(p_file_name_format,"_multinom_size_block_#nblock#_#year#_2023.Rdata"),
+    "byellow",paste0(p_file_name_format,"_multinom_size_block_#nblock#_#year#_2023.Rdata"),
+    "bsilver_o",paste0(p_file_name_format,"_multinom_silver_block_#nblock#_#year#_2023.Rdata"),
+    "bsilver_r",paste0(p_file_name_format,"_multinom_silver_block_#nblock#_#year#_2023.Rdata"),
+    "bsilver",paste0(p_file_name_format,"_multinom_silver_block_#nblock#_#year#_2023.Rdata"),
+    "nsilver",paste0(p_file_name_format,"_multinom_silver_block_#nblock#_#year#_2023.Rdata"),
+    "nsilver_o",paste0(p_file_name_format,"_multinom_silver_block_#nblock#_#year#_2023.Rdata"),
+    "nsilver_r",paste0(p_file_name_format,"_multinom_silver_block_#nblock#_#year#_2023.Rdata"),
+    "nmale",paste0(p_file_name_format,"_multinom_silver_block_#nblock#_#year#_2023.Rdata"),
+    "nfemale",paste0(p_file_name_format,"_multinom_silver_block_#nblock#_#year#_2023.Rdata"),
+    "bmale",paste0(p_file_name_format,"_multinom_silver_block_#nblock#_#year#_2023.Rdata"),
+    "bfemale",paste0(p_file_name_format,"_multinom_silver_block_#nblock#_#year#_2023.Rdata")),
+    ncol=2,byrow = T,dimnames = list(c(),c("value","file"))))
+   
+   return(t_map_values_files)
+}
+
+
+#this function gets the block IDs of a vector of id segments
+#it is usefull when one wants to get predicted values (densities, abundance, biomass, ..) of a specific ID segment
+#it is also used by the functino get_deval_prediction which calculate downstream abundance or biomass at a given idsegment
+#for now it is intented to ue only with French ID segment (country=='FR')
+#it returns a tibble of 2 colmuns (idsegment, block)
+get_block_id_FR <- function(p_idsegments, p_nb_ids = 1000){
+  #p_idsegments is the vector of ID segments
+  #p_nb_ids is the number of idsegment per blok when bootstraping predictions, by default it's 1000
+  #warning : this function works only if idsegments where order alphabeticaly before bootstraping, as in rn_rna.Rdata.
+  #otherwise, it will not work.
+  # p_idsegments <- c('FR100003','FR23473','FR9994')
+  
+  load(file=file.path(ddatawd,"rn_rna.Rdata")) #rn_rna, rn_rnag
+  
+  
+  #filter to France
+  rn_rna <- rn_rna %>%
+    filter(country=='FR') %>%
+    select(idsegment)
+  
+  #calculate tota nb of blocks
+  n_j <- p_nb_ids #nb of segmetns par blocks of idsegments
+  n_blocks <- round(nrow(rn_rna)/n_j,0) +ifelse(nrow(rn_rna)%%n_j,1,0)#nb of blocks of n_j segments
+  
+  #we then add the block number for each id segments.
+  #in bootstraping, they were distributed alphabetically,
+  #i.e. : first 1000 segments = block 1, second 1000 segments = block 2, etc...
+  #so we repeat each nmber of a sequence 1:n_blocks, n_j times and limit this repetition to the total number of idsegment (with [1:nrow(rn_rna)] term)
+  rn_rna <- cbind.data.frame(rn_rna,
+                             as.data.frame(rep(1:n_blocks,each=n_j)[1:nrow(rn_rna)])
+            ) 
+  colnames(rn_rna) <- c("idsegment","block")
+  
+  rn_rna <- rn_rna %>%
+    filter(idsegment %in% p_idsegments) 
+    
+  
+  return(rn_rna)
+}
+
+
+#this function calculates sums of specified list of values with IC95 (abundance, biomass) for a specified vector of segments on a given period
+#if more than one segments are provided, they are all considered as part of a unique sum (useful for downstream estimation)
+#it returns one tibble with one line per year
+#it works on raw data of bootstraping EDA
+get_values_groupsegment_FR <- function(p_dirfiles,p_format_name, p_idsegments, p_years, p_values,p_rep=1001){
+  # p_dirfiles : where raw bootstrappaing data are located
+  # p_format_name : to distinct normal prediction with no dam prediction
+  # p_idsegments : which id segments to perform annual summary
+  # p_years : period to perform summary
+  # p_rep : number of sample for each predictions. It's 1001 in 2023/2024
+  
+  # p_idsegments <- c('FR100003','FR23473','FR9994'); p_dirfiles <- ddatawd;p_values <- c('bsilver','bsilver_o', 'bsilver_r','nsilver',"nyellow");p_years <- c(1985,2021); p_format_name <- "modelyear";p_rep = 1001
+  #first we load the block id vector to retrieve id_segment information
+  t_blocks <- get_block_id_FR(p_idsegments)
+  t_blocks_unique <-   unique(t_blocks$block)
+  
+  #mapping matrix of variables and rdata file name where to find them (in 2023/2024)
+  #whene '#' are around a word, it is a "variable" word (see below)
+  map_values_files <- get_value_file_matrix(p_format_name)
+  
+  #the files where to find the values
+  files_data_to_sumup <- map_values_files[map_values_files$value %in% p_values,] %>%
+                        arrange(file)
+  
+  
+  gc()
+
+  #loop over each year first
+  for (y in 1:length(p_years))
+  {
+    # y = 1
+    
+    start_time <- Sys.time()
+    cat(str_c("\n Prep data for IC95 in ", p_years[y], " \n"))
+    progress_bar <- txtProgressBar(min=0, max=length(unique(files_data_to_sumup$file)), style = 3, width = 50, char="=")
+    
+    
+    #then loop over each file names to load (corresponding to values) in files_data_to_sumup
+    for (f in unique(files_data_to_sumup$file))
+    {
+      # f <- "modelyear_deltagamma_full_sample_block_#nblock#_#year#_2023.Rdata"
+      t_values <- files_data_to_sumup[files_data_to_sumup$file==f,]$value
+      t_mat_t_values <- as.data.frame(matrix(NA, ncol = length(t_values)+1,nrow=0,
+                                 dimnames = list(c(),c("rep",t_values))))
+      
+      #load files, one for each block
+      #several values are in the same file
+      #so we don't want to load them multiple time, but instead load all values when they are available
+      for (b in 1:length(t_blocks_unique))
+      {
+        # b=3
+        temp <- loadRData(file=paste0(p_dirfiles,str_replace_all(f,c("#nblock#"=as.character(t_blocks_unique[b]),
+                                      "#year#"=as.character(p_years[y])
+                                      ))))
+        if (length(dim(temp))>2)
+        {
+          #working on an array (deltagamma files)
+          #in 2023 version of EDA Bootstrap
+          #dims are (values, idsegment,rep)
+          #only one year per file, 1001 rep
+                         
+          temp2 <- as.data.frame(matrix(
+                               temp[c("idsegment","rep",t_values),,], 
+                               ncol= length(t_values)+2, 
+                               # nrow=dim(temp[t_values,,])[3]*dim(temp[t_values,,])[2], 
+                               byrow=TRUE,
+                               dimnames=list(c(),c("idsegment","rep",t_values))
+                               )) %>%
+            #convert t_values columns to numerics
+            mutate(across(-c(1,2,),as.numeric)) %>%
+            filter(idsegment %in% p_idsegments) %>%
+            group_by_at("rep") %>%
+            #sum for each rep
+            summarise_at(.vars = t_values,sum,na.rm=TRUE) %>%
+            mutate(rep=as.integer(rep)) %>%
+            arrange(rep)
+          
+          #then store temporary results in t_mat_t_values
+          #and add t_values to previous sum values
+          #with grouping variable (levels_to_IC95,rep)
+          t_mat_t_values <- rbind.data.frame(t_mat_t_values, temp2) %>%
+                            group_by_at("rep") %>%
+                            #sum for each rep within an EMU (and country)
+                            summarise_at(.vars = t_values,sum,na.rm=TRUE) %>%
+                            mutate(rep=as.integer(rep))  %>%
+                            arrange(rep)
+          
+          rm(temp2)
+          
+        } else {
+          #working on data.frames  (2 dimensions, mulitnomial silver and size files)
+          temp2 <- temp[,c("idsegment","rep",t_values)] %>%
+                      filter(idsegment %in% p_idsegments) %>%
+                      group_by_at("rep") %>%
+                      #sum for each rep
+                      summarise_at(.vars = t_values,sum,na.rm=TRUE) %>%
+                      mutate(rep=as.integer(rep)) %>%
+                      arrange(rep)
+          
+          t_mat_t_values <- rbind.data.frame(t_mat_t_values, temp2) %>%
+                            group_by_at("rep") %>%
+                            #sum for each rep within an EMU (and country)
+                            summarise_at(.vars = t_values,sum,na.rm=TRUE) %>%
+                            mutate(rep=as.integer(rep))  %>%
+                            arrange(rep)
+          
+          rm(temp2)
+
+        }
+        
+        rm(temp)
+      }
+      
+      mat_data_to_IC95 <- mat_data_to_IC95 %>%
+          left_join(t_mat_t_values,by=c("rep"))
+        
+      rm(t_mat_t_values)
+      
+      step_bar <- step_bar +1
+      setTxtProgressBar(progress_bar, value = step_bar)   
+    }
+    #décision 25/04 (vu avec C. Briand)
+    #on ne fait pas la répartition par type de surfaces en eau
+    #on considère que tous les segments en amont contribuent aux segments passés en argument.
+    #ainsi même pour une lagune, on prend tous les types de surface en eau 
+    #car la différence est marginale si on filtrait uniquement sur les surfaces en eau qui font vraiment partie de la lagune 
+    #(i.e. avec un lag_id dans la table #france.waterbody_unitbv)
+    
+    #compute IC95 on all year
+    t_mat_year_IC95 <- mat_data_to_IC95 %>%
+                        # group_by(rep) %>%
+                        summarise_at(.vars = p_values,
+                                       .fun=list(qlow=~round(quantile(.x,probs = 0.025,na.rm=T)),
+                                                 qmed=~round(quantile(.x,probs = 0.5,na.rm=T)),
+                                                 qmean=~round(mean(.x,na.rm=T)),
+                                                 qhigh=~round(quantile(.x,probs = 0.975,na.rm=T)))) %>%
+                        mutate(year=p_years[y]) %>% #add year
+                        relocate(year)#place year on first column
+    
+    close(progress_bar)
+    end_time <- Sys.time()
+    cat(str_c("\n Get values for ", p_years[y]," : ",round(difftime(end_time, start_time, units = "mins"),1)," min. \n"))
+    rm(progress_bar)
+    gc()
+  }
+  
+  return(t_mat_year_IC95)
+}
+
+
+#this function uses EDA 2.3 v2024 bootstrap result files to compute IC95
+#in 2024, we worked only for France
+#we have 3 different sets of files containing all the predicted values from the 3 different models (deltagamma, size model, silver model)
+#each files is for a set of 1000 idsegments (ordered by idsegment name) on a specific year
+#for each idsegment we produce a posterior range of 1001 values for each variable (density, abundance, etc...)
+#approximately 13000 files
+
+#the purpose is to compute IC95% of each variable at different levels (EMU, Country, etc...) for each year
+
+#input : this script needs :
+  # - the list of value to IC95
+  # - a period (years) to work on 
+  # - the levels on which to group values (levels must be listed from smallest to greatest, ex : basin < emu < country)
+  # - a referential of idsegments with data useful fro grouping (i.e. rn_rna_predict.Rdata)
+
+#the script works as follow :
+# 1 - list the files needed (according to desired values)
+# 2 - working year by year :
+#   a - load file (1 block at a time, one block = 1000 idsegment)
+#   b - gather data on specified values (beware : each prediction for each value is repeated "nrep" times)
+#   c - sum the values grouping by specified levels plus the "rep" dimension (i.e. each combination of levels has "nrep" repetitions for each values)
+#   d - repeat step a,b,c until all blocks are treated
+#   e - compute the IC95 at the smallest level
+#   f - then, if exists, compute IC95 at all other levels 
+#   (e.g if three levels, first IC95 is the combination of 3 levels. 
+#     Second IC95 is computed using the combination of the 2 greatest levels, summing all the data on the first level
+#     Third IC95 is computed using only the last level, summing all the data of the first and second level)
+#   g - save results on a Rdata files (1 file per year)
+build_IC95_from_boot <- function(p_rn_rna, p_years,p_values,t_dir_files,p_file_name_format,p_levels=c('emu','country')){
+  require(stringr)
+  require(dplyr)
+  require(abind)
+
+  # p_rn_rna <- t_rn_rna;p_years<-years;p_values <- data_to_IC95;t_dir_files <- paste0(ddatawd,"no_dam/");p_file_name_format <- file_names_format ;p_levels <- levels
+  
+  #directory where result files of Bootstrap of EDA 2.3 v2024 should be stored + rn_rna
+  # setwd("D:/")
+  # setwd("C:/Users/jraitif/Documents/GIT/eda_model/eda2.3/report/report_france_2023/data/2021")
+  # setwd("C:/Users/julie/Desktop/EDA_anguilles/R/data/no_dam")
+  
+  #the number of blocks process by Bootstraps
+  nblocks = 1 #in 2024 : 115 blocks of 1000 idsegments, last one has 304 idsegments 
+  #the number of rep for each prediction 
+  nrep = 1001 #in 2024, 1001 replicate for each predicted values
+  
+  #mapping matrix of variables and rdata file name where to find them (in 2023/2024)
+  #whene '#' are around a word, it is a "variable" word (see below)
+  map_values_files <- get_value_file_matrix(p_file_name_format)
+    
+  
+  
+  #the period for which we will compute IC95
+  years_to_IC95 <- p_years
+  
+  #the levels on which we will compute IC95
+  #order by smallest to greatest geographical level : river < emu < country
+  #level must be existent in rn_rna for each segment
+  levels_to_IC95 <- p_levels
+  
+  #specify the column we want to keep in the river segment referential
+  #this will be use later for IC95 on different levels
+  colnames_to_keep <- c("idsegment",levels_to_IC95)
+  ref_segment <- p_rn_rna[,colnames_to_keep]
+  
+  rm(p_rn_rna)
+  
+  #the values on which we will compute IC95
+  data_to_IC95 <- p_values
+  
+  #the files where to find the values
+  files_data_to_IC95 <- map_values_files[map_values_files$value %in% data_to_IC95,] %>%
+                        arrange(file)
+  
+  
+  gc()
+  
+  #loop over each year first (one file par year)
+  for (y in 1:length(years_to_IC95))
+  {
+    # y = 1
+    #matrix of data (for each year, we save a separate file)
+    #levels_of_IC95, idsegment, rep
+    mat_data_to_IC95 <- ref_segment %>%
+      select_at(levels_to_IC95) %>%
+      distinct_at(levels_to_IC95) 
+    mat_data_to_IC95 <- mat_data_to_IC95 %>%
+      slice(rep(row_number(), nrep)) %>%
+      mutate(rep=as.integer(rep(1:nrep,nrow(mat_data_to_IC95)))) %>%
+      arrange_at(levels_to_IC95,rep)
+    
+    start_time <- Sys.time()
+    cat(str_c("\n Prep data for IC95 in ", years_to_IC95[y], " \n"))
+    progress_bar <- txtProgressBar(min=0, max=nblocks*length(unique(files_data_to_IC95$file)), style = 3, width = 50, char="=")
+    step_bar <- 1
+    # f <- "modelyear_deltagamma_full_sample_block_#nblock#_#year#_2023.Rdata"
+    
+    #then loop over each file names to load (corresponding to values) in files_data_to_IC95
+    for (f in unique(files_data_to_IC95$file))
+    {
+      # f <-  files_data_to_IC95$file[1]
+      #the values stored in the current file 
+      t_values <- files_data_to_IC95[files_data_to_IC95$file==f,]$value
+      t_mat_t_values <- as.data.frame(matrix(NA, ncol = length(t_values)+length(levels_to_IC95)+1,nrow=0,
+                                 dimnames = list(c(),c(levels_to_IC95,"rep",t_values))))
+      
+      #load files, one for each block
+      #several values are in the same file
+      #so we don't want to load them multiple time, but instead load all values when they are available
+      for (b in 1:nblocks)
+      {
+        # b=1
+        temp <- loadRData(file=paste0(t_dir_files,str_replace_all(f,c("#nblock#"=as.character(b),
+                                      "#year#"=as.character(years_to_IC95[y])
+                                      ))))
+        if (length(dim(temp))>2)
+        {
+          #working on an array (deltagamma files)
+          #in 2023 version of EDA Bootstrap
+          #dims are (values, idsegment,rep)
+          #only one year per file, 1001 rep
+                         
+          temp2 <- as.data.frame(matrix(
+                               temp[c("idsegment","rep",t_values),,], 
+                               ncol= length(t_values)+2, 
+                               nrow=dim(temp[t_values,,])[3]*dim(temp[t_values,,])[2], 
+                               byrow=TRUE,
+                               dimnames=list(c(),c("idsegment","rep",t_values))
+                               )) %>%
+            #convert t_values columns to numerics
+            mutate(across(-c(1,2,),as.numeric)) %>%
+            left_join(ref_segment,by="idsegment") %>%
+            # arrange(idsegment,as.integer(rep)) %>%
+            group_by_at(c(levels_to_IC95,"rep")) %>%
+            #sum for each rep within an EMU (and country)
+            summarise_at(.vars = t_values,sum,na.rm=TRUE)
+          
+          #then store temporary results in t_mat_t_values
+          #and add t_values to previous sum values
+          #with grouping variable (levels_to_IC95,rep)
+          t_mat_t_values <- rbind.data.frame(t_mat_t_values, temp2) %>%
+                            group_by_at(c(levels_to_IC95,"rep")) %>%
+                            #sum for each rep within an EMU (and country)
+                            summarise_at(.vars = t_values,sum,na.rm=TRUE) %>%
+                            mutate(rep=as.integer(rep))
+          
+          rm(temp2)
+          
+          
+          # 
+          # 
+          # test3 <- as.data.frame(test2)
+          # quantile(test3[test3$emu=='FR_Garo',]$nyellow_o,probs=c(0.025,0.5,0.975))
+        } else {
+          #working on data.frames  (2 dimensions, mulitnomial silver and size files)
+          temp2 <- temp[,c("idsegment","rep",t_values)] %>%
+                      #convert t_values columns to numerics
+                      # mutate(across(-c(1,2,),as.numeric)) %>%
+                      left_join(ref_segment,by="idsegment") %>%
+                      # arrange(idsegment,as.integer(rep)) %>%
+                      group_by_at(c(levels_to_IC95,"rep")) %>%
+                      #sum for each rep within an EMU (and country)
+                      summarise_at(.vars = t_values,sum,na.rm=TRUE)
+          
+          #then store temporary results in t_mat_t_values
+          #and add t_values to previous sum values
+          #with grouping variable (levels_to_IC95,rep)
+          t_mat_t_values <- rbind.data.frame(t_mat_t_values, temp2) %>%
+            group_by_at(c(levels_to_IC95,"rep")) %>%
+            #sum for each rep within an EMU (and country)
+            summarise_at(.vars = t_values,sum,na.rm=TRUE) %>%
+            mutate(rep=as.integer(rep))
+          
+          rm(temp2)
+          
+          
+        }
+        rm(temp)
+        step_bar <- step_bar +1
+        setTxtProgressBar(progress_bar, value = step_bar)  
+      }
+      #when all block files have been loaded
+      #Save results of t_values in mat_data_to_IC95
+      mat_data_to_IC95 <- mat_data_to_IC95 %>%
+        left_join(t_mat_t_values,by=c(levels_to_IC95,"rep"))
+      rm(t_mat_t_values)
+    }
+    #first compute IC95 on most smallest geographical levels
+    t_mat_year_IC95 <- mat_data_to_IC95 %>%
+                        group_by_at(c(levels_to_IC95)) %>%
+                        summarise_at(.vars = data_to_IC95,
+                                       .fun=list(qlow=~round(quantile(.x,probs = 0.025,na.rm=T)),
+                                                 qmed=~round(quantile(.x,probs = 0.5,na.rm=T)),
+                                                 qmean=~round(mean(.x,na.rm=T)),
+                                                 qhigh=~round(quantile(.x,probs = 0.975,na.rm=T))))
+    #then compute on greater levels, one by one, if exists
+    if (length(levels_to_IC95) > 1)
+    {
+      #we start at the second level of grouping
+      #levels are treating sequentally. first is the smallest geographical (or any characteristic) level, last is the greatest.
+      for (i in 2:(length(levels_to_IC95)))
+      {
+        # i=2
+        #new grouping with next following group level
+        #and add missing column(s) of previous levels_to_IC95 with label "All"
+        temp <- mat_data_to_IC95 %>%
+          group_by_at(c(levels_to_IC95[i:length(levels_to_IC95)],"rep")) %>%
+          summarise_at(.vars = data_to_IC95,sum,na.rm=TRUE) %>%
+          summarise_at(.vars = data_to_IC95,
+                       .fun=list(qlow=~round(quantile(.x,probs = 0.025,na.rm=T)),
+                                 qmed=~round(quantile(.x,probs = 0.5,na.rm=T)),
+                                 qmean=~round(mean(.x,na.rm=T)),
+                                 qhigh=~round(quantile(.x,probs = 0.975,na.rm=T))))
+        
+        temp <- cbind.data.frame(as.data.frame(matrix(rep("All",nrow(temp)*(i-1)),ncol = i-1,dimnames = list(c(),c(levels_to_IC95[1:(i-1)])))),
+                                  temp)
+                  
+        
+        t_mat_year_IC95 <- rbind.data.frame(t_mat_year_IC95, temp)
+        rm(temp)
+      }
+    }
+    rm(mat_data_to_IC95)
+    #and finally, save files of stat, 1 file par year
+    #save for each combination of levels_to_IC95
+    save(t_mat_year_IC95,file=paste0(t_dir_files,"stat_IC95_",years_to_IC95[y],"_2023.Rdata"))
+    rm(t_mat_year_IC95)
+    close(progress_bar)
+    end_time <- Sys.time()
+    cat(str_c("\n Prep data for IC95 in ", years_to_IC95[y]," : ",round(difftime(end_time, start_time, units = "mins"),1)," min. \n"))
+    rm(progress_bar)
+    gc()
+  }
+}
+
+#same function as above but compute IC95 at the idsegment level
+#this function is needed because distribution of production among type of other water surfaces is made at the segment level (and then sum by emu)
+build_IC95_id_segment_from_boot <- function(p_rn_rna, p_years,p_values,t_dir_files,p_file_name_format){
+  
+  require(stringr)
+  require(dplyr)
+  require(abind)
+  
+  
+  #the number of blocks process by Bootstraps
+  nblocks = 1 #in 2024 : 115 blocks of 1000 idsegments, last one has 304 idsegments 
+  #the number of rep for each prediction 
+  nrep = 1001 #in 2024, 1001 replicate for each predicted values
+  
+   #mapping matrix of variables and rdata file name where to find them (in 2023/2024)
+  #whene '#' are around a word, it is a "variable" word (see below)
+  map_values_files <- get_value_file_matrix(p_file_name_format)
+    
+  
+  
+  
+  #the period for which we will compute IC95
+  years_to_IC95 <- p_years
+  #the levels on which we will compute IC95
+  #order by smallest to greatest geographical level : river < emu < country
+  #level must be existent in rn_rna for each segment
+  levels_to_IC95 <- c("idsegment")#,"emu","country")
+  #specify the column we want to keep in the river segment referential
+  # colnames_to_keep <- c("idsegment","emu")
+  ref_segment <- p_rn_rna
+  # rn_rna[rn_rna$country=='FR',colnames_to_keep]
+  # rm(rn_rna)
+  # 
+  #the values on which we will compute IC95
+  data_to_IC95 <- p_values
+  
+  #the files where to find the values
+  files_data_to_IC95 <- map_values_files[map_values_files$value %in% data_to_IC95,] %>%
+    arrange(file)
+  
+  
+  gc()
+  #loop over each year first (one file par year)
+  for (y in 1:length(years_to_IC95))
+  {
+    # y = 1
+    #matrix of data (for each year, we save a separate file)
+    #levels_of_IC95, idsegment, rep
+    mat_data_to_IC95 <- ref_segment %>%
+      select_at(levels_to_IC95) %>%
+      distinct_at(levels_to_IC95) 
+    
+    start_time <- Sys.time()
+    cat(str_c("\n Prep data for IC95 in ", years_to_IC95[y], " \n"))
+    progress_bar <- txtProgressBar(min=0, max=nblocks*length(unique(files_data_to_IC95$file)), style = 3, width = 50, char="=")
+    step_bar <- 1
+    # f <- "modelyear_deltagamma_full_sample_block_#nblock#_#year#_2023.Rdata"
+    
+    #then loop over each file names to load (corresponding to values) in files_data_to_IC95
+    for (f in unique(files_data_to_IC95$file))
+    {
+      # f <-  files_data_to_IC95$file[1]
+      #the values stored in the current file 
+      t_values <- files_data_to_IC95[files_data_to_IC95$file==f,]$value
+      t_mat_t_values <- as.data.frame(matrix(NA, ncol = length(t_values)+length(levels_to_IC95),nrow=0,
+                                             dimnames = list(c(),c(levels_to_IC95,t_values))))
+      
+      #load files, one for each block
+      #several values are in the same file
+      #so we don't want to load them multiple time, but instead load all values when they are available
+      for (b in 1:nblocks)
+      {
+        # b=1
+        temp <- loadRData(file=paste0(t_dir_files,str_replace_all(f,c("#nblock#"=as.character(b),
+                                                   "#year#"=as.character(years_to_IC95[y]))
+        )))
+        if (length(dim(temp))>2)
+        {
+          #working on an array (deltagamma files)
+          #in 2023 version of EDA Bootstrap
+          #dims are (values, idsegment,rep)
+          #only one year per file, 1001 rep
+          
+          temp2 <- as.data.frame(matrix(
+            temp[c("idsegment","rep",t_values),,], 
+            ncol= length(t_values)+2, 
+            nrow=dim(temp[t_values,,])[3]*dim(temp[t_values,,])[2], 
+            byrow=TRUE,
+            dimnames=list(c(),c("idsegment","rep",t_values))
+          )) %>%
+            #convert t_values columns to numerics
+            mutate(across(-c(1,2,),as.numeric)) %>%
+            left_join(ref_segment,by="idsegment") %>%
+            # arrange(idsegment,as.integer(rep)) %>%
+            group_by_at(c(levels_to_IC95)) %>%
+            #summarise for each idsegment 
+            summarise_at(.vars = t_values,
+                         .fun=list(qlow=~round(quantile(.x,probs = 0.025,na.rm=T)),
+                                   qmed=~round(quantile(.x,probs = 0.5,na.rm=T)),
+                                   qhigh=~round(quantile(.x,probs = 0.975,na.rm=T)),
+                                   qmean=~round(mean(.x,na.rm=T))))
+          
+          #then store temporary results in t_mat_t_values
+          t_mat_t_values <- rbind.data.frame(t_mat_t_values, temp2) #%>%
+            # group_by_at(c(levels_to_IC95,"rep")) %>%
+            # #sum for each rep within an EMU (and country)
+            # summarise_at(.vars = t_values,sum,na.rm=TRUE) %>%
+            # mutate(rep=as.integer(rep))
+          
+          rm(temp2)
+          
+          
+          # 
+          # 
+          # test3 <- as.data.frame(test2)
+          # quantile(test3[test3$emu=='FR_Garo',]$nyellow_o,probs=c(0.025,0.5,0.975))
+        } else {
+          #working on data.frames  (2 dimensions, mulitnomial silver and size files)
+          temp2 <- temp[,c("idsegment","rep",t_values)] %>%
+            #convert t_values columns to numerics
+            # mutate(across(-c(1,2,),as.numeric)) %>%
+            left_join(ref_segment,by="idsegment") %>%
+            # arrange(idsegment,as.integer(rep)) %>%
+            group_by_at(c(levels_to_IC95)) %>%
+            #sum for each rep within an EMU (and country)
+            summarise_at(.vars = t_values,
+                         .fun=list(qlow=~round(quantile(.x,probs = 0.025,na.rm=T)),
+                                   qmed=~round(quantile(.x,probs = 0.5,na.rm=T)),
+                                   qhigh=~round(quantile(.x,probs = 0.975,na.rm=T)),
+                                   qmean=~round(mean(.x,na.rm=T))))
+          
+          #then store temporary results in t_mat_t_values
+          #and add t_values to previous sum values
+          #with grouping variable (levels_to_IC95,rep)
+          t_mat_t_values <- rbind.data.frame(t_mat_t_values, temp2) #%>%
+            # group_by_at(c(levels_to_IC95,"rep")) %>%
+            # #sum for each rep within an EMU (and country)
+            # summarise_at(.vars = t_values,sum,na.rm=TRUE) %>%
+            # mutate(rep=as.integer(rep))
+          
+          rm(temp2)
+          
+          
+        }
+        rm(temp)
+        step_bar <- step_bar +1
+        setTxtProgressBar(progress_bar, value = step_bar)  
+      }
+      #when all block files have been loaded
+      #Save results of t_values in mat_data_to_IC95
+      mat_data_to_IC95 <- mat_data_to_IC95 %>%
+        left_join(t_mat_t_values,by=c(levels_to_IC95))
+      rm(t_mat_t_values)
+    }
+    #and finally, save files of stat, 1 file par year
+    #save for each combination of levels_to_IC95
+    save(mat_data_to_IC95,file=paste0(t_dir_files,"stat_IC95_idsegment_",years_to_IC95[y],"_2023.Rdata"))
+    close(progress_bar)
+    end_time <- Sys.time()
+    cat(str_c("\n Prep data for IC95 in ", years_to_IC95[y]," : ",round(difftime(end_time, start_time, units = "mins"),1)," min. \n"))
+    rm(progress_bar)
+  }
+}
+
+
+#this function works on bootstrapped raw predictions at the idsegment level
+#it should be launch only 1 time per year and segment
+#for each idsegment, it takes biomass/abundance and calculate the biomass produce by each type of wetted surface (other than streams)
+#it needs the unitary coef of productivity for each type of water surface and the surface of each type of water for each id_segment--> in p_rn_rna
+#it saves the mean and med biomass for each type of water surface in the same files as the ones loaded
+distr_values_from_boot <- function(p_rn_rna,p_named_co,p_years,p_file_dir,p_IC95file_name,p_values){
+  # setwd("~/GIT/eda_model/eda2.3/report/report_france_2023/data/IC95_iseg_Rdata");p_years=1985;
+  # setwd("C:/Users/julie/Desktop/R/Rdata_save/IC95_idseg/");p_years=1985; p_rn_rna = t_rn_rna;p_named_co = named_co;p_file_dir="C:/Users/julie/Desktop/R/Rdata_save/IC95_idseg/"
+
+  #transform vector of coefficient into diagonal matrix (to perform multiplication)
+  t_mat_co= diag(p_named_co)
+  colnames(t_mat_co) <- paste("cont_",names(p_named_co),sep="")
+  
+  #matrix of corrected surface (by coefficient, with a matrix multiplication) for each type of other wetted surface
+  t_mat_co_2 <- as.data.frame(as.matrix(p_rn_rna %>% select (wettedasurface_riverm2, #large rivers 
+                                                            wettedasurface_estuarym2,
+                                                            wettedasurface_lagoonm2,
+                                                            wettedasurface_reservoirm2,
+                                                            wettedasurface_lakem2) %>% replace(is.na(.), 0)) %*% t_mat_co)
+  
+  t_mat_co_2 <- cbind.data.frame(p_rn_rna[,c("idsegment","wettedsurfaceotherm2","coeffwettedsurfaceother")],t_mat_co_2) %>%
+    #for each segment, we calculate the contribution to final coeffwettedsurfaceother
+    #this value will be then multiply by Abundance and Biomass produce by the watersurface 
+    #to get respective contribution for biomass and abundance at each type of other water surfaces
+    mutate_at(colnames(t_mat_co),~round(./(wettedsurfaceotherm2*coeffwettedsurfaceother),3)) %>%
+    #replace NA (divied by 0) with 0
+    replace(is.na(.), 0) %>%
+    select(-c(wettedsurfaceotherm2,coeffwettedsurfaceother)) %>%
+    arrange(idsegment)
+    
+  #name format of IC95 files
+  t_IC95_file_name <- p_IC95file_name 
+  
+  #column names to work one
+  t_cols_to_dis <- p_values
+  
+  i = 1
+  gc()
+  
+  #loop on the specified period
+  progress_bar <- txtProgressBar(min=0, max=length(p_years), style = 3, width = 50, char="=")
+  for (y in p_years)
+  {
+    # y=1985
+    
+    #load file
+    temp <- loadRData(file=paste0(p_file_dir,str_replace_all(t_IC95_file_name,c("#year#"=as.character(y)))))
+    
+    #keep only selected columns
+    temp2 <- temp %>%
+          select_at(c("idsegment",t_cols_to_dis)) %>%
+          arrange(idsegment) #to ensure that all idsegment are in the same order
+
+    # #for each t_col_dis we calculate the contribution of each type of water surface 
+    # #with contribution calculate in t_mat_co_2 for each idsegment
+    temp2 <- temp2 %>%
+    mutate_at(t_cols_to_dis,#[c],
+              ~round(.x*t_mat_co_2[,-c(1)]))
+    
+    #mutate creates data.frame within data.frame
+    #so we unnest it
+    temp2 <- temp2 %>%
+      unnest(cols = -c(1),names_sep="_")
+
+    #add new columns to initial load
+    #and format (when abundance --> one decimal, when biomass --> no decimal)
+    mat_IC95_seg <- temp %>%
+      inner_join(temp2,by="idsegment") %>%
+      #when abundance, round to nearest decimal
+      mutate(across(starts_with("n"),\(x) round(x,1))) %>%
+      #when biomass, round to nearest integer
+      mutate(across(starts_with("b"),\(x) round(x)))
+    
+    #save to contrib_ file
+    save(mat_IC95_seg,file=paste0(p_file_dir,"contrib_",str_replace_all(t_IC95_file_name,c("#year#"=as.character(y)))))
+    
+    rm(temp,temp2,mat_IC95_seg)
+    gc()
+
+    i <- i+1
+    setTxtProgressBar(progress_bar, value = i)  
+  }
+  
+  close(progress_bar)
+  rm(progress_bar)
+}
+
+
+#this function consolidate a synthetic dataframes of all IC95 on a specified list of values
+#during a specific period
+#the level of gathering could also be supplied, if not, all data are recovered
+get_rslts_from_boot <- function(p_years,t_dir_files,t_IC95_file_name,p_levels="all",p_values="all"){
+  
+  require(purrr)
+  # p_values <- c("nsilver","bsilver");p_levels <- "all"; p_years <- c(1985:2021);t_dir_files <- dir_files;t_IC95_file_name <- IC95_file_name
+  
+  # #where are the IC95 files created post bootstrap
+  # t_dir_files <- paste0(ddatawd,"IC95_Rdata/")
+  
+  # #name format of IC95 files
+  # t_IC95_file_name <- "stat_IC95_#year#_2023.Rdata"
+  
+  
+  #pour l'instant l'option des p_values en param est supprimÃ©e, on prend tout. il faudrait mieux gÃ©rer car parfois le qmean, qlow n'est pas Ã  la fin (cf fichier idsegment avec contrib)
+  # #suffix of IC95 of column names
+  # value_low <- "_qlow"#2.5%
+  # value_med <- "_qmed"#50%
+  # value_high <- "_qhigh"#97.5%
+  # 
+  # #create column names (in IC95 bootstrapfiles) for values
+  # t_cols <- paste(rep(p_values, each = 3), c(value_low,value_med,value_high), sep = "")
+  
+  i = 1
+  
+  #loop on the specified period
+  progress_bar <- txtProgressBar(min=0, max=length(p_years), style = 3, width = 50, char="=")
+  for (y in p_years)
+  {
+    # y=1986
+    
+    #load file
+    temp <- loadRData(file=paste0(t_dir_files,str_replace_all(t_IC95_file_name,c("#year#"=as.character(y)))))
+    
+    if (i==1){
+      #first time we load a file
+      if (p_levels[1] == 'all'){
+        #no levels in argument, get all levels (all non numerical columns)
+        #first time we load a file (we assume that all IC95 files are build identitacally)
+        #levels columns
+        #select all numerical column names
+        t_cols <- colnames(temp %>% select_if(is.numeric))
+        t_col_levels <- colnames(temp %>% select_if(negate(is.numeric)))
+        t_cols <- c(t_col_levels,t_cols)
+        #create new data frame
+        final <- temp %>%
+              #ungroup tible
+              ungroup() %>%
+              #keep only specified levels + specified numerical columns
+              select(any_of(t_cols)) %>%
+              #add year
+              mutate (year=y) %>%
+              #reorder columns
+              select(year, everything())
+      } else {
+        #select all numerical column names
+        t_cols <- colnames(temp %>% select_if(is.numeric))
+        #keep only levels specified and other smaller levels (on the left in the table) should be kept to 'all' only
+        #first get column names of non numerical levels
+        t_col_levels <- temp %>% 
+          keep(negate(is.numeric)) %>% 
+          names() 
+        #then isolate smaller levels (on the level, so smaller index)
+        #each columns in this vector would be limited to 'all' value with a filter on dataframe
+        t_col_levels_all <- t_col_levels[0:(min(which(t_col_levels %in% p_levels))-1)]
+        #and isolate upper level, which will be kept
+        t_col_levels_up <- t_col_levels[(max(which(t_col_levels %in% p_levels))):length(t_col_levels)]
+        t_cols <- c(p_levels,t_col_levels_up,t_cols)
+        #create new data frame
+        final <- temp %>%
+              #ungroup tible
+              ungroup() %>%
+              #select only rows where non specified level columns with smaller level limited == 'All'
+              filter(if_all(t_col_levels_all, ~.=="All")) %>%
+              #keep only specified levels + specified numerical columns
+              select(any_of(t_cols)) %>%
+              #add year
+              mutate (year=y) %>%
+              #reorder columns
+              select(year, everything())
+      }
+      
+    } else {
+      #dataframe already exists
+      #rbind
+      if (p_levels[1] == 'all'){
+        
+        final <- rbind.data.frame(final,  test <- temp %>%
+                                          #ungroup tible
+                                          ungroup() %>%
+                                          #keep only specified levels + specified numerical columns
+                                          select(any_of(t_cols)) %>%
+                                          #add year
+                                          mutate (year=y) %>%
+                                          #reorder columns
+                                          select(year, everything())
+            )
+      } else {
+        final <- rbind.data.frame(final,  final <- temp %>%
+                                          #ungroup tible
+                                          ungroup() %>%
+                                          #select only rows where non specified level columns with smaller level limited == 'All'
+                                          filter(if_all(t_col_levels_all, ~.=="All")) %>%
+                                          #keep only specified levels + specified numerical columns
+                                          select(any_of(t_cols)) %>%
+                                          #add year
+                                          mutate (year=y) %>%
+                                          #reorder columns
+                                          select(year, everything())
+            )
+      }
+    }
+
+    #to avoir multiple load of column names
+    i <- i+1
+    setTxtProgressBar(progress_bar, value = i)  
+  }
+  close(progress_bar)
+  rm(progress_bar)
+  
+  return(final)
+}
+
+```
+
+### Results exploration
 ```{r result_exploration, echo=FALSE, eval=FALSE}
 load(file=str_c(ddatawd, "rn_rna_predict.Rdata")) # 512711
 load(file=str_c(ddatawd, "table_weight_silver.Rdata"))
@@ -11884,157 +12604,758 @@ bind_rows(
 				booktabs=TRUE,
 				include.rownames = FALSE)
 
-#########################################################################
-########## NEW TABLE with CI, based upon Bootstrap dataset ##############
-#########################################################################
-#we build a dataset that contains med and CI95% values of density, abundance and biomass for yellow and silver eels
-#data are grouped by EMU
-#this is done only for FR but could easily be updated with the filter() function
-#to prevent R to crash beacause of lack of memory, we work on eacy annualy dataset individually and then bind the results together
 
-#first specify the years
-years <- 1985:1986
-
-#create a dataset which will saved grouped results
-
-final_table <- data.frame(matrix(ncol = 41, nrow = 0))
-progress_bar <- txtProgressBar(min=0, max=length(years), style = 3, width = 50, char="=")
-for(i in 1:length(years))
-{
-  # i=1
-  #the names of files
-  #med values
-  rdata_med <- str_c(ddatawd,paste0("modelyear_complete_med_",years[i],"_2023.Rdata"))
-  #CI 2.5%
-  rdata_025 <- str_c(ddatawd,paste0("modelyear_complete_025_",years[i],"_2023.Rdata"))
-  #CI 97.5%
-  rdata_975 <- str_c(ddatawd,paste0("modelyear_complete_975_",years[i],"_2023.Rdata"))
-  
-  #load data in 3 distinct arrays, transformed into data.frame (because we have only 1 year)
-  data_med <- as.data.frame(t(loadRData(rdata_med)[,,1]))
-  data_025 <- as.data.frame(t(loadRData(rdata_025)[,,1]))
-  data_975 <- as.data.frame(t(loadRData(rdata_975)[,,1]))
-  
-  #all datasets are ordered by idsegment, so we could bind them on the 1st dimension 
-  #we first remove duplicated columns and then rename columns (name of values) to add CI suffix 
-  col_to_removes <- which(colnames(data_025) %in% c("delta", "gamma", "density", "density025","density975","idsegment","emu","country","sexratio"))
-  data_025 <- data_025[,-col_to_removes]
-  colnames(data_025) <- paste(colnames(data_025) , "025", sep="_")
-  data_975 <- data_975[,-col_to_removes]
-  colnames(data_975) <- paste(colnames(data_975) , "975", sep="_")
-  
-  #bind arrays
-  data_med_CI <- cbind(cbind(data_med,data_025),data_975)
-  rm(data_med,data_025,data_975)#to free memory
-
-  #change type of column to numeric (they are all in character)
-  data_med_CI <- data_med_CI %>%
-                    mutate(across(colnames(data_med_CI)[-which(colnames(data_med_CI) %in% c("idsegment","emu","country"))], as.numeric))
-  
-  #group by emu's
-  temp <- data_med_CI %>%
-        filter(country=='FR',
-               substr(emu,1,2)=='FR') %>%
-        group_by(emu) %>%
-          summarize("density"=mean(density, na.rm=TRUE),
-                    "density025"=mean(density025, na.rm=TRUE),
-                    "density975"=mean(density975, na.rm=TRUE),
-    								"nyellow_r"=round(sum(nyellow_r, na.rm=TRUE)/10^6, 3),	
-    								"nyellow_r_025"=round(sum(nyellow_r_025, na.rm=TRUE)/10^6, 3),
-    								"nyellow_r_975"=round(sum(nyellow_r_975, na.rm=TRUE)/10^6, 3),
-    								"nyellow_o"=round(sum(nyellow_o, na.rm=TRUE)/10^6,3),		
-    								"nyellow_o_025"=round(sum(nyellow_o_025, na.rm=TRUE)/10^6, 3),
-    								"nyellow_o_975"=round(sum(nyellow_o_975, na.rm=TRUE)/10^6, 3),
-    								"nyellow"=round(sum(nyellow, na.rm=TRUE)/10^6,3),
-      							"nyellow_025"=round(sum(nyellow_025, na.rm=TRUE)/10^6, 3),
-    								"nyellow_975"=round(sum(nyellow_975, na.rm=TRUE)/10^6, 3),
-      							"nsilver_r"=round(sum(nsilver_r, na.rm=TRUE)/10^6, 3),	
-    								"nsilver_r_025"=round(sum(nsilver_r_025, na.rm=TRUE)/10^6, 3),
-    								"nsilver_r_975"=round(sum(nsilver_r_975, na.rm=TRUE)/10^6, 3),
-    								"nsilver_o"=round(sum(nsilver_o, na.rm=TRUE)/10^6,3),		
-    								"nsilver_o_025"=round(sum(nsilver_o_025, na.rm=TRUE)/10^6, 3),
-    								"nsilver_o_975"=round(sum(nsilver_o_975, na.rm=TRUE)/10^6, 3),
-    								"nsilver"=round(sum(nsilver, na.rm=TRUE)/10^6,3),
-      							"nsilver_025"=round(sum(nsilver_025, na.rm=TRUE)/10^6, 3),
-    								"nsilver_975"=round(sum(nsilver_975, na.rm=TRUE)/10^6, 3),
-    								"nmale"=round(sum(nmale, na.rm=TRUE)/10^6,3),
-      							"nmale_025"=round(sum(nmale_025, na.rm=TRUE)/10^6, 3),
-    								"nmale_975"=round(sum(nmale_975, na.rm=TRUE)/10^6, 3),
-    								"nfemale"=round(sum(nfemale, na.rm=TRUE)/10^6,3),
-      							"nfemale_025"=round(sum(nfemale_025, na.rm=TRUE)/10^6, 3),
-    								"nfemale_975"=round(sum(nfemale_975, na.rm=TRUE)/10^6, 3),
-      							"byellow"=round(sum(byellow, na.rm=TRUE)/10^6,3),
-      							"byellow_025"=round(sum(byellow_025, na.rm=TRUE)/10^6, 3),
-    								"byellow_975"=round(sum(byellow_975, na.rm=TRUE)/10^6, 3),
-      							"bsilver"=round(sum(bsilver, na.rm=TRUE)/10^6,3),
-      							"bsilver_025"=round(sum(bsilver_025, na.rm=TRUE)/10^6, 3),
-    								"bsilver_975"=round(sum(bsilver_975, na.rm=TRUE)/10^6, 3),
-    								"bmale"=round(sum(bmale, na.rm=TRUE)/10^6,3),
-      							"bmale_025"=round(sum(bmale_025, na.rm=TRUE)/10^6, 3),
-    								"bmale_975"=round(sum(bmale_975, na.rm=TRUE)/10^6, 3),
-    								"bfemale"=round(sum(bfemale, na.rm=TRUE)/10^6,3),
-      							"bfemale_025"=round(sum(bfemale_025, na.rm=TRUE)/10^6, 3),
-    								"bfemale_975"=round(sum(bfemale_975, na.rm=TRUE)/10^6, 3)
-          )
-  
-  temp <- cbind("years"=as.matrix(rep(years[i],nrow(temp))),temp)
-
-  final_table <- rbind.data.frame(final_table,temp)
-  setTxtProgressBar(progress_bar, value = i)
-}
-
-close(progress_bar)
-
-#add summary per year
-final_table <- rbind.data.frame(final_table,
-                                temp <- final_table %>%
-                                  group_by(years) %>%
-                                  summarize("emu" = "All",
-                                            "density"=mean(density, na.rm=TRUE),
-                                            "density025"=mean(density025, na.rm=TRUE),
-                                            "density975"=mean(density975, na.rm=TRUE),
-                                  					"nyellow_r"=sum(nyellow_r, na.rm=TRUE),	
-                                  					"nyellow_r_025"=round(mean(nyellow_r_025, na.rm=TRUE),
-                                  					"nyellow_r_975"=round(mean(nyellow_r_975, na.rm=TRUE),
-                                  					"nyellow_o"=sum(nyellow_o, na.rm=TRUE),		
-                                  					"nyellow_o_025"=round(mean(nyellow_o_025, na.rm=TRUE),
-                                  					"nyellow_o_975"=round(mean(nyellow_o_975, na.rm=TRUE),
-                                  					"nyellow"=sum(nyellow, na.rm=TRUE),
-                                  					"nyellow_025"=round(mean(nyellow_025, na.rm=TRUE),
-                                  					"nyellow_975"=round(mean(nyellow_975, na.rm=TRUE),
-                                  					"nsilver_r"=sum(nsilver_r, na.rm=TRUE),	
-                                  					"nsilver_r_025"=round(mean(nsilver_r_025, na.rm=TRUE),
-                                  					"nsilver_r_975"=round(mean(nsilver_r_975, na.rm=TRUE),
-                                  					"nsilver_o"=sum(nsilver_o, na.rm=TRUE),		
-                                  					"nsilver_o_025"=round(mean(nsilver_o_025, na.rm=TRUE),
-                                  					"nsilver_o_975"=round(mean(nsilver_o_975, na.rm=TRUE),
-                                  					"nsilver"=sum(nsilver, na.rm=TRUE),
-                                  					"nsilver_025"=round(mean(nsilver_025, na.rm=TRUE),
-                                  					"nsilver_975"=round(mean(nsilver_975, na.rm=TRUE),
-                                  					"nmale"=sum(nmale, na.rm=TRUE),
-                                  					"nmale_025"=round(mean(nmale_025, na.rm=TRUE),
-                                  					"nmale_975"=round(mean(nmale_975, na.rm=TRUE),
-                                  					"nfemale"=sum(nfemale, na.rm=TRUE),
-                                  					"nfemale_025"=round(mean(nfemale_025, na.rm=TRUE),
-                                  					"nfemale_975"=round(mean(nfemale_975, na.rm=TRUE),
-                                  					"byellow"=sum(byellow, na.rm=TRUE),
-                                  					"byellow_025"=round(mean(byellow_025, na.rm=TRUE),
-                                  					"byellow_975"=round(mean(byellow_975, na.rm=TRUE),
-                                  					"bsilver"=sum(bsilver, na.rm=TRUE),
-                                  					"bsilver_025"=round(mean(bsilver_025, na.rm=TRUE),
-                                  					"bsilver_975"=round(mean(bsilver_975, na.rm=TRUE),
-                                  					"bmale"=sum(bmale, na.rm=TRUE),
-                                  					"bmale_025"=round(mean(bmale_025, na.rm=TRUE),
-                                  					"bmale_975"=round(mean(bmale_975, na.rm=TRUE),
-                                  					"bfemale"=sum(bfemale, na.rm=TRUE),
-                                  					"bfemale_025"=round(mean(bfemale_025, na.rm=TRUE),3),
-                                  					"bfemale_975"=round(mean(bfemale_975, na.rm=TRUE),3))
-            )
-  
-  
 save(vvv, file=paste0(ddatawd,"vvv_2023.Rdata"))
 
 ```
+
+### Results exploration, version 2024
+```{r results_for_report, echo=FALSE, eval=FALSE}
+#in this chunk we built Rdata or csv files used in the Eels report for french ministry
+
+#################################################################################################################################
+#Compute IC95 for specified values and specified levels
+#one IC95 file per year, saved in the samed directory as the raw boot files
+
+
+#JRT 19/04/2024 : for now, FR_Cors has been deleted from rn_rna (don't know why)
+#the code will have to be modified in several places (Data integration, Silvering, Transport, etc...)
+#For know, due to lack of time we get emu of FR_Cors in dbeel.
+temp <- dbGetQuery(con,"select idsegment,emu  from france.rna where emu='FR_Cors'")
+
+load(file=str_c(ddatawd, "rn_rna_predict.Rdata"))
+t_rn_rna <- rn_rna_predict %>% 
+              filter (country=="FR") %>% 
+              select (idsegment,emu,country) %>%
+              left_join(temp,by="idsegment",suffix=c("",".t")) %>%
+              mutate(emu = case_when(!is.na(emu.t) ~ emu.t,
+                                     TRUE ~ emu)) %>%
+              select(-emu.t)
+rm(temp)
+rm(rn_rna_predict)
+
+save(t_rn_rna,file=paste0(ddatawd,"t_rn_rna_emu_Corse.RData"))
+
+#the values on which we will compute IC95
+  data_to_IC95 <- c("nyellow_o",
+                    "nyellow_r",
+                    "nyellow",
+                    "byellowr",
+                    "byelloww",
+                    "byellow",
+                    "bsilver_o",
+                    "bsilver_r",
+                    "bsilver",
+                    "nsilver",
+                    "nsilver_o",
+                    "nsilver_r",
+                    "nmale",
+                    "nfemale",
+                    "bmale",
+                    "bfemale")
+
+levels <- c("emu","country")
+
+#for no dam predictions
+years <- c(1985,2021)
+file_names_format <- "modelyear_nodam"
+build_IC95_from_boot(t_rn_rna,years,data_to_IC95,paste0(ddatawd,"no_dam/"),file_names_format,levels)
+
+# for normal predictions
+years <- c(1985:2021)
+file_names_format <- "modelyear"
+build_IC95_from_boot(t_rn_rna,years,data_to_IC95,paste0(ddatawd,"no_dam/"),file_names_format,levels)
+#################################################################################################################################
+
+
+
+#################################################################################################################################
+#Compute IC95 at the idsegment level 
+#(required to distribute abundance and biomass among water surfaces types)
+#one IC95 file per year, saved in the samed directory as the raw boot files
+
+
+#JRT 19/04/2024 : for now, FR_Cors has been deleted from rn_rna (don't know why)
+#the code will have to be modified in several places (Data integration, Silvering, Transport, etc...)
+#For know, due to lack of time we get emu of FR_Cors in dbeel.
+
+load(file=paste0(ddatawd,"t_rn_rna_emu_Corse.RData"))
+
+#the values on which we will compute IC95
+  data_to_IC95 <- c("nyellow_o",
+                    "nyellow_r",
+                    "nyellow",
+                    "byellowr",
+                    "byelloww",
+                    "byellow",
+                    "bsilver_o",
+                    "bsilver_r",
+                    "bsilver",
+                    "nsilver",
+                    "nsilver_o",
+                    "nsilver_r",
+                    "nmale",
+                    "nfemale",
+                    "bmale",
+                    "bfemale")
+
+levels <- c("emu","country")
+
+#for no dam predictions
+years <- c(1985)#,2021)
+file_names_format <- "modelyear_nodam"
+build_IC95_id_segment_from_boot(t_rn_rna,years,data_to_IC95,paste0(ddatawd,"no_dam/"),file_names_format)
+
+# for normal predictions
+years <- c(1985:2021)
+file_names_format <- "modelyear"
+build_IC95_from_boot(t_rn_rna,years,data_to_IC95,paste0(ddatawd,"no_dam/"),file_names_format,levels)
+#################################################################################################################################
+
+
+
+
+#################################################################################################################################
+#Repartition of biomass and abundancebetween wetted surface type, for each IDsegment
+# setwd("C:/Users/julie/Desktop/R")
+
+load(file=str_c(ddatawd, "rn_rna_predict.Rdata")) 
+t_rn_rna <- rn_rna_predict %>% filter (country=="FR") %>% select (idsegment,
+                                                            wettedsurfaceotherm2, #total surface of other water surfaces 
+                                                            coeffwettedsurfaceother,#coeff of productivity for all other wetted surface
+                                                            wettedasurface_riverm2, #large rivers 
+                                                            wettedasurface_estuarym2,
+                                                            wettedasurface_lagoonm2,
+                                                            wettedasurface_reservoirm2,
+                                                            wettedasurface_lakem2)
+rm(rn_rna_predict)
+
+#matrix of coeff (must be in the same order as wetted surface type in p_rn_rna to perform a matrix product)
+named_co <- c(
+	"large_river"=0.15,
+	"estuaries"=1,#similar as lagoon
+	"lagoon"=1,#for laggon
+	"reservoir"=0.05,#for reservoirs
+	"lake"=0.11)#for lakes
+
+#value to distribute (columns in IDsegment95 dataframe)
+#for now we work only on biomasses of type others
+data_to_dis <-  c("byelloww",
+                  "bsilver_o",
+                  "nsilver_o",
+                  "nyellow_o")
+#the mean and med suffix for data to distribute
+#suffix of IC95 of column names
+value_med <- "_qmed"#50%
+value_mean <- "_qmean"#mean%
+
+t_cols_to_dis <- paste(rep(data_to_dis, each = 2), c(value_med,value_mean), sep = "")
+
+t_dir_files <- paste0(ddatawd,"no_dam/")
+t_IC95_file_name <- "stat_IC95_idsegment_#year#_2023.Rdata"
+#launch function to modify IC_95 files at the segment level
+#it will create new files (prefix with contrib_) located in the specified directory
+distr_values_from_boot(t_rn_rna,named_co,c(1985),t_dir_files,t_IC95_file_name,t_cols_to_dis)
+
+rm(t_rn_rna)
+###############################################################################################################################
+
+
+
+#################################################################################################################################
+#Contrib for Biomass and Abundance IC95 at emu level
+#First load contrib ID95 for each segment  (computed previously)
+#group by emu (sum IC95)
+#save_to same file
+
+
+file_name <- "contrib_stat_IC95_idsegment_#year#_2023.Rdata"# "contrib_stat_IC95_#year#_2023.Rdata"
+
+#JRT 19/04/2024 : for now, FR_Cors has been deleted from rn_rna 
+#the code will have to be modified in several places (Data integration, Silvering, Transport, etc...)
+#For know, due to lack of time we get emu of FR_Cors in dbeel.
+temp <- dbGetQuery(con,"select idsegment,emu  from france.rna where emu='FR_Cors'")
+
+load(file=str_c(ddatawd, "rn_rna_predict.Rdata"))
+t_rn_rna <- rn_rna_predict %>% 
+              filter (country=="FR") %>% 
+              select (idsegment,emu) %>%
+              left_join(temp,by="idsegment",suffix=c("",".t")) %>%
+              mutate(emu = case_when(!is.na(emu.t) ~ emu.t,
+                                     TRUE ~ emu)) %>%
+              select(-emu.t)
+                    
+
+rm(temp)         
+rm(rn_rna_predict)
+
+
+#loop on the specified period
+#for each year, load IC95 file and group by emu
+#save file
+#
+i=1
+p_years <- 1985#1985:2021
+progress_bar <- txtProgressBar(min=0, max=length(p_years), style = 3, width = 50, char="=")
+for (y in p_years)
+{
+  # y=1985
+  temp <- loadRData(file=paste0(ddatawd,str_replace_all(file_name,c("#year#"=as.character(y)))))
+  
+  temp <- t_rn_rna %>%
+          left_join(temp,by="idsegment") %>%
+          group_by(emu) %>%
+          #remove emu not starting with "FR" %>%
+          filter(substr(emu,1,2)=='FR') %>%
+          summarise_if(is.numeric,sum,na.rm=TRUE) %>%
+          ungroup()  %>%
+          bind_rows(summarise(.,
+                    across(where(is.numeric), sum),
+                    across(where(is.character), ~"All")))
+  
+  
+  save(temp,file=paste0(ddatawd,str_replace_all(file_name,c("#year#"=as.character(y),"_idsegment"="_emu"))))
+  rm(temp)
+  
+  i <- i+1
+  setTxtProgressBar(progress_bar, value = i)  
+}
+close(progress_bar)
+rm(progress_bar)
+rm(t_rn_rna)
+
+
+#when above has already been launched above, consolidate in one file
+IC95_res_file_name<- "contrib_stat_IC95_#year#_2023.Rdata"
+#where are the IC95 files created post bootstrap
+dir_files <- paste0(ddatawd,"IC95_Rdata/")
+
+final <- get_rslts_from_boot(c(1985:2021),"all",dir_files,IC95_file_name,"all")
+
+#transform values in millions (abundance) and Tons biomass (initially in g)
+#divide by 1e6 every numeric value
+final <- final %>% mutate(across(is.numeric & -c(1),\(x) round(x/1e6,3)))
+sel_cols <- c("emu","year",sort(final %>% select(starts_with("bsilver")) %>% names))
+
+write.csv(final[,sel_cols],file="extract_bsilver.csv")
+```
+
+### Tables for report, version 2024
+```{r tables_for_report, echo=FALSE, eval=FALSE}
+
+require(dplyr)
+require(stringr)
+
+#########################################################################################"
+#table of wetted surface per emu
+#corrected emus of France
+mat_emu <- loadRData(paste0(ddatawd,"t_rn_rna_emu_Corse.RData"))
+#list of idsegment with surface
+mat_idseg <- loadRData(file=str_c(ddatawd, "rn_rna_predict.Rdata"))
+mat_idseg <- mat_idseg %>% 
+              select(idsegment, name, starts_with("wetted")) %>%
+              inner_join(mat_emu,by="idsegment")
+
+mat_emus <- mat_idseg %>%
+              filter(substr(emu,1,2) == 'FR') %>%
+              group_by(emu) %>%
+              summarise_if(is.numeric,sum,na.rm=TRUE) %>%
+              ungroup() %>%
+              add_row(emu = "Total", summarise(., across(where(is.numeric), sum)))
+              
+write.csv(mat_emus,file=paste0(tablewd,"surface_waters.csv"))
+
+#list of idsgment of type laggoon, with emu and names
+mat_idsegment <- mat_idseg %>%
+              filter(substr(emu,1,2) == 'FR' & wettedasurface_lagoonm2>0) %>%
+              relocate(idsegment,emu,name)
+              
+write.csv(mat_idsegment,file=paste0(tablewd,"lagoons_EDA.csv"))
+
+rm(mat_emu,mat_emus,mat_idseg,mat_idsegment)
+#########################################################################################"
+#tables of nyellow (r et o), nsilver (r et 0), nmale, nfemale, Bmale, Bfemale, Byellow, Bsilver, 2010-2021
+#2 distincts tables (table III.5 and III.6) in technical report
+#data are located in stat_IC95 files (with ou without dams)
+
+detach("package:plyr", unload=TRUE)
+years <- c(1985:2021)
+file_name <- "stat_IC95_#year#_2023.Rdata"
+dir_files <- "e:/Rdata/IC95/"
+values <- c("nsilver_r","nsilver_o","nsilver",
+            "bsilver_r","bsilver_o","bsilver",
+            "bmale","bfemale",
+            "nmale", "nfemale",
+            "nyellow_r","nyellow_o","nyellow",
+            "byellowr","byelloww","byellow")
+
+abund_round <- 2 #abundance are rounded to the nearest 2nd decimal
+abund_unit <- 1e6 #abundance are divided by 1e6 (in Millions)
+bio_round <- 3 #biomass are rounded to the nearest 3rd decimal
+bio_unit <- 1e6 #biomass are divided by 1e6 (in Tons)
+final <- as.data.frame(matrix(NA,
+                              nrow=0,
+                              ncol=(length(values)*4)+1))#year, 4 quantiles by values
+for (y in years){
+  #y = 2010  
+  temp <- loadRData(file=paste0(dir_files,str_replace_all(file_name,c("#year#"=as.character(y)))))
+  
+  temp <- temp %>% 
+    ungroup() %>%
+    filter(emu=="All") %>% #only total year (not emu)
+    select(starts_with(values)) %>% 
+    mutate("year"=y) %>%
+    relocate(year) #first column
+  
+  final <- rbind(final,temp)
+}
+
+#reformatinf final dataset
+final <- final %>%
+  mutate(across(starts_with("n"),~./abund_unit)) %>% #abundance are expressed as specified with abund_unit
+  mutate(across(starts_with("n"),round,abund_round)) %>% #abundance are rounded as specified with abund_round
+  mutate(across(starts_with("b"),~./bio_unit)) %>% #biomass are expressed as specified with abund_unit
+  mutate(across(starts_with("b"),round,bio_round)) %>% #biomass are rounded as specified with abund_round
+  mutate(nsilver_r = paste(nsilver_r_qmed, 
+                         " [",
+                         nsilver_r_qlow,"-",
+                         nsilver_r_qhigh,"]",sep=""),
+         nsilver_o = paste(nsilver_o_qmed, 
+                         " [",
+                         nsilver_o_qlow,"-",
+                        nsilver_o_qhigh,"]",sep=""),
+         nsilver = paste(nsilver_qmed, 
+                         " [",
+                         nsilver_qlow,"-",
+                         nsilver_qhigh,"]",sep=""),
+         bsilver_r = paste(bsilver_r_qmed, 
+                         " [",
+                         bsilver_r_qlow,"-",
+                         bsilver_r_qhigh,"]",sep=""),
+         bsilver_o = paste(bsilver_o_qmed, 
+                         " [",
+                         bsilver_o_qlow,"-",
+                        bsilver_o_qhigh,"]",sep=""),
+         bsilver = paste(bsilver_qmed, 
+                         " [",
+                         bsilver_qlow,"-",
+                        bsilver_qhigh,"]",sep=""),
+         nmale = paste(nmale_qmed, 
+                         " [",
+                         nmale_qlow,"-",
+                         nmale_qhigh,"]",sep=""),
+         nfemale = paste(nfemale_qmed, 
+                         " [",
+                         nfemale_qlow,"-",
+                         nfemale_qhigh,"]",sep=""),
+         bmale = paste(bmale_qmed, 
+                         " [",
+                         bmale_qlow,"-",
+                         bmale_qhigh,"]",sep=""),
+         bfemale = paste(bfemale_qmed, 
+                         " [",
+                         bfemale_qlow,"-",
+                         bfemale_qhigh,"]",sep=""),
+         nyellow_r = paste(nyellow_r_qmed, 
+                         " [",
+                         nyellow_r_qlow,"-",
+                         nyellow_r_qhigh,"]",sep=""),
+         nyellow_o = paste(nyellow_o_qmed, 
+                         " [",
+                         nyellow_o_qlow,"-",
+                        nyellow_o_qhigh,"]",sep=""),
+         nyellow = paste(nyellow_qmed, 
+                         " [",
+                         nyellow_qlow,"-",
+                         nyellow_qhigh,"]",sep=""),
+         byellowr = paste(byellowr_qmed, 
+                         " [",
+                         byellowr_qlow,"-",
+                         byellowr_qhigh,"]",sep=""),
+         byelloww = paste(byelloww_qmed, 
+                         " [",
+                         byelloww_qlow,"-",
+                        byelloww_qhigh,"]",sep=""),
+         byellow = paste(byellow_qmed, 
+                         " [",
+                         byellow_qlow,"-",
+                        byellow_qhigh,"]",sep="")
+         ) %>%
+  select(year | ends_with(values)) 
+  # pivot_wider(names_from =year,values_from = ends_with(values)) 
+
+write.csv(final,file=paste0(tablewd,"table_III_5_III_6.csv"))
+
+#########################################################################################"
+#tables of nsivler for each EMU, 2010-2021
+#data are located in stat_IC95 files
+
+detach("package:plyr", unload=TRUE)
+
+years <- c(1985:2021)
+file_name <- "stat_IC95_#year#_2023.Rdata"
+dir_files <- "e:/Rdata/IC95/"
+values <- c("nsilver_r","nsilver_o","nsilver",
+            "bsilver_r","bsilver_o","bsilver",
+            "bmale","bfemale",
+            "nmale", "nfemale",
+            "nyellow_r","nyellow_o","nyellow",
+            "byellowr","byelloww","byellow")
+
+abund_round <- 1 #abundance are rounded to the nearest 2nd decimal
+abund_unit <- 1e3 #abundance are divided by 1e6 (in Thousands)
+bio_round <- 0 #biomass are rounded to the nearest 3rd decimal
+bio_unit <- 1e3 #biomass are divided by 1e3 (in Kg)
+final <- as.data.frame(matrix(NA,
+                              nrow=0,
+                              ncol=(length(values)*4)+2))#year,emu, 4 quantiles by values
+for (y in years){
+  #y = 2010  
+  temp <- loadRData(file=paste0(dir_files,str_replace_all(file_name,c("#year#"=as.character(y)))))
+  
+  temp <- temp[substr(temp$emu,1,2)=='FR',] %>% #if substr() is used within a filter() statement, Rstudio crash...
+    select(emu,starts_with(values)) %>% 
+    ungroup() %>%
+    #we compute a new sum line because the original sum lines has non FR emu in France.
+    add_row(emu = "Total", dplyr::summarise(., across(where(is.numeric), sum))) %>%
+    mutate("year"=y) %>%
+    relocate(year) #first column
+  
+  final <- rbind(final,temp)
+}
+
+#reformatinf final dataset
+#reformatinf final dataset
+final <- final %>%
+  mutate(across(starts_with("n"),~./abund_unit)) %>% #abundance are expressed as specified with abund_unit
+  mutate(across(starts_with("n"),round,abund_round)) %>% #abundance are rounded as specified with abund_round
+  mutate(across(starts_with("b"),~./bio_unit)) %>% #biomass are expressed as specified with abund_unit
+  mutate(across(starts_with("b"),round,bio_round)) %>% #biomass are rounded as specified with abund_round
+  mutate(nsilver_r = paste(nsilver_r_qmed, 
+                         " [",
+                         nsilver_r_qlow,"-",
+                         nsilver_r_qhigh,"]",sep=""),
+         nsilver_o = paste(nsilver_o_qmed, 
+                         " [",
+                         nsilver_o_qlow,"-",
+                        nsilver_o_qhigh,"]",sep=""),
+         nsilver = paste(nsilver_qmed, 
+                         " [",
+                         nsilver_qlow,"-",
+                         nsilver_qhigh,"]",sep=""),
+         bsilver_r = paste(bsilver_r_qmed, 
+                         " [",
+                         bsilver_r_qlow,"-",
+                         bsilver_r_qhigh,"]",sep=""),
+         bsilver_o = paste(bsilver_o_qmed, 
+                         " [",
+                         bsilver_o_qlow,"-",
+                        bsilver_o_qhigh,"]",sep=""),
+         bsilver = paste(bsilver_qmed, 
+                         " [",
+                         bsilver_qlow,"-",
+                        bsilver_qhigh,"]",sep=""),
+         nmale = paste(nmale_qmed, 
+                         " [",
+                         nmale_qlow,"-",
+                         nmale_qhigh,"]",sep=""),
+         nfemale = paste(nfemale_qmed, 
+                         " [",
+                         nfemale_qlow,"-",
+                         nfemale_qhigh,"]",sep=""),
+         bmale = paste(bmale_qmed, 
+                         " [",
+                         bmale_qlow,"-",
+                         bmale_qhigh,"]",sep=""),
+         bfemale = paste(bfemale_qmed, 
+                         " [",
+                         bfemale_qlow,"-",
+                         bfemale_qhigh,"]",sep=""),
+         nyellow_r = paste(nyellow_r_qmed, 
+                         " [",
+                         nyellow_r_qlow,"-",
+                         nyellow_r_qhigh,"]",sep=""),
+         nyellow_o = paste(nyellow_o_qmed, 
+                         " [",
+                         nyellow_o_qlow,"-",
+                        nyellow_o_qhigh,"]",sep=""),
+         nyellow = paste(nyellow_qmed, 
+                         " [",
+                         nyellow_qlow,"-",
+                         nyellow_qhigh,"]",sep=""),
+         byellowr = paste(byellowr_qmed, 
+                         " [",
+                         byellowr_qlow,"-",
+                         byellowr_qhigh,"]",sep=""),
+         byelloww = paste(byelloww_qmed, 
+                         " [",
+                         byelloww_qlow,"-",
+                        byelloww_qhigh,"]",sep=""),
+         byellow = paste(byellow_qmed, 
+                         " [",
+                         byellow_qlow,"-",
+                        byellow_qhigh,"]",sep="")
+         ) %>%
+  select(year | emu | ends_with(values)) %>%
+  # pivot_wider(names_from =year,values_from = nsilver_r) %>%
+  mutate(emu = case_when(emu== 'FR_Adou' ~ 'Adour',
+                         emu== 'FR_Arto' ~ 'Artois-Picardie',
+                         emu== 'FR_Bret' ~ 'Bretagne',
+                         emu== 'FR_Cors' ~ 'Corse',
+                         emu== 'FR_Garo' ~ 'Garonne',
+                         emu== 'FR_Loir' ~ 'Loire',
+                         emu== 'FR_Meus' ~ 'Meuse',
+                         emu== 'FR_Rhin' ~ 'Rhin',
+                         emu== 'FR_Rhon' ~ 'Rhône-Méditerrannée',
+                         emu== 'FR_Sein' ~ 'Seine-Normandie',
+                         emu== 'Total' ~'France',
+                         TRUE ~ 'Error')) %>%
+  relocate(year,emu)
+
+write.csv(final,file=paste0(tablewd,"abundance_biomass_EMUs.csv"))
+
+############################################################################
+require(xtable)
+
+#Table III.5 (Yellow eels summary per year)
+#without density
+#Nyellow for river
+#Nyellow for surface others
+#Nyellow total
+
+#first load data
+dataset <- read.csv(file=paste0(tablewd,"table_III_5_III_6.csv"))
+
+#columns to keep
+col_to_keep <- c("nyellow","nyellow_o","nyellow_r")
+dataset <- dataset %>%
+  select_at(c("year",col_to_keep))
+
+#then print to xtable
+dataset %>%
+  mutate("$\\sum{N_r}$"=nyellow_r,				
+				"$\\sum{N_o}$"=nyellow_o,				
+				"$\\sum{N}$"=nyellow) %>%
+  select(-one_of(col_to_keep)) %>%
+	xtable(caption="Yellow eels number in France , $\\sum{N_r}$ number of yellow eel in rivers in millions, 
+					$\\sum{N_o}$ number of yellow eel in additional waterbodies in millions,
+					$\\sum{N}$ total number of yellow eel in millions.",
+			label="table_result_yellow_country",
+			align="lcrrr") %>%
+		print.xtable(type="latex",
+				file=file.path(tablewd,"table_result_yellow_country_FR.tex"),
+				table.placement='htpb',
+				format.args=list(big.mark= " "),
+				sanitize.colnames.function=function(x){x},
+				booktabs=TRUE,
+				include.rownames = FALSE)
+
+#Table III.6 (Silver eels summary per year)
+#without density
+
+#first load data
+dataset <- read.csv(file=paste0(tablewd,"table_III_5_III_6.csv"))
+
+#columns to keep
+col_to_keep <- c("nsilver_r","nsilver_o","nsilver","bsilver_r","bsilver_o","bsilver","bmale","bfemale","nmale","nfemale")
+dataset <- dataset %>%
+  select_at(c("year",col_to_keep))
+
+#then print to xtable
+dataset %>%
+  mutate("$\\sum{Ns_r}$"=nsilver_r,
+					"$\\sum{Ns_o}$"=nsilver_o,
+					"$\\sum{{Ns_\\male}}$"=nmale,
+					"$\\sum{{Ns_\\female}}$"=nfemale,
+					"$\\sum{Ns}$"=nsilver,
+					"$\\sum{Bs_r}$"=bsilver_r,
+					"$\\sum{Bs_o}$"=bsilver_o,
+					"$\\sum{{Bs_\\male}}$"=bmale,
+					"$\\sum{{Bs_\\female}}$"=bfemale,
+					"$\\sum{Bs}$"=bsilver) %>%
+  select(-one_of(col_to_keep)) %>%
+	xtable(caption="Silver eels in France, 
+						$\\sum{Ns_r}$ (million) abundance of silver eels produced on the river network,
+						$\\sum{Ns_o}$ (million) abundance of silver eel produced on additional waterbodies,
+						$\\sum{{Ns_\\male}}$ (million) abundance of silver males,
+						$\\sum{{Ns_\\female}}$ (million) abundance of silver females,
+						$\\sum{Ns}$ (million) total abundace of silver eels,
+						$\\sum{Bs_r}$ (Tons) biomass of silver eels produced on the river network,
+						$\\sum{Bs_o}$ (Tons) biomass of silver eel produced on additional waterbodies,
+						$\\sum{{Bs_\\male}}$  (Tons) biomass of silver males,
+						$\\sum{{Bs_\\female}}$ (Tons) biomass of silver females,
+						$\\sum{Bs}$ (Tons) biomass of silver eel.",
+			label="table_result_yellow_country",
+			align="lcrrrrrrrrrr") %>%
+		print.xtable(type="latex",
+				file=file.path(tablewd,"table_result_silver_per_country_FR.tex"),
+				table.placement='htpb',
+				format.args=list(big.mark= " "),
+				sanitize.colnames.function=function(x){x},
+				booktabs=TRUE,
+				include.rownames = FALSE)
+```
+
+
+### Plots for report, version 2024
+```{r plots_for_report_2024, echo=FALSE, eval=FALSE}
+
+require(dplyr)
+require(stringr)
+require(plyr)
+
+#require to save first datasets from tables_for_report
+
+############################################################################################
+#Plot of data with iC95 over years
+years <-c(1985:2021)
+value_to_plot <- "nsilver" #one value
+round_to_plot <- 10#round to the nearest, for plot labels (suggestion : if biomass : 500, if abundance : 5)
+step_y_axis <- 10
+file_to_name_to_save <- paste0("eels_",value_to_plot,"_ic95_",years[1],"_",years[length(years)],".png")
+ylabel <- "Silver eels abundance (in Millions)"
+
+temp <- read.csv(paste0(tablewd,"table_III_5_III_6.csv")) %>%
+        select(year,ends_with(value_to_plot)) %>%
+        filter(year %in% years)
+
+#then we reconstruct numerical variables
+colnames(temp) <- c("year","value")
+temp <- temp %>%
+  #isolate median value from IC95
+        separate(value,c("med","ic95"),sep=" ") %>%
+  #reconstruct ic95
+        mutate(ic95 = substr(ic95,
+                             2,
+                             str_locate(pattern="]",ic95)-1)
+               ) %>%
+        separate(ic95,c("low","high"),sep="-") %>%
+  #all to numeric value
+        mutate_all(as.numeric)
+
+
+
+png(file=paste(imgwd,file_to_name_to_save,sep=""), 10,10,units="in",res=300)
+#nsilver & nyellow 1985 --> 2001
+p <- ggplot(data=temp,aes(x=as.factor(year),y = med,group=1)) +
+  geom_point(size=2) +
+  geom_line() +
+  # geom_errorbar(aes(ymin=low,ymax=high),alpha=0.1) +
+  geom_ribbon(aes(x=as.factor(year), ymin=low,ymax=high),colour="grey45",alpha=0.1) +
+  labs(x="Year",y=ylabel) +
+  scale_y_continuous(breaks = seq(0,round_any(max(temp$high),round_to_plot,ceiling), 
+                     by = step_y_axis),
+                     limits = c(0,round_any(max(temp$high),round_to_plot,ceiling))) +
+  theme(panel.grid.minor=element_blank(),panel.grid.major = element_line(size = 0, colour = "gray",linetype=3),
+        axis.text.x = element_text(angle=90,hjust = 1,size=7),
+        axis.text.y = element_text(angle=0,hjust = 1,size=7),
+        plot.title = element_text(size=8),
+        panel.background = element_rect(fill="white",colour = "grey"))
+
+print(p)
+dev.off()
+############################################################################################
+
+############################################################################################
+#Plot of data with iC95 over years, facet emu
+years <-c(1985:2021)
+value_to_plot <- "nsilver" #one value
+round_to_plot <- 10#round to the nearest, for plot labels (suggestion : if biomass : 500, if abundance : 5)
+step_y_axis <- 10
+file_to_name_to_save <- paste0("eels_",value_to_plot,"_ic95_",years[1],"_",years[length(years)],"_EMUs.png")
+ylabel <- "Silver eels abundance (in Millions)"
+
+
+#in this dataset, biomass/abundance are in Kg/thousands (to preserve value of EMUs with small biomass/ab)
+temp <- read.csv(paste0(tablewd,"abundance_biomass_EMUs.csv")) %>%
+        select(year,emu,ends_with(value_to_plot)) %>%
+        filter(year %in% years, emu != 'France') 
+
+#then we reconstruct numerical variables
+colnames(temp) <- c("year","emu","value")
+temp <- temp %>%
+  #isolate median value from IC95
+        separate(value,c("med","ic95"),sep=" ") %>%
+  #reconstruct ic95
+        mutate(ic95 = substr(ic95,
+                             2,
+                             str_locate(pattern="]",ic95)-1)
+               ) %>%
+        separate(ic95,c("low","high"),sep="-") %>%
+  #all to numeric value
+        mutate_at(c("year","med","low","high"), as.numeric) %>%
+        mutate_at(c("med","low","high"),~./1e3) #and show data in Tons or Millions
+
+
+
+png(file=paste(imgwd,file_to_name_to_save,sep=""), 10,10,units="in",res=300)
+#nsilver & nyellow 1985 --> 2001
+p <- ggplot(data=temp,aes(x=year,y = med,group=1)) +
+  facet_wrap(~emu,scales = "free") +
+  geom_point(size=.5) +
+  geom_line() +
+  # geom_errorbar(aes(ymin=low,ymax=high),alpha=0.1) +
+  geom_ribbon(aes(x=year, ymin=low,ymax=high),colour="grey45",alpha=0.1) +
+  labs(x="Year",y=ylabel) +
+ scale_x_continuous(breaks = seq(years[1],years[length(years)],
+                      by = 5),
+                    limits = c(years[1],years[length(years)])) +
+  # scale_y_continuous(breaks = seq(0,round_any(max(temp$high),round_to_plot,ceiling),
+  #                    by = round(round_any(max(temp$high),round_to_plot,ceiling)/10,0)),
+  #                    limits = c(0,round_any(max(temp$high),round_to_plot,ceiling))) +
+  theme(panel.grid.minor=element_blank(),panel.grid.major = element_line(size = 0, colour = "gray",linetype=3),
+        axis.text.x = element_text(angle=90,hjust = 1,size=7),
+        axis.text.y = element_text(angle=0,hjust = 1,size=7),
+        plot.title = element_text(size=8),
+        panel.background = element_rect(fill="white",colour = "grey"))
+
+print(p)
+dev.off()
+############################################################################################
+
+############################################################################################
+#Perc Lost per emu, version 2024 (cf habitat_loss for old version) only FR
+
+# Load IC95 files by emu, consolidate in one file_name
+IC95_res_file_name<- "stat_IC95_#year#_2023.Rdata"
+#where are the IC95 files created post bootstrap
+dir_files <- paste0("E:/Rdata/IC95_nodam/")
+years <- 1985:2001
+final_nodam <- get_rslts_from_boot(years,dir_files,IC95_res_file_name,"all","all") %>%
+  ungroup() %>% #ungroup, otherwise dplyr functions react sometimes strangely !
+  filter(substr(emu,1,2)=='FR') %>% #remove EMUs from BE, LU and SP that are with FR country
+  select (year,emu,nsilver_qmed)#keep only nsilver to compute % lost with dams
+
+#where are the IC95 files created post bootstrap
+dir_files <- paste0("E:/Rdata/IC95/")
+years <- 1985:2001
+final <- get_rslts_from_boot(years,dir_files,IC95_res_file_name,"all","all") %>%
+  ungroup() %>% #ungroup, otherwise dplyr functions react sometimes strangely !
+  filter(substr(emu,1,2)=='FR') %>% #remove EMUs from BE, LU and SP that are with FR country
+  select (year,emu,nsilver_qmed)#keep only nsilver to compute % lost with dams
+
+#join both datasets
+final <- final %>%
+  inner_join(final_nodam,by=c("year","emu"),suffix = c("", "_no_dam")) %>%
+  mutate(perc_lost = round((nsilver_qmed_no_dam-nsilver_qmed)/nsilver_qmed_no_dam,2))
+
+period_to_plot <- 2001
+png(file=paste(imgwd,"habitat_loss_FR_",period_to_plot[1],"_to_",period_to_plot[length(period_to_plot)],".png",sep=""), 7,7,units="in",res=300)
+ggplot(final[final$year %in% period_to_plot,]) +
+    facet_wrap(~year) +
+    geom_col(aes (x=emu, y=perc_lost)) +
+    scale_y_continuous(breaks = seq(0,1,by=0.2), limits = c(0,1)) +
+		coord_flip()+
+		ylab("Proportion of silver eels abundance lost (reference = without dams)") +
+		theme(panel.grid.minor=element_blank(),panel.grid.major = element_line(size = 0, colour = "gray",linetype=3),
+        axis.text.x = element_text(angle=90,hjust = 1,size=7),
+        axis.text.y = element_text(angle=0,hjust = 1,size=7),
+        plot.title = element_text(size=8),
+        panel.background = element_rect(fill="white",colour = "grey"))
+dev.off()
+############################################################################################
+```
+
 ### Transport model
 ```{r result_exploration_transport, echo=FALSE, eval=FALSE}
 load_library("xtable")
