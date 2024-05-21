@@ -10963,8 +10963,14 @@ get_value_file_matrix <- function(p_file_name_format){
     #thus IC95 would not be relevant
     #for future updates, to be developped
     # "density","modelyear_deltagamma_full_sample_block_#nblock#_#year#_2023.Rdata",
-    # "perc_male","modelyear_multinom_silver_block_#nblock#_#year#_2023.Rdata",
-    # "perc_female","modelyear_multinom_silver_block_#nblock#_#year#_2023.Rdata",
+    "perc_male","modelyear_multinom_silver_block_#nblock#_#year#_2023.Rdata",
+    "perc_female","modelyear_multinom_silver_block_#nblock#_#year#_2023.Rdata",
+    "pmu_1",paste0(p_file_name_format,"_multinom_size_block_#nblock#_#year#_2023.Rdata"),
+    "pmu_2",paste0(p_file_name_format,"_multinom_size_block_#nblock#_#year#_2023.Rdata"),
+    "pmu_3",paste0(p_file_name_format,"_multinom_size_block_#nblock#_#year#_2023.Rdata"),
+    "pmu_4",paste0(p_file_name_format,"_multinom_size_block_#nblock#_#year#_2023.Rdata"),
+    "pmu_5",paste0(p_file_name_format,"_multinom_size_block_#nblock#_#year#_2023.Rdata"),
+    "pmu_6",paste0(p_file_name_format,"_multinom_size_block_#nblock#_#year#_2023.Rdata"),
     # "psilver","modelyear_multinom_silver_block_#nblock#_#year#_2023.Rdata",
     # "sex_ratio","modelyear_multinom_silver_block_#nblock#_#year#_2023.Rdata",
     #abundance and biomass. summing is relevant
@@ -11442,7 +11448,7 @@ build_IC95_id_segment_from_boot <- function(p_rn_rna, p_years,p_values,t_dir_fil
   
   
   #the number of blocks process by Bootstraps
-  nblocks = 1 #in 2024 : 115 blocks of 1000 idsegments, last one has 304 idsegments 
+  nblocks = 115 #in 2024 : 115 blocks of 1000 idsegments, last one has 304 idsegments 
   #the number of rep for each prediction 
   nrep = 1001 #in 2024, 1001 replicate for each predicted values
   
@@ -11807,6 +11813,128 @@ get_rslts_from_boot <- function(p_years,t_dir_files,t_IC95_file_name,p_levels="a
   return(final)
 }
 
+
+#this function works on a specified idsegment (unique) and a list of values to work on
+#it simply loads all the number of the specified values and performed mean/med/ic95 on it
+#and return the results
+get_ic95_for_idsegment <- function(p_idsegment, p_years,p_values,p_dir_files,p_file_name_format){
+  # p_idsegment = "FR105441";p_years=c(1985:1986);p_values = c("pmu_1","pmu_2","perc_male");p_dir_files = "E:/Rdata/bootsrapped/"; p_file_name_format <- "modelyear"
+  require(stringr)
+  require(dplyr)
+  # require(abind)
+  
+  #first get the block id where idsegment is stored
+  block_id <- get_block_id_FR(p_idsegment)$block
+  
+  #load the matrix of files<->values mapping
+  map_values_files <- get_value_file_matrix(p_file_name_format)
+  
+  #the files where to find the values
+  files_data_to_IC95 <- map_values_files[map_values_files$value %in% p_values,] %>%
+                        arrange(file)
+  
+  
+  #the number of rep for each prediction 
+  nrep = 1001 #in 2024, 1001 replicate for each predicted values
+  
+  #create final dataset that will store IC95 of each p_values for each year
+  #first column = year
+  #next columns are for each p_value (in order) : _qhigh, _qlow, _qmean, _qmed
+  t_mat_year_IC95 <- as.data.frame(matrix(NA, ncol = (length(p_values)*4)+2,nrow=0))
+  gc()
+  
+  #loop over each year
+  for (y in 1:length(p_years))
+  {
+    # y = 1
+    
+    start_time <- Sys.time()
+    cat(str_c("\n Prep data for IC95 of ", p_idsegment," in ", p_years[y], " \n"))
+    progress_bar <- txtProgressBar(min=0, max=length(unique(files_data_to_IC95$file)), style = 3, width = 50, char="=")
+    step_bar = 0
+    # #create temporary dataset that will store data par year
+    mat_data_per_year <- as.data.frame(matrix(c(p_idsegment,p_years[y]), ncol = 2,nrow=1, dimnames = list(c(),c("idsegment","year"))
+                                 ))
+
+    #then loop over each file names to load (corresponding to values) in files_data_to_sumup
+    for (f in unique(files_data_to_IC95$file))
+    {
+      # f <- "modelyear_multinom_silver_block_#nblock#_#year#_2023.Rdata"  
+      t_values <- files_data_to_IC95[files_data_to_IC95$file==f,]$value
+      
+      # t_mat_t_values <- as.data.frame(matrix(NA, ncol = (length(t_values)*4)+1,nrow=0,
+      #                            dimnames = list(c(),c(t_values))))
+      
+      temp <- loadRData(file=paste0(p_dir_files,str_replace_all(f,c("#nblock#"=as.character(block_id),
+                                      "#year#"=as.character(p_years[y])
+                                      ))))
+      
+      if (length(dim(temp))>2){
+        
+        #working on an array (deltagamma files)
+        #in 2023 version of EDA Bootstrap
+        #dims are (values, idsegment,rep)
+        #only one year per file, 1001 rep
+        temp2 <- as.data.frame(matrix(
+                             temp[c("idsegment",t_values),,], 
+                             ncol= length(t_values)+1, 
+                             # nrow=dim(temp[t_values,,])[3]*dim(temp[t_values,,])[2], 
+                             byrow=TRUE,
+                             dimnames=list(c(),c("idsegment",t_values))
+                             )) %>%
+                  #convert t_values columns to numerics
+                  mutate(across(-c(1),as.numeric)) %>%
+                  filter(idsegment == p_idsegment) %>%
+                  #we group by idsegment
+                  group_by_at("idsegment") %>%
+                  summarise_at(.vars = t_values,
+                               .fun=list(qlow=~round(quantile(.x,probs = 0.025,na.rm=T),3),
+                                         qmed=~round(quantile(.x,probs = 0.5,na.rm=T),3),
+                                         qmean=~round(mean(.x,na.rm=T),3),
+                                         qhigh=~round(quantile(.x,probs = 0.975,na.rm=T),3)))
+        
+        rm(temp2)
+        
+      } else {
+        #working on data.frames  (2 dimensions, mulitnomial silver and size files)
+        temp2 <- temp[,c("idsegment",t_values)] %>%
+                    filter(idsegment == p_idsegment) %>%
+                    group_by_at("idsegment") %>%
+                    #sum for each rep
+                    summarise_at(.vars = t_values,
+                               .fun=list(qlow=~round(quantile(.x,probs = 0.025,na.rm=T),3),
+                                         qmed=~round(quantile(.x,probs = 0.5,na.rm=T),3),
+                                         qmean=~round(mean(.x,na.rm=T),3),
+                                         qhigh=~round(quantile(.x,probs = 0.975,na.rm=T),3)))
+      }
+      
+      colnames(temp2) <- c("idsegment",paste0(t_values,rep(c("_qlow","_qmed","_qmean","_qhigh"),each=length(t_values))))
+      
+      mat_data_per_year <- mat_data_per_year %>%
+                        bind_cols(temp2 %>% select(-c(idsegment)))
+                                
+      rm(temp,temp2)
+      
+      step_bar <- step_bar +1
+      setTxtProgressBar(progress_bar, value = step_bar)   
+    }
+
+    #to bind with corresponding columns
+    colnames(t_mat_year_IC95) <- colnames(mat_data_per_year)
+    
+    
+    t_mat_year_IC95 <- rbind.data.frame(t_mat_year_IC95,mat_data_per_year) 
+    
+    rm(mat_data_per_year)
+    close(progress_bar)
+    end_time <- Sys.time()
+    cat(str_c("\n Get values for ", p_years[y]," : ",round(difftime(end_time, start_time, units = "mins"),1)," min. \n"))
+    rm(progress_bar)
+    gc()
+  } 
+  
+  return(t_mat_year_IC95)
+}
 ```
 
 ### Results exploration
@@ -13422,6 +13550,51 @@ write.csv(data_2010_2015_lagoon,file=paste0(ddatawd,"data_2010_2015_lagoon.csv")
 write.csv(data_2016_2021_nolagoon,file=paste0(ddatawd,"data_2016_2021_nolagoon.csv"))
 write.csv(data_2016_2021_lagoon,file=paste0(ddatawd,"data_2016_2021_lagoon.csv"))
 
+
+#################################################################################################
+### Data for 2024 PGA Report
+# We need % per size class and % male and female for each index rivers
+# as we work only on specified idsegment (no total over upstreams), we directly perform a mean/med/IC95 ib the specified year for the specified values
+
+#values to collect 
+t_values <- c("pf.pmu3", #female, 300-450
+              "pf.pmu4", #female, 450-600
+              "pf.pmu5", #female, 600-750
+              "pf.pmu6", #female, >750
+              "pm.pmu2", #male, 150-300
+              "pm.pmu3", #male, 300-450
+              "pm.pmu4", #male, 450-600
+              "perc_male", #% male
+              "perc_female") #% female
+#period to control
+t_years <- c(1996:2021)#:2021)
+#where to find the bootstrap raw files
+t_dirfiles <- "E:/Rdata/bootsrapped/"
+t_filetype <- "modelyear"
+
+#first load the data from index rivers
+deval_2024 <- read.csv(file=paste0(ddatawd,"deval_2024.csv"),sep=";",dec=",")
+#Soustons idsegment was wrongly set to a small tributaries
+#Changed to  FR116868 (from temp_deval6.Rdata)
+deval_2024[deval_2024$site=="Soustons",]$id_drain <- "116868"
+deval_2024$idsegment <- paste0("FR",deval_2024$id_drain)
+
+#get values for each idsegement/years couple
+#and save into a final dataframe
+final_data <- as.data.frame(matrix(NA,nrow=0,ncol = length(t_values)*4+2))
+for (id in unique(deval_2024$idsegment))
+{
+  # id <- "FR104069"
+  temp <- get_ic95_for_idsegment(id,t_years,t_values,t_dirfiles,t_filetype)
+  
+  colnames(final_data) <- colnames(temp)
+  
+  final_data <- rbind.data.frame(final_data,temp)
+  rm(temp)
+}
+
+write.csv(final_data,file="data/deval_prop_silver_eel.csv")
+
 ```
 
 
@@ -13594,7 +13767,7 @@ t_years <- c(1990:2021)
 t_dirfiles <- "E:/Rdata/bootsrapped/"
 t_filetype <- "modelyear"
 
-#first load the data frop index rivers
+#first load the data from index rivers
 deval_2024 <- read.csv(file=paste0(ddatawd,"deval_2024.csv"),sep=";",dec=",")
 #Soustons idsegment was set to a small tributaries
 #Changed to  FR116868 (from temp_deval6.Rdata)
