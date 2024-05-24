@@ -13550,7 +13550,6 @@ write.csv(data_2010_2015_lagoon,file=paste0(ddatawd,"data_2010_2015_lagoon.csv")
 write.csv(data_2016_2021_nolagoon,file=paste0(ddatawd,"data_2016_2021_nolagoon.csv"))
 write.csv(data_2016_2021_lagoon,file=paste0(ddatawd,"data_2016_2021_lagoon.csv"))
 
-
 #################################################################################################
 ### Data for 2024 PGA Report
 # We need % per size class and % male and female for each index rivers
