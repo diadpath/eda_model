@@ -10971,6 +10971,13 @@ get_value_file_matrix <- function(p_file_name_format){
     "pmu_4",paste0(p_file_name_format,"_multinom_size_block_#nblock#_#year#_2023.Rdata"),
     "pmu_5",paste0(p_file_name_format,"_multinom_size_block_#nblock#_#year#_2023.Rdata"),
     "pmu_6",paste0(p_file_name_format,"_multinom_size_block_#nblock#_#year#_2023.Rdata"),
+    "pf.pmu3",paste0(p_file_name_format,"_multinom_silver_block_#nblock#_#year#_2023.Rdata"), #female, 300-450
+    "pf.pmu4",paste0(p_file_name_format,"_multinom_silver_block_#nblock#_#year#_2023.Rdata"), #female, 450-600
+    "pf.pmu5",paste0(p_file_name_format,"_multinom_silver_block_#nblock#_#year#_2023.Rdata"), #female, 600-750
+    "pf.pmu6",paste0(p_file_name_format,"_multinom_silver_block_#nblock#_#year#_2023.Rdata"), #female, >750
+    "pm.pmu2",paste0(p_file_name_format,"_multinom_silver_block_#nblock#_#year#_2023.Rdata"), #male, 150-300
+    "pm.pmu3",paste0(p_file_name_format,"_multinom_silver_block_#nblock#_#year#_2023.Rdata"), #male, 300-450
+    "pm.pmu4",paste0(p_file_name_format,"_multinom_silver_block_#nblock#_#year#_2023.Rdata"), #male, 450-600
     # "psilver","modelyear_multinom_silver_block_#nblock#_#year#_2023.Rdata",
     # "sex_ratio","modelyear_multinom_silver_block_#nblock#_#year#_2023.Rdata",
     #abundance and biomass. summing is relevant
@@ -13550,7 +13557,6 @@ write.csv(data_2010_2015_lagoon,file=paste0(ddatawd,"data_2010_2015_lagoon.csv")
 write.csv(data_2016_2021_nolagoon,file=paste0(ddatawd,"data_2016_2021_nolagoon.csv"))
 write.csv(data_2016_2021_lagoon,file=paste0(ddatawd,"data_2016_2021_lagoon.csv"))
 
-
 #################################################################################################
 ### Data for 2024 PGA Report
 # We need % per size class and % male and female for each index rivers
@@ -13567,7 +13573,7 @@ t_values <- c("pf.pmu3", #female, 300-450
               "perc_male", #% male
               "perc_female") #% female
 #period to control
-t_years <- c(1996:2021)#:2021)
+t_years <- c(2014)#:2021)#:2021)
 #where to find the bootstrap raw files
 t_dirfiles <- "E:/Rdata/bootsrapped/"
 t_filetype <- "modelyear"
@@ -13593,6 +13599,7 @@ for (id in unique(deval_2024$idsegment))
   rm(temp)
 }
 
+write.csv(final_data,file="data/temp.csv")
 write.csv(final_data,file="data/deval_prop_silver_eel.csv")
 
 ```
@@ -13855,7 +13862,23 @@ ggplot(deval_2024)+
                  ))
 
 dev.off()
-  
+
+#save csv files for table formatting (for french mnistery report)
+# temp <- loadRData(file=paste0(ddatawd,"res_pred_index_1990_2021.Rdata"))
+# temp2 <- loadRData(file=paste0(ddatawd,"res_pred_index_1990_2021_lagoon.Rdata"))
+# temp <- temp %>%
+#   bind_rows(temp2)
+# #Add site name to t_res in order to have useful panel label through facet_wrap function of plots
+#   temp <- temp %>%
+#     left_join(deval_2024 %>% mutate(year=annee) %>% select(idsegment,site,effectif_estime,year) ,by=c("idsegment","year"))
+# 
+# #we need to add values which were used for Calibration (cf compare_with_existing_prod chunk)
+# #the estimated abundance of silver eels were saved in temp_deval6.Rdata
+# deval6$year <- 2015
+# temp <- temp %>%
+#   left_join(deval6[,c("idsegment","year","effectif_estime")], by=c("idsegment","year"))
+# 
+# write.csv(temp,file="data/deval_abond_silver_eel.csv")
 ############################################################################################
 
 ```
