@@ -1994,7 +1994,7 @@ unique(dam_rios_p@data$interval)
 
 #hauteur cumulée avec les valeurs prédites et les passes : cs_height_10_0 
 # pour comparer aux valeurs sans passes il faut la même échelle (les mêmes limites)
-p <- map(dam_rios_p, column = "cs_height_10_0",interval="(2019,2022]", output ="ggplot2")
+p <- map(dam_rios_p_sp, column = "cs_height_10_0",interval="(2019,2022]", output ="ggplot2")
 p1 <- p + viridis::scale_colour_viridis(limits =c(0,320), direction=-1, breaks=c(0,1,5,10,20,50,100,200,300), trans="log1p")
 print(p1)
 
@@ -2002,6 +2002,29 @@ print(p1)
 p <- map(dam_rios_p, column = "cs_height_10_n ",interval="[1970,1980]", output ="ggplot2")
 p1 <- p + viridis::scale_colour_viridis(limits =c(0,320), direction=-1)
 print(p1)
+
+
+# Animation
+
+# creation des imgages
+dir.create(file.path(getwd(), "figure", "gif"))
+gif_path <- file.path(getwd(), "figure", "gif")
+
+
+
+
+require(magick)
+library(purrr) # for mapping over a function
+list.files(path =getwd(), pattern = "*.png", full.names = T) %>% 
+    map(image_read) %>% # reads each path file
+    image_join() %>% # joins image
+    image_animate(fps=4) %>% # animates, can opt for number of loops
+    image_write("corbi.gif") # write to current dir
+
+file.remove(list.files(pattern=".png"))
+
+
+
 ```
 
 ```{r  old_plot_deprecated, echo=FALSE, eval=FALSE}
