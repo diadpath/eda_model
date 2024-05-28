@@ -2840,7 +2840,7 @@ setMethod(
     signature = signature("BaseEdaRiosRiversegmentsDam"),
     definition = function(object,
         column = "cs_height_10_n",
-        interval="(2019,2022]",
+        .interval="(2019,2022]",
         output ="leaflet"
         ) {
   
@@ -2850,7 +2850,8 @@ setMethod(
         stop ("column should be a character")
       
       shp <- sf::st_transform(object@shp, 4326)
-      shp <- inner_join(shp, object@data[,c(column,"interval","idsegment")]) %>% filter (interval==interval)
+      shp <- inner_join(shp, object@data[,c(column,"interval","idsegment")]) %>% 			 
+			  dplyr::filter (interval==.interval)
       
       
       shpdam <- sf::st_transform(object@shpdam, 4326)
@@ -2885,15 +2886,15 @@ setMethod(
       } else if (output == "ggplot2"){
         
         g <- ggplot() +
+#            geom_sf(
+#                col = "white",
+#                data = shp,
+#                lwd = 0.1,
+#                alpha = 1,
+#                inherit.aes = FALSE
+#            ) +
             geom_sf(
-                col = "white",
-                data = shp,
-                lwd = 0.1,
-                alpha = 1,
-                inherit.aes = FALSE
-            ) +
-            geom_sf(
-                aes_string(col=column),       
+                aes(col=.data[[column]]),       
                 data=shp)  
         return(g)
         }                      
