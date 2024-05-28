@@ -2083,31 +2083,36 @@ fgif <- function(col = "cs_height_10_n", int= c("[1970,1980]","(1990,1995]"), na
 						trans="log1p",
 						option = "D") +
 				theme_bw() +
-				theme(legend.text = element_text(size = 5))+
-				ggtitle(int[i])
-		cat("writing", file.path(gif_path,paste0(col[i],i,".png")),"\n")
-		png(filename= file.path(gif_path,paste0(col[i],i,".png")), height=8, width=10, units="in", res= 200)
+				theme(legend.text = element_text(size = 5),
+						legend.position = c(.10, .30),
+						legend.justification = c("left", "top"),)+
+				ggtitle(paste(col[i], int[i]))
+		cat("writing", file.path(gif_path,paste0(name,i,".png")),"\n")
+		png(filename= file.path(gif_path,paste0(name,i,".png")), height=8, width=10, units="in", res= 200)
 		print(p1)
 		dev.off()
 	}
 	
-	list.files(path =gif_path, pattern = name, full.names = T) %>% 
-			purrr::map(.f=image_read) %>% # reads each path file
+	ll <- list.files(path =gif_path, pattern = name, full.names = T) 
+	ll <- ll[grepl(".png", ll)]
+	ll %>%	purrr::map(.f=image_read) %>% # reads each path file
 			magick::image_join() %>% # joins image
 			magick::image_animate(fps=4) %>% # animates, can opt for number of loops
 			magick::image_write(path=file.path(gif_path, paste0(name, ".gif"))) # write to current dir
 	cat("writing", file.path(gif_path, paste0(name, ".gif")), "\n")
 }
 
-fgif(col = "cs_height_10_n", int=int)
+fgif(col = "cs_height_10_n", int=levels(dam_rios_p_sp@data$interval)[c(1,3,5,7,10)])
+fgif(col = "cs_height_10_co0", int=levels(dam_rios_p_sp@data$interval)[c(1,3,5,7,10)])
+
 fgif(col = c("cs_height_10_co0",
 				"cs_height_10_co10",
 				"cs_height_10_co30",
 				"cs_height_10_co60",		
 				"cs_height_10_co80",
 				"cs_height_10_n"), 
-		int=int[5],
-		name="cs_height_10_co")
+		int=levels(dam_rios_p_sp@data$interval)[c(10)],
+		name="cs_height_10_test_co")
 
 
 
