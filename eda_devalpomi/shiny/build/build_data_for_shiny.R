@@ -195,7 +195,7 @@ first_run <- TRUE #
 for (species. in c("eel","sat")){
   shiny_deval_list[[species.]] <- list()
   cat("species :",species.,"\n")
-  for (basin. in c("Loire","Loire-Vendée","Bretagne","Loire-Bretagne")){ # TODO remets moi ..."Loire",
+  for (basin. in c("Loire")){ # TODO remets moi ..."Loire-Vendée","Bretagne","Loire-Bretagne",
     first_run_species_basin <- TRUE
     seaidsegment. <- subset(basins, name==basin.)$seaidsegment
     shiny_deval_list[[species.]][[basin.]] <- list()
