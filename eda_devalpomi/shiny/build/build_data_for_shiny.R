@@ -23,16 +23,18 @@ library("mapview")
 library("rmapshaper")
 library("glue")
 library("stringr")
-
+library("getPass")
+if( !exists("pois")) pois <- getPass(msg="main password")
 # No run --------------------------------------------------------
 con <- dbConnect(RPostgres::Postgres(),
     dbname="eda2.3",
-    host="localhost",
+    host=decrypt_string(hostdistant,pois),
     port=5432,
-    user= userlocal,
-    password= passwordlocal)
+    user= decrypt_string(userdistant,pois),
+    password= decrypt_string(passworddistant,pois)
+	)
 # zone for whole area
-gt6_basin <- read_sf(con,query=paste("select idsegment, geom FROM dbeel_rivers.gt6_basin"))
+gt6_basin <- read_sf(con,query=paste("select id, geom FROM dbeel_rivers.gt6_basin"))
 gt6_basin <- gt6_basin[-c(5,6),]
 # plot(st_voronoi(st_geometry(st_cast(gt6_basin, "POINT")))) marche pas
 zonew <-ms_simplify(zonew,keep=0.01,keep_shapes=TRUE)
@@ -86,7 +88,7 @@ save(other_silver, file=str_c("C:/workspace/eda_model/eda_devalpomi/shiny/data/"
 # TODO test dpois(q, lambda)    
     
 load(file=str_c("C:/workspace/eda_model/eda_devalpomi/shiny/data/", "othersilver.Rdata"))
-load(file=str_c("C:/workspace//eda_model/eda_devalpomi/data/","turb_rios_lb_chunk_turbine_mortality.Rdata")) # this is turb_rios not turb_rios_lb
+load(file=str_c("C:/workspace/eda_model/eda_devalpomi/data/","turb_rios_lb_chunk_turbine_mortality.Rdata")) # this is turb_rios not turb_rios_lb
 turb_rios@tablehppdbeel <- turb_rios@tablehppdbeel[!is.na(turb_rios@tablehppdbeel$idsegment),]
 # turb_rios
 if (any(duplicated(turb_rios@tablehppdbeel$ob_id))) stop( "there is an error")
