@@ -435,3 +435,9 @@ for (species. in c("eel","sat")){
   }
 save(shiny_deval_list, file = str_c("C:/workspace/eda_model/eda_devalpomi/shiny/data/", "shiny_deval_list.Rdata"))
 
+# correcting : for some reasons I still have too much segments in Loire Bretagne
+index <- shiny_deval_list$eel$`Loire-Bretagne`$bv_layer$idsegment%in%shiny_deval_list$eel$`Loire-Bretagne`$Current$Vilaine$`FALSE`$data$idsegment
+shiny_deval_list$eel$`Loire-Bretagne`$bv_layer <- shiny_deval_list$eel$`Loire-Bretagne`$bv_layer[index,]
+
+
+save(shiny_deval_list, file = str_c("C:/workspace/eda_model/eda_devalpomi/shiny/data/", "shiny_deval_list.Rdata"))

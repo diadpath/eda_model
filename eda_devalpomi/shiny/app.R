@@ -19,9 +19,6 @@ CHOICES <- list(
         "Saumon Atlantique" = "sat"
     ),
     secteur = c(
-        "Loire",
-        "Loire-Vendée",
-        "Bretagne",
         "Loire-Bretagne"
     ),
     migration = c(        
@@ -37,7 +34,8 @@ CHOICES <- list(
         "Transport"
     ),
     ouvrages_potentiels =
-        c("FALSE","TRUE")
+        c("FALSE","TRUE")#,
+    #carte = c("mapview (rapide)", "leaflet (plus lent)")
 )
 
 # Create dataset to initialise the values in slider
@@ -135,7 +133,17 @@ sidebar_acc <- accordion(
             height = SLIDER_HEIGHT,
             options = list(handleLabelFormat = "0d")
         )
-    )
+     )#,
+    # accordion_panel(
+    #   "Cartes",
+    #   icon = fontawesome::fa("map"),
+    #   radioButtons(inputId = "radiobutton_map",
+    #                label = "Choix carte",
+    #                choices = CHOICES$carte,
+    #                selected = CHOICES$carte[1]
+    #                )
+    #   )
+    
 )
 
 card_migration <- card(
