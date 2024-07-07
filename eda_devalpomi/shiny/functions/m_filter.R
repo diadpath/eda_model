@@ -6,7 +6,7 @@ getdam <-function(ldeval, op_id.){
 }
 
 getdamorigin <-function(input, ldeval_origin, op_id.){
-  tablehppdamorigin <- 	 ldeval_origin[[input$selectize_espece]][[input$selectize_secteur]]$tablehppdbeel %>% filter(op_id==op_id.) %>%
+  tablehppdamorigin <- 	 ldeval_origin[[input$selectize_espece]][["Loire-Bretagne"]]$tablehppdbeel %>% filter(op_id==op_id.) %>%
       filter(is.na(op_op_id)) 
   return(tablehppdamorigin)		
 }
@@ -16,7 +16,7 @@ getdamorigin <-function(input, ldeval_origin, op_id.){
 get_mortouvrage_layer <- function(
     ldeval_origin,
     espece.="eel",
-    basin.="Loire",
+    basin.="Loire-Bretagne",
     repartition.="Current",
     migration.="Vilaine",
     model_missing.="FALSE"){
@@ -93,7 +93,7 @@ get_mortouvrage_layer <- function(
 filter_select_input <- function(input, ldeval_origin){
 
   espece. <- input$selectize_espece
-  basin. <- input$selectize_secteur
+  basin. <- "Loire-Bretagne"
   repartition.=input$selectize_repartition
   migration.=input$selectize_migration
   model_missing.=input$selectize_ouvrages_potentiels   
