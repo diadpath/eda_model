@@ -37,7 +37,7 @@ get_mortouvrage_layer <- function(
   bv_layer$mort_rate_all <- bv_layer$mort_rate
   # by putting zero to NA we reduce average mortality
   bv_layer$mort_rate_all[is.na(bv_layer$mort_rate_all )] <- 0
-  bv_layer$mort_rate <- 100*bv_layer$mort_rate
+  bv_layer$taux_mortalite <- 100*bv_layer$mort_rate
   
   nb_bassin <- round(sum(bv_layer$nsilver,na.rm=TRUE))
   nb_aval_bassin <- sum(bv_layer$nsilver[is.na(bv_layer$nb_mort)],na.rm=TRUE)

@@ -426,7 +426,7 @@ server <- function(input, output, session) {
   
   
   output$devalpomi_reset <- renderUI({
-        req(c(input$selectize_espece,  input$selectize_migration)) # input$selectize_secteur,
+        req(c(input$selectize_espece, input$selectize_secteur, input$selectize_migration))
         # c'est le truc bleu qui s'affiche (actionLink est surveillé par un observeEvent)
         actionLink(
             "devalpomi_reset", "Réinitialise",
@@ -487,7 +487,7 @@ server <- function(input, output, session) {
         ldevallayer <- get_mortouvrage_layer(
             ldeval_origin = shiny_deval_list,
             espece. = input$selectize_espece,
-          # basin. = input$selectize_secteur,
+           basin. = "Loire-Bretagne",
             repartition. = input$selectize_repartition,
             migration. = input$selectize_migration,
             model_missing.=input$selectize_ouvrages_potentiels)

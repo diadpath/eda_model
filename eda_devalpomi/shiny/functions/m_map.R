@@ -50,7 +50,7 @@ m_map <- function(
 	bv_layer <- ldeval_layer$bv_layer	
   mortouvrage_layer <- mortouvrage_layer %>% mutate(mode=recode(mode,calculated = "calcul", imputed = "moyenne", .default = NA_character_)) 
   mortouvrage_layer$mode <- as.factor(mortouvrage_layer$mode)
-  palnum <- colorNumeric("viridis", domain = bv_layer$mort_rate) # TODO check colors dark and light mode
+  palnum <- colorNumeric("viridis", domain = bv_layer$taux_mortalite) # TODO check colors dark and light mode
 	palf <- colorFactor("RdYlBu", domain=mortouvrage_layer$mode) 
 	# previewColors(colorFactor("RdYlBu", domain=mortouvrage_layer$mode), unique(mortouvrage_layer$mode))
 	Encoding(mortouvrage_layer$hpp_name)  <- "UTF-8"
@@ -71,7 +71,7 @@ m_map <- function(
       # enable dark mode
 			addProviderTiles(switch(dark_mode, "dark"=providers$CartoDB.DarkMatter, "light"=providers$Esri.NatGeoWorldMap, group="fond")) %>%
 		
-			addPolylines(color=~palnum(mort_rate)) %>%	
+			addPolylines(color=~palnum(taux_mortalite)) %>%	
 			
 			addCircleMarkers(data=mortouvrage_layer,
 					color = ~ palf(mode),
@@ -87,7 +87,7 @@ m_map <- function(
 			addLegend(data=bv_layer,
 					pal = palnum, 
 					position="bottomright", 
-					values = bv_layer$mort_rate, 
+					values = bv_layer$taux_mortalite, 
 					title = "Taux mort.", 
 					group="colors")%>%	
 			
@@ -98,6 +98,5 @@ m_map <- function(
 					values = mortouvrage_layer$mode, 
 					title = "Mode calcul") %>%
 			addLayersControl(overlayGroups = c("circles","colors"), position = c("topright"))
-	
-	
+
 }

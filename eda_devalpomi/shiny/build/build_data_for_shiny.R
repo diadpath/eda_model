@@ -1,4 +1,92 @@
 datawd <- "C:/workspace/eda_model/eda_devalpomi/data/"
+getUsername <- function(){
+	name <- Sys.info()[["user"]]
+	return(name)
+}
+
+library("sf")
+# library("maptools") deprecated
+library("ggmap")
+library("RPostgres")
+library("mapview")
+library("rmapshaper")
+library("glue")
+library("stringr")
+library("getPass")
+library("dplyr")
+library("lubridate")
+library("tidyr")
+library("sf")
+# library("maptools") deprecated
+
+
+setGeneric("loaddb",def=function(object,...) standardGeneric("loaddb"))
+setGeneric("loaddb2",def=function(object,...) standardGeneric("loaddb2"))
+setGeneric("loadrdata",def=function(object,...) standardGeneric("loadrdata"))
+setGeneric("import_column",def=function(object,...) standardGeneric("import_column"))
+setGeneric("import_columns",def=function(object,...) standardGeneric("import_columns"))
+setGeneric("pretty_table",def=function(object,...) standardGeneric("pretty_table"))
+setGeneric("insert_into",def=function(object,...) standardGeneric("insert_into"))
+setGeneric("display",def=function(object,...) standardGeneric("display"))
+setGeneric("cumulated_dam_impact",def=function(object,...) standardGeneric("cumulated_dam_impact"))
+setGeneric("cumulated_dam_impact2",def=function(object,...) standardGeneric("cumulated_dam_impact2"))
+setGeneric("distance_sea",def=function(object,...) standardGeneric("distance_sea"))
+setGeneric("distance_sea_fromnodes",def=function(object,...) standardGeneric("distance_sea_fromnodes"))
+setGeneric("distance_source",def=function(object,...) standardGeneric("distance_source"))
+setGeneric("pass_joined_column",def=function(object,...) standardGeneric("pass_joined_column"))
+setGeneric("loaddb_all",def=function(object,...) standardGeneric("loaddb_all"))
+setGeneric("loaddb_width",def=function(object,...) standardGeneric("loaddb_width"))
+setGeneric("upstream_area",def=function(object,...) standardGeneric("upstream_area"))
+setGeneric("upstream_segments",def=function(object,...) standardGeneric("upstream_segments"))
+setGeneric("stream_order",def=function(object,...) standardGeneric("stream_order"))
+setGeneric("bassin_area",def=function(object,...) standardGeneric("bassin_area"))
+setGeneric("viewvector",def=function(object,...) standardGeneric("viewvector"))
+setGeneric("calculatedensities",def=function(object,...) standardGeneric("calculatedensities"))
+setGeneric("distance_upstream_between_stations",def=function(object,...) standardGeneric("distance_upstream_between_stations"))
+setGeneric("map",def=function(object,...) standardGeneric("map"))
+setGeneric("loadshp",def=function(object,...) standardGeneric("loadshp"))
+setGeneric("decale",def=function(object,...) standardGeneric("decale"))
+setGeneric("exportshape",def=function(object,...) standardGeneric("exportshape"))
+setGeneric("segment_mortality",def=function(object,...) standardGeneric("segment_mortality"))
+setGeneric("result_for_a_drain",def=function(object,...) standardGeneric("result_for_a_drain"))
+setGeneric("turbine_mortality",def=function(object,...) standardGeneric("turbine_mortality"))
+setGeneric("save_to_maria",def=function(object,...) standardGeneric("save_to_maria"))
+setGeneric("silvering_stages",def=function(object,...) standardGeneric("silvering_stages"))
+setGeneric("plot_categorical",def=function(object,...) standardGeneric("plot_categorical"))
+setGeneric("loaddbflow",def=function(object,...) standardGeneric("loaddbflow"))
+
+
+source(file.path(rel_path,"S4/BaseEda.R"))
+
+#connection functions for sql (but look at glue_sql for replacement now)
+source(file.path(rel_path,"eda2.4/R/fn_sql_0.r"))
+# function to read sql code
+source(file.path(rel_path,"eda2.4/R/fn_sql_readsql.R"))
+source(file.path(rel_path,"S4/BaseEdaRios.R"))
+source(file.path(rel_path,"S4/BaseEdaRiosRiversegments.R"))
+source(file.path(rel_path,"S4/BaseEdaDams.R"))
+source(file.path(rel_path,"S4/BaseEdaRiosRiversegmentsDam.R"))
+source(file.path(rel_path,"S4/BaseEdaRiosRiversegmentsDbeel.R"))
+source(file.path(rel_path,"S4/BaseEdaRiosRiversegmentsDbeelSilver.R"))
+source(file.path(rel_path,"S4/BaseEdaRiosRiversegmentsDamTurb.R"))
+# note BaseEdaRiosRiversegmentsDamTurb utilise ddatawd
+if(getUsername() != 'marion.legrand'){
+	setwd("D:/Documents/Workspace_eclipse/eda_model/")
+	ddatawd <- "D:/Documents/Workspace_eclipse/eda_model/eda_devalpomi/data"
+	datawd <- ddatawd
+	imgwd <-  str_c(rel_path,"eda_devalpomi\\build\\figure\\")
+    rel_path <- "D:/Documents/Workspace_eclipse/eda_model/"
+	
+		
+} else {
+	
+	setwd("C:/workspace/eda_model/")
+	ddatawd <- "C:/workspace/eda_model/eda_devalpomi/data/"
+	datawd <- ddatawd
+	imgwd <-  str_c(rel_path,"eda_devalpomi/figure/")
+	rel_path <- "C:\\workspace\\eda_model\\"
+	
+}
 # Migration flow --------------------------------------
 #tmigration_flow <- readRDS("C:/workspace/EDAdata/report2.3/data/migration_flow_temp.Rds")
 #tmigration_flow <- tmigration_flow [tmigration_flow$loc%in%c("Vilaine","Elorn","Touques"),]
@@ -15,15 +103,7 @@ datawd <- "C:/workspace/eda_model/eda_devalpomi/data/"
 # A priori plus besoin.... A voir ...
 # gt6 ne permettra pas de charger, pour utiliser ci dessous il faudra refaire les polygones à l'aide de 
 # /eda_rivers/eda2.3/sql/create_gt6_basins.sql
-library("sf")
-# library("maptools") deprecated
-library("ggmap")
-library("RPostgres")
-library("mapview")
-library("rmapshaper")
-library("glue")
-library("stringr")
-library("getPass")
+
 if( !exists("pois")) pois <- getPass(msg="main password")
 # No run --------------------------------------------------------
 con <- dbConnect(RPostgres::Postgres(),
@@ -144,6 +224,16 @@ save(basins, file = str_c("C:/workspace/eda_model/eda_devalpomi/shiny/data/", "b
 #                JOIN france.rna on rna.idsegment = rn.idsegment
 #                WHERE emu in ('FR_Bret','FR_Loir') "
 #        ) # 319
+# correction des segments sur la Seine
+#dbExecute(con,
+#"WITH wrongidsegment AS (
+#SELECT DISTINCT p.seaidsegment FROM france.rn_rna r join 
+#eda_gerem.pilot_basins p ON  r.seaidsegment=p.seaidsegment
+#WHERE p.name='Loire-Bretagne'
+#AND emu='FR_Sein')
+#
+#DELETE FROM eda_gerem.pilot_basins WHERE seaidsegment IN 
+#(SELECT seaidsegment FROM wrongidsegment);")
 # basins %>% group_by(name)%>%tally()
 # A tibble: 11 x 2
 #name               n
@@ -165,15 +255,8 @@ save(basins, file = str_c("C:/workspace/eda_model/eda_devalpomi/shiny/data/", "b
 # -----------------end not run---------------------------------
 
 # -------------------------- RELAUNCH FROM HERE ----------------------------------------
-datawd <- "C:/workspace/eda_model/eda_devalpomi/data/"
-library("sf")
-# library("maptools") deprecated
-library("ggmap")
-library("RPostgres")
-library("mapview")
-library("rmapshaper")
-library("glue")
-library("stringr")
+
+
 load(file = str_c("C:/workspace/eda_model/eda_devalpomi/shiny/data/", "basins.Rdata"))
 load(file=str_c("C:/workspace/eda_model/eda_devalpomi/shiny/data/", "othersilver.Rdata"))
 load(file=str_c("C:/workspace//eda_model/eda_devalpomi/data/","turb_rios_lb_chunk_turbine_mortality.Rdata")) # this is turb_rios not turb_rios_lb
@@ -197,22 +280,23 @@ first_run <- TRUE #
 for (species. in c("eel","sat")){
   shiny_deval_list[[species.]] <- list()
   cat("species :",species.,"\n")
-  for (basin. in c("Loire")){ # TODO remets moi ..."Loire-Vendée","Bretagne","Loire-Bretagne",
+  for (basin. in c("Loire-Bretagne")){ #  ...,"Loire-Vendée","Bretagne","Loire-Bretagne")
     first_run_species_basin <- TRUE
     seaidsegment. <- subset(basins, name==basin.)$seaidsegment
     shiny_deval_list[[species.]][[basin.]] <- list()
     cat("...basin :",basin.,"\n")
     shiny_deval_list[[species.]][[basin.]][["seaidsegment"]] <- seaidsegment.
     # les bassins français ont un débit réservé de 10 % du module
-    if (basin. %in% c('Adour',"Loire","Loire-Vendée","Bretagne")) {
+    if (basin. %in% c('Adour',"Loire","Loire-Vendée","Bretagne","Loire-Bretagne")) {
       turb_rios0@tablemortalitydam$prop_preserve <- rep(0.1, nrow(turb_rios0@tablemortalitydam))
     } else {
       turb_rios0@tablemortalitydam$prop_preserve <- rep(0, nrow(turb_rios0@tablemortalitydam))
     }
+	cat("loading bv layer \n")
     query <- glue_sql( "SELECT idsegment, geom FROM dbeel_rivers.rn_rna where seaidsegment in ({seaidsegment.*})", .con=con)
     bv_layer <-  read_sf(con, query=query)
     bv_layer <- st_transform(bv_layer,4326)
-    bv_layer <- rmapshaper::ms_simplify(bv_layer)
+    bv_layer <- rmapshaper::ms_simplify(bv_layer,keep=0.01)
     #saveRDS(bv_layer, file= file.path("C:/workspace/Shiny_results/GT2_data",str_c(basin.,".rds")))
     shiny_deval_list[[species.]][[basin.]][["bv_layer"]] <- bv_layer
     for (repartition. in c("Current", "Transport","Pristine")){
@@ -342,12 +426,18 @@ save(shiny_deval_list, file = str_c("C:/workspace/eda_model/eda_devalpomi/shiny/
 
 load(file = str_c("C:/workspace/eda_model/eda_devalpomi/shiny/data/", "shiny_deval_list.Rdata"))
 for (species. in c("eel","sat")){
-  for (basin. in c("Loire","Loire-Vendée","Bretagne","Loire-Bretagne")){     
+  for (basin. in "Loire-Bretagne"){     # ("Loire","Loire-Vendée","Bretagne",
     bv_layer <- shiny_deval_list[[species.]][[basin.]][["bv_layer"]]
-    bv_layer <- rmapshaper::ms_simplify(bv_layer)
+    bv_layer <- rmapshaper::ms_simplify(bv_layer, keep=0.01)
     #saveRDS(bv_layer, file= file.path("C:/workspace/Shiny_results/GT2_data",str_c(basin.,".rds")))
     shiny_deval_list[[species.]][[basin.]][["bv_layer"]] <- bv_layer       
     }
   }
 save(shiny_deval_list, file = str_c("C:/workspace/eda_model/eda_devalpomi/shiny/data/", "shiny_deval_list.Rdata"))
 
+# correcting : for some reasons I still have too much segments in Loire Bretagne
+index <- shiny_deval_list$eel$`Loire-Bretagne`$bv_layer$idsegment%in%shiny_deval_list$eel$`Loire-Bretagne`$Current$Vilaine$`FALSE`$data$idsegment
+shiny_deval_list$eel$`Loire-Bretagne`$bv_layer <- shiny_deval_list$eel$`Loire-Bretagne`$bv_layer[index,]
+
+
+save(shiny_deval_list, file = str_c("C:/workspace/eda_model/eda_devalpomi/shiny/data/", "shiny_deval_list.Rdata"))
