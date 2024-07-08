@@ -18,9 +18,12 @@ CHOICES <- list(
         "Anguille Europeenne" = "eel",
         "Saumon Atlantique" = "sat"
     ),
-    secteur = c(
-        "Loire-Bretagne"
-    ),
+#    secteur = c(
+#        "Loire",
+#        "Loire-Vendée",
+#        "Bretagne",
+#        "Loire-Bretagne"
+#    ),
     migration = c(        
         "Vilaine",
         "Elorn",
@@ -34,21 +37,20 @@ CHOICES <- list(
         "Transport"
     ),
     ouvrages_potentiels =
-        c("FALSE","TRUE")#,
-    #carte = c("mapview (rapide)", "leaflet (plus lent)")
+        c("FALSE","TRUE")
 )
 
 # Create dataset to initialise the values in slider
 ouvrages <- filter_select_input(input =list(
         selectize_espece = CHOICES[["espece"]][1],
-        selectize_secteur = CHOICES[["secteur"]][1],
+       # selectize_secteur = CHOICES[["secteur"]][1],
         selectize_repartition = CHOICES[["repartition"]][1],
         selectize_migration = CHOICES[["migration"]][1],
         selectize_ouvrages_potentiels = CHOICES[["ouvrages_potentiels"]][1]),
     ldeval_origin = shiny_deval_list)$tablemortalitydam
 
 sidebar_acc <- accordion(
-    open = c("Espece","Secteur"),
+    open = "Secteur",#c("Espece","Secteur"),
     accordion_panel(
         "Espece",
         icon = fontawesome::fa("fish-fins"),
@@ -61,18 +63,18 @@ sidebar_acc <- accordion(
             options = list(plugins = "remove_button", closeAfterSelect = TRUE)
         )    
     ),
-    accordion_panel(
-        "Secteur",
-        icon = fontawesome::fa("earth-europe"),
-        uiOutput("secteur_reset"),
-        selectizeInput(
-            "selectize_secteur", "Secteur",
-            choices = CHOICES$secteur,
-            selected = CHOICES$secteur[1],
-            multiple = FALSE,
-            options = list(plugins = "remove_button", closeAfterSelect = TRUE)
-        )  
-    ),
+#    accordion_panel(
+#        "Secteur",
+#        icon = fontawesome::fa("earth-europe"),
+#        uiOutput("secteur_reset"),
+#        selectizeInput(
+#            "selectize_secteur", "Secteur",
+#            choices = CHOICES$secteur,
+#            selected = CHOICES$secteur[1],
+#            multiple = FALSE,
+#            options = list(plugins = "remove_button", closeAfterSelect = TRUE)
+#        )  
+#    ),
     accordion_panel(
         "Migration",
         icon = fontawesome::fa("arrow-trend-up"),
@@ -133,17 +135,7 @@ sidebar_acc <- accordion(
             height = SLIDER_HEIGHT,
             options = list(handleLabelFormat = "0d")
         )
-     )#,
-    # accordion_panel(
-    #   "Cartes",
-    #   icon = fontawesome::fa("map"),
-    #   radioButtons(inputId = "radiobutton_map",
-    #                label = "Choix carte",
-    #                choices = CHOICES$carte,
-    #                selected = CHOICES$carte[1]
-    #                )
-    #   )
-    
+    )
 )
 
 card_migration <- card(
@@ -348,7 +340,7 @@ server <- function(input, output, session) {
   # Mapping from input id name to updating input function
   input_discrete_vars <- list(
       selectize_espece = updateSelectInput,
-      selectize_secteur = updateSelectInput,
+      # selectize_secteur = updateSelectInput,
       selectize_migration = updateSelectInput,
       selectize_repartition = updateSelectInput,
       selectize_ouvrages_potentiels = updateSelectInput
@@ -455,10 +447,10 @@ server <- function(input, output, session) {
             inputId = "selectize_espece",
             choices = CHOICES$espece
         )
-        updateSelectInput(
-            inputId = "selectize_secteur",
-            choices = CHOICES$secteur
-        )
+#        updateSelectInput(
+#            inputId = "selectize_secteur",
+#            choices = CHOICES$secteur
+#        )
         updateSelectInput(
             inputId = "selectize_migration",
             choices = CHOICES$migration
@@ -504,7 +496,7 @@ server <- function(input, output, session) {
         ldevallayer <- get_mortouvrage_layer(
             ldeval_origin = shiny_deval_list,
             espece. = input$selectize_espece,
-            basin. = input$selectize_secteur,
+           basin. = "Loire-Bretagne",
             repartition. = input$selectize_repartition,
             migration. = input$selectize_migration,
             model_missing.=input$selectize_ouvrages_potentiels)
@@ -828,8 +820,8 @@ server <- function(input, output, session) {
         op_id_pere <- rvdam$op_id_pere
         thishpp <- getdamorigin(input, ldeval_origin = shiny_deval_list, op_id.=op_id_pere)
         # barrages attachés à cet ouvrage, il peut y en avoir plusieurs
-        dams <- shiny_deval_list[[input$selectize_espece]][[input$selectize_secteur]][["datadam"]]
-        
+        #dams <- shiny_deval_list[[input$selectize_espece]][[input$selectize_secteur]][["datadam"]]
+      dams <- shiny_deval_list[[input$selectize_espece]][["Loire-Bretagne"]][["datadam"]]
         # dam attached to this dam
         op_list <- op_id_pere
         l0 <- 0
@@ -841,12 +833,12 @@ server <- function(input, output, session) {
           op_list <- unique(op_list)
           l <- length(op_list)
         }
-        ouvrages_fils <- shiny_deval_list[[input$selectize_espece]][[input$selectize_secteur]][["tablehppdbeel"]] %>% 
+        ouvrages_fils <- shiny_deval_list[[input$selectize_espece]][["Loire-Bretagne"]][["tablehppdbeel"]] %>% 
             filter(op_op_id==op_id_pere) 
         op_list <- op_list[op_list!=op_id_pere]
         op_list <- op_list[op_list!=ouvrages_fils$op_id]
         # list loaded from global.R
-        autres_ouvrages <-  shiny_deval_list[[input$selectize_espece]][[input$selectize_secteur]][["datadam"]] %>%
+        autres_ouvrages <-  shiny_deval_list[[input$selectize_espece]][["Loire-Bretagne"]][["datadam"]] %>%
             filter(op_id %in% op_list) 
         Encoding(ouvrages_fils$hpp_name) <- "UTF-8"
         Encoding(autres_ouvrages$op_placename) <- "UTF-8"
