@@ -362,6 +362,8 @@ server <- function(input, output, session) {
   observeEvent(input$selectize_espece, ignoreInit = TRUE, ignoreNULL = FALSE, {
         if (input$selectize_espece == "sat")
           updateSelectInput(inputId="selectize_migration", selected ="Constant (salmo)")
+       if (input$selectize_espece == "eel" & input$selectize_migration == "Constant (salmo)")
+      updateSelectInput(inputId="selectize_migration", selected ="Vilaine")
       })
   
   # Set up a listener for each discrete that will filter the values to the right list
@@ -488,10 +490,17 @@ server <- function(input, output, session) {
       })  
   
   list_deval_layer <- reactive({
+       
         if (input$selectize_espece=="sat" ) {
           validate(need(input$selectize_espece=="sat" & input$selectize_migration == "Constant (salmo)", 
                   message = "wait"))
         }
+    if (input$selectize_espece=="eel" ) {
+      validate(need(input$selectize_espece=="eel" & (input$selectize_migration == "Vilaine" |
+                                                       input$selectize_migration == "Elorn"  |
+                                                       input$selectize_migration == "Touques") , 
+                    message = "wait"))
+    }
         ldevallayer <- get_mortouvrage_layer(
             ldeval_origin = shiny_deval_list,
             espece. = input$selectize_espece,
@@ -583,7 +592,7 @@ server <- function(input, output, session) {
         shinybusy::show_modal_spinner(spin="flower", text="loading map")
         m <- m_map(
             ldeval_layer=list_deval_layer(),
-            dark_mode = input$dark_mode)
+            dark_mode = input$dark_mode)@map
         shinybusy::remove_modal_spinner() 
         m
       }) #%>%

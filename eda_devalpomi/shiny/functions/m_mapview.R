@@ -37,7 +37,7 @@ library(leafpop)
 #    migration.,
 #    model_missing.)
 
-m_mapview <- function(
+m_map <- function(
     ldeval_layer,
     dark_mode = "light"
 ){
