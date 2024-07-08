@@ -29,7 +29,8 @@ library(leaflet.extras)
 #library(leaflet.extras2)
 #library(XML)
 #library(RCurl)
-#library(leafem)
+library(leafem)
+library(mapview)
 library(tidyr) # pivot_longer
 #library(RPostgreSQL)
 #library(png)
@@ -65,7 +66,7 @@ WARNING <- orange_EVf
 
 #source("appParts.R")
 #source("startupMessage.R")
-source("functions/m_map.R")
+source("functions/m_mapview.R")
 source("functions/m_table.R")
 source("functions/m_plotly.R")
 source("functions/m_filter.R")

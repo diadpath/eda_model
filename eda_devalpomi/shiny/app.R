@@ -573,11 +573,11 @@ server <- function(input, output, session) {
   
   output$carte_mortalite <- renderLeaflet({
         shinybusy::show_modal_spinner(spin="flower", text="loading map")
-        m <- m_map(
+        m <- m_mapview(
             ldeval_layer=list_deval_layer(),
             dark_mode = input$dark_mode)
         shinybusy::remove_modal_spinner() 
-        m
+        m@map
       }) #%>%
   # bindCache(list_deval_layer(), input$dark_mode)
   
