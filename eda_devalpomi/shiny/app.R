@@ -512,7 +512,7 @@ server <- function(input, output, session) {
         vals <- summary_vals() # a list
         box_mortalite_bassin <- value_box(
                 title = "MORTALITE BASSIN",
-                value = withMathJax(paste0("$$N\\dagger",format(vals$"Ndagger(sumnbmort)", big.mark = "~"),"$$")),
+                value = format(vals$"Ndagger(sumnbmort)", big.mark = " "), #withMathJax(paste0("$$N\\dagger",format(vals$"Ndagger(sumnbmort)", big.mark = "~"),"$$")),
                 tags$p(paste0(switch(input$selectize_espece,"eel"="Anguilles argentées ","sat"="Smolts "), switch(input$selectize_espece,"eel"="mortes","sat"="morts"))),
                 full_screen = FALSE,
                 showcase = bsicons::bs_icon("sign-intersection-y"),
@@ -531,14 +531,15 @@ server <- function(input, output, session) {
                 #theme = "bg-gradient-yellow-teal",
                 fill = TRUE
             ) %>% 
-            tooltip(bsicons::bs_icon("info-circle", title = "Pourcentage mortalite du bassin"),
-                "Pourcentage de mortalité du bassin",
-                withMathJax(paste("$$T\\dagger~",vals$T_dagger,"$$")))
+            tooltip(bsicons::bs_icon("info-circle", title = "Pourcentage de mortalite du bassin"),
+                "Pourcentage de mortalité du bassin ",
+                withMathJax(sprintf("$$T\\dagger=\\frac{N\\dagger}{N}=%s$$",vals$T_dagger)))
         
         
         box_mortalite_ouvrage <- value_box(
-                title = withMathJax("TAUX MORTALITE MOYEN"),
-                value=withMathJax(paste("$$\\tau~", vals$mean_tau,"$$")),
+                title = "TAUX MORTALITE MOYEN",
+                value=sprintf("%.2f", vals$mean_tau),
+                #value=withMathJax(sprintf("$$\\tau~%.0f$$", vals$mean_tau)),
                 tags$p("Au droit des ouvrages"),
                 showcase = bsicons::bs_icon("hypnotize"),
                 fill = TRUE #,
@@ -548,13 +549,14 @@ server <- function(input, output, session) {
                 "Taux de mortalité moyen \n",
                 "Sur les parcours aval :",
                 #withMathJax(sprintf("$$\\text{Parcours aval }\\bar{\\tau_{\\zeta}}~%s$$",vals$mean_tau_zetta)),
-				withMathJax(sprintf("$$\\bar{\\tau_{\\zeta}}~%s$$",vals$mean_tau_zetta)),
+				        # withMathJax(sprintf("$$\\bar{\\tau_{\\zeta}}~%s$$",vals$mean_tau_zetta)),
+				        sprintf("%s",vals$mean_tau_zetta),
                 "En amont des premiers ouvrages : ",
                 withMathJax(sprintf("$$\\bar{\\tau_{\\zeta_{up}}}~%s $$", vals$mean_tau_zetta_up)))             
         
         box_production <- value_box(
                 title="PRODUCTION DU BASSIN",
-                value =withMathJax(paste0("$$N~",format(vals$N, big.mark = "~"),"$$")),
+                value =format(vals$N, big.mark = " "),
                 tags$p(switch(input$selectize_espece,"eel"="Anguilles argentées ","sat"="Smolts ")),        
                 showcase = bsicons::bs_icon("water"),
                 fill = TRUE #,
@@ -584,7 +586,7 @@ server <- function(input, output, session) {
         shinybusy::show_modal_spinner(spin="flower", text="loading map")
         m <- m_mapview(
             ldeval_layer=list_deval_layer(),
-            dark_mode = input$dark_mode)@map
+            dark_mode = input$dark_mode)
         shinybusy::remove_modal_spinner() 
         m@map
       }) #%>%

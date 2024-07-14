@@ -27,17 +27,17 @@ library(leafpop)
 #	return(mymapgt2basinmap)
 #}
 
-espece. <- "eel" ; basin.= "Loire-Bretagne"; repartition.="Current";migration.="Vilaine";model_missing.="TRUE";dark_mode = "light"
- #load("data/shiny_deval_list.Rdata")
- ldeval_layer <-get_mortouvrage_layer(
-   ldeval_origin = shiny_deval_list,
-    espece.,
-    basin.,
-    repartition.,
-    migration.,
-    model_missing.)
+#espece. <- "eel" ; basin.= "Loire-Bretagne"; repartition.="Current";migration.="Vilaine";model_missing.="TRUE";dark_mode = "light"
+# #load("data/shiny_deval_list.Rdata")
+# ldeval_layer <-get_mortouvrage_layer(
+#   ldeval_origin = shiny_deval_list,
+#    espece.,
+#    basin.,
+#    repartition.,
+#    migration.,
+#    model_missing.)
 
-m_map <- function(
+m_mapview <- function(
     ldeval_layer,
     dark_mode = "light"
 ){
@@ -75,8 +75,9 @@ m_map <- function(
 	
 
  	mapview(bv_layer, 
-	        map.types =switch(dark_mode, "dark"=c("CartoDB.DarkMatter","Esri.WorldShadedRelief"), 
-              "light"=c("Esri.NatGeoWorldMap","GeoportailFrance.plan")),
+	        map.types =
+          switch(dark_mode, "dark"=c("CartoDB.DarkMatter","Esri.WorldShadedRelief"), 
+              "light"=c("Esri.NatGeoWorldMap", "GeoportailFrance.orthos")),
 	        zcol ="mort_rate_all") +
 	  mapview(mortouvrage_layer, 
 	          zcol = "mode", 
