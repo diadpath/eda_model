@@ -1,7 +1,7 @@
 
 
 
-# basin= "Loire"; repartition="Current";migration="Vilaine";model_missing="TRUE";selected_dam="fb3f4a24-c9a7-468b-bb2e-f54b859dd2c6"	
+# basin= "Loire"; repartition="Current";migration="Vilaine";model_missing="TRUE";selected_dam="51a8a2f3-bb07-470a-bff0-581bf71ee241"	
 fun_tableau_mortalite_ouvrage <- function(ldeval_layer, selected_dam=NULL, espece, basin,repartition,migration,model_missing){
   table_hpp <- ldeval_layer$mortouvrage_layer %>% st_drop_geometry()
   mortalitytable <- table_hpp  %>%	

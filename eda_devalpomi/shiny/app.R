@@ -607,7 +607,7 @@ server <- function(input, output, session) {
         # test : row_selected <- mortouvrage_layer[1,]
         row_selected <- mortouvrage_layer[input$tableau_mortalite_ouvrage_rows_selected,]
         
-        proxy <- leafletProxy('carte_mortalite')
+       # proxy <- leafletProxy('carte_mortalite')
         if (! is.null(rvdam$op_id_pere)){
           # a dam was already selected 
           proxy %>% removeMarker(layerId = "pulsemarkerlayer") %>% 									       
@@ -673,7 +673,7 @@ server <- function(input, output, session) {
   
   
   
-  observe (output$tableau_mortalite_ouvrage <- renderDT({
+  observe (output$tableau_mortalite_ouvrage <- renderDataTable({
             shinybusy::show_modal_spinner(spin="flower", text="loading table")
             if (length(rvdam$op_id_pere)==0){							
               dt <- fun_tableau_mortalite_ouvrage(ldeval_layer = list_deval_layer(), 
@@ -693,7 +693,8 @@ server <- function(input, output, session) {
                   model_missing = input$selectize_ouvrage_potentiel)							
             }
             shinybusy::remove_modal_spinner() 
-            return(dt)						
+            return(dt)	
+			
           })			 
   
   ) #%>% bindCache(list_deval_layer(), input$dark_mode)

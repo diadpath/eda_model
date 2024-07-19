@@ -28,7 +28,7 @@ library(leafpop)
 #}
 
 # espece. <- "eel" ; basin.= "Loire-Bretagne"; repartition.="Current";migration.="Vilaine";model_missing.="TRUE";dark_mode = "light"
- #load("data/shiny_deval_list.Rdata")
+# load("data/shiny_deval_list.Rdata")
 # ldeval_layer <-get_mortouvrage_layer(
 #   ldeval_origin = shiny_deval_list,
 #    espece.,
@@ -91,5 +91,6 @@ m_mapview <- function(
 	                             "mort_rate",
 	                             "net_nb_killed",
 			                         "potential_nb_killed")),
-	          feature.id = FALSE)
+	          feature.id =FALSE,
+			  layerId= mortouvrage_layer$op_id)
 }
