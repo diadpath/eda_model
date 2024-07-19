@@ -27,8 +27,8 @@ library(leafpop)
 #	return(mymapgt2basinmap)
 #}
 
-#espece. <- "eel" ; basin.= "Loire-Bretagne"; repartition.="Current";migration.="Vilaine";model_missing.="TRUE";dark_mode = "light"
-# #load("data/shiny_deval_list.Rdata")
+# espece. <- "eel" ; basin.= "Loire-Bretagne"; repartition.="Current";migration.="Vilaine";model_missing.="TRUE";dark_mode = "light"
+ #load("data/shiny_deval_list.Rdata")
 # ldeval_layer <-get_mortouvrage_layer(
 #   ldeval_origin = shiny_deval_list,
 #    espece.,
@@ -81,7 +81,7 @@ m_mapview <- function(
 	        zcol ="mort_rate_all") +
 	  mapview(mortouvrage_layer, 
 	          zcol = "mode", 
-	          col.regions = RColorBrewer::brewer.pal(3, "RdYlBu")[c(1,3)],
+	          col.regions = c("blue","red"),
 	          cex = "cex",
 	          legend = TRUE,
 	          popup=popupTable(mortouvrage_layer, 

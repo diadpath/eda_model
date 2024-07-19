@@ -31,6 +31,7 @@ library(leaflet.extras)
 #library(RCurl)
 library(leafem)
 library(mapview)
+mapviewOptions(fgb = FALSE) #see https://github.com/r-spatial/mapview/issues/488
 library(tidyr) # pivot_longer
 #library(RPostgreSQL)
 #library(png)
