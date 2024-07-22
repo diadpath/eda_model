@@ -42,10 +42,6 @@ m_mapview <- function(
     dark_mode = "light"
 ){
 	
-#  ll <- get_mortouvrage_layer(basin.=basin,
-#      repartition.=repartition,
-#      migration.=migration,
-#      model_missing.=model_missing)	
   #browser()
 	mortouvrage_layer <- ldeval_layer$mortouvrage_layer 
 	bv_layer <- ldeval_layer$bv_layer	
@@ -91,6 +87,6 @@ m_mapview <- function(
 	                             "mort_rate",
 	                             "net_nb_killed",
 			                         "potential_nb_killed")),
-	          feature.id =FALSE,
+	          feature.id =TRUE,
 			  layerId= mortouvrage_layer$op_id)
 }
