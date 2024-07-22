@@ -47,7 +47,7 @@ m_mapview <- function(
 	bv_layer <- ldeval_layer$bv_layer	
   mortouvrage_layer <- mortouvrage_layer %>% mutate(mode=recode(mode,calculated = "calcul", imputed = "moyenne", .default = NA_character_)) 
   mortouvrage_layer$mode <- as.factor(mortouvrage_layer$mode)
-  palnum <- colorNumeric("viridis", domain = bv_layer$mort_rate) # TODO check colors dark and light mode
+  palnum <- colorNumeric("viridis", domain = bv_layer$mort_rate)
 	palf <- colorFactor("RdYlBu", domain=mortouvrage_layer$mode) 
 	# previewColors(colorFactor("RdYlBu", domain=mortouvrage_layer$mode), unique(mortouvrage_layer$mode))
 	Encoding(mortouvrage_layer$hpp_name)  <- "UTF-8"
@@ -87,6 +87,5 @@ m_mapview <- function(
 	                             "mort_rate",
 	                             "net_nb_killed",
 			                         "potential_nb_killed")),
-	          feature.id =TRUE,
-			  layerId= mortouvrage_layer$op_id)
+	          feature.id =TRUE)
 }
