@@ -30,6 +30,7 @@ library(leaflet.extras)
 #library(RCurl)
 library(leafem)
 library(mapview)
+# mapviewOptions(fgb = FALSE) # this allows leafm but slows down 
 library(tidyr) # pivot_longer
 #library(RPostgreSQL)
 #library(png)
