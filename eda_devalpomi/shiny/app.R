@@ -1,5 +1,5 @@
 #pour tester ctrl F3
-options(shiny.reactlog = TRUE)
+#options(shiny.reactlog = TRUE)
 library(shiny)
 library(bslib)
 library(dplyr)
@@ -11,7 +11,7 @@ library(rlang)
 library(ggdark) # devtools::install_github("nsgrantham/ggdark")
 source("global.R")
 SLIDER_HEIGHT <- 150
-
+options(shiny.fullstacktrace = TRUE)
 
 CHOICES <- list(
     espece = c(        
@@ -110,30 +110,6 @@ sidebar_acc <- accordion(
         )%>% tooltip(
             bsicons::bs_icon("info-circle", title = ""),
             tooltip_ouvrages_potentiels
-        )
-    ),
-    accordion_panel(
-        "Filtres",
-        icon = fontawesome::fa("sliders"),
-        input_histoslider(
-            "distanceseam", "Distance mer",
-            ouvrages$distanceseam,  #
-            height = SLIDER_HEIGHT,
-            options = list(handleLabelFormat = "0d")
-        ),
-        # TODO conditional panel eel sat (use prod_mod_actu for salmon)
-        input_histoslider(
-            "nsilver", "Production en amont",
-            ouvrages$nsilver,
-            height = SLIDER_HEIGHT,
-            options = list(handleLabelFormat = "0d")
-        ),
-        
-        input_histoslider(
-            "net_nb_killed", "Net nb killed",
-            ouvrages$net_nb_killed,
-            height = SLIDER_HEIGHT,
-            options = list(handleLabelFormat = "0d")
         )
     )
 )
@@ -349,12 +325,12 @@ server <- function(input, output, session) {
       selectize_repartition = updateSelectInput,
       selectize_ouvrages_potentiels = updateSelectInput
   )
-  input_numeric_vars <- list(
-      histoslider_distance_sea = update_histoslider,
-      histoslider_prod_amont = update_histoslider,
-      histoslider_taux_mortalite_ouvrage = update_histoslider
-  )
-  
+#  input_numeric_vars <- list(
+#      histoslider_distance_sea = update_histoslider,
+#      histoslider_prod_amont = update_histoslider,
+#      histoslider_taux_mortalite_ouvrage = update_histoslider
+#  )
+#  
   observeEvent(input$selectize_espece, ignoreInit = TRUE, ignoreNULL = FALSE, {
         if (input$selectize_espece == "sat")
           updateSelectInput(inputId="selectize_migration", selected ="Constant (salmo)")
@@ -370,84 +346,66 @@ server <- function(input, output, session) {
         do_update <- reactiveVal(TRUE)
         # e.g observeEvent(selectize_espece, ...)
         observeEvent(input[[var]], ignoreInit = TRUE, ignoreNULL = FALSE, {
-              if (input$selectize_espece=="sat" & input$selectize_migration != "Constant (salmo)") return()
+              if (var=="selectize_migration" & input$selectize_espece=="sat" & input$selectize_migration != "Constant (salmo)") {
+                #updateSelectInput(session=session, inputId="selectize_migration", selected ="Constant (salmo)")
+                return()
+                }
+              if (var=="selectize_migration" & input$selectize_espece=="eel" & input$selectize_migration == "Constant (salmo)") {
+               # updateSelectInput(session = session, inputId="selectize_migration", selected ="Vilaine")
+                return()
+              }
               if (!do_update()) return()
               do_update(FALSE)
               on.exit(do_update(TRUE), add = TRUE) 
               rvdam$op_id_pere <- vector()
               ldeval <- filter_select_input(input,ldeval_origin = shiny_deval_list)
               # restrict dataset d
-              d <- ldeval$tablemortalitydam[filter_index(ldeval$tablemortalitydam, input), ]
+               if (is.null(ldeval))return()
+               d <- ldeval$tablemortalitydam[filter_index(ldeval$tablemortalitydam, input), ] 
               
-              if (nrow(d) == 0) return()
-              
-              # change all sliders values and histogram according to new data
-              lapply(names(input_numeric_vars), function(v) {
-                    
-                    input_val <- input[[v]] # valeur dans le slider = un vecteur de deux éléments
-                    update_input_func <- input_numeric_vars[[v]] # parce que input_vars c'est des fonctions e.g. update_histoslider(v=histoslider_distanceseam)
-                    # applique la fonction update_histoslider_var (var = distanceseam....)
-                    update_input_func(
-                        id = v,
-                        values = d[[v]],
-                        start = input_val[1],
-                        end = input_val[2]
-                    )                  
-                  })
             })
       })
   
 # create observeEvent for numerid variables (sliders) that will update other sliders accordingly
-  lapply(names(input_numeric_vars), function(var) {
-        # We don't want updates to other variables to then
-        # cause an update to this variable
-        do_update <- reactiveVal(TRUE)
-        
-        observeEvent(input[[var]], ignoreInit = TRUE, ignoreNULL = FALSE, {
-              if (input$selectize_espece=="sat" & input$selectize_migration != "Constant (salmo)") return()
-              if (!do_update()) return()
-              do_update(FALSE)
-              on.exit(do_update(TRUE), add = TRUE)
-              
-              ldeval <- filter_select_input(input,ldeval_origin = shiny_deval_list)
-              d <- ldeval$tablemortalitydam[filter_index(ldeval$tablemortalitydam, input), ]
-              
-              if (nrow(d) == 0) return()
-              # this will select the variables (siders) which were not selected already
-              other_vars <- setdiff(names(input_numeric_vars), var)
-              lapply(other_vars, function(v) {
-                    
-                    input_val <- input[[v]]
-                    update_input_func <- input_numeric_vars[[v]] 
-                    # 
-                    update_input_func(
-                        id = v,
-                        values = d[[v]],
-                        start = input_val[1],
-                        end = input_val[2]
-                    )                    
-                  })
-            })
-      })
+#  lapply(names(input_numeric_vars), function(var) {
+#        # We don't want updates to other variables to then
+#        # cause an update to this variable
+#        do_update <- reactiveVal(TRUE)
+#        
+#        observeEvent(input[[var]], ignoreInit = TRUE, ignoreNULL = FALSE, {
+#              if (input$selectize_espece=="sat" & input$selectize_migration != "Constant (salmo)") return()
+#              if (!do_update()) return()
+#              do_update(FALSE)
+#              on.exit(do_update(TRUE), add = TRUE)
+#              
+#              ldeval <- filter_select_input(input,ldeval_origin = shiny_deval_list)
+#              d <- ldeval$tablemortalitydam[filter_index(ldeval$tablemortalitydam, input), ]
+#              
+#              if (nrow(d) == 0) return()
+#              # this will select the variables (siders) which were not selected already
+#              other_vars <- setdiff(names(input_numeric_vars), var)
+#              lapply(other_vars, function(v) {
+#                    
+#                    input_val <- input[[v]]
+#                    update_input_func <- input_numeric_vars[[v]] 
+#                    # 
+#                    update_input_func(
+#                        id = v,
+#                        values = d[[v]],
+#                        start = input_val[1],
+#                        end = input_val[2]
+#                    )                    
+#                  })
+#            })
+#      })
   
   
-  output$devalpomi_reset <- renderUI({
-        req(c(input$selectize_espece, input$selectize_secteur, input$selectize_migration))
-        # c'est le truc bleu qui s'affiche (actionLink est surveillé par un observeEvent)
-        actionLink(
-            "devalpomi_reset", "Réinitialise",
-            style = htmltools::css(
-                position = "absolute",
-                right = "1rem",
-                text_decoration = "none",
-                font_weight = 700,
-                font_size = ".875rem"
-            )
-        )
-      })
+  
+
   
   observeEvent(input$devalpomi_reset, {
         updateSelectInput(
+            session,
             inputId = "selectize_espece",
             choices = CHOICES$espece
         )
@@ -456,14 +414,17 @@ server <- function(input, output, session) {
 #            choices = CHOICES$secteur
 #        )
         updateSelectInput(
+            session,
             inputId = "selectize_migration",
             choices = CHOICES$migration
         )
         updateSelectInput(
+            session,
             inputId = "selectize_repartition",
             choices = CHOICES$repartition
         )
         updateSelectInput(
+            session,
             inputId = "selectize_ouvrages_potentiels",
             choices = CHOICES$ouvrage_potentiel
         )
@@ -472,10 +433,16 @@ server <- function(input, output, session) {
   # Load data corresponding to selection
   
   list_deval <- reactive({
+        validate(need(!is.null(input$selectize_espece), message= "wait selectize null"))
         if (input$selectize_espece=="sat" ) {
           validate(need(input$selectize_espece=="sat" & input$selectize_migration == "Constant (salmo)", 
                   message = "wait"))
         }
+       if (input$selectize_espece=="eel" ) {
+      validate(need(input$selectize_espece=="eel" & input$selectize_migration != "Constant (salmo)", 
+                    message = "wait"))
+       }
+    
         ldeval <- filter_select_input(input,ldeval_origin = shiny_deval_list)
         # restrict dataset according to histosilders
     # TODO
@@ -486,7 +453,7 @@ server <- function(input, output, session) {
       })  
   
   list_deval_layer <- reactive({
-       
+        validate(need(!is.null(input$selectize_espece), message= "wait selectize null"))
         if (input$selectize_espece=="sat" ) {
           validate(need(input$selectize_espece=="sat" & input$selectize_migration == "Constant (salmo)", 
                   message = "wait"))
@@ -587,6 +554,7 @@ server <- function(input, output, session) {
   
   
   output$carte_mortalite <- renderLeaflet({
+        validate(need(!is.null(input$selectize_espece), message= "wait selectize null"))
         shinybusy::show_modal_spinner(spin="flower", text="loading map")
         m <- m_mapview(
             ldeval_layer=list_deval_layer(),
@@ -621,6 +589,7 @@ server <- function(input, output, session) {
   
    
   observe (output$tableau_mortalite_ouvrage <- renderDataTable({
+            validate(need(!is.null(input$selectize_espece), message= "wait selectize null"))
             shinybusy::show_modal_spinner(spin="flower", text="loading table")
             if (length(rvdam$op_id_pere)==0){							
               dt <- fun_tableau_mortalite_ouvrage(ldeval_layer = list_deval_layer(), 

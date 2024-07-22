@@ -74,7 +74,7 @@ m_mapview <- function(
 	mortouvrage_layer$potential_nb_killed =round(mortouvrage_layer$potential_nb_killed)
 	mortouvrage_layer$net_nb_killed =round(mortouvrage_layer$net_nb_killed)
 	
-
+  options(warn=-1)
 m<-  	mapview(bv_layer, 
 	        map.types =
           switch(dark_mode, "dark"=c("CartoDB.DarkMatter","Esri.WorldShadedRelief"), 
@@ -94,7 +94,7 @@ m<-  	mapview(bv_layer,
 	                             "net_nb_killed",
 			                         "potential_nb_killed")),
            layer.name= "Nb mort net (calcul)",
-	          feature.id =TRUE) 
+	          feature.id =TRUE)
     if (ouvrages_potentiels) {
      m <- m + mapview(mortouvrage_layer[mortouvrage_layer$mode=="moyenne",], 
             zcol = "net_nb_killed", 
@@ -113,4 +113,5 @@ m<-  	mapview(bv_layer,
             feature.id =TRUE)
 }
 return(m)
+options(warn=0)
 }
