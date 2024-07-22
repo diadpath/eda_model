@@ -39,16 +39,19 @@ library(leafpop)
 
 m_mapview <- function(
     ldeval_layer,
-    dark_mode = "light"
+    dark_mode = "light",
+    ouvrages_potentiels = FALSE
 ){
 	
   #browser()
 	mortouvrage_layer <- ldeval_layer$mortouvrage_layer 
 	bv_layer <- ldeval_layer$bv_layer	
-  mortouvrage_layer <- mortouvrage_layer %>% mutate(mode=recode(mode,calculated = "calcul", imputed = "moyenne", .default = NA_character_)) 
+  mortouvrage_layer <- mortouvrage_layer %>% 
+      mutate(mode=recode(mode,calculated = "calcul", imputed = "moyenne", .default = NA_character_)) 
   mortouvrage_layer$mode <- as.factor(mortouvrage_layer$mode)
-  palnum <- colorNumeric("viridis", domain = bv_layer$mort_rate)
-	palf <- colorFactor("RdYlBu", domain=mortouvrage_layer$mode) 
+  palnum <- colorNumeric("PuRd", domain = c(0,max(mortouvrage_layer$net_nb_killed,na.rm=TRUE)))
+  palnum2 <- colorNumeric("Reds", domain = c(0,max(mortouvrage_layer$net_nb_killed,na.rm=TRUE)))
+	#palf <- colorFactor("RdYlBu", domain=mortouvrage_layer$mode) 
 	# previewColors(colorFactor("RdYlBu", domain=mortouvrage_layer$mode), unique(mortouvrage_layer$mode))
 	Encoding(mortouvrage_layer$hpp_name)  <- "UTF-8"
 	mortouvrage_layer$label <- sprintf('%s <br> 
@@ -65,20 +68,23 @@ m_mapview <- function(
 			mortouvrage_layer$mort_rate
 	)
 	mortouvrage_layer$cex <- sqrt(200*mortouvrage_layer$net_nb_killed/sum(mortouvrage_layer$potential_nb_killed, na.rm=TRUE))
-	mortouvrage_layer$mort_rate = round(mortouvrage_layer$mort_rate,2)
+  #mortouvrage_layer$cex[is.na(  mortouvrage_layer$cex)] <- 0 # otherwise seo
+  
+  mortouvrage_layer$mort_rate = round(mortouvrage_layer$mort_rate,2)
 	mortouvrage_layer$potential_nb_killed =round(mortouvrage_layer$potential_nb_killed)
 	mortouvrage_layer$net_nb_killed =round(mortouvrage_layer$net_nb_killed)
 	
 
- 	mapview(bv_layer, 
+m<-  	mapview(bv_layer, 
 	        map.types =
           switch(dark_mode, "dark"=c("CartoDB.DarkMatter","Esri.WorldShadedRelief"), 
               "light"=c("Esri.NatGeoWorldMap", "GeoportailFrance.orthos")),
-	        zcol ="mort_rate_all") +
-	  mapview(mortouvrage_layer, 
-	          zcol = "mode", 
-	          col.regions = c("blue","red"),
-	          cex = "cex",
+	        zcol ="mort_rate_all")       +
+	  mapview(mortouvrage_layer[mortouvrage_layer$mode=="calcul",], 
+	          zcol = "net_nb_killed", 
+            color="green",
+            col.region = RColorBrewer::brewer.pal(9, "YlGn"),
+            cex = "cex",
 	          legend = TRUE,
 	          popup=popupTable(mortouvrage_layer, 
 	                           zcol= c("hpp_id_original",
@@ -87,5 +93,24 @@ m_mapview <- function(
 	                             "mort_rate",
 	                             "net_nb_killed",
 			                         "potential_nb_killed")),
-	          feature.id =TRUE)
+           layer.name= "Nb mort net (calcul)",
+	          feature.id =TRUE) 
+    if (ouvrages_potentiels) {
+     m <- m + mapview(mortouvrage_layer[mortouvrage_layer$mode=="moyenne",], 
+            zcol = "net_nb_killed", 
+            color="red",
+            col.region = RColorBrewer::brewer.pal(9, "PuRd"),
+            cex = "cex",
+            legend = TRUE,
+            popup=popupTable(mortouvrage_layer, 
+                zcol= c("hpp_id_original",
+                    "hpp_source",
+                    "op_placename",
+                    "mort_rate",
+                    "net_nb_killed",
+                    "potential_nb_killed")),
+            layer.name= "Nb mort net (interpoles)",
+            feature.id =TRUE)
+}
+return(m)
 }

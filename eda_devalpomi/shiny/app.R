@@ -158,7 +158,7 @@ card_carte_mortalite <- card(
         "Carte des mortalités",
         tooltip(
             bsicons::bs_icon("info-circle", title = "A propos des mortalités"),
-            "La taille des points est proportionelle à la mortalité TODO"
+            "La taille des points est proportionelle à la mortalité"
         ),
         class = "d-flex justify-content-between align-items-center"
     ),
@@ -299,20 +299,24 @@ ui <- page_navbar(
     nav_spacer(),
     nav_panel(
         "devalpomi",
-        accordion(  
+        accordion( 
+            id = "accordion_devalpomi",
             open = c("Résumé","Bassin"),
             accordion_panel(
                 "Résumé",
+                #value = "accordion_panel_resume",
                 uiOutput("value_boxes"),
                 open=TRUE),
             accordion_panel(
                 "Bassin",
+                #value = "accordion_panel_bassin",
                 layout_columns(
                     card_carte_mortalite, card_tableau_mortalite_ouvrage
                 ),
                 open=TRUE),
             accordion_panel(
                 "ouvrage",
+                #value = "accordion_panel_ouvrage",
                 layout_columns(card_migration,navset_card_mortalite_ouvrage,col_widths=c(4,8)),
                 open =FALSE
             ))),
@@ -460,7 +464,7 @@ server <- function(input, output, session) {
             choices = CHOICES$repartition
         )
         updateSelectInput(
-            inputId = "selectize_ouvrage_potentiel",
+            inputId = "selectize_ouvrages_potentiels",
             choices = CHOICES$ouvrage_potentiel
         )
       })
@@ -586,7 +590,9 @@ server <- function(input, output, session) {
         shinybusy::show_modal_spinner(spin="flower", text="loading map")
         m <- m_mapview(
             ldeval_layer=list_deval_layer(),
-            dark_mode = input$dark_mode)
+            dark_mode = input$dark_mode,
+            ouvrages_potentiels=input$selectize_ouvrages_potentiels
+            )
         shinybusy::remove_modal_spinner() 
         m@map
       }) #%>%
@@ -598,81 +604,22 @@ server <- function(input, output, session) {
   rvdam <-reactiveValues()
   rvdam$op_id_pere <- vector()
   
+  # selecting values in table, will trigger selection of one dam
+  
   observeEvent(input$tableau_mortalite_ouvrage_rows_selected, { 	
         mortouvrage_layer <- list_deval_layer()$mortouvrage_layer
         
         mortouvrage_layer <- mortouvrage_layer  %>%	
             filter(!is.na(mort_rate)) %>%
             arrange(desc(potential_nb_killed)) 
-        # test : row_selected <- mortouvrage_layer[1,]
+
         row_selected <- mortouvrage_layer[input$tableau_mortalite_ouvrage_rows_selected,]
-        
-       # proxy <- leafletProxy('carte_mortalite')
-        if (! is.null(rvdam$op_id_pere)){
-          # a dam was already selected 
-          proxy %>% removeMarker(layerId = "pulsemarkerlayer") %>% 									       
-              addPulseMarkers( lng = st_coordinates(row_selected)[1], 
-                  lat = st_coordinates(row_selected)[2], 
-                  layerId = "pulsemarkerlayer",          
-                  icon = makePulseIcon(color = "limegreen",
-                      iconSize =  10, 
-                      animate = TRUE, 
-                      heartbeat = 3))						
-        } else {				
-          
-          proxy %>%  									       
-              addPulseMarkers( lng = st_coordinates(row_selected)[1], 
-                  lat = st_coordinates(row_selected)[2], 
-                  layerId = "pulsemarkerlayer",          
-                  icon = makePulseIcon(color = "limegreen",
-                      iconSize =  10, 
-                      animate = TRUE, 
-                      heartbeat = 3))			}
-        # finally set the reactive value
-        rvdam$op_id_pere <- row_selected$op_id       
-      }) # no bindCache for an observer
+        rvdam$op_id_pere <- row_selected$op_id   
+        #accordion_panel_close(id= "accordion_devalpomi",values="accordion_panel_resume")
+        #accordion_panel_open(id= "accordion_devalpomi", values="accordion_panel_ouvrage")
+      },ignoreInit = TRUE) # no bindCache for an observer
   
-  observeEvent(input$carte_mortalite_marker_click,  {			
-        
-        # set the id in reactive value -------------------------
-        rvdam$op_id_pere <- input$carte_mortalite_marker_click$id	
-        
-        mortouvrage_layer <- list_deval_layer()$mortouvrage_layer
-        
-        mortouvrage_layer <- mortouvrage_layer  %>%	
-            
-            filter(!is.na(mort_rate)) %>%
-            arrange(desc(potential_nb_killed)) 
-        # test : row_selected <- mortouvrage_layer[1,]
-        row_selected <- mortouvrage_layer[mortouvrage_layer$op_id==rvdam$op_id_pere,]
-        
-        # this is the same process as for datatable, remove and add marker
-        proxy <- leafletProxy('carte_mortalite')
-        if (! is.null(rvdam$op_id_pere)){
-          # a dam was already selected 
-          proxy %>% removeMarker(layerId = "pulsemarkerlayer") %>% 									       
-              addPulseMarkers( lng = st_coordinates(row_selected)[1], 
-                  lat = st_coordinates(row_selected)[2], 
-                  layerId = "pulsemarkerlayer",          
-                  icon = makePulseIcon(color = "limegreen",
-                      iconSize =  10, 
-                      animate = TRUE, 
-                      heartbeat = 1))						
-        } else {				
-          
-          proxy %>%  									       
-              addPulseMarkers( lng = st_coordinates(row_selected)[1], 
-                  lat = st_coordinates(row_selected)[2], 
-                  layerId = "pulsemarkerlayer",          
-                  icon = makePulseIcon(color = "limegreen",
-                      iconSize =  10, 
-                      animate = TRUE, 
-                      heartbeat = 1))			}
-        
-      }) 
-  
-  
-  
+   
   observe (output$tableau_mortalite_ouvrage <- renderDataTable({
             shinybusy::show_modal_spinner(spin="flower", text="loading table")
             if (length(rvdam$op_id_pere)==0){							
@@ -682,7 +629,7 @@ server <- function(input, output, session) {
                   basin = input$selectize_basin,
                   repartition = input$selectize_repartition,
                   migration = input$selectize_migration,
-                  model_missing = input$selectize_ouvrage_potentiel)
+                  model_missing = input$selectize_ouvrages_potentiels)
             } else {
               dt <-fun_tableau_mortalite_ouvrage(ldeval_layer=list_deval_layer(), 
                   selected_dam=rvdam$op_id_pere,
@@ -690,7 +637,7 @@ server <- function(input, output, session) {
                   basin = input$selectize_basin,
                   repartition = input$selectize_repartition,
                   migration = input$selectize_migration,
-                  model_missing = input$selectize_ouvrage_potentiel)							
+                  model_missing = input$selectize_ouvrages_potentiels)							
             }
             shinybusy::remove_modal_spinner() 
             return(dt)	
