@@ -4,7 +4,6 @@ plotly_base <- function(..., ggplot = FALSE, color = I(PRIMARY), dark_mode) {
   if (! dark_mode %in% c("light","dark")) stop("Dark mode should be light or dark")
   plot_func <- if (ggplot) ggplotly else plot_ly
   options(warn = -1) # there is a FALSE warning message.
-  #browser()
   p <-plot_func(..., color = color) %>%
        plotly::config(displayModeBar = FALSE) %>%
       plotly::layout(
@@ -41,15 +40,14 @@ funplotly_flow <- function(input, ldeval, ldeval_origin, op_id.,dark_mode){
   g <- ggplot(tableflow, aes(Quantile, Q)) +
       geom_col(aes(fill=Path)) +
       scale_fill_manual(values=c(I(PRIMARY), I(SECONDARY)))
-  if (dark_mode=="light") g <- g + theme_light() else g <- g+ dark_theme_gray()
+  if (dark_mode=="light") g <- g + theme_light() else g <- g+ dark_theme_light()
   p <- plotly_base(g, ggplot=TRUE, dark_mode=dark_mode) 
   return(p)
 }
 # this function works on a single dam and extract size structure from that dam
 # this is not called for sat
-funplotly_sizeeel <- function(input, ldeval_origin, op_id., dark_mode){
+funplotly_size <- function(input, ldeval_origin, op_id., dark_mode, species="eel"){
   tablehppdam <- getdamorigin(input, ldeval_origin, op_id.)
-  
   tablesilver <- bind_rows(
           tablehppdam %>% dplyr::select(starts_with("cnmale")) %>%
               pivot_longer(everything(),names_prefix="cnmale",names_to="Size_class", values_to="cumNsilver") %>%
@@ -62,9 +60,10 @@ funplotly_sizeeel <- function(input, ldeval_origin, op_id., dark_mode){
   g <- ggplot(tablesilver, aes(Size_class, cumNsilver, fill=sex)) +
       geom_col() +      
       scale_fill_manual(values=c("male"=I(PRIMARY),"female"=I(SECONDARY)))+
-      ggtitle("Size structure of dowstream migrants")
-  if (dark_mode=="light") g <- g + theme_light() else g <- g+ theme_dark()
-  p <-  plotly_base(g,ggplot=TRUE, dark_mode=dark_mode)
+      labs(title = "Size structure of dowstream migrants", y = "Number of silver eels") +
+      theme(legend.background = element_rect(fill='transparent'))
+  if (dark_mode=="light") g <- g + theme_light() else g <- g+ ggdark::dark_theme_gray() 
+  p <-  plotly_base(g, ggplot=TRUE, dark_mode=dark_mode)
   return(p)
 }
 

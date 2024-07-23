@@ -145,7 +145,8 @@ turbinetable <-  function(ldeval, selected_dam){
       ) %>% dplyr::select(-QND) %>%
       DT::datatable(
           rownames=FALSE,
-          fillContainer = TRUE)
+          fillContainer = TRUE,
+          style = "bootstrap")
   tutu
 }
 

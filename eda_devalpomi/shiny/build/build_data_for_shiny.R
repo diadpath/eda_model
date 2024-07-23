@@ -163,9 +163,7 @@ dbDisconnect(con)
 save(other_silver, file=str_c("C:/workspace/eda_model/eda_devalpomi/shiny/data/", "othersilver.Rdata"))
 
 
-
-
-# TODO test dpois(q, lambda)    
+# Faire retourner Mortalites_turbines_loire_bretagne !!!
     
 load(file=str_c("C:/workspace/eda_model/eda_devalpomi/shiny/data/", "othersilver.Rdata"))
 load(file=str_c("C:/workspace/eda_model/eda_devalpomi/data/","turb_rios_lb_chunk_turbine_mortality.Rdata")) # this is turb_rios not turb_rios_lb

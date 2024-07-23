@@ -555,6 +555,16 @@ server <- function(input, output, session) {
   
   output$carte_mortalite <- renderLeaflet({
         validate(need(!is.null(input$selectize_espece), message= "wait selectize null"))
+        if (input$selectize_espece=="eel" ) {
+          validate(need(input$selectize_espece=="eel" & (input$selectize_migration == "Vilaine" |
+                        input$selectize_migration == "Elorn"  |
+                        input$selectize_migration == "Touques") , 
+                  message = "Les calculs sont effectués d'octobre à avril pour l'anguille, choisir l'un des scénaris Vilaine, Touques ou Elorn"))
+        }
+        if (input$selectize_espece=="sat" ) {
+          validate(need(input$selectize_espece=="sat" & input$selectize_migration == "Constant (salmo)", 
+                  message = "Les calculs sont effectués de mars à mai pour le Saumon, choisir migration  = Constant (salmo)"))
+        }
         shinybusy::show_modal_spinner(spin="flower", text="loading map")
         m <- m_mapview(
             ldeval_layer=list_deval_layer(),
@@ -590,6 +600,17 @@ server <- function(input, output, session) {
    
   observe (output$tableau_mortalite_ouvrage <- renderDataTable({
             validate(need(!is.null(input$selectize_espece), message= "wait selectize null"))
+            if (input$selectize_espece=="eel" ) {
+              validate(need(input$selectize_espece=="eel" & (input$selectize_migration == "Vilaine" |
+                            input$selectize_migration == "Elorn"  |
+                            input$selectize_migration == "Touques") , 
+                      message = "Migration Salmo impossible pour l'anguille"))
+            }
+            if (input$selectize_espece=="sat" ) {
+              validate(need(input$selectize_espece=="sat" & input$selectize_migration == "Constant (salmo)", 
+                      message = "!"))
+            }
+            
             shinybusy::show_modal_spinner(spin="flower", text="loading table")
             if (length(rvdam$op_id_pere)==0){							
               dt <- fun_tableau_mortalite_ouvrage(ldeval_layer = list_deval_layer(), 
@@ -616,7 +637,6 @@ server <- function(input, output, session) {
   ) #%>% bindCache(list_deval_layer(), input$dark_mode)
   
   output$plotlyflow <- renderPlotly({   
-        #browser()
         validate(need(length(rvdam$op_id_pere)>0, "click on a dam"))
         funplotly_flow(input = input,
             ldeval = list_deval(),
@@ -638,16 +658,20 @@ server <- function(input, output, session) {
   
   output$plotlysizeeel <- renderPlotly({
         validate(need(length(rvdam$op_id_pere)>0, "click on a dam"))
-        funplotly_sizeeel(input, 
+          validate(need(input$selectize_espece=="eel" , message = "Size constant for Salmon, 0.15 in Britany, 0.18 in the Loire"))
+              
+        funplotly_size(input, 
             ldeval_origin = shiny_deval_list,
             op_id. = rvdam$op_id_pere,
-            dark_mode=input$dark_mode)
+            dark_mode=input$dark_mode,
+            species = input$selectize_espece)
         # check because this function returns a ggplot
       }) #%>%  bindCache(input$dark_mode, rvdam) 
   
   output$plotlysexeel <- renderPlotly({
         validate(need(length(rvdam$op_id_pere)>0, "click on a dam"))
-        funplotly_sexeel(input,
+        validate(need(input$selectize_espece=="eel" , message = "Salmon smolts are juveniles"))
+                funplotly_sexeel(input,
             ldeval_origin=shiny_deval_list, 
             op_id.=rvdam$op_id_pere,
             dark_mode=input$dark_mode)
@@ -655,14 +679,16 @@ server <- function(input, output, session) {
       }) #%>%   bindCache(input$dark_mode, rvdam) 
   
   
-  output$calculationcodetable <-  renderDT({
+output$calculationcodetable <-  renderDataTable({
         dark_mode=input$dark_mode # to trigger change in color
         DT::datatable(calculation_code_table, rownames=FALSE,
-            extensions = 'AutoFill')
+            extensions = 'AutoFill',
+            style = "bootstrap")
       })
   
-  output$turbinetable <- renderDT({
+output$turbinetable <- renderDataTable({
         validate(need(length(rvdam$op_id_pere)>0, "click on a dam"))
+        dark_mode=input$dark_mode # to trigger cha
         turbinetable(ldeval=list_deval(), selected_dam=rvdam$op_id_pere)
       })   ####%>%bindCache(list_deval())  # Cannot call `bindCache()` on this object because it is marked as not cacheable.
   
@@ -670,7 +696,7 @@ server <- function(input, output, session) {
         validate(need(length(rvdam$op_id_pere)>0, "click on a dam"))
         tt <- getdamorigin(input, ldeval_origin=shiny_deval_list, op_id.=rvdam$op_id_pere)
         fluidPage(
-            div("Flow extrapolation", style = paste("color:",I(PRIMARY),";font-size: 28px;"), align = "center"), 
+            div("Flow extrapolation", style = paste("color:",switch(input$dark_mode, "light"=I(PRIMARY),"dark"="white"),";font-size: 28px;"), align = "center"), 
             br(),
             HTML(
                 paste(	
@@ -701,7 +727,7 @@ server <- function(input, output, session) {
             `284`= "Fish adapted Management")
         
         fluidPage(
-            div("Downstream migration information", style = paste("color:",I(PRIMARY),";font-size: 28px;"), align = "center"), 
+            div("Downstream migration information", style = paste("color:",switch(input$dark_mode, "light"=I(PRIMARY),"dark"="white"),";font-size: 28px;"), align = "center"), 
             br(),
             fluidRow(
                 HTML(	
@@ -720,7 +746,7 @@ server <- function(input, output, session) {
                 )
             ),br(),
             fluidRow(
-                div("Downstream migration", style = "color:", style = paste("color:",I(PRIMARY),";font-size: 28px;"), align = "center"), 
+                div("Downstream migration", style = "color:", style = paste("color:",switch(input$dark_mode, "light"=I(PRIMARY),"dark"="white"),";font-size: 28px;"), align = "center"), 
                 br(),
                 HTML(	
                     "<div style = 'background-color: ",switch(input$dark_mode, "light" = "#e5e5e5","dark"="#1a1a1a"), "; width: 100%; padding: 8px 12px; border-radius: 3px;'>",
