@@ -1186,5 +1186,3 @@ DBI::dbWriteTable(con, name= table,  pred_all)
 
 
 ```
-
-

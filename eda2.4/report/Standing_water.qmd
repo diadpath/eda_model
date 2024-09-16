@@ -1,0 +1,305 @@
+---
+title: "Standing water"
+author: "Torbjörn Säterberg"
+date: today  
+format: html
+embed-resources: true
+editor: visual
+code-fold: true
+output: 
+  warning: false
+  message: false
+lang: sv  
+---
+
+# Introduction
+
+This code is used for calculating wetted areas from the Swedish hydrographic network.
+
+## Load R-packages
+
+```{r}
+#|eval: TRUE
+#|error: true
+#|results: hide
+#|include: false
+#| label: load-packages
+require("RPostgres", quietly = TRUE) # postgres functionality in R
+library("sp", quietly = TRUE) # spatial data in R
+library("sf", quietly = TRUE) # spatial functionality in R
+library(mgcv, quietly=TRUE) # gam models
+library(itsadug, quietly=TRUE)  # interpreting time series etc. using gamms
+library(mgcViz, quietly=TRUE) # visualize hgam models
+library(ggforce, quietly=TRUE)  # added functionality to ggplot
+library(tmap) # creating beautiful maps 
+library(flextable) # plotting nice tables
+library(future) # parallell computing 
+library(modelr) # modeling functions with pipe
+library(SpatialKDE) # making spatial density estimates
+rivernetwork <- "RIOS" # load EDA methods
+source("../../S4/init.r") # load EDA methods
+```
+
+## Open connection to EDA database
+
+```{r database connection, message=NA}
+    con <- DBI::dbConnect(
+      drv = RPostgres::Postgres(),
+      host = getOption("eda.host"),
+      dbname = getOption("eda.dbname"),
+      user = getOption("eda.user"),
+      password = getOption("eda.password")
+    )
+```
+
+## Import data
+
+Here we import data from EDA database. We use data only from below the first hydropower dam in each river reach. The reason for this is that we want to model recruitment and restocking likely does not affect density estimates to a large extent. Data considered is:
+
+-   Eel occurence as detected in the SERS database
+
+-   Hydrographic network (hydrografi i nätverk) below the first hydropower dam in each river reach.
+
+We here select data below the first hydropower dam and attach all the electrofishing data available below this dam.
+
+#### Electrofishing data
+
+```{sql, connection="con", output.var="rn_rna_eel"}
+SELECT * 
+FROM
+rawdata.eel_dens e
+JOIN 
+sweden.rn_rna rn_rna
+ON
+e.idsegment=rn_rna.idsegment; 
+```
+
+#### Hydrographic data
+
+```{r rn_rna}
+rn_rna <- st_read(
+  dsn = con,
+  query = "
+SELECT rn_rna.*, wcl.fk_gml_id_sw, wcl.fk_gml_id_wc, wc.*, sw.* 
+FROM
+sweden.rn_rna rn_rna -- a view with all data in rn and rna tables
+LEFT JOIN
+alt_insp.watercourselink wcl -- This table consists of the same data as rn_rna but also references watercourses in another table. Hence, we need it here
+ON
+rn_rna.gml_id=wcl.gml_id
+LEFT JOIN
+(SELECT *
+FROM
+alt_insp.watercourse
+WHERE st_geometrytype(geometry) = 'ST_Polygon') -- Only include watercourses with polygons(lines are also part of this table)
+wc
+ON
+wcl.fk_gml_id_wc=wc.gml_id -- join with foreign key referencing watercourse gml_ids
+LEFT JOIN
+alt_insp.standingwater sw
+ON 
+wcl.fk_gml_id_sw = sw.gml_id -- join on foreign key referencing standing water gml_ids.
+; -- only include data below first hydropower dam
+")
+```
+
+# Hydrographic data
+
+#### Manipulate data
+
+```{r}
+rn_rna <- st_transform(rn_rna, 3035) # transform to the same coordinate system(SRID 3035, watercourse and standing water are represented in SRID 3006)
+
+# calculate areas from geometries
+rn_rna <- rn_rna %>% mutate(wcl_area=lengthm*riverwidthm, # area for river segments that are not fictious(i.e. don´t have wc or sw associated to it)
+                            wc_area=as.numeric(st_area(rn_rna$geometry)), # area of watercourses 
+                            sw_area=as.numeric(st_area(rn_rna$`geometry..87`))) # area of standing waters
+
+#-----------------------------------------------#
+# summarize area for different type of habitats #
+#-----------------------------------------------#
+
+# watercourse links 
+wcl_area <- as.data.frame(rn_rna) %>% 
+            filter(fictitious==FALSE) %>% 
+            dplyr::summarize(wcl_area= sum(wcl_area,na.rm=TRUE)/(1e+06))
+
+# standing waters 
+area_sw <- 
+  as.data.frame(rn_rna) %>% 
+  dplyr::select(fk_gml_id_sw,sw_area) %>%
+  group_by(fk_gml_id_sw) %>%
+  distinct(fk_gml_id_sw,.keep_all=TRUE) %>% # the same polygon/area is available for a number of wcl
+  ungroup() %>%
+  dplyr::summarize(sw_area = sum(sw_area)/1e+06) # dplyr::summarize data
+
+# water courses
+area_wc <-
+  as.data.frame(rn_rna) %>% 
+  dplyr::select(fk_gml_id_wc, wc_area) %>%
+  group_by(fk_gml_id_wc) %>%
+  distinct(fk_gml_id_wc, .keep_all=TRUE) %>% # the same polygon/area is available for a number of wcl
+  ungroup() %>%
+  dplyr::summarize(wc_area = sum(wc_area)/1e+06) # summarize data
+
+habitat_area <- data.frame(wcl=wcl_area$wcl_area, wc=area_wc$wc_area, sw=area_sw$sw_area)
+
+#---------------------------------------------------------#
+# summarize area for different type of habitats per basin #
+#---------------------------------------------------------#
+
+# watercourse links 
+wcl_area <- as.data.frame(rn_rna) %>% 
+            filter(fictitious==FALSE) %>% 
+            group_by(basin) %>%
+            dplyr::summarize(wcl_area= sum(wcl_area,na.rm=TRUE)/1e+06) %>%
+            ungroup()
+
+# standing waters 
+area_sw <- 
+  as.data.frame(rn_rna) %>% 
+  dplyr::select(fk_gml_id_sw, basin, sw_area) %>%
+  group_by(fk_gml_id_sw) %>%
+  distinct(fk_gml_id_sw,.keep_all=TRUE) %>% # the same polygon/area is available for a number of wcl
+  ungroup() %>% 
+  group_by(basin) %>% 
+  dplyr::summarize(sw_area = sum(sw_area)/1e+06) %>% # summarize data
+  ungroup() 
+
+# water courses
+area_wc <-
+  as.data.frame(rn_rna) %>% 
+  dplyr::select(fk_gml_id_wc, basin, wc_area) %>%
+  group_by(fk_gml_id_wc) %>%
+  distinct(fk_gml_id_wc, .keep_all=TRUE) %>% # the same polygon/area is available for a number of wcl
+  ungroup() %>%
+  group_by(basin) %>%
+  dplyr::summarize(wc_area = sum(wc_area)/1e+06) %>% # summarize data
+  ungroup()
+
+# habitats per basin
+area <- wcl_area %>% 
+  full_join(area_wc,join_by(basin)) %>% 
+  full_join(area_sw,join_by(basin)) %>%
+  group_by(basin) %>%
+  mutate(wc_to_tot_area = (wcl_area+wc_area)/(wcl_area+wc_area+sw_area),
+         wc_and_wcl_area = wcl_area+wc_area) %>%
+  ungroup()
+```
+
+#### Print summary tables of available habitat
+
+```{r print tables}
+
+# sum across sweden
+ft <- flextable(habitat_area)
+ft <- set_caption(ft, caption="Area below first barriere for different habitat types (km2)")
+ft # print table
+
+# data per basin
+ft <- flextable(area)
+ft <- set_caption(ft, caption="Area below first barriere for different habitat types (km2)")
+ft # print table
+```
+
+#### Plot spatial distribution of habitats
+
+These plots display the spatial distribution of different habitats available to eels downstream hydropower barrarier in each river reach.
+
+```{sql, connection="con", output.var= "basins"}
+SELECT localid, text, geometry
+FROM
+svar_2022.riverbasin; 
+```
+
+```{r}
+# Create a sf object of data
+basins <- basins %>% 
+  mutate(geometry=st_as_sfc(geometry)) %>% 
+  st_as_sf() %>% 
+  mutate(localid=as.factor(localid))
+
+basins <- 
+  basins %>%
+  left_join(area,by=join_by(localid==basin))
+
+```
+
+```{r}
+#| warning: false
+
+#------------------------------#
+# Plot different habitat types #
+#------------------------------#
+tm_shape(basins) + 
+  tm_borders() + 
+  tm_fill("wc_to_tot_area") + tm_layout(main.title="HARO", legend.outside=TRUE)
+
+tm_shape(basins) + 
+  tm_borders() + 
+  tm_fill("wc_and_wcl_area",style="log10_pretty") 
+
+tm_shape(basins) + 
+  tm_borders() + 
+  tm_fill("sw_area",style="log10_pretty") 
+
+tm_shape(rn_rna[,!names(rn_rna) %in% c("geometry","geometry..87")]) + tm_lines(col="blue") + tm_layout(main.title="Avalailable habitat", legend.outside=TRUE)
+  
+```
+
+# Electrofishing data
+
+#### Manipulate data
+
+All na´s from the electrofishing data show cases where eels where not observed. These are changed to zeros.
+
+```{r}
+rn_rna_eel$eel_density[is.na(rn_rna_eel$eel_density)] <- 0
+rn_rna_eel <- rn_rna_eel %>% mutate(geom=st_transform(st_as_sfc(geom),3035))
+rn_rna_eel <- st_as_sf(rn_rna_eel)
+```
+
+#### Map
+
+This map shows presence absence of eels in the SERS data base and also densities of eels.
+
+```{r}
+tm_shape(basins) + 
+  tm_borders()+
+  tm_shape(rn_rna_eel[rn_rna_eel$eel_density==0,])+
+  tm_dots() +
+  tm_shape(rn_rna_eel[rn_rna_eel$eel_density>0,]) +
+  tm_bubbles(size="eel_density",col="green",alpha=0.6, border.alpha=1)
+
+
+# Spatial resolution(electrofishing data)
+band_width <- 37500
+KDE <-  kde(points=st_as_sf(rn_rna_eel$geom), 
+      band_width = band_width, 
+      kernel = "triweight", 
+      cell_size=25000, 
+      weights=rn_rna_eel$eel_density)
+
+tm_shape(KDE) +
+  tm_polygons(col = "kde_value", palette = "YlOrBr") +
+   tm_layout(main.title= "Spatial resolution river width data(LST)", 
+            title.position = c('left','top'),
+            main.title.size = 0.5)
+
+band_width <- 37500
+KDE <-  kde(points=st_as_sf(rn_rna_eel$geom), 
+      band_width = band_width, 
+      kernel = "triweight", 
+      cell_size=25000)
+
+tm_shape(KDE) +
+  tm_polygons(col = "kde_value", palette = "YlOrBr") +
+   tm_layout(main.title= "Spatial resolution river width data(LST)", 
+            title.position = c('left','top'),
+            main.title.size = 0.5)
+
+```
+
+```{r}
+
+```

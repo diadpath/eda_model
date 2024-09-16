@@ -1,0 +1,198 @@
+---
+title: "Developing_Bayesian_electrofishing_model"
+author: "Torbjörn Säterberg"
+date: today  
+format: html
+embed-resources: true
+editor: visual
+code-fold: true
+output: 
+  warning: false
+  message: false
+lang: sv  
+---
+
+## Introduction
+
+This script is used to develop Bayesian models based on the paper by \[Wyatt 2003 Can. J. Fish Aq. Sci.\](https://doi.org/10.1139/f03-085/). We simulate data and test the estimation model. The models considered are the following
+
+1.  A model described by eq. 1-5 is simulated(simulated_wyatt2003_model.R) and a Bayesian model, implemented in JAGS, is fitted to the simulated data.
+
+The statistical software STAN was first considered for fitting models. However, STAN can not handle discrete parameters, and an attempt to analytically marginalize out the discrete parameter was diffult, hence JAGS was used for implementing the model.
+
+## Load R-packages
+
+```{r}
+library(cmdstanr)
+library(tidyverse)
+#library(rjags)
+library(R2jags)
+#library(jagshelper)
+library(bayesplot)
+```
+
+## Model 1
+
+Here we simulate and test a model excluding predictor variables
+
+#### Simulate data(prepare data for fitting model)
+
+```{r}
+source('../R/simulate_wyatt2003_model.R')
+set.seed(123)  # for reproducibility
+simulated_data <- simulate_data(M = 10)
+
+```
+
+# JAGS model specification for the hierarchical fish density model
+
+```{r}
+# Prepare data
+data <- list(
+  M = simulated_data$M, # number of electrofishing operations(sites)
+  c = simulated_data$ci, # number of individuals caught during each ef-pass.
+  a = simulated_data$a, # The area electrofished for each site
+  Ki = simulated_data$Ki # number of passes per electrofishing operation
+)
+
+# initial values are needed for all latent variables in JAGS.
+inits <- list(logit_p=rep(1,simulated_data$M), # logit of the capture probability per site
+              log_d=rep(1,simulated_data$M)) # log density for each site
+inits$n0=ceiling(data$a*exp(inits$log_d))  # number of individuals per site 
+```
+
+#### Comment
+
+The model needs initial population sizes(n0) that are high, otherwise the code will
+give an error as  
+
+```{r}
+model_code <- "
+model {
+  # Priors for hyperparameters
+  mu_p ~ dnorm(log(0.4/(1-0.4)), 4)   # Prior for mean of logit capture probability
+  tau_p ~ dgamma(1, 1)   # Prior for precision of logit capture probability
+  sigma_p <- 1 / sqrt(tau_p)  # Standard deviation of logit capture probability
+  
+  mu_d ~ dnorm(0, 0.001)   # Prior for mean of log population density
+  tau_d ~ dgamma(0.001, 0.001)   # Prior for precision of log population density
+  sigma_d <- 1 / sqrt(tau_d)  # Standard deviation of log population density
+  
+  # Priors for site-specific parameters
+  for (i in 1:M) {
+    logit_p[i] ~ dnorm(mu_p, tau_p)
+    p[i] <- exp(logit_p[i]) / (1 + exp(logit_p[i]))  # Transform logit to probability
+    
+    log_d[i] ~ dnorm(mu_d, tau_d)
+    d[i] <- exp(log_d[i])
+    
+    # Prior for initial population size(hidden state) at site i
+    n0[i] ~ dpois(d[i] * a[i])
+  }
+  
+ # Likelihood for observed data
+  for (k in 1:M) {
+      n[k,1] <- n0[k]
+    for (j in 1:Ki[k]) {
+      c[k, j] ~ dbin(p[k], n[k, j])  # Likelihood for observed catches
+      n[k, j+1] <- n[k, j] - c[k, j]  # Update population size after each pass
+    }
+  }
+}
+"
+```
+
+```{r}
+# Compile the JAGS model
+model <- jags.model(textConnection(model_code), data = data,n.chains=2, n.adapt=0, inits=inits, quiet=TRUE)
+```
+
+```{r}
+
+# Burn-in and update the model
+update(model, 1000)
+```
+
+```{r}
+# Run the model and obtain samples
+samples <- coda.samples(model, variable.names = c("p", "d", "n0"), n.iter = 1000)
+```
+
+```{r}
+summary(samples)
+```
+
+## Use R2jags
+
+#### Define model
+```{r}
+model_code <- function() {
+  
+  # Priors for hyperparameters
+  mu_p ~ dnorm(log(0.4/(1-0.4)), 4)   # Prior for mean of logit capture probability
+  tau_p ~ dgamma(1, 1)   # Prior for precision of logit capture probability
+  sigma_p <- 1 / sqrt(tau_p)  # Standard deviation of logit capture probability
+  
+  mu_d ~ dnorm(0, 0.001)   # Prior for mean of log population density
+  tau_d ~ dgamma(0.001, 0.001)   # Prior for precision of log population density
+  sigma_d <- 1 / sqrt(tau_d)  # Standard deviation of log population density
+  
+  # Priors for site-specific parameters
+  for (i in 1:M) {
+    logit_p[i] ~ dnorm(mu_p, tau_p)
+    p[i] <- exp(logit_p[i]) / (1 + exp(logit_p[i]))  # Transform logit to probability
+    
+    log_d[i] ~ dnorm(mu_d, tau_d)
+    d[i] <- exp(log_d[i])
+    
+    # Prior for initial population size(hidden state) at site i
+    n0[i] ~ dpois(d[i] * a[i])
+  }
+  
+ # Likelihood for observed data
+  for (k in 1:M) {
+      n[k,1] <- n0[k]
+    for (j in 1:Ki[k]) {
+      c[k, j] ~ dbin(p[k], n[k, j])  # Likelihood for observed catches
+      n[k, j+1] <- n[k, j] - c[k, j]  # Update population size after each pass
+    }
+  }
+}
+
+```
+
+Define the parameters whose posterior distributions you are interested in summarizing later:
+```{r}
+mod.params <- c("n0","p","d")
+```
+
+Inits
+```{r}
+# initial values are needed for all latent variables in JAGS.
+inits <- function() { list("logit_p"=rep(1,simulated_data$M), # logit of the capture probability per site
+              "log_d"=rep(1,simulated_data$M), # log density for each site
+              "n0"=ceiling(data$a*exp(rep(1,simulated_data$M))))  # number of individuals per site 
+#inits$n0=ceiling(data$a*exp(inits$log_d)) 
+}
+```
+
+Fit model
+```{r}
+bayes.mod.fit <- jags(data = data, inits = inits,
+parameters.to.save = mod.params, n.chains = 4, n.iter = 9000,
+n.burnin = 1000, model.file = model_code)
+```
+Plot model fit
+```{r}
+mcmc <- as.mcmc(bayes.mod.fit) # convert to mcmc object
+mcmc <- as_draws_matrix(mcmc)
+true_params <- simulated_data$ni[,1]
+colnames(true_params) <- paste0("n0[",c(1:simulated_data$M),"]")
+mcmc <- mcmc[,colnames(mcmc)%in%names(true_params)]
+
+mcmc_recover_intervals(mcmc, true=true_params,batch = match(colnames(mcmc),names(true_params)))
+
+```
+
+
+

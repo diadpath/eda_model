@@ -446,11 +446,12 @@ rna.idsegment=e.idsegment;
 -- CReaate view with both rn and rna --
 ---------------------------------------
 
-CREATE OR REPLACE DROP VIEW sweden.rn_rna;
+DROP VIEW sweden.rn_rna;
 CREATE VIEW sweden.rn_rna
 AS SELECT rn.idsegment,
     rn.source,
     rn.target,
+    rn.fictitious,
     rn.lengthm,
     rn.nextdownidsegment,
     rn.path,
@@ -462,6 +463,7 @@ AS SELECT rn.idsegment,
     rn.isendoreic,
     rn.isinternational,
     rn.country,
+    rn.gml_id,
     rna.altitudem,
     rna.distanceseam,
     rna.distancesourcem,

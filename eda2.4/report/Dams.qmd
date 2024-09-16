@@ -1,0 +1,59 @@
+---
+  title: "Dams"
+format: html
+editor: visual
+author: "Torbjörn Säterberg (torbjorn.saterberg@slu.se)"
+---
+
+# Build rna
+
+Try to use the class from EDA rivers
+
+```{r init}
+require("RPostgres", quietly = TRUE)
+library("sp", quietly = TRUE)
+library("sf", quietly = TRUE)
+library("tmap", quietly=TRUE)
+rivernetwork <- "RIOS"
+source("../../S4/init.r")
+
+```
+
+# Define a BaseEdaRiosRiversegmentsDam object
+
+```{r load}
+#|eval: TRUE
+#|results: hide
+
+rios_dist <-  new('BaseEdaRiosRiversegmentsDam', 
+                 baseODBC = "baseODBCrios", 
+                 schema = "sweden", 		
+                 table = "rn", 
+                 prkey = "idsegment",
+                 jointable="hydropower_snapped",
+                 joinschema="rawdata",
+                 zonegeo="Sweden",
+                 join_obstruction_rn_downstream = ""
+                 basin="90000")
+     
+
+
+  
+
+system.time(rios_dist  <- loaddb2(rios_dist))
+rios_dist@type_attr="fk_gml_id_wcls2"
+rios_dist@data$fk_gml_id_wcls2 <- rios_dist@data$fk_gml_id_wcls
+rios_dist@major_types=list(names(sort(table(rios_dist@data$fk_gml_id_wcls),decreasing=TRUE)))
+hydroloom_nondendritic(rios_dist)
+shreve <- shreve_order_nondendritic(rios_dist)
+object <- rios_dist 
+map(rios_dist,var="lengthm")
+
+```
+
+```{r }
+
+
+```
+
+
