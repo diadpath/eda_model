@@ -1,0 +1,33 @@
+{
+    "languages": ["en", "fr"],
+    "translation": [
+        {
+            "en": "Change language",
+            "fr": "Changement de langue"            
+        },
+        {
+            "en": "BASIN MORTALITY",
+            "fr": "MORTALITE BASSIN"            
+        },
+        {
+            "en": "Dead silver eels",
+            "fr": "Anguilles argentées mortes"            
+        },
+        {
+            "en": "Dead smolts",
+            "fr": "Smolts morts"            
+        },
+        {
+            "en": "Summary",
+            "fr": "Résumé"            
+        }
+        {
+           "en": "Basin",
+           "fr": "Bassin"     
+        }
+        {
+           "en": "Dam",
+           "fr": "Barrage"     
+        }        
+    ]
+}

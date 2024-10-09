@@ -243,7 +243,7 @@ navset_card_mortalite_ouvrage <- navset_card_underline(
 
 ui <- page_navbar(
     fillable = TRUE,
-    fillable_mobile = TRUE,    
+    fillable_mobile = TRUE,     
     theme = bs_theme(
         preset = "shiny",
         primary = PRIMARY,
@@ -275,24 +275,25 @@ ui <- page_navbar(
     nav_spacer(),
     nav_panel(
         "devalpomi",
+        shiny.i18n::usei18n(i18n),
         accordion( 
             id = "accordion_devalpomi",
-            open = c("Résumé","Bassin"),
+            open = c("accordion_panel_summary","accordion_panel_basin"),
             accordion_panel(
-                "Résumé",
-                #value = "accordion_panel_resume",
+                title= i18n$t("Summary"),
+                value = "accordion_panel_summary",
                 uiOutput("value_boxes"),
                 open=TRUE),
             accordion_panel(
-                "Bassin",
-                #value = "accordion_panel_bassin",
+                title = i18n$t("Basin"),
+                value = "accordion_panel_basin",
                 layout_columns(
                     card_carte_mortalite, card_tableau_mortalite_ouvrage
                 ),
                 open=TRUE),
             accordion_panel(
-                "ouvrage",
-                #value = "accordion_panel_ouvrage",
+                i18n$t("Dam"),
+                value = "accordion_panel_dam",
                 layout_columns(card_migration,navset_card_mortalite_ouvrage,col_widths=c(4,8)),
                 open =FALSE
             ))),
@@ -303,9 +304,20 @@ ui <- page_navbar(
             DT::dataTableOutput("table_montepomi")
         )
     ),
+    nav_item(        
+        tags$div(
+            style='float: right;',
+            selectInput(
+                inputId='selected_language',
+                label=i18n$t('Change language'),
+                choices = i18n$get_languages(),
+                selected = i18n$get_key_translation()
+            )
+        )),
     nav_item(
         input_dark_mode(id = "dark_mode", mode = "light")
     )
+    
 )
 
 
@@ -316,7 +328,11 @@ server <- function(input, output, session) {
   # Flights tab logic
   #
   # ---------------------------------------------------------
-  
+  observeEvent(input$selected_language, 
+      ignoreInit = TRUE, 
+      {
+        update_lang(input$selected_language, session)      
+      })
   # Mapping from input id name to updating input function
   input_discrete_vars <- list(
       selectize_espece = updateSelectInput,
@@ -480,11 +496,13 @@ server <- function(input, output, session) {
       })
   
   output$value_boxes <- renderUI({
+        # rendering reactive to input$selected_language
+        dummy <- input$selected_language
         vals <- summary_vals() # a list
         box_mortalite_bassin <- value_box(
-                title = "MORTALITE BASSIN",
+                title = i18n$t("BASIN MORTALITY"),
                 value = format(vals$"Ndagger(sumnbmort)", big.mark = " "), #withMathJax(paste0("$$N\\dagger",format(vals$"Ndagger(sumnbmort)", big.mark = "~"),"$$")),
-                tags$p(paste0(switch(input$selectize_espece,"eel"="Anguilles argentées ","sat"="Smolts "), switch(input$selectize_espece,"eel"="mortes","sat"="morts"))),
+                tags$p(switch(input$selectize_espece,"eel"=i18n$t("Dead silver eels"),"sat"=i18n$t("Dead smolts"))),
                 full_screen = FALSE,
                 showcase = bsicons::bs_icon("sign-intersection-y"),
 #                showcase = plot_ly(data = list_deval()$data, x=~mort_rate, type="histogram",color = I("white"), span = I(1),

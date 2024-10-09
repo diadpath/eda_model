@@ -1,13 +1,15 @@
 # ---------------------
 # load packages
 # ---------------------
+setwd("C:/workspace/eda_model/eda_devalpomi/shiny")
 library(shiny)
 #options(shiny.trace=TRUE)
 library(bslib)
 library(dplyr)
+library(bsicons)
 library(lubridate)
 library(plotly)
-library(histoslider)
+#library(histoslider)
 library(rlang)
 #library(shinyjs)
 #library(shinythemes) 
@@ -41,7 +43,7 @@ library(tidyr) # pivot_longer
 #library(emayili)
 #library(curl)
 #library(pool)
-
+library(shiny.i18n) # for translations
 # ---------------------
 # colors 
 # ---------------------
@@ -135,3 +137,13 @@ options(spinner.color="#92d050") # "#2eb9ce"
 
 ## icon por maps
 #mapIcon <- makeIcon("www/images/mapIcon.png", iconWidth = 24, iconHeight =32)
+
+
+#-------------
+#  TRANSLATIONS
+#--------------
+
+
+i18n <- Translator$new(translation_json_path='translation/translation.json')
+i18n$set_translation_language('en')
+i18n$use_js()
