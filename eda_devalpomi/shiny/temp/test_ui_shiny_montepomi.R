@@ -2,7 +2,7 @@
 
 library(shinyuieditor)
 
-launch_editor("C:/workspace/eda_model/eda_devalpomi/shiny/temp")
+launch_editor("C:/workspace/eda_model/eda_devalpomi/shiny/temp/test")
 carte 
 
 
