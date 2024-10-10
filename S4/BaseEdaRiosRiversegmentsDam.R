@@ -570,8 +570,8 @@ setMethod(
     }
 )
 
-schema="montepomi"
-object="dam_rios_p"
+#schema="montepomi"
+#object="dam_rios_p"
 
 setMethod(
     "loadshp",
@@ -944,6 +944,7 @@ setMethod(
         predicted_height,
         year, 
         sps,
+        pass. = object@dbeel_view_pass,
         var= c("cumnbdam","cs_height_10_n",               
             "cs_height_08_n","cs_height_09_n","cs_height_11_n","cs_height_12_n",
             "cs_height_13_n","cs_height_14_n","cs_height_15_n",     
@@ -1052,7 +1053,7 @@ setMethod(
       #dams %>% filter(dams$id_original == 'ROE58432')
       
       # view -> object@dbeel_view_pass
-      pass <- object@dbeel_view_pass%>% filter(species == sps)%>%
+      pass <- pass.%>% filter(species == sps)%>%
           select(ob_id, species, gre_id, fpi_id, po_presence_pass, date_passe)
       #pass[pass$op_id=='3ebf4db1-3a67-4191-ae6d-4185259c967d',]
       

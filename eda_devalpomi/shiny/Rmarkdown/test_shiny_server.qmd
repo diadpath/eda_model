@@ -1,0 +1,170 @@
+---
+title: "test_shiny_server"
+author: "Marion Laetitia and Cedric"
+format: html
+editor: visual
+params:
+  server: "distant"  #localhost
+  species: "saumon" # civelle anguille alose lamproie saumon see dbeel_view_pass
+  year: 2022
+  sous_bassin: NULL
+  var: c("cs_height_10_pco30"," cs_height_14_p")  #delta, gamma
+---  
+  
+  
+Evaluation du rapport pour espece `r params$species`, year = `r params$year`, sou
+
+
+s bassin = `r params$sous_bassin`
+# TODO internationalisation des noms d'espèce dans dbeel_view_pass
+
+```{r}
+#| label: init
+#| echo: FALSE
+#| warning: FALSE
+#| message: FALSE
+#| results: 'hide'
+
+getUsername <- function(){
+	name <- Sys.info()[["user"]]
+	return(name)
+}
+
+load_library=function(necessary) {
+	if(!all(necessary %in% installed.packages()[, 'Package']))
+		install.packages(necessary[!necessary %in% installed.packages()[, 'Package']], dep = T)
+	for(i in 1:length(necessary))
+		library(necessary[i], character.only = TRUE)
+}
+load_library("knitr")
+load_library("tidyverse")
+#library(readxl)
+load_library("sf")
+load_library("ggmap")  
+load_library("DBI")
+load_library("RPostgres")
+load_library("sqldf")
+load_library("kableExtra")
+load_library("stacomirtools")
+load_library("dplyr")
+load_library("lubridate")
+load_library("leaflet")
+
+
+if(getUsername() == 'marion.legrand') rel_path<-"D:/Documents/Workspace_eclipse/eda_model/" else rel_path <- "C:/workspace/eda_model"
+
+setGeneric("loaddb",def=function(object,...) standardGeneric("loaddb"))
+setGeneric("loaddb2",def=function(object,...) standardGeneric("loaddb2"))
+setGeneric("loadrdata",def=function(object,...) standardGeneric("loadrdata"))
+setGeneric("import_column",def=function(object,...) standardGeneric("import_column"))
+setGeneric("import_columns",def=function(object,...) standardGeneric("import_columns"))
+setGeneric("pretty_table",def=function(object,...) standardGeneric("pretty_table"))
+setGeneric("insert_into",def=function(object,...) standardGeneric("insert_into"))
+setGeneric("display",def=function(object,...) standardGeneric("display"))
+setGeneric("cumulated_dam_impact",def=function(object,...) standardGeneric("cumulated_dam_impact"))
+setGeneric("cumulated_dam_impact2",def=function(object,...) standardGeneric("cumulated_dam_impact2"))
+setGeneric("distance_sea",def=function(object,...) standardGeneric("distance_sea"))
+setGeneric("distance_sea_fromnodes",def=function(object,...) standardGeneric("distance_sea_fromnodes"))
+setGeneric("distance_source",def=function(object,...) standardGeneric("distance_source"))
+setGeneric("pass_joined_column",def=function(object,...) standardGeneric("pass_joined_column"))
+setGeneric("loaddb_all",def=function(object,...) standardGeneric("loaddb_all"))
+setGeneric("loaddb_width",def=function(object,...) standardGeneric("loaddb_width"))
+setGeneric("upstream_area",def=function(object,...) standardGeneric("upstream_area"))
+setGeneric("upstream_segments",def=function(object,...) standardGeneric("upstream_segments"))
+setGeneric("stream_order",def=function(object,...) standardGeneric("stream_order"))
+setGeneric("bassin_area",def=function(object,...) standardGeneric("bassin_area"))
+setGeneric("viewvector",def=function(object,...) standardGeneric("viewvector"))
+setGeneric("calculatedensities",def=function(object,...) standardGeneric("calculatedensities"))
+setGeneric("distance_upstream_between_stations",def=function(object,...) standardGeneric("distance_upstream_between_stations"))
+setGeneric("map",def=function(object,...) standardGeneric("map"))
+setGeneric("loadshp",def=function(object,...) standardGeneric("loadshp"))
+setGeneric("decale",def=function(object,...) standardGeneric("decale"))
+setGeneric("exportshape",def=function(object,...) standardGeneric("exportshape"))
+setGeneric("segment_mortality",def=function(object,...) standardGeneric("segment_mortality"))
+setGeneric("result_for_a_drain",def=function(object,...) standardGeneric("result_for_a_drain"))
+setGeneric("turbine_mortality",def=function(object,...) standardGeneric("turbine_mortality"))
+setGeneric("save_to_maria",def=function(object,...) standardGeneric("save_to_maria"))
+setGeneric("silvering_stages",def=function(object,...) standardGeneric("silvering_stages"))
+setGeneric("plot_categorical",def=function(object,...) standardGeneric("plot_categorical"))
+setGeneric("loaddbflow",def=function(object,...) standardGeneric("loaddbflow"))
+
+
+#connection functions for sql (but look at glue_sql for replacement now)
+source(file.path(rel_path,"S4/BaseEda.R"))
+source(file.path(rel_path,"eda2.4/R/fn_sql_0.r"))
+# function to read sql code
+source(file.path(rel_path,"eda2.4/R/fn_sql_readsql.R"))
+source(file.path(rel_path,"S4/BaseEdaRios.R"))
+source(file.path(rel_path,"S4/BaseEdaRiosRiversegments.R"))
+source(file.path(rel_path,"S4/BaseEdaDams.R"))
+source(file.path(rel_path,"S4/BaseEdaRiosRiversegmentsDam.R"))
+source(file.path(rel_path,"S4/BaseEdaRiosRiversegmentsDbeel.R"))
+source(file.path(rel_path,"S4/BaseEdaRiosRiversegmentsDbeelSilver.R"))
+source(file.path(rel_path,"S4/BaseEdaRiosRiversegmentsDamTurb.R"))
+
+if (params$server == "localhost"){
+	options(list(eda.dbname= "eda2.3",
+					eda.host= "localhost",
+					eda.password= passwordlocal,
+					eda.user= userlocal,
+					eda.port= 5432))
+} else {
+	if (!exists("mainpass")) stop("mainpass must be provided, configure R at startup")
+	options(eda.dbname= "eda2.3",
+			eda.host= decrypt_string(hostdistant, mainpass),
+			eda.password= decrypt_string(passworddistant, mainpass),
+			eda.user= decrypt_string(userdistant, mainpass),
+			eda.port= 5432 )
+}
+ddatawd <- file.path(rel_path,"eda_devalpomi/shiny/data")
+
+
+```
+
+```{r}
+#| label: loaddata
+#| echo: FALSE
+#| warning: FALSE
+#| message: FALSE
+#| results: 'hide'
+
+file <- c("rrp.Rdata","dam_rios.Rdata","dam_rios_p_shp.Rdata","dam_rios_p_sp.Rdata")
+fncopy <- function(file, ...) file.copy(from = file.path(rel_path,"eda2.3","report","montepomi","data",file),
+         to=file.path(ddatawd,file), copy.date = TRUE, ...)
+mapply(FUN=fncopy,file, MoreArgs = list(overwrite = TRUE))
+
+#load(file=file.path(ddatawd,"dam_rios_p_shp.Rdata"))
+#load(file=file.path(ddatawd,"dam_rios_p_sp.Rdata"))
+load(file=file.path(ddatawd,"rrp.Rdata")) # gg glm model
+load(file=file.path(ddatawd,"dam_rios.Rdata"))
+dam_rios@data <- rename(dam_rios@data, "cumnbdamold"="cumnbdam")
+years <- params$year
+dam_rios@datadam$is_latest_period <- dam_rios@datadam$ob_ending_date=='2035-01-01'
+#TODO get rid of this bit ISSUE eda_dbeel#24 -----------------
+
+dam_with_pass_not_functional <- dam_rios@dbeel_view_pass %>% 
+		inner_join(dam_rios@datadam %>% select(ob_id, ouv_avis_tech_global_id)) %>%
+		filter(ouv_avis_tech_global_id %in% c(2,3)) %>% pull(ob_id) %>% unique()
+length(dam_with_pass_not_functional) # 15345
+dam_with_pass_not_functional_due_downstream_migration <- dam_rios@dbeel_view_pass %>% 
+		inner_join(dam_rios@datadam %>% select(ob_id, ouv_avis_tech_global_id, is_latest_period,ouv_conformite_montaison )) %>%
+		filter(ouv_avis_tech_global_id %in% c(2,3) & is_latest_period & ouv_conformite_montaison ) %>% pull(ob_id) %>% unique()
+length(dam_with_pass_not_functional_due_downstream_migration) # 4626
+# elements dans dam_with_pass_not_functional mais pas dans dam_with_pass_not_functional_due_downstream_migration
+#setdiff(c(1,2,3),c(1,2)) => 3
+dam_with_pass_not_functional <- setdiff(dam_with_pass_not_functional,dam_with_pass_not_functional_due_downstream_migration)
+length(dam_with_pass_not_functional) # 10719
+sum(dam_rios@dbeel_view_pass[dam_rios@dbeel_view_pass$ob_id %in% dam_with_pass_not_functional, "po_presence_pass"], na.rm=TRUE) # 161 passes pour lesquelles l'avis technique global est négatif
+dam_rios@dbeel_view_pass[dam_rios@dbeel_view_pass$ob_id %in% dam_with_pass_not_functional, "po_presence_pass"] <- FALSE
+
+# end get rid of this -----------------
+
+# TODO check if needed to pass sousbassin as an argument to speed up calculations, currently 2 s for salmon
+ll <- mapply(cumulated_dam_impact2,
+		year=years,
+		MoreArgs = list(object=dam_rios,
+				predicted_height=rrp,
+				sps=params$species,
+				var= params$var))
+ll
+```
