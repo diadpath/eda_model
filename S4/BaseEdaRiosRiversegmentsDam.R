@@ -2828,7 +2828,6 @@ setMethod(
       
       
       # calculate only the sum for dams without pass
-      
       return(object)
     }
 )
