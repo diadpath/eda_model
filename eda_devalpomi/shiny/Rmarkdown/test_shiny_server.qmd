@@ -17,6 +17,17 @@ sou
 s bassin = `r params$sous_bassin` \# TODO internationalisation des noms d'esp�ce
 dans dbeel_view_pass
 
+```{r qmdhelper}
+#| echo: FALSE
+#| eval: FALSE
+params <- list(server="distant",
+species="saumon",
+year=2022,
+sous_bassin= NULL,
+var=c("cs_height_10_pco30","cs_height_14_p"))
+
+```
+
 ```{r init}
 #| echo: FALSE
 #| warning: FALSE
@@ -141,7 +152,8 @@ files1 <- c("rrp.Rdata","dam_rios.Rdata","dam_rios_p_shp.Rdata","dam_rios_p_sp.R
 files2 <- c("msat_lb_glm_deltafinal.Rdata","mala_lb_glm_deltafinal.Rdata",
 "mang_lb_glm_deltafinal.RData",
 "mlpm_lb_glm_deltafinal.Rdata",
-"msat_lb_glm_gammafinal.Rdata")
+"msat_lb_glm_gammafinal.Rdata",
+"model_beta_bayesmprior3slope3.rds")
 
 path1 <- file.path(eda_model_path,"eda2.3","report","montepomi","data")
 path2 <- file.path(montepomi_path,"data")
@@ -190,14 +202,14 @@ con <- dbConnect(Postgres(),
     port=getOption("eda.port"), 
     user= getOption("eda.user"), 
     password= getOption("eda.password"))
-dataset <- fn_dataset_dam_model(
+# This will generate the prediction dataset
+dataset <- fn_dataset_model(
     .species=params$species,
     .path = ddatawd,
     .con = con,
     .annee = 2022,
     .reload =FALSE   
 )
-
 ```
 
 ```{r prediction}
