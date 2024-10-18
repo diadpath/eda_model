@@ -234,12 +234,14 @@ fn_dataset_model <- function(.species = "saumon",
 }
 
 #.dataset <- dataset
+#.path <- ddatawd
 #.sub_basin <- NULL
 #.year <- params$year
 #.species <- params$species
 #.model_delta <- "msat_lb_glm_deltafinal.Rdata"
 #.model_gamma <- "msat_lb_glm_gammafinal.Rdata"
-#.model_habitat=
+#.model_habitat <- "model_beta_bayesmprior3slope3.rds"
+
 predict_dam_effect <- function(.dataset,
     .path = ddatawd,
     .sub_basin = NULL,
@@ -270,4 +272,9 @@ predict_dam_effect <- function(.dataset,
   .dataset$pred_gamma <- predict(model, type = "response", newdata = .dataset)
   
   # model habitat ------------------
+  model_habitat <- readRDS(file.path(.path,.model_habitat))
+  .dataset <- .dataset[.dataset$region != "COTIERS VENDEENS",] 
+  newserr <- .dataset %>% select(idsegment,presencesaumon,lQ, sqrtslope,region, idbvhydro, wettedsurfacem2)%>% st_drop_geometry()
+  newserr1 <- newserr %>% filter(presencesaumon==1)
+  newserr2 <- newserr %>% filter(presencesaumon==1 | presencesaumon==2)
 }
