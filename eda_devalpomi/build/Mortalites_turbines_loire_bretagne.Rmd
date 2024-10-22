@@ -361,7 +361,7 @@ size_table_sat <-
     data.frame("S15" = rep(1, nrow(hpp_turb)),
         "S18" = rep(1, nrow(hpp_turb)))
 hpp_turb <- hpp_turb %>% inner_join (turb_rios@data%>% select(idsegment, seaidsegment, emu))
-# size_table_sat est un tableau de la taille de hpp_turb
+# size_table_sat est un tableau de la taille de hpp_turb (on passe les proportions 1 et 0)
 size_table_sat[hpp_turb$emu=='FR_Loir',"S15"]<-0
 size_table_sat[hpp_turb$emu=='FR_Bret',"S18"]<-0
 turb_rios <- turbine_mortality (turb_rios,					

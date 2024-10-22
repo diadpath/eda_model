@@ -1,5 +1,5 @@
 #pour tester ctrl F3
-options(shiny.reactlog = TRUE)
+#options(shiny.reactlog = TRUE)
 library(shiny)
 library(bslib)
 library(dplyr)
@@ -11,7 +11,7 @@ library(rlang)
 library(ggdark) # devtools::install_github("nsgrantham/ggdark")
 source("global.R")
 SLIDER_HEIGHT <- 150
-
+options(shiny.fullstacktrace = TRUE)
 
 CHOICES <- list(
     espece = c(        
@@ -111,30 +111,6 @@ sidebar_acc <- accordion(
             bsicons::bs_icon("info-circle", title = ""),
             tooltip_ouvrages_potentiels
         )
-    ),
-    accordion_panel(
-        "Filtres",
-        icon = fontawesome::fa("sliders"),
-        input_histoslider(
-            "distanceseam", "Distance mer",
-            ouvrages$distanceseam,  #
-            height = SLIDER_HEIGHT,
-            options = list(handleLabelFormat = "0d")
-        ),
-        # TODO conditional panel eel sat (use prod_mod_actu for salmon)
-        input_histoslider(
-            "nsilver", "Production en amont",
-            ouvrages$nsilver,
-            height = SLIDER_HEIGHT,
-            options = list(handleLabelFormat = "0d")
-        ),
-        
-        input_histoslider(
-            "net_nb_killed", "Net nb killed",
-            ouvrages$net_nb_killed,
-            height = SLIDER_HEIGHT,
-            options = list(handleLabelFormat = "0d")
-        )
     )
 )
 
@@ -158,7 +134,7 @@ card_carte_mortalite <- card(
         "Carte des mortalités",
         tooltip(
             bsicons::bs_icon("info-circle", title = "A propos des mortalités"),
-            "La taille des points est proportionelle à la mortalité TODO"
+            "La taille des points est proportionelle à la mortalité"
         ),
         class = "d-flex justify-content-between align-items-center"
     ),
@@ -299,20 +275,24 @@ ui <- page_navbar(
     nav_spacer(),
     nav_panel(
         "devalpomi",
-        accordion(  
+        accordion( 
+            id = "accordion_devalpomi",
             open = c("Résumé","Bassin"),
             accordion_panel(
                 "Résumé",
+                #value = "accordion_panel_resume",
                 uiOutput("value_boxes"),
                 open=TRUE),
             accordion_panel(
                 "Bassin",
+                #value = "accordion_panel_bassin",
                 layout_columns(
                     card_carte_mortalite, card_tableau_mortalite_ouvrage
                 ),
                 open=TRUE),
             accordion_panel(
                 "ouvrage",
+                #value = "accordion_panel_ouvrage",
                 layout_columns(card_migration,navset_card_mortalite_ouvrage,col_widths=c(4,8)),
                 open =FALSE
             ))),
@@ -345,12 +325,12 @@ server <- function(input, output, session) {
       selectize_repartition = updateSelectInput,
       selectize_ouvrages_potentiels = updateSelectInput
   )
-  input_numeric_vars <- list(
-      histoslider_distance_sea = update_histoslider,
-      histoslider_prod_amont = update_histoslider,
-      histoslider_taux_mortalite_ouvrage = update_histoslider
-  )
-  
+#  input_numeric_vars <- list(
+#      histoslider_distance_sea = update_histoslider,
+#      histoslider_prod_amont = update_histoslider,
+#      histoslider_taux_mortalite_ouvrage = update_histoslider
+#  )
+#  
   observeEvent(input$selectize_espece, ignoreInit = TRUE, ignoreNULL = FALSE, {
         if (input$selectize_espece == "sat")
           updateSelectInput(inputId="selectize_migration", selected ="Constant (salmo)")
@@ -366,84 +346,66 @@ server <- function(input, output, session) {
         do_update <- reactiveVal(TRUE)
         # e.g observeEvent(selectize_espece, ...)
         observeEvent(input[[var]], ignoreInit = TRUE, ignoreNULL = FALSE, {
-              if (input$selectize_espece=="sat" & input$selectize_migration != "Constant (salmo)") return()
+              if (var=="selectize_migration" & input$selectize_espece=="sat" & input$selectize_migration != "Constant (salmo)") {
+                #updateSelectInput(session=session, inputId="selectize_migration", selected ="Constant (salmo)")
+                return()
+                }
+              if (var=="selectize_migration" & input$selectize_espece=="eel" & input$selectize_migration == "Constant (salmo)") {
+               # updateSelectInput(session = session, inputId="selectize_migration", selected ="Vilaine")
+                return()
+              }
               if (!do_update()) return()
               do_update(FALSE)
               on.exit(do_update(TRUE), add = TRUE) 
               rvdam$op_id_pere <- vector()
               ldeval <- filter_select_input(input,ldeval_origin = shiny_deval_list)
               # restrict dataset d
-              d <- ldeval$tablemortalitydam[filter_index(ldeval$tablemortalitydam, input), ]
+               if (is.null(ldeval))return()
+               d <- ldeval$tablemortalitydam[filter_index(ldeval$tablemortalitydam, input), ] 
               
-              if (nrow(d) == 0) return()
-              
-              # change all sliders values and histogram according to new data
-              lapply(names(input_numeric_vars), function(v) {
-                    
-                    input_val <- input[[v]] # valeur dans le slider = un vecteur de deux éléments
-                    update_input_func <- input_numeric_vars[[v]] # parce que input_vars c'est des fonctions e.g. update_histoslider(v=histoslider_distanceseam)
-                    # applique la fonction update_histoslider_var (var = distanceseam....)
-                    update_input_func(
-                        id = v,
-                        values = d[[v]],
-                        start = input_val[1],
-                        end = input_val[2]
-                    )                  
-                  })
             })
       })
   
 # create observeEvent for numerid variables (sliders) that will update other sliders accordingly
-  lapply(names(input_numeric_vars), function(var) {
-        # We don't want updates to other variables to then
-        # cause an update to this variable
-        do_update <- reactiveVal(TRUE)
-        
-        observeEvent(input[[var]], ignoreInit = TRUE, ignoreNULL = FALSE, {
-              if (input$selectize_espece=="sat" & input$selectize_migration != "Constant (salmo)") return()
-              if (!do_update()) return()
-              do_update(FALSE)
-              on.exit(do_update(TRUE), add = TRUE)
-              
-              ldeval <- filter_select_input(input,ldeval_origin = shiny_deval_list)
-              d <- ldeval$tablemortalitydam[filter_index(ldeval$tablemortalitydam, input), ]
-              
-              if (nrow(d) == 0) return()
-              # this will select the variables (siders) which were not selected already
-              other_vars <- setdiff(names(input_numeric_vars), var)
-              lapply(other_vars, function(v) {
-                    
-                    input_val <- input[[v]]
-                    update_input_func <- input_numeric_vars[[v]] 
-                    # 
-                    update_input_func(
-                        id = v,
-                        values = d[[v]],
-                        start = input_val[1],
-                        end = input_val[2]
-                    )                    
-                  })
-            })
-      })
+#  lapply(names(input_numeric_vars), function(var) {
+#        # We don't want updates to other variables to then
+#        # cause an update to this variable
+#        do_update <- reactiveVal(TRUE)
+#        
+#        observeEvent(input[[var]], ignoreInit = TRUE, ignoreNULL = FALSE, {
+#              if (input$selectize_espece=="sat" & input$selectize_migration != "Constant (salmo)") return()
+#              if (!do_update()) return()
+#              do_update(FALSE)
+#              on.exit(do_update(TRUE), add = TRUE)
+#              
+#              ldeval <- filter_select_input(input,ldeval_origin = shiny_deval_list)
+#              d <- ldeval$tablemortalitydam[filter_index(ldeval$tablemortalitydam, input), ]
+#              
+#              if (nrow(d) == 0) return()
+#              # this will select the variables (siders) which were not selected already
+#              other_vars <- setdiff(names(input_numeric_vars), var)
+#              lapply(other_vars, function(v) {
+#                    
+#                    input_val <- input[[v]]
+#                    update_input_func <- input_numeric_vars[[v]] 
+#                    # 
+#                    update_input_func(
+#                        id = v,
+#                        values = d[[v]],
+#                        start = input_val[1],
+#                        end = input_val[2]
+#                    )                    
+#                  })
+#            })
+#      })
   
   
-  output$devalpomi_reset <- renderUI({
-        req(c(input$selectize_espece, input$selectize_secteur, input$selectize_migration))
-        # c'est le truc bleu qui s'affiche (actionLink est surveillé par un observeEvent)
-        actionLink(
-            "devalpomi_reset", "Réinitialise",
-            style = htmltools::css(
-                position = "absolute",
-                right = "1rem",
-                text_decoration = "none",
-                font_weight = 700,
-                font_size = ".875rem"
-            )
-        )
-      })
+  
+
   
   observeEvent(input$devalpomi_reset, {
         updateSelectInput(
+            session,
             inputId = "selectize_espece",
             choices = CHOICES$espece
         )
@@ -452,15 +414,18 @@ server <- function(input, output, session) {
 #            choices = CHOICES$secteur
 #        )
         updateSelectInput(
+            session,
             inputId = "selectize_migration",
             choices = CHOICES$migration
         )
         updateSelectInput(
+            session,
             inputId = "selectize_repartition",
             choices = CHOICES$repartition
         )
         updateSelectInput(
-            inputId = "selectize_ouvrage_potentiel",
+            session,
+            inputId = "selectize_ouvrages_potentiels",
             choices = CHOICES$ouvrage_potentiel
         )
       })
@@ -468,10 +433,16 @@ server <- function(input, output, session) {
   # Load data corresponding to selection
   
   list_deval <- reactive({
+        validate(need(!is.null(input$selectize_espece), message= "wait selectize null"))
         if (input$selectize_espece=="sat" ) {
           validate(need(input$selectize_espece=="sat" & input$selectize_migration == "Constant (salmo)", 
                   message = "wait"))
         }
+       if (input$selectize_espece=="eel" ) {
+      validate(need(input$selectize_espece=="eel" & input$selectize_migration != "Constant (salmo)", 
+                    message = "wait"))
+       }
+    
         ldeval <- filter_select_input(input,ldeval_origin = shiny_deval_list)
         # restrict dataset according to histosilders
     # TODO
@@ -482,7 +453,7 @@ server <- function(input, output, session) {
       })  
   
   list_deval_layer <- reactive({
-       
+        validate(need(!is.null(input$selectize_espece), message= "wait selectize null"))
         if (input$selectize_espece=="sat" ) {
           validate(need(input$selectize_espece=="sat" & input$selectize_migration == "Constant (salmo)", 
                   message = "wait"))
@@ -583,10 +554,23 @@ server <- function(input, output, session) {
   
   
   output$carte_mortalite <- renderLeaflet({
+        validate(need(!is.null(input$selectize_espece), message= "wait selectize null"))
+        if (input$selectize_espece=="eel" ) {
+          validate(need(input$selectize_espece=="eel" & (input$selectize_migration == "Vilaine" |
+                        input$selectize_migration == "Elorn"  |
+                        input$selectize_migration == "Touques") , 
+                  message = "Les calculs sont effectués d'octobre à avril pour l'anguille, choisir l'un des scénaris Vilaine, Touques ou Elorn"))
+        }
+        if (input$selectize_espece=="sat" ) {
+          validate(need(input$selectize_espece=="sat" & input$selectize_migration == "Constant (salmo)", 
+                  message = "Les calculs sont effectués de mars à mai pour le Saumon, choisir migration  = Constant (salmo)"))
+        }
         shinybusy::show_modal_spinner(spin="flower", text="loading map")
         m <- m_mapview(
             ldeval_layer=list_deval_layer(),
-            dark_mode = input$dark_mode)
+            dark_mode = input$dark_mode,
+            ouvrages_potentiels=input$selectize_ouvrages_potentiels
+            )
         shinybusy::remove_modal_spinner() 
         m@map
       }) #%>%
@@ -598,82 +582,35 @@ server <- function(input, output, session) {
   rvdam <-reactiveValues()
   rvdam$op_id_pere <- vector()
   
+  # selecting values in table, will trigger selection of one dam
+  
   observeEvent(input$tableau_mortalite_ouvrage_rows_selected, { 	
         mortouvrage_layer <- list_deval_layer()$mortouvrage_layer
         
         mortouvrage_layer <- mortouvrage_layer  %>%	
             filter(!is.na(mort_rate)) %>%
             arrange(desc(potential_nb_killed)) 
-        # test : row_selected <- mortouvrage_layer[1,]
+
         row_selected <- mortouvrage_layer[input$tableau_mortalite_ouvrage_rows_selected,]
-        
-       # proxy <- leafletProxy('carte_mortalite')
-        if (! is.null(rvdam$op_id_pere)){
-          # a dam was already selected 
-          proxy %>% removeMarker(layerId = "pulsemarkerlayer") %>% 									       
-              addPulseMarkers( lng = st_coordinates(row_selected)[1], 
-                  lat = st_coordinates(row_selected)[2], 
-                  layerId = "pulsemarkerlayer",          
-                  icon = makePulseIcon(color = "limegreen",
-                      iconSize =  10, 
-                      animate = TRUE, 
-                      heartbeat = 3))						
-        } else {				
-          
-          proxy %>%  									       
-              addPulseMarkers( lng = st_coordinates(row_selected)[1], 
-                  lat = st_coordinates(row_selected)[2], 
-                  layerId = "pulsemarkerlayer",          
-                  icon = makePulseIcon(color = "limegreen",
-                      iconSize =  10, 
-                      animate = TRUE, 
-                      heartbeat = 3))			}
-        # finally set the reactive value
-        rvdam$op_id_pere <- row_selected$op_id       
-      }) # no bindCache for an observer
+        rvdam$op_id_pere <- row_selected$op_id   
+        #accordion_panel_close(id= "accordion_devalpomi",values="accordion_panel_resume")
+        #accordion_panel_open(id= "accordion_devalpomi", values="accordion_panel_ouvrage")
+      },ignoreInit = TRUE) # no bindCache for an observer
   
-  observeEvent(input$carte_mortalite_marker_click,  {			
-        
-        # set the id in reactive value -------------------------
-        rvdam$op_id_pere <- input$carte_mortalite_marker_click$id	
-        
-        mortouvrage_layer <- list_deval_layer()$mortouvrage_layer
-        
-        mortouvrage_layer <- mortouvrage_layer  %>%	
-            
-            filter(!is.na(mort_rate)) %>%
-            arrange(desc(potential_nb_killed)) 
-        # test : row_selected <- mortouvrage_layer[1,]
-        row_selected <- mortouvrage_layer[mortouvrage_layer$op_id==rvdam$op_id_pere,]
-        
-        # this is the same process as for datatable, remove and add marker
-        proxy <- leafletProxy('carte_mortalite')
-        if (! is.null(rvdam$op_id_pere)){
-          # a dam was already selected 
-          proxy %>% removeMarker(layerId = "pulsemarkerlayer") %>% 									       
-              addPulseMarkers( lng = st_coordinates(row_selected)[1], 
-                  lat = st_coordinates(row_selected)[2], 
-                  layerId = "pulsemarkerlayer",          
-                  icon = makePulseIcon(color = "limegreen",
-                      iconSize =  10, 
-                      animate = TRUE, 
-                      heartbeat = 1))						
-        } else {				
-          
-          proxy %>%  									       
-              addPulseMarkers( lng = st_coordinates(row_selected)[1], 
-                  lat = st_coordinates(row_selected)[2], 
-                  layerId = "pulsemarkerlayer",          
-                  icon = makePulseIcon(color = "limegreen",
-                      iconSize =  10, 
-                      animate = TRUE, 
-                      heartbeat = 1))			}
-        
-      }) 
-  
-  
-  
+   
   observe (output$tableau_mortalite_ouvrage <- renderDataTable({
+            validate(need(!is.null(input$selectize_espece), message= "wait selectize null"))
+            if (input$selectize_espece=="eel" ) {
+              validate(need(input$selectize_espece=="eel" & (input$selectize_migration == "Vilaine" |
+                            input$selectize_migration == "Elorn"  |
+                            input$selectize_migration == "Touques") , 
+                      message = "Migration Salmo impossible pour l'anguille"))
+            }
+            if (input$selectize_espece=="sat" ) {
+              validate(need(input$selectize_espece=="sat" & input$selectize_migration == "Constant (salmo)", 
+                      message = "!"))
+            }
+            
             shinybusy::show_modal_spinner(spin="flower", text="loading table")
             if (length(rvdam$op_id_pere)==0){							
               dt <- fun_tableau_mortalite_ouvrage(ldeval_layer = list_deval_layer(), 
@@ -682,7 +619,7 @@ server <- function(input, output, session) {
                   basin = input$selectize_basin,
                   repartition = input$selectize_repartition,
                   migration = input$selectize_migration,
-                  model_missing = input$selectize_ouvrage_potentiel)
+                  model_missing = input$selectize_ouvrages_potentiels)
             } else {
               dt <-fun_tableau_mortalite_ouvrage(ldeval_layer=list_deval_layer(), 
                   selected_dam=rvdam$op_id_pere,
@@ -690,7 +627,7 @@ server <- function(input, output, session) {
                   basin = input$selectize_basin,
                   repartition = input$selectize_repartition,
                   migration = input$selectize_migration,
-                  model_missing = input$selectize_ouvrage_potentiel)							
+                  model_missing = input$selectize_ouvrages_potentiels)							
             }
             shinybusy::remove_modal_spinner() 
             return(dt)	
@@ -700,7 +637,6 @@ server <- function(input, output, session) {
   ) #%>% bindCache(list_deval_layer(), input$dark_mode)
   
   output$plotlyflow <- renderPlotly({   
-        #browser()
         validate(need(length(rvdam$op_id_pere)>0, "click on a dam"))
         funplotly_flow(input = input,
             ldeval = list_deval(),
@@ -722,16 +658,20 @@ server <- function(input, output, session) {
   
   output$plotlysizeeel <- renderPlotly({
         validate(need(length(rvdam$op_id_pere)>0, "click on a dam"))
-        funplotly_sizeeel(input, 
+          validate(need(input$selectize_espece=="eel" , message = "Size constant for Salmon, 0.15 in Britany, 0.18 in the Loire"))
+              
+        funplotly_size(input, 
             ldeval_origin = shiny_deval_list,
             op_id. = rvdam$op_id_pere,
-            dark_mode=input$dark_mode)
+            dark_mode=input$dark_mode,
+            species = input$selectize_espece)
         # check because this function returns a ggplot
       }) #%>%  bindCache(input$dark_mode, rvdam) 
   
   output$plotlysexeel <- renderPlotly({
         validate(need(length(rvdam$op_id_pere)>0, "click on a dam"))
-        funplotly_sexeel(input,
+        validate(need(input$selectize_espece=="eel" , message = "Salmon smolts are juveniles"))
+                funplotly_sexeel(input,
             ldeval_origin=shiny_deval_list, 
             op_id.=rvdam$op_id_pere,
             dark_mode=input$dark_mode)
@@ -739,14 +679,16 @@ server <- function(input, output, session) {
       }) #%>%   bindCache(input$dark_mode, rvdam) 
   
   
-  output$calculationcodetable <-  renderDT({
+output$calculationcodetable <-  renderDataTable({
         dark_mode=input$dark_mode # to trigger change in color
         DT::datatable(calculation_code_table, rownames=FALSE,
-            extensions = 'AutoFill')
+            extensions = 'AutoFill',
+            style = "bootstrap")
       })
   
-  output$turbinetable <- renderDT({
+output$turbinetable <- renderDataTable({
         validate(need(length(rvdam$op_id_pere)>0, "click on a dam"))
+        dark_mode=input$dark_mode # to trigger cha
         turbinetable(ldeval=list_deval(), selected_dam=rvdam$op_id_pere)
       })   ####%>%bindCache(list_deval())  # Cannot call `bindCache()` on this object because it is marked as not cacheable.
   
@@ -754,7 +696,7 @@ server <- function(input, output, session) {
         validate(need(length(rvdam$op_id_pere)>0, "click on a dam"))
         tt <- getdamorigin(input, ldeval_origin=shiny_deval_list, op_id.=rvdam$op_id_pere)
         fluidPage(
-            div("Flow extrapolation", style = paste("color:",I(PRIMARY),";font-size: 28px;"), align = "center"), 
+            div("Flow extrapolation", style = paste("color:",switch(input$dark_mode, "light"=I(PRIMARY),"dark"="white"),";font-size: 28px;"), align = "center"), 
             br(),
             HTML(
                 paste(	
@@ -785,7 +727,7 @@ server <- function(input, output, session) {
             `284`= "Fish adapted Management")
         
         fluidPage(
-            div("Downstream migration information", style = paste("color:",I(PRIMARY),";font-size: 28px;"), align = "center"), 
+            div("Downstream migration information", style = paste("color:",switch(input$dark_mode, "light"=I(PRIMARY),"dark"="white"),";font-size: 28px;"), align = "center"), 
             br(),
             fluidRow(
                 HTML(	
@@ -804,7 +746,7 @@ server <- function(input, output, session) {
                 )
             ),br(),
             fluidRow(
-                div("Downstream migration", style = "color:", style = paste("color:",I(PRIMARY),";font-size: 28px;"), align = "center"), 
+                div("Downstream migration", style = "color:", style = paste("color:",switch(input$dark_mode, "light"=I(PRIMARY),"dark"="white"),";font-size: 28px;"), align = "center"), 
                 br(),
                 HTML(	
                     "<div style = 'background-color: ",switch(input$dark_mode, "light" = "#e5e5e5","dark"="#1a1a1a"), "; width: 100%; padding: 8px 12px; border-radius: 3px;'>",

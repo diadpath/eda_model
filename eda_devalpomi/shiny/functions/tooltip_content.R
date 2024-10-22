@@ -3,7 +3,7 @@ Données manquante = 'Non' : une mortalité moyenne s'applique à l'échelle de 
 
 tooltip_debit_migration <- iconv("A quels débits se font les migrations ? Hypothèses concernant les débits de dévalaison : vous pouvez modifier ces hypothèses à l'aide de l'onglet migration dans le menu à gauche","UTF-8")
 
-tooltip_carte_mortalite <- iconv("La taille des points est proportionelle à la mortalité TODO","UTF-8")
+tooltip_carte_mortalite <- iconv("La taille des points est proportionelle à la mortalité, données geobs dump du 26/05/2024 - données brutes","UTF-8")
 
 tooltip_debit <- iconv("Proportion du débit passant au niveau des déversoirs de l'ouvrage et dans les turbines pour chaque débit classé.","UTF-8")
 

@@ -119,7 +119,7 @@ filter_index <- function(d, input) {
   for (var in names(d)) {
     idx <- idx & filter_col(d, var, input)
   }
-  idx & !is.na(idx)
+  idx & !is.na(idx)  
 }
 
 filter_col <- function(d, var, input) {
