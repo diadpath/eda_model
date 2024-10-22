@@ -238,7 +238,9 @@ setMethod("insert_into", signature = signature("BaseEda"), definition = function
         close(progres)
     }
     # main part of the function below
-    if (!all(columns %in% names(object@data))) stop(paste("all columns are not in the object@data, you should create them prior to launching this wonderfull function"))
+    if (!all(columns %in% names(object@data))) 
+	stop(paste("all columns are not in the object@data, 
+	you should create them prior to launching this wonderfull function"))
     requete <- new("RequeteODBC")
     requete@baseODBC <- get(object@baseODBC)
     requete@sql <- paste("SELECT * FROM ", object@schema, ".", object@table, " limit 1", sep = "")

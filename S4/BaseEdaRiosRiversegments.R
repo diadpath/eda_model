@@ -191,13 +191,13 @@ setMethod(
   definition = function(object,  datafrontier = NULL) {
     # colonnes utiles
     # gid
-    # nextdowid l'gid du tron�on aval
+    # nextdowid l'gid du tronon aval
     # length(m)
     if (!is.null(datafrontier))
       if (!all(c("distanceseam", "idsegment") %in% colnames(datafrontier)))
         stop("colnames distanceseam, and idsegment should be in the data frame datafrontier")
     riosdata <-
-      object@data # plus facile pour la d�bug d'avoir le nom utilis� dans le prg de test
+      object@data # plus facile pour la dbug d'avoir le nom utilis dans le prg de test
     
     if (is.null(datafrontier)) {
       troncons_bordure <- riosdata[riosdata$isfrontier, "idsegment"]
@@ -206,13 +206,13 @@ setMethod(
       troncons_bordure = datafrontier$idsegment
     }
     
-    # fonction qui renvoit l'index pour extraire de la table riosdata les donn�es correspondant aux tron�ons tr pour une colonne donn�e
-    # tr peut �tre r�p�t� mais chaque instance n'a qu'une ligne (cl� primaire) dans la table
+    # fonction qui renvoit l'index pour extraire de la table riosdata les donnes correspondant aux tronons tr pour une colonne donne
+    # tr peut tre rpt mais chaque instance n'a qu'une ligne (cl primaire) dans la table
     mtch <- function(tr, col) {
       return(match(tr, riosdata[, col])[!is.na(match(tr, riosdata[, col]))])
     }
-    # fonction qui renvoit logique pour extraire de la table riosdata les donn�es correspondant aux tron�ons tr pour une colonne donn�e
-    # tr ne peut pas avoir de r�p�titions mais peut correspondre � plusieurs lignes dans riosdata
+    # fonction qui renvoit logique pour extraire de la table riosdata les donnes correspondant aux tronons tr pour une colonne donne
+    # tr ne peut pas avoir de rptitions mais peut correspondre  plusieurs lignes dans riosdata
     drain_in_tr <- function(tr, col) {
       return(riosdata[, col] %in% tr)
     }

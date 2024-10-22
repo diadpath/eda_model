@@ -509,7 +509,7 @@ setMethod(
       turbine <- turbine[turbine$turb_hpp_id %in% hpp$hpp_id, ]
       
       hpp$op_id_pere <-
-          hpp$op_id # par defaut l'ouvrage p�re est lui meme
+          hpp$op_id # par defaut l'ouvrage pre est lui meme
       hpp$op_id_pere[!is.na(hpp$op_op_id)]	<-
           hpp$op_op_id[!is.na(hpp$op_op_id)]
       hpp_turb <-
@@ -574,7 +574,7 @@ setMethod(
       # 3_4 =  QND  Eel mortalities Gomes and larinier 2008
       # 3_5 =  QN  Eel mortalities Gomes and larinier 2008
       # 3_7 =  ND  Eel mortalities Gomes and larinier 2008
-      # 3_8 =  Taux de mortalit� pour les Pelton ou Ichtyocompatibles
+      # 3_8 =  Taux de mortalit pour les Pelton ou Ichtyocompatibles
       # 4= (Mean.) Average all types : we don't know the type of turbines
       # Average values kaplan 4_1
       # Average values francis 4_2
@@ -739,7 +739,7 @@ setMethod(
       # Missing equiment flow (2_3)
       #==========================================
       # TODO check if we do this
-      #Pour les barrages en auto-consommation on met en d�bit d'�quipement la moyenne des d�bits d'�quipement o� on a les donn�es
+      #Pour les barrages en auto-consommation on met en dbit d'quipement la moyenne des dbits d'quipement o on a les donnes
       # this information is not available in our database
       #			hpp_turb[hpp_turb$autoconso_ou_production==1&is.na(hpp_turb$q_max_q_equipement)&!is.na(hpp_turb$autoconso_ou_production),"typecalca"]<-2
       #			hpp_turb[hpp_turb$autoconso_ou_production==1&is.na(hpp_turb$q_max_q_equipement)&!is.na(hpp_turb$autoconso_ou_production),"typecalcs"]<-2
@@ -2637,7 +2637,7 @@ smolt_mortality_size <- function(size,
 #' otherwise it will return,  Default: c("vector", "matrix")
 #' @param ... Other parameters passed to the smolt_mortality_size function EXCEPT the size
 #' @return Either a matrix with size in column and turbine in line or a vector of mortalities per turbine
-#' @author C�dric Briand, Mathilde Labedan
+#' @author Cdric Briand, Mathilde Labedan
 #' #' @examples
 #' \dontrun{
 #' if(interactive()){
@@ -2690,10 +2690,10 @@ smolt_mortality_allsize <-
 
 #========================================
 #=========================================
-# Mortalit� anguille par type de turbine
+# Mortalit anguille par type de turbine
 #========================================
 #=========================================
-# Il faut recalculer les formules pour les Francis et les Kaplan avec les nouvelles valeurs de d�bits
+# Il faut recalculer les formules pour les Francis et les Kaplan avec les nouvelles valeurs de dbits
 
 
 
@@ -2810,7 +2810,7 @@ eel_mortality_size <- function(Dr,
 #' otherwise it will return,  Default: c("vector", "matrix")
 #' @param ... Other parameters passed to the smolt_mortality_size function EXCEPT the size
 #' @return Either a matrix with size in column and turbine in line or a vector of mortalities per turbine
-#' @author C�dric Briand, Mathilde Labedan
+#' @author Cdric Briand, Mathilde Labedan
 #' #' @examples
 #' \dontrun{
 #' if(interactive()){
@@ -2872,7 +2872,7 @@ eel_mortality_allsize <-
 #' @author Cedric Briand, original code Hilaire Drouineau, Patrick Lambert, Celine Jouanin
 prop_turb <- function(Q, Qequipment, Qmodule, Prop_preserve) {
   Qpreserve <- Prop_preserve * Qmodule
-  #on transforme tous les objects en matrice de m�me dimensions
+  #on transforme tous les objects en matrice de mme dimensions
   Qpreserve_mat <-
       matrix(
           data = rep(Qpreserve, ncol(Q)),

@@ -810,7 +810,7 @@ setMethod(
           width = 400
       )
       
-      # le nexdownid pointe vers wso1, je cr�e une colonne qui donne le riversegment de la couche au lieu du wso1
+      # le nexdownid pointe vers wso1, je cre une colonne qui donne le riversegment de la couche au lieu du wso1
       #river[,"nextdownid_gid"]<-river[match(river[,"nextdownid"],river[,"wso1_id"]),"riversegment"]
       traveled_segments <- sea_node[, "idsegment"]
       # viewvector(Damriver,vecteurid=traveled_segments,viewname="v1")
@@ -2970,7 +2970,7 @@ setMethod(
 #			fill_column=function(){
 #				# initial checks
 #				con <- poolCheckout(pool)
-#				# tableau des donn�es de barrage par riversegment :
+#				# tableau des donnes de barrage par riversegment :
 #				datadam <- object@data
 #				key <- object@prkey
 #				datadam <- datadam[,c(key,columns)]

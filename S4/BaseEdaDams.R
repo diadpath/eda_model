@@ -1,12 +1,12 @@
 # .r  class for dams in SUDOANG
 #
 # EDA2.3 
-# C�dric Briand Maria Matteo
+# Cdric Briand Maria Matteo
 ###############################################################################
 
 #' @title BaseEdaDams class 
 #' @note daughter class for working with dams in dbeel
-#' @author Celine Jouanin, C�dric Briand
+#' @author Celine Jouanin, Cdric Briand
 #' @slot data="data.frame" inherited from BaseEda
 #' @slot baseODBC="character" inherited from BaseEda
 #' @slot table the name of the table to load inherited from BaseEda

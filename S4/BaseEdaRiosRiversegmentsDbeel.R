@@ -250,7 +250,7 @@ setMethod(
         as.factor(ele_noncalc$data_provider)
       testincluded <-
         ele_noncalc$data_provider %in% model_data$data_provider
-      # pour ceux qui n'ont pas de correspondance dans le jeu de donn�es � pr�dire on met la moyenne
+      # pour ceux qui n'ont pas de correspondance dans le jeu de donnes  prdire on met la moyenne
       ele_noncalc$p[!testincluded] <- average_eff
       ele_noncalc$p[testincluded] <-
         predict(g0, newdata = ele_noncalc[testincluded,])
