@@ -4,86 +4,91 @@
 fun_bv <- function(data) {
   # noms à chercher soit dans name soit dans basin
   # use this to search in code unique(rna$basin)[grep("\\[L",unique(rna$basin))] # nolint
-  
+
   corresp <- tribble(
-      ~pattern, ~replacement, ~column,
-      "[J0]", "COTIERS", "basin",
-      "[J00]", "COUESNON", "name",
-      "[J01]", "COUESNON", "name",
-      "[J02]", "COUESNON", "name",
-      #      "[J06]","RANCE","name",
-      #      "[J07]","RANCE","name",
-      #      "[J08]","RANCE","name",
-      "[J1]", "COTIERS", "basin",
-      "[J15]", "GOUET", "name",
-      "[J17]", "TRIEUX", "name",
-      "[J18]", "LEFF", "name",
-      "[J19]", "TRIEUX", "name",
-      "[J2]", "COTIERS", "basin",
-      "[J20]", "JAUDY", "name",
-      "[J22]", "LEGUER", "name",
-      "[J24]", "DOURON", "name",
-      "[J3]", "COTIERS", "basin",
-      "[J34]", "ELORN", "name",
-      "[J36]", "AULNE", "name",
-      "[J38]", "AULNE", "name",
-      "[J4]", "COTIERS", "basin",
-      "[J42]", "ODET", "name",
-      "[J44]", "ODET", "name",
-      "[J48]", "ELLE ISOLE", "name",
-      "[J49]", "ELLE ISOLE", "name",
-      "[J5]", "BLAVET", "basin",
-      "[J6]", "COTIERS", "basin",
-      "[J7]", "VILAINE", "basin",
-      "[J8]", "OUST", "basin",
-      "[J9]", "VILAINE", "basin",
-      "[L0]", "VIENNE", "basin",
-      "[L1]", "VIENNE", "basin",
-      "[L2]", "VIENNE", "basin",
-      "[L3]", "VIENNE", "basin",
-      "[L4]", "CREUSE", "basin",
-      "[L5]", "GARTEMPE", "basin",
-      "[L6]", "CREUSE", "basin",
-      "[L7]", "VIENNE", "basin",
-      "[L8]", "LOIRE", "basin",
-      "[L9]", "LOIRE", "basin",
-      "[K0]", "LOIRE", "basin",
-      "[K1]", "LOIRE", "basin",
-      "[K2]", "ALLIER", "basin",
-      "[K28]", "DORE", "name", # will replace for this specific subbasin
-      "[K29]", "DORE", "name",
-      "[K3]", "ALLIER", "basin",
-      "[K4]", "LOIRE", "basin",
-      "[K5]", "CHER", "basin",
-      "[K6]", "CHER", "basin",
-      "[K7]", "INDRE", "basin",
-      "[M0]", "MAINE", "basin",
-      "[M1]", "MAINE", "basin",
-      "[M2]", "MAINE", "basin",
-      "[M3]", "MAINE", "basin",
-      "[M4]", "MAINE", "basin",
-      "[M5]", "LOIRE", "basin",
-      "[M8]", "LOIRE", "basin",
-      "[M6]", "LOIRE", "basin",
-      "[M7]", "SEVRE NANTAISE", "basin"
+    ~pattern, ~replacement, ~column,
+    "[J0]", "COTIERS", "basin",
+    "[J00]", "COUESNON", "name",
+    "[J01]", "COUESNON", "name",
+    "[J02]", "COUESNON", "name",
+    #      "[J06]","RANCE","name",
+    #      "[J07]","RANCE","name",
+    #      "[J08]","RANCE","name",
+    "[J1]", "COTIERS", "basin",
+    "[J15]", "GOUET", "name",
+    "[J17]", "TRIEUX", "name",
+    "[J18]", "LEFF", "name",
+    "[J19]", "TRIEUX", "name",
+    "[J2]", "COTIERS", "basin",
+    "[J20]", "JAUDY", "name",
+    "[J22]", "LEGUER", "name",
+    "[J24]", "DOURON", "name",
+    "[J3]", "COTIERS", "basin",
+    "[J34]", "ELORN", "name",
+    "[J36]", "AULNE", "name",
+    "[J38]", "AULNE", "name",
+    "[J4]", "COTIERS", "basin",
+    "[J42]", "ODET", "name",
+    "[J44]", "ODET", "name",
+    "[J48]", "ELLE ISOLE", "name",
+    "[J49]", "ELLE ISOLE", "name",
+    "[J5]", "BLAVET", "basin",
+    "[J6]", "COTIERS", "basin",
+    "[J7]", "VILAINE", "basin",
+    "[J8]", "OUST", "basin",
+    "[J9]", "VILAINE", "basin",
+    "[L0]", "VIENNE", "basin",
+    "[L1]", "VIENNE", "basin",
+    "[L2]", "VIENNE", "basin",
+    "[L3]", "VIENNE", "basin",
+    "[L4]", "CREUSE", "basin",
+    "[L5]", "GARTEMPE", "basin",
+    "[L6]", "CREUSE", "basin",
+    "[L7]", "VIENNE", "basin",
+    "[L8]", "LOIRE", "basin",
+    "[L9]", "LOIRE", "basin",
+    "[K0]", "LOIRE", "basin",
+    "[K1]", "LOIRE", "basin",
+    "[K2]", "ALLIER", "basin",
+    "[K28]", "DORE", "name", # will replace for this specific subbasin
+    "[K29]", "DORE", "name",
+    "[K3]", "ALLIER", "basin",
+    "[K4]", "LOIRE", "basin",
+    "[K5]", "CHER", "basin",
+    "[K6]", "CHER", "basin",
+    "[K7]", "INDRE", "basin",
+    "[M0]", "MAINE", "basin",
+    "[M1]", "MAINE", "basin",
+    "[M2]", "MAINE", "basin",
+    "[M3]", "MAINE", "basin",
+    "[M4]", "MAINE", "basin",
+    "[M5]", "LOIRE", "basin",
+    "[M8]", "LOIRE", "basin",
+    "[M6]", "LOIRE", "basin",
+    "[M7]", "SEVRE NANTAISE", "basin"
   )
-  
-  
+
+
   data$idbverr <- NA
   fn_replace <- function(pattern, replacement, column, .data) {
-    .data[grepl(pattern, data[, column]) & 
-            is.na(.data$idbverr), "idbverr"] <- replacement
+    if (class(.data)[1] == "sf") {
+      .data[grepl(pattern, sf::st_drop_geometry(.data[, column]) %>% pull()) &
+        is.na(.data$idbverr), "idbverr"] <- replacement
+    } else {
+      .data[grepl(pattern, .data[, column]) &
+        is.na(.data$idbverr), "idbverr"] <- replacement
+    }
     .data
   }
   for (i in 1:nrow(corresp)) {
     data <- fn_replace(
-        pattern = corresp$pattern[i],
-        replacement = corresp$replacement[i],
-        column = corresp$column[i],
-        .data = data
+      pattern = corresp$pattern[i],
+      replacement = corresp$replacement[i],
+      column = corresp$column[i],
+      .data = data
     )
   }
-  
+
   return(data)
 }
 
@@ -93,7 +98,7 @@ pdev <- function(mod) {
 
 
 fn_pourc_deviance <- function(mod) {
-  d <- drop1(mod, test = "LRT") %>% arrange(Deviance) 
+  d <- drop1(mod, test = "LRT") %>% arrange(Deviance)
   # meilleure variable = cs_height_10_pco30
   d$variable <- rownames(d)
   d$dev_nulle <- mod$null.deviance
@@ -113,8 +118,10 @@ fn_quadratique <- function(vec, interaction = NULL, usepoly = FALSE) {
     }
   } else {
     if (!is.null(interaction)) {
-      vec2 <- stringr::str_c(vec, "*", interaction, 
-          "+", str_c("I(", vec, "^2)*", interaction))
+      vec2 <- stringr::str_c(
+        vec, "*", interaction,
+        "+", str_c("I(", vec, "^2)*", interaction)
+      )
     } else {
       vec2 <- stringr::str_c(vec, "+", str_c("I(", vec, "^2)"))
     }
@@ -123,83 +130,114 @@ fn_quadratique <- function(vec, interaction = NULL, usepoly = FALSE) {
 }
 
 # function to create the dataset
-fn_dataset_model <- function(.species = "saumon",
+fn_dataset_model <- function(
+    .species = "saumon",
     .path = ddatawd,
     .con = con,
     .annee = 2022,
     .reload = FALSE) {
   # Generate data
-  if (!file.exists(file.path(.path, "rna.Rdata")) | .reload) {
+  if (!file.exists(file.path(.path, "rna.Rdata")) ||
+    !file.exists(file.path(.path, "rnhydro.Rdata")) ||
+    .reload) {
     rna <- dbGetQuery(.con, "SELECT idsegment, seaidsegment, issea,
-            altitudem, distanceseam, distancesourcem, cumnbdam, medianflowm3ps,
-            surfaceunitbvm2, surfacebvm2,
+            altitudem, distanceseam, distancesourcem, medianflowm3ps,
             basin, riverwidthm,
             temperature, temperaturejan, temperaturejul, wettedsurfacem2,
-            wettedsurfaceotherm2, lengthriverm, emu, cumheightdam, slope, name,
-            presencesaumon, region, geol
+            wettedsurfaceotherm2, lengthriverm, emu, slope, name,
+            presencesaumon, region, geol_type
             FROM france.rn_rna_rns WHERE emu in ('FR_Bret','FR_Loir'); ")
     # On récupère les données geol qu'on est allé chercher partout en France
-    
+    rn <- read_sf(.con, query = "SELECT idsegment, geom from france.rn_rna
+       WHERE emu in ('FR_Bret','FR_Loir');")
+    load(file = file.path(.path, "bv_hydro.Rdata"))
+    rnhydro <- st_join(rn,
+      bv_hydro %>%
+        select(-gid),
+      join = st_intersects
+    ) %>%
+      distinct(idsegment, .keep_all = TRUE) %>%
+      dplyr::select(
+        idsegment,
+        idbvhydro
+      ) %>%
+      st_drop_geometry()
     save(rna, file = file.path(.path, "rna.Rdata"))
+    save(rnhydro, file = file.path(.path, "rn.Rdata"))
   } else {
     load(file.path(.path, "rna.Rdata"))
+    load(file.path(.path, "rnhydro.Rdata"))
   }
-  
+
   # on cherche les noms de bassins pour jointure avec rna
   if (!file.exists(file.path(.path, "basin.Rdata")) | .reload) {
-    basin <- dbGetQuery(.con, 
-        "SELECT seaidsegment,name_basin 
-            FROM eda_gerem.assoc_dbeel_rivers")
+    basin <- dbGetQuery(
+      .con,
+      "SELECT seaidsegment,name_basin
+            FROM eda_gerem.assoc_dbeel_rivers"
+    )
     save(basin, file = file.path(.path, "basin.Rdata"))
   } else {
     load(file.path(.path, "basin.Rdata"))
   }
-  
-  if (!file.exists(file.path(ddatawd, str_c(params$species,
-              "_", "dam_rios_p_sp.Rdata"))) | .reload) {
-    if (!exists("dam_rios")) 
+
+  if (!file.exists(file.path(ddatawd, str_c(
+    params$species,
+    "_", "dam_rios_p_sp.Rdata"
+  ))) | .reload) {
+    if (!exists("dam_rios")) {
       stop("object dam_rios missing, have you run loaddata ?")
-    if (!exists("rrp")) 
+    }
+    if (!exists("rrp")) {
       stop("object rrp missing, have you run loaddata ")
+    }
     ll <- mapply(cumulated_dam_impact2,
-        year = years,
-        MoreArgs = list(
-            object = dam_rios,
-            predicted_height = rrp,
-            pass = dam_rios@dbeel_view_pass,
-            sps = params$species,
-            var = params$var
-        )
+      year = years,
+      MoreArgs = list(
+        object = dam_rios,
+        predicted_height = rrp,
+        pass = dam_rios@dbeel_view_pass,
+        sps = params$species,
+        var = params$var
+      )
     )
     # currently we run with only one year,
     # but the script is able to handle several
     # years see dam_montepomi.Rmd in edamodel/eda2.3/report/montepomi
     dam_rios_p <- dam_rios
-    df_interval <- 
-        data.frame(year = params$year, interval =
-                cut(2022, params$year, include.lowest = TRUE))
-    dam_rios_p@data <- 
-        bind_rows(lapply(ll, function(X) X@data))
-    dam_rios_p@data <- 
-        left_join(dam_rios_p@data, df_interval, by = c("year" = "year"))
+    df_interval <-
+      data.frame(
+        year = params$year, interval =
+          cut(2022, params$year, include.lowest = TRUE)
+      )
+    dam_rios_p@data <-
+      bind_rows(lapply(ll, function(X) X@data))
+    dam_rios_p@data <-
+      left_join(dam_rios_p@data, df_interval, by = c("year" = "year"))
     stopifnot("year" %in% colnames(dam_rios_p@data))
     dam_rios_p_sp <- dam_rios_p
-    save(dam_rios_p_sp, 
-        file = file.path(ddatawd, 
-            str_c(params$species, "_", "dam_rios_p_sp.Rdata")))
+    save(dam_rios_p_sp,
+      file = file.path(
+        ddatawd,
+        str_c(params$species, "_", "dam_rios_p_sp.Rdata")
+      )
+    )
   } else {
     # chargement des données de cumul d'ouvrage chargées précedemment
     load(file = file.path(.path, str_c(.species, "_dam_rios_p_sp.Rdata")))
   }
   dataset <- rna %>%
-      dplyr::select(-c("cumheightdam", "surfaceunitbvm2", "cumnbdam")) %>%
-      left_join(basin, by = "seaidsegment") %>%
-      dplyr::select(-"seaidsegment") %>%
-      left_join(dam_rios_p_sp@data %>% 
-              dplyr::select(idsegment, starts_with("cs_height")),
-          by = c("idsegment" = "idsegment")) %>%
-      mutate(annee = .annee) %>%
-      fun_bv()
+    left_join(basin, by = "seaidsegment") %>%
+    dplyr::select(-"seaidsegment") %>%
+    left_join(
+      dam_rios_p_sp@data %>%
+        dplyr::select(idsegment, starts_with("cs_height")),
+      by = c("idsegment" = "idsegment")
+    ) %>%
+    mutate(annee = .annee) %>%
+    fun_bv() %>%
+    left_join(rnhydro)
+  # we need a spatial query so we need the geom
   dataset <- dataset %>% mutate_if(is.character, as.factor)
   dataset$cl_annee <- as.factor(dataset$annee)
   dataset$cl_emu <- as.factor(dataset$emu)
@@ -218,13 +256,13 @@ fn_dataset_model <- function(.species = "saumon",
   dataset$lriverwidth <- log(dataset$riverwidth)
   dataset$lmedianflowm3ps <- log(dataset$medianflowm3ps)
   dataset$l_slope <- log(dataset$slope + 1)
-  dataset$sqrtpente <- sqrt(dataset$slope) # TODO CHANGE MODEL 
+  dataset$sqrtslope <- sqrt(dataset$slope) # TODO CHANGE MODEL
   dataset$lQ <- dataset$lmedianflowm3ps
   cat(sprintf("dataset has %s lines \n", nrow(dataset)))
-  dataset$lriverwidth[dataset$riverwidth == 0] <- 
-      log(dataset$riverwidth + 0.001)[dataset$riverwidth == 0]
-  dataset$lmedianflowm3ps[dataset$medianflowm3ps == 0] <- 
-      log(dataset$medianflowm3ps[dataset$medianflowm3ps == 0] + 0.001)
+  dataset$lriverwidth[dataset$riverwidth == 0] <-
+    log(dataset$riverwidth + 0.001)[dataset$riverwidth == 0]
+  dataset$lmedianflowm3ps[dataset$medianflowm3ps == 0] <-
+    log(dataset$medianflowm3ps[dataset$medianflowm3ps == 0] + 0.001)
   inf <- dataset %>% purrr::map_dbl(.f = ~ sum(is.infinite(.)))
   if (sum(inf) > 0) {
     cat("Column with infinite\n")
@@ -233,16 +271,17 @@ fn_dataset_model <- function(.species = "saumon",
   return(dataset)
 }
 
-#.dataset <- dataset
-#.path <- ddatawd
-#.sub_basin <- NULL
-#.year <- params$year
-#.species <- params$species
-#.model_delta <- "msat_lb_glm_deltafinal.Rdata"
-#.model_gamma <- "msat_lb_glm_gammafinal.Rdata"
-#.model_habitat <- "model_beta_bayesmprior3slope3.rds"
+# .dataset <- dataset
+# .path <- ddatawd
+# .sub_basin <- NULL
+# .year <- params$year
+# .species <- params$species
+# .model_delta <- "msat_lb_glm_deltafinal.Rdata"
+# .model_gamma <- "msat_lb_glm_gammafinal.Rdata"
+# .model_habitat <- "model_beta_bayesmprior3slope3.rds"
 
-predict_dam_effect <- function(.dataset,
+predict_dam_effect <- function(
+    .dataset,
     .path = ddatawd,
     .sub_basin = NULL,
     .year = params$year,
@@ -258,23 +297,25 @@ predict_dam_effect <- function(.dataset,
     # dam_rios<- rerun_model_with_new_dams(updated_predicted_height,
     # updated_pass)  replace column cs_height_something with new data
   }
-  
+
   # model_delta --------------------
   load(file.path(.path, .model_delta))
   # below the model is now called model
   assign("model", get(gsub(".Rdata", "", .model_delta)))
   .dataset$pred_delta <- predict(model, type = "response", newdata = .dataset)
-  
+
   # model_gamma --------------------
   load(file.path(.path, .model_gamma))
   # below the model is now called model
   assign("model", get(gsub(".Rdata", "", .model_gamma)))
   .dataset$pred_gamma <- predict(model, type = "response", newdata = .dataset)
-  
+
   # model habitat ------------------
-  model_habitat <- readRDS(file.path(.path,.model_habitat))
-  .dataset <- .dataset[.dataset$region != "COTIERS VENDEENS",] 
-  newserr <- .dataset %>% select(idsegment,presencesaumon,lQ, sqrtslope,region, idbvhydro, wettedsurfacem2)%>% st_drop_geometry()
-  newserr1 <- newserr %>% filter(presencesaumon==1)
-  newserr2 <- newserr %>% filter(presencesaumon==1 | presencesaumon==2)
+  model_habitat <- readRDS(file.path(.path, .model_habitat))
+  .dataset <- .dataset[.dataset$region != "COTIERS VENDEENS", ]
+  newserr <- .dataset %>%
+    select(idsegment, presencesaumon, lQ, sqrtslope, region, idbvhydro, wettedsurfacem2) %>%
+    st_drop_geometry()
+  newserr1 <- newserr %>% filter(presencesaumon == 1)
+  newserr2 <- newserr %>% filter(presencesaumon == 1 | presencesaumon == 2)
 }

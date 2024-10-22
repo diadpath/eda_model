@@ -20,6 +20,8 @@ dans dbeel_view_pass
 ```{r qmdhelper}
 #| echo: FALSE
 #| eval: FALSE
+
+# this is only necessary in eclipse, Rstudio or vscodium should down
 params <- list(server="distant",
 species="saumon",
 year=2022,
@@ -136,7 +138,7 @@ if (params$server == "localhost"){
       eda.password= decrypt_string(passworddistant, mainpass),
       eda.user= decrypt_string(userdistant, mainpass),
       eda.port= 5432 )
-}
+} 
 ddatawd <- file.path(eda_model_path,"eda_devalpomi/shiny/data")
 
 
@@ -154,13 +156,16 @@ files2 <- c("msat_lb_glm_deltafinal.Rdata","mala_lb_glm_deltafinal.Rdata",
 "mlpm_lb_glm_deltafinal.Rdata",
 "msat_lb_glm_gammafinal.Rdata",
 "model_beta_bayesmprior3slope3.rds")
-
+files3 <- "bv_hydro.Rdata"
+load(file=str_c(eda_model_wd,"/eda_devalpomi/data/bv_hydro.Rdata"))
 path1 <- file.path(eda_model_path,"eda2.3","report","montepomi","data")
 path2 <- file.path(montepomi_path,"data")
+path3 <- file.path(eda_model_path,"eda_devalpomi","data")
 fncopy <- function(file, path,...) { file.copy(from=file.path(path,file),
       to=file.path(ddatawd,file), copy.date = TRUE, ...)}
 mapply(FUN=fncopy,files1, MoreArgs = list(path = path1, overwrite = TRUE))
 mapply(FUN=fncopy,files2, MoreArgs = list(path = path2, overwrite = TRUE))
+mapply(FUN=fncopy,files3, MoreArgs = list(path = path3, overwrite = TRUE))
 #load(file=file.path(ddatawd,"dam_rios_p_shp.Rdata"))
 #load(file=file.path(ddatawd,"dam_rios_p_sp.Rdata"))
 load(file=file.path(ddatawd,"rrp.Rdata")) # gg glm model
@@ -208,7 +213,7 @@ dataset <- fn_dataset_model(
     .path = ddatawd,
     .con = con,
     .annee = 2022,
-    .reload =TRUE   
+    .reload =FALSE   
 )
 ```
 
