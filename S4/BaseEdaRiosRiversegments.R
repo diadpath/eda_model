@@ -1181,3 +1181,91 @@ setMethod(
     
   }
 )
+
+#' funbv method
+
+fun_bv <- function(data) {
+	# noms à chercher soit dans name soit dans basin
+	# use this to search in code unique(rna$basin)[grep("\\[L",unique(rna$basin))] # nolint
+	
+	corresp <- tribble(
+			~pattern, ~replacement, ~column,
+			"[J0]", "COTIERS", "basin",
+			"[J00]", "COUESNON", "name",
+			"[J01]", "COUESNON", "name",
+			"[J02]", "COUESNON", "name",
+			#      "[J06]","RANCE","name",
+			#      "[J07]","RANCE","name",
+			#      "[J08]","RANCE","name",
+			"[J1]", "COTIERS", "basin",
+			"[J15]", "GOUET", "name",
+			"[J17]", "TRIEUX", "name",
+			"[J18]", "LEFF", "name",
+			"[J19]", "TRIEUX", "name",
+			"[J2]", "COTIERS", "basin",
+			"[J20]", "JAUDY", "name",
+			"[J22]", "LEGUER", "name",
+			"[J24]", "DOURON", "name",
+			"[J3]", "COTIERS", "basin",
+			"[J34]", "ELORN", "name",
+			"[J36]", "AULNE", "name",
+			"[J38]", "AULNE", "name",
+			"[J4]", "COTIERS", "basin",
+			"[J42]", "ODET", "name",
+			"[J44]", "ODET", "name",
+			"[J48]", "ELLE ISOLE", "name",
+			"[J49]", "ELLE ISOLE", "name",
+			"[J5]", "BLAVET", "basin",
+			"[J6]", "COTIERS", "basin",
+			"[J7]", "VILAINE", "basin",
+			"[J8]", "OUST", "basin",
+			"[J9]", "VILAINE", "basin",
+			"[L0]", "VIENNE", "basin",
+			"[L1]", "VIENNE", "basin",
+			"[L2]", "VIENNE", "basin",
+			"[L3]", "VIENNE", "basin",
+			"[L4]", "CREUSE", "basin",
+			"[L5]", "GARTEMPE", "basin",
+			"[L6]", "CREUSE", "basin",
+			"[L7]", "VIENNE", "basin",
+			"[L8]", "LOIRE", "basin",
+			"[L9]", "LOIRE", "basin",
+			"[K0]", "LOIRE", "basin",
+			"[K1]", "LOIRE", "basin",
+			"[K2]", "ALLIER", "basin",
+			"[K28]", "DORE", "name", # will replace for this specific subbasin
+			"[K29]", "DORE", "name",
+			"[K3]", "ALLIER", "basin",
+			"[K4]", "LOIRE", "basin",
+			"[K5]", "CHER", "basin",
+			"[K6]", "CHER", "basin",
+			"[K7]", "INDRE", "basin",
+			"[M0]", "MAINE", "basin",
+			"[M1]", "MAINE", "basin",
+			"[M2]", "MAINE", "basin",
+			"[M3]", "MAINE", "basin",
+			"[M4]", "MAINE", "basin",
+			"[M5]", "LOIRE", "basin",
+			"[M8]", "LOIRE", "basin",
+			"[M6]", "LOIRE", "basin",
+			"[M7]", "SEVRE NANTAISE", "basin"
+	)
+	
+	
+	data$idbverr <- NA
+	fn_replace <- function(pattern, replacement, column, .data) {
+		.data[grepl(pattern, data[, column]) &
+						is.na(.data$idbverr), "idbverr"] <- replacement
+		.data
+	}
+	for (i in 1:nrow(corresp)) {
+		data <- fn_replace(
+				pattern = corresp$pattern[i],
+				replacement = corresp$replacement[i],
+				column = corresp$column[i],
+				.data = data
+		)
+	}
+	
+	return(data)
+}
