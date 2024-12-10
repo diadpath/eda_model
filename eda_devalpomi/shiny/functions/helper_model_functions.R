@@ -5,33 +5,33 @@ fun_bv <- function(data) {
   # noms à chercher soit dans name soit dans basin
   # use this to search in code unique(rna$basin)[grep("\\[L",unique(rna$basin))] # nolint
 
-  corresp <- tribble(
-    ~pattern, ~replacement, ~column,
-    "[J0]", "COTIERS", "basin",
+  corresp <- tibble::tribble(
+    ~pattern, ~replacement, ~column,    
     "[J00]", "COUESNON", "name",
     "[J01]", "COUESNON", "name",
     "[J02]", "COUESNON", "name",
     #      "[J06]","RANCE","name",
     #      "[J07]","RANCE","name",
     #      "[J08]","RANCE","name",
-    "[J1]", "COTIERS", "basin",
+    "[J0]", "COTIERS", "basin",    
     "[J15]", "GOUET", "name",
     "[J17]", "TRIEUX", "name",
     "[J18]", "LEFF", "name",
     "[J19]", "TRIEUX", "name",
-    "[J2]", "COTIERS", "basin",
+    "[J1]", "COTIERS", "basin",
     "[J20]", "JAUDY", "name",
     "[J22]", "LEGUER", "name",
     "[J24]", "DOURON", "name",
-    "[J3]", "COTIERS", "basin",
+    "[J2]", "COTIERS", "basin",
     "[J34]", "ELORN", "name",
     "[J36]", "AULNE", "name",
     "[J38]", "AULNE", "name",
-    "[J4]", "COTIERS", "basin",
+    "[J3]", "COTIERS", "basin",
     "[J42]", "ODET", "name",
     "[J44]", "ODET", "name",
     "[J48]", "ELLE ISOLE", "name",
     "[J49]", "ELLE ISOLE", "name",
+    "[J4]", "COTIERS", "basin",
     "[J5]", "BLAVET", "basin",
     "[J6]", "COTIERS", "basin",
     "[J7]", "VILAINE", "basin",
@@ -49,9 +49,9 @@ fun_bv <- function(data) {
     "[L9]", "LOIRE", "basin",
     "[K0]", "LOIRE", "basin",
     "[K1]", "LOIRE", "basin",
-    "[K2]", "ALLIER", "basin",
-    "[K28]", "DORE", "name", # will replace for this specific subbasin
+    "[K28]", "DORE", "name", 
     "[K29]", "DORE", "name",
+    "[K2]", "ALLIER", "basin",
     "[K3]", "ALLIER", "basin",
     "[K4]", "LOIRE", "basin",
     "[K5]", "CHER", "basin",
@@ -72,7 +72,7 @@ fun_bv <- function(data) {
   data$idbverr <- NA
   fn_replace <- function(pattern, replacement, column, .data) {
     if (class(.data)[1] == "sf") {
-      .data[grepl(pattern, sf::st_drop_geometry(.data[, column]) %>% pull()) &
+      .data[grepl(pattern, sf::st_drop_geometry(.data[, column]) %>% dplyr::pull()) &
         is.na(.data$idbverr), "idbverr"] <- replacement
     } else {
       .data[grepl(pattern, .data[, column]) &
@@ -147,23 +147,10 @@ fn_dataset_model <- function(
             wettedsurfaceotherm2, lengthriverm, emu, slope, name,
             presencesaumon, region, geol_type
             FROM france.rn_rna_rns WHERE emu in ('FR_Bret','FR_Loir'); ")
-    # On récupère les données geol qu'on est allé chercher partout en France
     rn <- read_sf(.con, query = "SELECT idsegment, geom from france.rn_rna
-       WHERE emu in ('FR_Bret','FR_Loir');")
-    load(file = file.path(.path, "bv_hydro.Rdata"))
-    rnhydro <- st_join(rn,
-      bv_hydro %>%
-        select(-gid),
-      join = st_intersects
-    ) %>%
-      distinct(idsegment, .keep_all = TRUE) %>%
-      dplyr::select(
-        idsegment,
-        idbvhydro
-      ) %>%
-      st_drop_geometry()
+       WHERE emu in ('FR_Bret','FR_Loir');")    
     save(rna, file = file.path(.path, "rna.Rdata"))
-    save(rnhydro, file = file.path(.path, "rn.Rdata"))
+    save(rn, file = file.path(.path, "rn.Rdata"))
   } else {
     load(file.path(.path, "rna.Rdata"))
     load(file.path(.path, "rnhydro.Rdata"))
@@ -235,8 +222,7 @@ fn_dataset_model <- function(
       by = c("idsegment" = "idsegment")
     ) %>%
     mutate(annee = .annee) %>%
-    fun_bv() %>%
-    left_join(rnhydro)
+    fun_bv()
   # we need a spatial query so we need the geom
   dataset <- dataset %>% mutate_if(is.character, as.factor)
   dataset$cl_annee <- as.factor(dataset$annee)
@@ -279,7 +265,6 @@ fn_dataset_model <- function(
 # .model_delta <- "msat_lb_glm_deltafinal.Rdata"
 # .model_gamma <- "msat_lb_glm_gammafinal.Rdata"
 # .model_habitat <- "model_beta_bayesmprior3slope3.rds"
-
 predict_dam_effect <- function(
     .dataset,
     .path = ddatawd,
@@ -289,7 +274,8 @@ predict_dam_effect <- function(
     .model_delta,
     .model_gamma = NULL,
     .model_habitat = NULL,
-    .tablenewdata = NULL) {
+    .tablenewdata = NULL,
+    .scenario = params$scenario) {
   if (!is.null(.tablenewdata)) {
     # TODO Develop when .tablenewdata comes from the shiny
     # do something to integrate the small change in the vectors
@@ -299,23 +285,126 @@ predict_dam_effect <- function(
   }
 
   # model_delta --------------------
-  load(file.path(.path, .model_delta))
-  # below the model is now called model
-  assign("model", get(gsub(".Rdata", "", .model_delta)))
-  .dataset$pred_delta <- predict(model, type = "response", newdata = .dataset)
-
+  .dataset$pred_delta <- predict(.model_delta,
+   type = "response",
+   newdata = .dataset)
   # model_gamma --------------------
-  load(file.path(.path, .model_gamma))
-  # below the model is now called model
-  assign("model", get(gsub(".Rdata", "", .model_gamma)))
-  .dataset$pred_gamma <- predict(model, type = "response", newdata = .dataset)
-
+  .dataset$pred_gamma <- predict(.model_gamma, 
+  type = "response",
+   newdata = .dataset)
   # model habitat ------------------
-  model_habitat <- readRDS(file.path(.path, .model_habitat))
   .dataset <- .dataset[.dataset$region != "COTIERS VENDEENS", ]
   newserr <- .dataset %>%
-    select(idsegment, presencesaumon, lQ, sqrtslope, region, idbvhydro, wettedsurfacem2) %>%
+    select(
+      idsegment, presencesaumon, lQ, sqrtslope, region,
+      idbvhydro, wettedsurfacem2
+    ) %>%
+    mutate(
+      region = toupper(region),
+      idbvhydro = as.character(idbvhydro)
+    ) %>%
     st_drop_geometry()
   newserr1 <- newserr %>% filter(presencesaumon == 1)
   newserr2 <- newserr %>% filter(presencesaumon == 1 | presencesaumon == 2)
+
+  tidy_epred1 <- model_habitat %>%
+    epred_draws(
+      newdata = newserr1,
+      allow_new_levels = TRUE
+    )
+  tidy_epred2 <- model_habitat %>%
+    epred_draws(
+      newdata = newserr2,
+      allow_new_levels = TRUE
+    )
+
+
+  tidy_epred_sum <-
+    bind_rows(
+      tidy_epred1 %>%
+        mutate(
+          surfacerr = .epred * wettedsurfacem2,
+          type = "actuel"
+        ) %>%
+        ungroup() %>%
+        group_by(.draw, region, idbvhydro, type) %>%
+        summarize(surf = sum(surfacerr)),
+      tidy_epred2 %>%
+        mutate(
+          surfacerr = .epred * wettedsurfacem2,
+          type = "historique"
+        ) %>%
+        ungroup() %>%
+        group_by(.draw, region, idbvhydro, type) %>%
+        summarize(surf = sum(surfacerr))
+    )
+
+  tidy_epred_idsegment_median <- bind_rows(
+    tidy_epred1 %>%
+      mutate(
+        surfacerr = .epred * wettedsurfacem2,
+        type = "actuel"
+      ) %>%
+      ungroup() %>%
+      group_by(idsegment, type) %>%
+      summarize(surf = median(surfacerr)),
+    tidy_epred2 %>%
+      mutate(
+        surfacerr = .epred * wettedsurfacem2,
+        type = "historique"
+      ) %>%
+      ungroup() %>%
+      group_by(idsegment, type) %>%
+      summarize(surf = median(surfacerr))
+  )
+
+  if (.scenario == "actuel") {
+    tidy_epred_idsegment <- tidy_epred1
+  } else {
+    tidy_epred_idsegment <- tidy_epred2
+  }
+
+  tidy_epred_idsegment2 <- .dataset %>%
+    select("idsegment", "cl_idbverr", "pred_delta", "pred_gamma", "temperature", "l_slope") %>%
+    left_join(tidy_epred_idsegment, by = "idsegment") %>%
+    #mutate(pred_gamma = pmin(pred_gamma, 200)) %>%
+    mutate(n = pred_delta * pred_gamma * .epred * wettedsurfacem2 / 100 %>%
+    group_by( )
+
+  # the_big <- tidy_epred_idsegment2 %>%
+  #   group_by(idsegment, cl_idbverr) %>%
+  #   summarize(
+  #     median_n = median(n),
+  #     temperature = median(temperature),
+  #     l_slope = median(l_slope)
+  #   ) %>%
+  #   arrange(desc(median_n)) %>%
+  #   head(100) %>%
+  #   select(idsegment, cl_idbverr, temperature, l_slope, median_n)
+
+    #View(the_big)
+
+  tidy_epred_idsegment2 %>%
+    ggplot(aes(x = n, y = idsegment)) +
+    stat_halfeye(side = "both", normalize = "xy")
+  mutate(idbvhydro = factor(idbvhydro, levels = ranked_median$idbvhydro)) %>%
+    ggplot(aes(x = surf, y = idbvhydro, fill = type)) +
+    stat_halfeye(side = "both", normalize = "xy") +
+    labs(x = "sum(surface err)", y = "Density", fill = "type") +
+    facet_wrap(~region, scales = "free_y") +
+    theme(legend.position = "bottom")
+
+  (ranked_median <- tidy_epred_sum %>%
+    dplyr::filter(type == "historique") %>%
+    group_by(idbvhydro) %>%
+    summarize(mediansurf = median(surf)) %>%
+    arrange(mediansurf))
+
+  tidy_epred_sum %>%
+    mutate(idbvhydro = factor(idbvhydro, levels = ranked_median$idbvhydro)) %>%
+    ggplot(aes(x = surf, y = idbvhydro, fill = type)) +
+    stat_halfeye(side = "both", normalize = "xy") +
+    labs(x = "sum(surface err)", y = "Density", fill = "type") +
+    facet_wrap(~region, scales = "free_y") +
+    theme(legend.position = "bottom")
 }

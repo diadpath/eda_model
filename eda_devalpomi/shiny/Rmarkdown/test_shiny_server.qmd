@@ -50,7 +50,6 @@ load_library=function(necessary) {
 }
 load_library("knitr")
 load_library("tidyverse")
-#library(readxl)
 load_library("sf")
 load_library("ggmap")  
 load_library("DBI")
@@ -61,9 +60,17 @@ load_library("stacomirtools")
 load_library("dplyr")
 load_library("lubridate")
 load_library("leaflet")
-
+#to run predictions on brms
+load_library("distributional")    # distributions
+load_library("brms")             # Bayesian modeling through Stan
+load_library("tidybayes")        # Manipulate Stan objects in a tidy way
+load_library("broom")            # Convert model objects to data frames
+load_library("broom.mixed")      # Convert brms model objects to data frames
+load_library("cmdstanr")
+load_library("posterior")
+load_library("bayesplot")
 # packages for statistical models
-
+# install.packages("cmdstanr", repos = c('https://stan-dev.r-universe.dev', getOption("repos")))
 
 
 if(getUsername() == 'marion.legrand') {

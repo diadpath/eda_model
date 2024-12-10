@@ -20,22 +20,32 @@ ui <- page_navbar(
       inputId = "cut",
       label = "Espece",
       choices = list(
-        "Lamproie" = "Lamproie",
-        "Anguille" = "Anguille",
-        "Aloses" = "Aloses",
-        "Saumon" = "Saumon"
+        "Lamproie" = "lamproie",
+        "Anguille" = "anguille",
+        "Aloses" = "aloses",
+        "Saumon" = "saumon",
+        "Value5" = "value5"
       ),
-      selected = "Lamproie",
+      selected = "lamproie",
       width = "100%"
     ),
     selectInput(
       inputId = "mySelectInput",
       label = "Bassin",
-      choices = list("Bretagne" = "a", "Loire" = "b", "Sous-bassin" = "value3")
+      choices = list(
+        "Bretagne" = "bretagne",
+        "Loire" = "loire",
+        "Sous-bassin" = "sous_bassin"
+      )
+    ),
+    selectInput(
+      inputId = "SelectInput_historique",
+      label = "Scenario",
+      choices = list("Historique" = "historique", "Actuel" = "actuel")
     ),
     sliderInput(
       inputId = "inputId",
-      label = "Période",
+      label = "Periode",
       min = 1960,
       max = 2024,
       value = 2024,
@@ -138,12 +148,12 @@ ui <- page_navbar(
               card_body(
                 radioButtons(
                   inputId = "myRadioButtons",
-                  label = "Choix du scénario hauteur de chute",
+                  label = "Choix du scÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â©nario hauteur de chute",
                   choices = list(
-                    "Réduction de 25%" = "b",
-                    "Réuction  de 50%" = "value3",
-                    "Réduction de 75%" = "value4",
-                    "Réduction  de 100%" = "value5"
+                    "RÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â©duction de 25%" = "b",
+                    "RÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â©uction  de 50%" = "value3",
+                    "RÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â©duction de 75%" = "value4",
+                    "RÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â©duction  de 100%" = "value5"
                   ),
                   width = "50%"
                 )
@@ -154,7 +164,7 @@ ui <- page_navbar(
               card_body(
                 radioButtons(
                   inputId = "myRadioButtons",
-                  label = "Choix scénario efficacité des passes",
+                  label = "Choix scÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â©nario efficacitÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â© des passes",
                   choices = list("25%" = "value4", "50%" = "a", "75%" = "value3"),
                   width = "100%"
                 )
@@ -167,15 +177,17 @@ ui <- page_navbar(
       grid_card(
         area = "carte",
         card_header(
-          "Résumé",
-          textOutput(outputId = "Résumé_scénario")
+          "RÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â©sumÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â©",
+          textOutput(
+            outputId = "RÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â©sumÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â©_scÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â©nario"
+          )
         ),
         card_body(uiOutput(outputId = "dynamicUiOutput"))
       ),
       grid_card(
         area = "area2",
         card_body(
-          "Choisissez le ou les ouvrages (onglet densité / distribution)",
+          "Choisissez le ou les ouvrages (onglet densitÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â© / distribution)",
           uiOutput(outputId = "dynamicUiOutput")
         )
       ),
