@@ -71,11 +71,12 @@ fun_bv <- function(data) {
 
   data$idbverr <- NA
   fn_replace <- function(pattern, replacement, column, .data) {
+    
     if (class(.data)[1] == "sf") {
-      .data[grepl(pattern, sf::st_drop_geometry(.data[, column]) %>% dplyr::pull()) &
+      .data[grepl(pattern, sf::st_drop_geometry(.data[, column]) %>% dplyr::pull(), fixed = TRUE) &
         is.na(.data$idbverr), "idbverr"] <- replacement
     } else {
-      .data[grepl(pattern, .data[, column]) &
+      .data[grepl(pattern, .data[, column], fixed = TRUE) &
         is.na(.data$idbverr), "idbverr"] <- replacement
     }
     .data
