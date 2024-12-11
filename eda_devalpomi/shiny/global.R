@@ -67,12 +67,16 @@ WARNING <- orange_EVf
 
 #source("appParts.R")
 #source("startupMessage.R")
-source("functions/m_mapview.R")
-source("functions/m_table.R")
-source("functions/m_plotly.R")
-source("functions/m_filter.R")
+# devalpomi
+source("functions/d_mapview.R")
+source("functions/d_table.R")
+source("functions/d_plotly.R")
+source("functions/d_filter.R")
+source("functions/d_summarize_devalpomi.R")
 source("functions/tooltip_content.R")
-source("functions/summarize_devalpomi.R")
+# montepomi
+# TODO
+
 if (! exists("shiny_deval_list")) load("data/shiny_deval_list.Rdata") # shiny_deval_list
 
 

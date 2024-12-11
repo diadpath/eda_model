@@ -1,20 +1,24 @@
 ---
 title: "test_shiny_server"
 author: "Marion Laetitia and Cedric"
-format: html
+format: 
+  html :
+    self-contained: true
 editor: visual
 params:
   server: "distant"  #localhost
   species: "saumon" # civelle anguille alose lamproie saumon see dbeel_view_pass
   year: 2022
   sous_bassin: NULL
-  var: !r c("cs_height_10_pco30","cs_height_14_p")  #delta, gamma
+  var: 
+  - "cs_height_10_pco30"
+  - "cs_height_14_p"
+  scenario: "actuel"
 ---
 
 Evaluation du rapport pour espece `r params$species`, year = `r params$year`,
-sou
-
-s bassin = `r params$sous_bassin` \# TODO internationalisation des noms d'esp�ce
+sous bassin = `r params$sous_bassin` 
+\# TODO internationalisation des noms d'espece
 dans dbeel_view_pass
 
 ```{r qmdhelper}
@@ -26,7 +30,8 @@ params <- list(server="distant",
 species="saumon",
 year=2022,
 sous_bassin= NULL,
-var=c("cs_height_10_pco30","cs_height_14_p"))
+var=c("cs_height_10_pco30","cs_height_14_p"),
+scenario=c("actuel"))
 
 ```
 
@@ -80,7 +85,7 @@ if(getUsername() == 'marion.legrand') {
   eda_model_path <- "C:/workspace/eda_model"
   montepomi_path <- "C:/workspace/montepomi/"
 }
-
+ddatawd <- file.path(eda_model_path,"eda_devalpomi/shiny/data")
 setGeneric("loaddb",def=function(object,...) standardGeneric("loaddb"))
 setGeneric("loaddb2",def=function(object,...) standardGeneric("loaddb2"))
 setGeneric("loadrdata",def=function(object,...) standardGeneric("loadrdata"))
@@ -129,7 +134,7 @@ source(file.path(eda_model_path,"S4/BaseEdaRiosRiversegmentsDam.R"))
 source(file.path(eda_model_path,"S4/BaseEdaRiosRiversegmentsDbeel.R"))
 source(file.path(eda_model_path,"S4/BaseEdaRiosRiversegmentsDbeelSilver.R"))
 source(file.path(eda_model_path,"S4/BaseEdaRiosRiversegmentsDamTurb.R"))
-
+# this one will be necessary in shiny repos so we keep it here ...
 source(file.path(eda_model_path,"eda_devalpomi/shiny/functions/helper_model_functions.R"))
 
 if (params$server == "localhost"){
@@ -146,7 +151,7 @@ if (params$server == "localhost"){
       eda.user= decrypt_string(userdistant, mainpass),
       eda.port= 5432 )
 } 
-ddatawd <- file.path(eda_model_path,"eda_devalpomi/shiny/data")
+
 
 
 ```
@@ -156,23 +161,26 @@ ddatawd <- file.path(eda_model_path,"eda_devalpomi/shiny/data")
 #| warning: FALSE
 #| message: FALSE
 #| results: 'hide'
-
+#This will move files between folders
 files1 <- c("rrp.Rdata","dam_rios.Rdata","dam_rios_p_shp.Rdata","dam_rios_p_sp.Rdata")
-files2 <- c("msat_lb_glm_deltafinal.Rdata","mala_lb_glm_deltafinal.Rdata",
+files2 <- c("msat_lb_glm_deltafinal.Rdata",
+"mala_lb_glm_deltafinal.Rdata",
 "mang_lb_glm_deltafinal.RData",
 "mlpm_lb_glm_deltafinal.Rdata",
-"msat_lb_glm_gammafinal.Rdata",
-"model_beta_bayesmprior3slope3.rds")
-files3 <- "bv_hydro.Rdata"
-load(file=str_c(eda_model_wd,"/eda_devalpomi/data/bv_hydro.Rdata"))
+"msat_lb_glm_gammafinal.Rdata")
+files3 <- "model_beta_bayesmprior3slope3.rds"
+files4 <- "bv_hydro.Rdata"
+load(file=str_c(eda_model_path,"/eda_devalpomi/data/bv_hydro.Rdata"))
 path1 <- file.path(eda_model_path,"eda2.3","report","montepomi","data")
 path2 <- file.path(montepomi_path,"data")
-path3 <- file.path(eda_model_path,"eda_devalpomi","data")
+path3 <- file.path(montepomi_path,"model")
+path4 <- file.path(eda_model_path,"eda_devalpomi","data")
 fncopy <- function(file, path,...) { file.copy(from=file.path(path,file),
       to=file.path(ddatawd,file), copy.date = TRUE, ...)}
 mapply(FUN=fncopy,files1, MoreArgs = list(path = path1, overwrite = TRUE))
 mapply(FUN=fncopy,files2, MoreArgs = list(path = path2, overwrite = TRUE))
 mapply(FUN=fncopy,files3, MoreArgs = list(path = path3, overwrite = TRUE))
+mapply(FUN=fncopy,files4, MoreArgs = list(path = path4, overwrite = TRUE))
 #load(file=file.path(ddatawd,"dam_rios_p_shp.Rdata"))
 #load(file=file.path(ddatawd,"dam_rios_p_sp.Rdata"))
 load(file=file.path(ddatawd,"rrp.Rdata")) # gg glm model
@@ -204,7 +212,7 @@ dam_rios@dbeel_view_pass[dam_rios@dbeel_view_pass$ob_id %in% dam_with_pass_not_f
 
 ```{r generate_datasets}
 #| echo: FALSE
-#| eval: FALSE
+#| eval: TRUE
 #| warning: FALSE
 #| message: FALSE
 #| results: 'hide'
@@ -224,34 +232,164 @@ dataset <- fn_dataset_model(
 )
 ```
 
+
+
 ```{r prediction}
+model_gamma_string <- switch(params$species,
+    "saumon" = "msat_lb_glm_gammafinal.Rdata",
+    "anguille" = "TODO",
+    "alose" = NULL,
+    "lamproie" = NULL
+)
+load(file.path(ddatawd, model_gamma_string))
+model_gamma <- get(gsub(".Rdata", "", model_gamma_string))
+rm("model_gamma_string")
+# TODO remove msat_lb_glm_gammafinal
+model_delta_string <- switch(params$species,
+    "saumon" = "msat_lb_glm_deltafinal.Rdata",
+    "alose" = "mala_lb_glm_deltafinal.Rdata",
+    "anguille" = "mang_lb_glm_deltafinal.RData",
+    "lamproie" = "mlpm_lb_glm_deltafinal.Rdata"
+)
+load(file.path(ddatawd, model_delta_string))
+model_delta <- get(gsub(".Rdata", "", model_delta_string))
+rm("model_delta_string")
+model_habitat <- readRDS(file.path(ddatawd, "model_beta_bayesmprior3slope3.rds"))
 
-predict_dam_effect <- function(.dataset,
-    .sub_basin = NULL, 
-    .year =params$year, 
-    .species = params$species, 
-    .model_delta,
-    .model_gamma=NULL,
-    .model_habitat=NULL,
-    .table_newdata)
 
+pred <- predict_dam_effect(
+    .dataset = dataset,
+    .sub_basin = NULL,
+    .year = params$year,
+    .species = params$species,
+    .model_delta = model_delta,
+    .model_gamma = model_gamma,
+    .model_habitat = model_habitat
+)
+
+
+```
+
+
+```{r mapprediction}
+load(file.path(ddatawd, "rn.Rdata")) # rn
+model_gamma_string <- switch(params$species,
+    "saumon" = "msat_lb_glm_gammafinal.Rdata",
+    "anguille" = "TODO",
+    "alose" = NULL,
+    "lamproie" = NULL
+)
+load(file.path(ddatawd, model_gamma_string))
+model_gamma <- get(gsub(".Rdata", "", model_gamma_string))
+rm("model_gamma_string")
+dataset$pred_gamma <- predict(model_gamma, type = "response", newdata = dataset)
+dat <- rn %>% st_transform(crs=4326) %>% left_join(dataset)
+pal <- colorNumeric(palette = "viridis", domain = dat$pred_gamma)   
+leaflet::leaflet(dat) %>%
+		leaflet::addTiles() %>%
+    addPolylines(color = ~pal(pred_gamma),
+               weight = 2,
+               opacity = 1) %>%
+  addLegend(pal = pal, values = ~pred_gamma, title = "predictions")
+
+```
+
+```{r prediction_with_tablenewdata}
 # TODO VERIFY; this is currently run in helper model fn_dataset_dam_model
-rerun_model_with_new_dams <- function(updated_predicted_height, updated_pass){
-  dam_rios_p_sp <- cumulated_dam_impact2(object= dam_rios,
-      year=.year,
-      predicted_height=updated_predicted_height,
-      pass=updated_pass,
-      sps=params$species,
-      var= params$var)
-      return(dam_rios_p_sp)
+rerun_model_with_new_dams <- function(updated_predicted_height, updated_pass) {
+    dam_rios_p_sp <- cumulated_dam_impact2(
+        object = dam_rios,
+        year = .year,
+        predicted_height = updated_predicted_height,
+        pass = updated_pass,
+        sps = params$species,
+        var = params$var
+    )
+    return(dam_rios_p_sp)
 }
 ```
 
 
 
+```{r scories}
 
-```{r prediction_with_tablenewdata}
+  tidy_epred_sum <-
+    bind_rows(
+      tidy_epred1 %>%
+        mutate(
+          surfacerr = .epred * wettedsurfacem2,
+          type = "actuel"
+        ) %>%
+        ungroup() %>%
+        group_by(.draw, region, idbvhydro, type) %>%
+        summarize(surf = sum(surfacerr)),
+      tidy_epred2 %>%
+        mutate(
+          surfacerr = .epred * wettedsurfacem2,
+          type = "historique"
+        ) %>%
+        ungroup() %>%
+        group_by(.draw, region, idbvhydro, type) %>%
+        summarize(surf = sum(surfacerr))
+    )
 
+  tidy_epred_idsegment_median <- bind_rows(
+    tidy_epred1 %>%
+      mutate(
+        surfacerr = .epred * wettedsurfacem2,
+        type = "actuel"
+      ) %>%
+      ungroup() %>%
+      group_by(idsegment, type) %>%
+      summarize(surf = median(surfacerr)),
+    tidy_epred2 %>%
+      mutate(
+        surfacerr = .epred * wettedsurfacem2,
+        type = "historique"
+      ) %>%
+      ungroup() %>%
+      group_by(idsegment, type) %>%
+      summarize(surf = median(surfacerr))
+  )
 
+  
+  sum(tidy_epred_idsegment2$median_n, na.rm=TRUE)
+
+  # the_big <- tidy_epred_idsegment2 %>%
+  #   group_by(idsegment, cl_idbverr) %>%
+  #   summarize(
+  #     median_n = median(n),
+  #     temperature = median(temperature),
+  #     l_slope = median(l_slope)
+  #   ) %>%
+  #   arrange(desc(median_n)) %>%
+  #   head(100) %>%
+  #   select(idsegment, cl_idbverr, temperature, l_slope, median_n)
+
+    #View(the_big)
+
+  tidy_epred_idsegment2 %>%
+    ggplot(aes(x = n, y = idsegment)) +
+    stat_halfeye(side = "both", normalize = "xy")
+  mutate(idbvhydro = factor(idbvhydro, levels = ranked_median$idbvhydro)) %>%
+    ggplot(aes(x = surf, y = idbvhydro, fill = type)) +
+    stat_halfeye(side = "both", normalize = "xy") +
+    labs(x = "sum(surface err)", y = "Density", fill = "type") +
+    facet_wrap(~region, scales = "free_y") +
+    theme(legend.position = "bottom")
+
+  (ranked_median <- tidy_epred_sum %>%
+    dplyr::filter(type == "historique") %>%
+    group_by(idbvhydro) %>%
+    summarize(mediansurf = median(surf)) %>%
+    arrange(mediansurf))
+
+  tidy_epred_sum %>%
+    mutate(idbvhydro = factor(idbvhydro, levels = ranked_median$idbvhydro)) %>%
+    ggplot(aes(x = surf, y = idbvhydro, fill = type)) +
+    stat_halfeye(side = "both", normalize = "xy") +
+    labs(x = "sum(surface err)", y = "Density", fill = "type") +
+    facet_wrap(~region, scales = "free_y") +
+    theme(legend.position = "bottom")
 ``` 
 

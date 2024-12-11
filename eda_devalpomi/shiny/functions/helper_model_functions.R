@@ -6,14 +6,14 @@ fun_bv <- function(data) {
   # use this to search in code unique(rna$basin)[grep("\\[L",unique(rna$basin))] # nolint
 
   corresp <- tibble::tribble(
-    ~pattern, ~replacement, ~column,    
+    ~pattern, ~replacement, ~column,
     "[J00]", "COUESNON", "name",
     "[J01]", "COUESNON", "name",
     "[J02]", "COUESNON", "name",
     #      "[J06]","RANCE","name",
     #      "[J07]","RANCE","name",
     #      "[J08]","RANCE","name",
-    "[J0]", "COTIERS", "basin",    
+    "[J0]", "COTIERS", "basin",
     "[J15]", "GOUET", "name",
     "[J17]", "TRIEUX", "name",
     "[J18]", "LEFF", "name",
@@ -29,6 +29,7 @@ fun_bv <- function(data) {
     "[J3]", "COTIERS", "basin",
     "[J42]", "ODET", "name",
     "[J44]", "ODET", "name",
+    "[J47]", "ELLE ISOLE", "name",
     "[J48]", "ELLE ISOLE", "name",
     "[J49]", "ELLE ISOLE", "name",
     "[J4]", "COTIERS", "basin",
@@ -49,9 +50,11 @@ fun_bv <- function(data) {
     "[L9]", "LOIRE", "basin",
     "[K0]", "LOIRE", "basin",
     "[K1]", "LOIRE", "basin",
-    "[K28]", "DORE", "name", 
+    "[K28]", "DORE", "name",
     "[K29]", "DORE", "name",
     "[K2]", "ALLIER", "basin",
+    "[K28]", "DORE", "name", # will replace for this specific subbasin
+    "[K29]", "DORE", "name",
     "[K3]", "ALLIER", "basin",
     "[K4]", "LOIRE", "basin",
     "[K5]", "CHER", "basin",
@@ -71,7 +74,6 @@ fun_bv <- function(data) {
 
   data$idbverr <- NA
   fn_replace <- function(pattern, replacement, column, .data) {
-    
     if (class(.data)[1] == "sf") {
       .data[grepl(pattern, sf::st_drop_geometry(.data[, column]) %>% dplyr::pull(), fixed = TRUE) &
         is.na(.data$idbverr), "idbverr"] <- replacement
@@ -139,7 +141,7 @@ fn_dataset_model <- function(
     .reload = FALSE) {
   # Generate data
   if (!file.exists(file.path(.path, "rna.Rdata")) ||
-    !file.exists(file.path(.path, "rnhydro.Rdata")) ||
+    !file.exists(file.path(.path, "rn.Rdata")) ||
     .reload) {
     rna <- dbGetQuery(.con, "SELECT idsegment, seaidsegment, issea,
             altitudem, distanceseam, distancesourcem, medianflowm3ps,
@@ -149,12 +151,12 @@ fn_dataset_model <- function(
             presencesaumon, region, geol_type
             FROM france.rn_rna_rns WHERE emu in ('FR_Bret','FR_Loir'); ")
     rn <- read_sf(.con, query = "SELECT idsegment, geom from france.rn_rna
-       WHERE emu in ('FR_Bret','FR_Loir');")    
+       WHERE emu in ('FR_Bret','FR_Loir');")
     save(rna, file = file.path(.path, "rna.Rdata"))
     save(rn, file = file.path(.path, "rn.Rdata"))
   } else {
     load(file.path(.path, "rna.Rdata"))
-    load(file.path(.path, "rnhydro.Rdata"))
+    load(file.path(.path, "rn.Rdata"))
   }
 
   # on cherche les noms de bassins pour jointure avec rna
@@ -258,21 +260,22 @@ fn_dataset_model <- function(
   return(dataset)
 }
 
-# .dataset <- dataset
-# .path <- ddatawd
-# .sub_basin <- NULL
-# .year <- params$year
-# .species <- params$species
-# .model_delta <- "msat_lb_glm_deltafinal.Rdata"
-# .model_gamma <- "msat_lb_glm_gammafinal.Rdata"
-# .model_habitat <- "model_beta_bayesmprior3slope3.rds"
+ .dataset <- dataset
+ .path <- ddatawd
+ .sub_basin <- NULL
+ .year <- params$year
+ .species <- params$species
+ .model_delta <- model_delta
+ .model_gamma <- model_gamma
+ .model_habitat <- model_habitat
+ .scenario=params$scenario
 predict_dam_effect <- function(
     .dataset,
     .path = ddatawd,
     .sub_basin = NULL,
     .year = params$year,
     .species = params$species,
-    .model_delta,
+    .model_delta = NULL,
     .model_gamma = NULL,
     .model_habitat = NULL,
     .tablenewdata = NULL,
@@ -284,128 +287,77 @@ predict_dam_effect <- function(
     # dam_rios<- rerun_model_with_new_dams(updated_predicted_height,
     # updated_pass)  replace column cs_height_something with new data
   }
-
+ 
   # model_delta --------------------
   .dataset$pred_delta <- predict(.model_delta,
-   type = "response",
-   newdata = .dataset)
+    type = "response",
+    newdata = .dataset
+  )
   # model_gamma --------------------
-  .dataset$pred_gamma <- predict(.model_gamma, 
-  type = "response",
-   newdata = .dataset)
+
+  existing_basins <- model_gamma$xlevels$cl_idbverr
+  new_basins <- unique(as.character(.dataset$cl_idbverr))
+  which_missing <- ! new_basins %in% existing_basins
+  new_basins_missing <- new_basins[which_missing]
+  cat(sprintf("New bassins set to 'COUESNON' : %s \n",paste(new_basins_missing, collapse = ",")))
+
+  .dataset$cl_idbverr[as.character(.dataset$cl_idbverr) %in% new_basins_missing ] <- "COUESNON"
+  cat(sprintf("New bassins set to 'COUESNON' : %s \n","GARTEMPE"))
+  .dataset$cl_idbverr[as.character(.dataset$cl_idbverr) %in% "GARTEMPE" ] <- "COUESNON"
+  .dataset$cl_idbverr <- as.factor(as.character(.dataset$cl_idbverr))
+  levels(.dataset$cl_idbverr)
+  # et ouais qui l'eut cru, on admet le concept pour l'instant peut être améliorer pour ménager
+  # la susceptibilité des ligériens...
+  .dataset$pred_gamma <- predict(.model_gamma,
+    type = "response",
+    newdata = .dataset
+  )
+
   # model habitat ------------------
   .dataset <- .dataset[.dataset$region != "COTIERS VENDEENS", ]
   newserr <- .dataset %>%
     select(
       idsegment, presencesaumon, lQ, sqrtslope, region,
-      idbvhydro, wettedsurfacem2
+      cl_idbverr,
+      wettedsurfacem2
     ) %>%
     mutate(
-      region = toupper(region),
-      idbvhydro = as.character(idbvhydro)
+      region = toupper(region)
     ) %>%
     st_drop_geometry()
-  newserr1 <- newserr %>% filter(presencesaumon == 1)
-  newserr2 <- newserr %>% filter(presencesaumon == 1 | presencesaumon == 2)
-
-  tidy_epred1 <- model_habitat %>%
+  
+#  if (.species == "saumon") {
+#    # TODO voir si necessaire
+#    newserr1 <- newserr %>% filter(presencesaumon == 1)
+#  } else {
+#    stop("TODO")
+#  }
+  # DEV LATER PRESENCE HISTORIQUE
+  #newserr2 <- newserr %>% filter(presencesaumon == 1 | presencesaumon == 2)
+  # note cannot allow new level on fixed effect allow_new_level = TRUE
+tidy_epred_idsegment <- .model_habitat %>%
     epred_draws(
-      newdata = newserr1,
-      allow_new_levels = TRUE
+      newdata = .dataset) 
+#  tidy_epred2 <- .model_habitat %>%
+#    epred_draws(
+#      newdata = newserr2)
+#  if (.scenario == "actuel") {
+#    tidy_epred_idsegment <- tidy_epred1
+#  } else {
+#    tidy_epred_idsegment <- tidy_epred2
+#  }
+
+  # we are joining the long dataset (4000 values per idsegment) to the river dataset
+
+  tidy_epred_idsegment_final <- .dataset %>%
+    select(idsegment, cl_idbverr, pred_delta, pred_gamma, temperature, l_slope) %>%
+    inner_join(tidy_epred_idsegment, by = c("idsegment","cl_idbverr")) %>%
+  mutate(n = pred_delta * pred_gamma * .epred * wettedsurfacem2 / 100) %>%
+    group_by(idsegment, cl_idbverr) %>%
+    summarize(
+      median_n = median(n),
+      sd_n = sd(n),
+      q25_n = quantile(n, 0.25, na.rm=TRUE),
+      q75_n = quantile(n, 0.75, na.rm=TRUE)
     )
-  tidy_epred2 <- model_habitat %>%
-    epred_draws(
-      newdata = newserr2,
-      allow_new_levels = TRUE
-    )
-
-
-  tidy_epred_sum <-
-    bind_rows(
-      tidy_epred1 %>%
-        mutate(
-          surfacerr = .epred * wettedsurfacem2,
-          type = "actuel"
-        ) %>%
-        ungroup() %>%
-        group_by(.draw, region, idbvhydro, type) %>%
-        summarize(surf = sum(surfacerr)),
-      tidy_epred2 %>%
-        mutate(
-          surfacerr = .epred * wettedsurfacem2,
-          type = "historique"
-        ) %>%
-        ungroup() %>%
-        group_by(.draw, region, idbvhydro, type) %>%
-        summarize(surf = sum(surfacerr))
-    )
-
-  tidy_epred_idsegment_median <- bind_rows(
-    tidy_epred1 %>%
-      mutate(
-        surfacerr = .epred * wettedsurfacem2,
-        type = "actuel"
-      ) %>%
-      ungroup() %>%
-      group_by(idsegment, type) %>%
-      summarize(surf = median(surfacerr)),
-    tidy_epred2 %>%
-      mutate(
-        surfacerr = .epred * wettedsurfacem2,
-        type = "historique"
-      ) %>%
-      ungroup() %>%
-      group_by(idsegment, type) %>%
-      summarize(surf = median(surfacerr))
-  )
-
-  if (.scenario == "actuel") {
-    tidy_epred_idsegment <- tidy_epred1
-  } else {
-    tidy_epred_idsegment <- tidy_epred2
-  }
-
-  tidy_epred_idsegment2 <- .dataset %>%
-    select("idsegment", "cl_idbverr", "pred_delta", "pred_gamma", "temperature", "l_slope") %>%
-    left_join(tidy_epred_idsegment, by = "idsegment") %>%
-    #mutate(pred_gamma = pmin(pred_gamma, 200)) %>%
-    mutate(n = pred_delta * pred_gamma * .epred * wettedsurfacem2 / 100 %>%
-    group_by( )
-
-  # the_big <- tidy_epred_idsegment2 %>%
-  #   group_by(idsegment, cl_idbverr) %>%
-  #   summarize(
-  #     median_n = median(n),
-  #     temperature = median(temperature),
-  #     l_slope = median(l_slope)
-  #   ) %>%
-  #   arrange(desc(median_n)) %>%
-  #   head(100) %>%
-  #   select(idsegment, cl_idbverr, temperature, l_slope, median_n)
-
-    #View(the_big)
-
-  tidy_epred_idsegment2 %>%
-    ggplot(aes(x = n, y = idsegment)) +
-    stat_halfeye(side = "both", normalize = "xy")
-  mutate(idbvhydro = factor(idbvhydro, levels = ranked_median$idbvhydro)) %>%
-    ggplot(aes(x = surf, y = idbvhydro, fill = type)) +
-    stat_halfeye(side = "both", normalize = "xy") +
-    labs(x = "sum(surface err)", y = "Density", fill = "type") +
-    facet_wrap(~region, scales = "free_y") +
-    theme(legend.position = "bottom")
-
-  (ranked_median <- tidy_epred_sum %>%
-    dplyr::filter(type == "historique") %>%
-    group_by(idbvhydro) %>%
-    summarize(mediansurf = median(surf)) %>%
-    arrange(mediansurf))
-
-  tidy_epred_sum %>%
-    mutate(idbvhydro = factor(idbvhydro, levels = ranked_median$idbvhydro)) %>%
-    ggplot(aes(x = surf, y = idbvhydro, fill = type)) +
-    stat_halfeye(side = "both", normalize = "xy") +
-    labs(x = "sum(surface err)", y = "Density", fill = "type") +
-    facet_wrap(~region, scales = "free_y") +
-    theme(legend.position = "bottom")
 }
