@@ -74,6 +74,7 @@ load_library("broom.mixed")      # Convert brms model objects to data frames
 load_library("cmdstanr")
 load_library("posterior")
 load_library("bayesplot")
+load_library("mapview")
 # packages for statistical models
 # install.packages("cmdstanr", repos = c('https://stan-dev.r-universe.dev', getOption("repos")))
 
@@ -138,11 +139,11 @@ source(file.path(eda_model_path,"S4/BaseEdaRiosRiversegmentsDamTurb.R"))
 source(file.path(eda_model_path,"eda_devalpomi/shiny/functions/helper_model_functions.R"))
 
 if (params$server == "localhost"){
-  options(list(eda.dbname= "eda2.3",
+  options(eda.dbname= "eda2.3",
           eda.host= "localhost",
           eda.password= passwordlocal,
           eda.user= userlocal,
-          eda.port= 5432))
+          eda.port= 5432)
 } else {
   if (!exists("mainpass")) stop("mainpass must be provided, configure R at startup")
   options(eda.dbname= "eda2.3",
@@ -158,6 +159,7 @@ if (params$server == "localhost"){
 
 ```{r loaddata}
 #| echo: FALSE
+#| eval: FALSE
 #| warning: FALSE
 #| message: FALSE
 #| results: 'hide'
@@ -212,7 +214,7 @@ dam_rios@dbeel_view_pass[dam_rios@dbeel_view_pass$ob_id %in% dam_with_pass_not_f
 
 ```{r generate_datasets}
 #| echo: FALSE
-#| eval: TRUE
+#| eval: FALSE
 #| warning: FALSE
 #| message: FALSE
 #| results: 'hide'
@@ -230,11 +232,18 @@ dataset <- fn_dataset_model(
     .annee = 2022,
     .reload =FALSE   
 )
+save(dataset, file = file.path(eda_model_path,"eda_devalpomi","data","dataset.Rdata"))
 ```
 
 
 
 ```{r prediction}
+#| echo: FALSE
+#| eval: TRUE
+#| warning: FALSE
+#| message: FALSE
+#| results: 'hide'
+load(file = file.path(eda_model_path,"eda_devalpomi","data","dataset.Rdata"))
 model_gamma_string <- switch(params$species,
     "saumon" = "msat_lb_glm_gammafinal.Rdata",
     "anguille" = "TODO",
@@ -267,30 +276,31 @@ pred <- predict_dam_effect(
     .model_habitat = model_habitat
 )
 
-
+save(pred, file = file.path(eda_model_path,"eda_devalpomi","data","pred.Rdata"))
 ```
 
 
 ```{r mapprediction}
+#| echo: FALSE
+#| eval: FALSE
+#| warning: FALSE
+#| message: FALSE
+#| results: 'hide'
+load(file = file.path(eda_model_path,"eda_devalpomi","data","pred.Rdata"))
 load(file.path(ddatawd, "rn.Rdata")) # rn
-model_gamma_string <- switch(params$species,
-    "saumon" = "msat_lb_glm_gammafinal.Rdata",
-    "anguille" = "TODO",
-    "alose" = NULL,
-    "lamproie" = NULL
-)
-load(file.path(ddatawd, model_gamma_string))
-model_gamma <- get(gsub(".Rdata", "", model_gamma_string))
-rm("model_gamma_string")
-dataset$pred_gamma <- predict(model_gamma, type = "response", newdata = dataset)
-dat <- rn %>% st_transform(crs=4326) %>% left_join(dataset)
-pal <- colorNumeric(palette = "viridis", domain = dat$pred_gamma)   
-leaflet::leaflet(dat) %>%
-		leaflet::addTiles() %>%
-    addPolylines(color = ~pal(pred_gamma),
-               weight = 2,
-               opacity = 1) %>%
-  addLegend(pal = pal, values = ~pred_gamma, title = "predictions")
+source("c:\\workspace\\eda_model\\eda_devalpomi\\shiny\\functions\\m_mapview.R")
+m1 <- m_mapview(
+    predictions=pred,
+    rivermap = rn,
+    modele = c("habitat"),
+    dark_mode = "dark") 
+print(m1)
+m2 <- m_mapview(
+    predictions=pred,
+    rivermap = rn,
+    modele = "number",
+    dark_mode = "dark") 
+print(m2)
 
 ```
 
