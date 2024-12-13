@@ -16,10 +16,7 @@ params:
   scenario: "actuel"
 ---
 
-Evaluation du rapport pour espece `r params$species`, year = `r params$year`,
-sous bassin = `r params$sous_bassin` 
-\# TODO internationalisation des noms d'espece
-dans dbeel_view_pass
+Evaluation du rapport pour espece `r params$species`, year = `r params$year`, sous bassin = `r params$sous_bassin` \# TODO internationalisation des noms d'espece dans dbeel_view_pass
 
 ```{r qmdhelper}
 #| echo: FALSE
@@ -210,8 +207,6 @@ dam_rios@dbeel_view_pass[dam_rios@dbeel_view_pass$ob_id %in% dam_with_pass_not_f
 # end get rid of this -----------------
 ```
 
-
-
 ```{r generate_datasets}
 #| echo: FALSE
 #| eval: FALSE
@@ -234,8 +229,6 @@ dataset <- fn_dataset_model(
 )
 save(dataset, file = file.path(eda_model_path,"eda_devalpomi","data","dataset.Rdata"))
 ```
-
-
 
 ```{r prediction}
 #| echo: FALSE
@@ -279,7 +272,6 @@ pred <- predict_dam_effect(
 save(pred, file = file.path(eda_model_path,"eda_devalpomi","data","pred.Rdata"))
 ```
 
-
 ```{r mapprediction}
 #| echo: FALSE
 #| eval: FALSE
@@ -318,8 +310,6 @@ rerun_model_with_new_dams <- function(updated_predicted_height, updated_pass) {
     return(dam_rios_p_sp)
 }
 ```
-
-
 
 ```{r scories}
 
@@ -401,5 +391,4 @@ rerun_model_with_new_dams <- function(updated_predicted_height, updated_pass) {
     labs(x = "sum(surface err)", y = "Density", fill = "type") +
     facet_wrap(~region, scales = "free_y") +
     theme(legend.position = "bottom")
-``` 
-
+```
