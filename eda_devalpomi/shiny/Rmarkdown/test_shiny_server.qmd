@@ -232,7 +232,7 @@ save(dataset, file = file.path(eda_model_path,"eda_devalpomi","data","dataset.Rd
 
 ```{r prediction}
 #| echo: FALSE
-#| eval: TRUE
+#| eval: FALSE
 #| warning: FALSE
 #| message: FALSE
 #| results: 'hide'
@@ -274,29 +274,34 @@ save(pred, file = file.path(eda_model_path,"eda_devalpomi","data","pred.Rdata"))
 
 ```{r mapprediction}
 #| echo: FALSE
-#| eval: FALSE
+#| eval: TRUE
 #| warning: FALSE
 #| message: FALSE
-#| results: 'hide'
+
 load(file = file.path(eda_model_path,"eda_devalpomi","data","pred.Rdata"))
 load(file.path(ddatawd, "rn.Rdata")) # rn
-source("c:\\workspace\\eda_model\\eda_devalpomi\\shiny\\functions\\m_mapview.R")
-m1 <- m_mapview(
+source(str_c(eda_model_path,"eda_devalpomi\\shiny\\functions\\m_mapview.R"))
+m_mapview(
     predictions=pred,
-    rivermap = rn,
+    rivermap = rn%>%slice(1:1000),
     modele = c("habitat"),
     dark_mode = "dark") 
-print(m1)
-m2 <- m_mapview(
-    predictions=pred,
-    rivermap = rn,
-    modele = "number",
-    dark_mode = "dark") 
-print(m2)
+
+# m_mapview(
+#     predictions=pred,
+#     rivermap = rn,
+#     modele = "number",
+#     dark_mode = "dark") 
+
 
 ```
 
+
 ```{r prediction_with_tablenewdata}
+#| echo: FALSE
+#| eval: FALSE
+#| warning: FALSE
+#| message: FALSE
 # TODO VERIFY; this is currently run in helper model fn_dataset_dam_model
 rerun_model_with_new_dams <- function(updated_predicted_height, updated_pass) {
     dam_rios_p_sp <- cumulated_dam_impact2(
@@ -312,7 +317,10 @@ rerun_model_with_new_dams <- function(updated_predicted_height, updated_pass) {
 ```
 
 ```{r scories}
-
+#| echo: FALSE
+#| eval: FALSE
+#| warning: FALSE
+#| message: FALSE
   tidy_epred_sum <-
     bind_rows(
       tidy_epred1 %>%
