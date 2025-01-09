@@ -290,7 +290,7 @@ load(file = file.path(eda_model_path,"eda_devalpomi","data","pred.Rdata"))
 load(file.path(ddatawd, "rn.Rdata")) # rn
 source("c:\\workspace\\eda_model\\eda_devalpomi\\shiny\\functions\\m_mapview.R")
 m1 <- m_mapview(
-    predictions=pred,
+    predictions=pred %>% head(1000),
     rivermap = rn,
     modele = c("habitat"),
     dark_mode = "dark") 
