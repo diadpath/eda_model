@@ -10,3 +10,4 @@ eda_model.Rproj
 /.RData
 /credentials.yml
 eda_devalpomi/shiny/data/
+*.pdf
