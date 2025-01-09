@@ -148,12 +148,12 @@ ui <- page_navbar(
               card_body(
                 radioButtons(
                   inputId = "myRadioButtons",
-                  label = "Choix du scÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â©nario hauteur de chute",
+                  label = "Choix du scénario hauteur de chute",
                   choices = list(
-                    "RÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â©duction de 25%" = "b",
-                    "RÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â©uction  de 50%" = "value3",
-                    "RÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â©duction de 75%" = "value4",
-                    "RÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â©duction  de 100%" = "value5"
+                    "Réduction de 25%" = "b",
+                    "Réuction  de 50%" = "value3",
+                    "Réduction de 75%" = "value4",
+                    "Réduction  de 100%" = "value5"
                   ),
                   width = "50%"
                 )
@@ -164,7 +164,7 @@ ui <- page_navbar(
               card_body(
                 radioButtons(
                   inputId = "myRadioButtons",
-                  label = "Choix scÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â©nario efficacitÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â© des passes",
+                  label = "Choix scénario efficacité des passes",
                   choices = list("25%" = "value4", "50%" = "a", "75%" = "value3"),
                   width = "100%"
                 )
@@ -177,17 +177,15 @@ ui <- page_navbar(
       grid_card(
         area = "carte",
         card_header(
-          "RÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â©sumÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â©",
-          textOutput(
-            outputId = "RÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â©sumÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â©_scÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â©nario"
-          )
+          "Résumé",
+          textOutput(outputId = "Résumé_scénario")
         ),
         card_body(uiOutput(outputId = "dynamicUiOutput"))
       ),
       grid_card(
         area = "area2",
         card_body(
-          "Choisissez le ou les ouvrages (onglet densitÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â© / distribution)",
+          "Choisissez le ou les ouvrages (onglet densitÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â© / distribution)",
           uiOutput(outputId = "dynamicUiOutput")
         )
       ),
