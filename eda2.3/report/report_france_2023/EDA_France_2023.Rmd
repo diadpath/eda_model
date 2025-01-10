@@ -13742,19 +13742,28 @@ final <- get_rslts_from_boot(years,dir_files,IC95_res_file_name,"all","all") %>%
   filter(substr(emu,1,2)=='FR') %>% #remove EMUs from BE, LU and SP that are with FR country
   select (year,emu,nsilver_qmed)#keep only nsilver to compute % lost with dams
 
+#for emu labels
+uga <- read.csv(file=paste0(ddatawd,"uga.csv"),sep=";")
+
 #join both datasets
 final <- final %>%
   inner_join(final_nodam,by=c("year","emu"),suffix = c("", "_no_dam")) %>%
-  mutate(perc_lost = round((nsilver_qmed_no_dam-nsilver_qmed)/nsilver_qmed_no_dam,2))
+  mutate(perc_lost = round((nsilver_qmed_no_dam-nsilver_qmed)/nsilver_qmed_no_dam,2)) %>%
+  #and change EMU code with EMU label
+  left_join(uga,by=c("emu"="eel_emu_nameshort")) %>%
+  arrange(uga_ordre)
+  
+  
 
 period_to_plot <- 2021
 png(file=paste(imgwd,"habitat_loss_FR_",period_to_plot[1],"_to_",period_to_plot[length(period_to_plot)],".png",sep=""), 7,7,units="in",res=300)
 ggplot(final[final$year %in% period_to_plot,]) +
     facet_wrap(~year) +
-    geom_col(aes (x=emu, y=perc_lost)) +
+    geom_col(aes (x=uga_nom, y=perc_lost)) +
     scale_y_continuous(breaks = seq(0,1,by=0.2), limits = c(0,1)) +
 		coord_flip()+
 		ylab("Proportion of silver eels abundance lost (reference = without dams)") +
+    xlab("EMU") +
 		theme(panel.grid.minor=element_blank(),panel.grid.major = element_line(size = 0, colour = "gray",linetype=3),
         axis.text.x = element_text(angle=90,hjust = 1,size=7),
         axis.text.y = element_text(angle=0,hjust = 1,size=7),

@@ -502,7 +502,7 @@ opts_knit$set(eval=FALSE, message=FALSE, warnings=FALSE, error=FALSE)
 @
 
 
-<< init, echo=FALSE, eval=TRUE, include=FALSE, message=FALSE, warnings=FALSE>>=
+<< init, echo=FALSE, eval=TRUE, include=FALSE, message=FALSE, warnings=FALSE, results=hide>>=
 getUsername <- function(){
 	name <- Sys.info()[["user"]]
 	return(name)
@@ -916,7 +916,7 @@ water surface (figure \ref{figure_bages-sigean}).
 Additional waterbodies were classified according to the following types:
 estuary, lagoon, reservoirs, lakes and large rivers.
 In France, the downstream part of some estuaries (the largest) are still not
-included in the EDA2.3 version 2024 dataset. Consequently, an additional 243.14
+included in the EDA 2.3.1 dataset. Consequently, an additional 243.14
 \si{\kilo\metre\squared}, attached to the Seine Normandie mangement unit, was
 identified (source CMAP eel habitats "core" - UGA).
 
@@ -926,7 +926,7 @@ corresponded to the \gls{wise} transitional waters.
 We included the lagoons in Spain, Portugal and France. In France, the main
 lagoons are identified by management units from the IFREMER source layer. Some
 areas are not evaluated by the model. A synthetic listing of waterbodies which
-are not included in EDA2.3 version 2024 is presented in tables
+are not included in EDA 2.3.1 is presented in tables
 \ref{table_uga_not_included} and \ref{table_uga_not_included_2}. 
 
 
@@ -1286,7 +1286,7 @@ with tin plate regression spline \citep{wood_thinplate_2003}.
   \begin{center}
     \includegraphics[width=0.8\textwidth]{modelling_process.png}
     \caption[Modelling process]{Graphical summary of the modelling process in
-    EDA2.3 v2024. The final number of \gls{silver_eel} are the result of
+    EDA 2.3.1. The final number of \gls{silver_eel} are the result of
     the combination of four models and GIS calculation of the surface of water.}
     \label{figure_modelling_process}
   \end{center}
@@ -1448,7 +1448,7 @@ class. \glspl{silver_eel} lower than 450 mm were all considered as males, while
 of this model is that it led to skewed \gls{silver_eel} sex distribution
 with an excess of males in the upper part of the basins.
 
-In both the EDA2.3 report and this report (version 2024) we considered the
+In both the EDA 2.3 report and this report (2.3.1) we considered the
 proportion of \gls{silver_eel} male, or female or eel as a response variable. In our data set, we had
 three categories $\varsigma$ instead of two (being silver or not), and each eel was one of the following: 
 silver male, silver female or immature eel
@@ -1573,7 +1573,7 @@ corresponding wetted area to produce the final predictions.
  
 \subsection{Habitat loss}
 
-By running EDA 2.3 v2024, while setting the cumulated height of dams to zero,
+By running EDA 2.3.1, while setting the cumulated height of dams to zero,
 we simulated the density of eel for various years without dam. This
 prediction was used to assess the effect of habitat loss due to dams on eel
 production. When predicting habitat loss, no change on the temporal status of
@@ -2027,7 +2027,7 @@ Iberian Peninsula (Figure \ref{subfigure_response_delta_hydraulic_density_perm2}
 \end{figure}
 
 
-Because of lack of data in Spain and Portugal after 2017 and a risk of biased results (as shown above), further prediction of EDA 2.3 model v2024, which were made for 2021, focused only on France results. The eel presence probabilities in 2021 according to the $\Delta$ model are
+Because of lack of data in Spain and Portugal after 2017 and a risk of biased results (as shown above), further prediction of EDA 2.3.1, which were made for 2021, focused only on France results. The eel presence probabilities in 2021 according to the $\Delta$ model are
 shown in Figure \ref{map_delta}. 
 
 \begin{figure}[htbp]
@@ -2689,7 +2689,7 @@ these coefficients.
 The lake coefficient was mostly driven by the
 results from the Soustons watershed in Southwest France, while the lagoons were
 fitted by the results of Etang de l'Or and Vaccares in the Mediterranean. The Figure
-\ref{silvering_comp_eda2.3} shows the comparison for 1985-2023 period between EDA 2.3 predicted values of silver eels production after calibration (with 95\% confidence interval)  and estimations based upon capture at several rivers (black dots). Red dots are estimations in 2015 (used for calibration).
+\ref{silvering_comp_eda2.3} shows the comparison for 1985-2023 period between EDA 2.3.1 predicted values of silver eels production after calibration (with 95\% confidence interval)  and estimations based upon capture at several rivers (black dots). Red dots are estimations in 2015 (used for calibration).
 
 \begin{figure}[htbp]
   \begin{center}
@@ -2720,12 +2720,12 @@ The number of \gls{silver_eel} (in million) in France was \Sexpr{round(vvv$resul
 \end{landscape}
 
 
-We made a comparison of predictions with runs of EDA2.3 in 2021 \citep{briand_EelDensityAnalysis_} and current model(EDA 2.3, verison 2024). The results are presented in Figures \ref{silver_abundance_2021_2023} and \ref{silver_abundance_2021_2023_emu}.
+We made a comparison of predictions with runs of EDA 2.3 in 2021 \citep{briand_EelDensityAnalysis_} and current model(EDA 2.3.1). The results are presented in Figures \ref{silver_abundance_2021_2023} and \ref{silver_abundance_2021_2023_emu}.
 
 \begin{figure}[H]
   \begin{center}
     \includegraphics[width=0.8\textwidth]{eels_silver_abundance_1985_2023.png}
-    \caption[Silver eels abundance]{Silver eels abundance. Predictions of annual silver eels abundance in France with runs of EDA2.3 in 2021 \citep{briand_EelDensityAnalysis_} and current model(EDA 2.3, version 2024).}
+    \caption[Silver eels abundance]{Silver eels abundance. Predictions of annual silver eels abundance in France with runs of EDA2.3 in gray \citep{briand_EelDensityAnalysis_} and current model EDA 2.3.1 in brown.}
     \label{silver_abundance_2021_2023}
   \end{center}
 \end{figure}
@@ -2734,7 +2734,7 @@ We made a comparison of predictions with runs of EDA2.3 in 2021 \citep{briand_Ee
 \begin{figure}[H]
   \begin{center}
     \includegraphics[width=0.9\textwidth]{eels_silver_abundance_1985_2023_FR_emu.png}
-    \caption[Silver eels abundance per EMU]{Silver eels abundance per EMU. Predictions of annual silver eels abundance for each EMUs in France with runs of EDA2.3 in 2021 \citep{briand_EelDensityAnalysis_} and current model(EDA 2.3, version 2024).}
+    \caption[Silver eels abundance per EMU]{Silver eels abundance per EMU. Predictions of annual silver eels abundance for each EMUs in France with runs of EDA2.3 in gray \citep{briand_EelDensityAnalysis_} and current modelEDA 2.3.1 in brown.}
     \label{silver_abundance_2021_2023_emu}
   \end{center}
 \end{figure}
@@ -2742,13 +2742,12 @@ We made a comparison of predictions with runs of EDA2.3 in 2021 \citep{briand_Ee
 \section{Habitat loss for eel}
 
 We ran the model by setting the height of dams to 0 to assess the effect of
-dam loss. The percentage of eels that would be gained by removing barriers (according to the model)
-$(Npristine - N)/ N$ in 2021 ranged from approximately 10\% to 100\% in France \glspl{EMU}. 
-Despite being a river with a low number of obstacles, allowing a very
-long free migration to the upper course, the habitat loss in the Loire river was
-estimated at 27\%.
-A lower value was found in the Rhône (11\%), linked with the
-accessibility of the Mediterranean lagoons. (Figure \ref{habitat_loss}). 
+dam loss. The percentage of eels that were lost because of obstacles (according to the model)
+$(N/Npristine)$ in 2021 ranged from approximately 2\% to 93\% in french \glspl{EMU}. 
+Despite being a river with a low number of obstacles, the habitat loss in the Loire river was
+estimated at 23\%.
+A lower value was found in the Rhône (11\%), and this might be explained by a greater accessibility of the 
+of the Mediterranean lagoons. (Figure \ref{habitat_loss}). 
 
 
 \begin{figure}[H]
@@ -2770,11 +2769,11 @@ variables over varying temporal and spatial scales
 including linked reaches, together with detailed information on climate,
 geology, land use, mean flows and gradients can be used to assess large-scale
 management scenarios for eel, e.g. the spawning escapement of large female
-longfin eels \textit{Anguilla dieffenbachii} in New Zeeland
+longfin eels \textit{Anguilla dieffenbachii} in New Zeland
 \citep{graynoth_spawning_2008}.
 However, when working at the international level, as was the case for the
 SUDOANG project, the compilation of different types of GIS data remains a
-challenge as it is built from nationally distinct data sources, with different
+challenge as the final river network used at the international level is built from nationally distinct data sources, with different
 levels of details and attributes. Hence, the most time--consuming task in the
 implementation of the EDA model was the constitution of a consistent three-country 
 dataset including the whole river network and its adjoining surfaces and the predictors of 
@@ -2873,7 +2872,7 @@ models.
 
 The \gls{Kappa} of $\Delta$ model (K=\Sexpr{round(vvv$delta$Kappa,2)}) was similar than the previous model
 that were calibrated in France or in French and Spanish regions
-(EDA2.3 version 2021 K = 0.74), which indicated that the model provided a similar prediction with a bigger dataset. 
+(EDA 2.3.1, K = 0.74), which indicated that the model provided a similar prediction with a bigger dataset. 
 
 \section{Overview of the main model predictors}
 The importance of different variables in the model is summarized in Table
@@ -2887,7 +2886,7 @@ Recent studies on the fragmentation of European rivers
 Dams disrupt the natural distribution of eels in rivers
 \citep{white_dynamics_1997, ibbotson_colonisation_2002, halvorsen_environmental_2020}. 
 The data collection performed in this study relied on the French database
-\gls{ROE}, \gls{ICE}, and BDOE.
+\gls{ROE}, \gls{ICE}, BDOE and on specific databases built during the sudoang project in Spain and Portugal.
 
 In this dataset, a lot very small obstacles in small streams were not reported. 
 These would probably not had been projected on the \gls{RHT} river
@@ -2912,10 +2911,10 @@ barriers for eel movement. The results of the delta model was consistent with
 their prediction of a distribution limited to the lower part of the main river
 basins.
 
-The effect of dam comes as the third most important variable in the $\Delta$ model, slightly less than the effect of distance from Gibraltar but superior to the effect of distance from sea. it was also used as a tensor interaction in the $\Gamma$ model where it was significant but with a moderate contribution. The positive tensor response of the model
+The effect of dam comes as the third most important variable in the $\Delta$ model, slightly less than the effect of distance from Gibraltar but superior to the effect of distance from sea. It was also used as a tensor interaction in the $\Gamma$ model where it was significant but with a moderate contribution. The positive tensor response of the model
 was probably used to fit high densities in sectors with free access near the
 sea. The effect of dams was not significant in the size structure
-\gls{multinomial} model nor in the silvering model. The dam effect came
+\gls{multinomial} model nor in the silvering model. To summarize, the dam effect came
 mostly as a predictor of the repartition of eels, to a lesser extent for their density and did not describe their
 size structure or silvering status.
 
@@ -2956,17 +2955,17 @@ of rivers.
 
 In our models, the dam effect was not the most important factor that explained
 eel distribution. Distance to the sea and altitude were also used to
-predict the inland eel distribution. Dam construction did not affected the
+predict the inland eel distribution. Dam construction did not affect the
 estuaries which remained the major habitat for both future males and females.
-While the habitat lost to dams was huge, its effect on silver number was low.
+While the habitat lost to dams is huge, its effect on silver number is low.
 
 The model predicted a rapid decline of eel densities with altitude. 
 Predictions of the current repartition without dams showed that eels could have
-been present in a larger range of the riverine area, which was
+been present in a larger range of the riverine area, which is
 confirmed by historical studies \citep{clavero_historical_2015}.
 
-The effect of dams is also indirect as obstruction would increase densities below
-obstacles. It increases competition and predation. It might affect sex ratio and act as a 
+The effect of dams is also indirect as obstruction tend to increase densities below
+obstacles. This increases competition and predation. This might also might affect sex ratio and act as a 
 selecting process against individual more prone to migrate
 \citep{drouineau_assessing_2015}.
 The extent of this effect is less important than the loss of habitat to dry
@@ -2979,11 +2978,11 @@ to temporal streams in the Iberian Peninsula. This translates to a loss of about
  number of streams due to the GIS system at least in Spain (some of the rivers
  in the GIS are not rivers in the headwaters). In France, the temporal status of
  rivers was not considered but this is more the consequence of a lack of data,
- that the field truth especially in the Mediterranean area. However, as the GIS
+ than a field truth especially in the Mediterranean area. However, as the GIS
  network was less detailed than in Spain and Portugal, the error linked with
  overestimating the eel production in dry rivers would also have been less than
  in Spain. It is also not clear what historical trend there is in the temporal
- status of rivers, and more data should be collated to assess this effect and
+ status of rivers, and more data should be collected to assess this effect and
  the effect of climate change in the future.
 
 Another point that must be stressed out is that, although cumulated height is
@@ -2996,17 +2995,17 @@ partially transparent \citep{verdon_UpstreamMigratoryMovement_2002}.
 
 Only a careful screening of
 the dataset and removal of eel transport sites prevented the models from predicting wrong response. 
-But predictions of the $Gamma$ model at the elevation of 400m showed that undeclared transport zone might still existed.
+But predictions of the $Gamma$ model at the elevation of 400m showed that undeclared transport zone might still exist.
 
 
 The effect of the percentage of wetness in the basin downstream
 $log(wdds)$ on eel presence ($Delta$ model) was unclear but could indicate that a larger habitat downstream 
-will decrease the probability of presence
+tend to decrease the probability of presence
 upstream in France. This is probably because when a larger habitat is available,
-the eel would settle there and not have to migrate upstream.
+the eel might settle there and not have to migrate upstream.
 This result was different in \citet{tamario_coastal_2019}
 where presence of lakes downstream in the water course was not significant for
-eel presence. The response in the Iberian Peninsula was quite different from France, as the
+eel presence. The response in the Iberian Peninsula is quite different from France, as the
 percentage of wetness downstream increases the probability of presence. This might be related
 to the stress of summer period. Regions with a lesser percentage of wetted
 surface are more dry and more subject to more hydric stress. It might be
@@ -3040,17 +3039,16 @@ leaves only the largest eels in the upper reaches \citep{lasne_analysis_2007,
 naismith_distribution_1993}.
 
 The \gls{multinomial} predicted that
-the proportion of eels < 150 mm decreased continuously with distance from the sea, and the proportion of 150-300 mm decreased more rapidely  beyond 300 km from the sea. The proportion of eel classes
-300-450 increased moderatly, and it was very slowly for 450-00 600-750 and >750 mm. When combined with the $\Delta
+the proportion of eels < 150 mm decreased continuously with distance from the sea, and the proportion of 150-300 mm decreased more rapidly  beyond 300 km from the sea. The proportion of eel classes
+300-450 increased moderatly, and only a slight increase was observed for 450-00 600-750 and >750 mm. When combined with the $\Delta
 \Gamma$ model, these results were in adequation with previous run of the EDA model \citep{briand_eel_2018}
 (EDA2.2) and \citep{briand_EelDensityAnalysis_} (EDA 2.3).
 
 \subsection{Year effect}
 
 
-The annual trend only had a low effect in $\Delta$ and $\Gamma$
-models. In the \gls{multinomial} model, there was
-increase of the 150 mm class over time. The year effect was not included 
+The annual trend only had a small effect in $\Delta$ and $\Gamma$
+models. In the \gls{multinomial} model, there was an increase of the proportion of the 150 mm class over time. The year effect was not included 
 (not significant) in the silver eel model.
 
 
@@ -3074,7 +3072,7 @@ maximum found at 1360 m \cite{clavero_historical_2015}.
 
 Distance to Gibraltar was used because it allowed to describe a continuous
 variation in eel presence and density in different basins along the coastline.
-This variable had a great effect in the $\Delta$ model, with nearly the same importance as dams, and more important than the station wetted surface.
+This variable had a great effect in the $\Delta$ model, comparable to dams effect, and larger than the station wetted surface effect.
 In the $\Gamma$ model, its effect was very low. The distance to Gibraltar was not kept in the \gls{multinomial} model
 where \gls{sudoe_area} was used instead. Nonethelesse, it was an important variable in
 predicting the percentage of \gls{silver_eel}. Proportion of immature decreased with growing distance from Gilbratar, while proportion of males or females increased in the South of the Iberian Peninsula near
@@ -3095,30 +3093,30 @@ In the first versions of EDA, a constant silvering rate of 5\%
 Size as a continuous variable, and size class used for prediction are clearly
 the most important variable in the silver model. 
 Collecting \gls{silver_eel} data was difficult. Systematic sampling was done for
-several years in France and forms the bulk of our data
+several years in France and made up the bulk of our data
 (72\% of operations with silver eel) \citep{beaulaton_analyse_2015}. 
  
 \input{table/table_proportion_silver_FR.tex}
 
 \section{Post calibration of the model}
 
-EDA was built to predict densities in rivers where electrofishing could
+EDA was built to predict densities in rivers where electrofishing can
 take place. The inclusion of other type of fishing allowed to expand the model predictions further downstream.
-The initial version of the model (EDA2.3 before post calibration) overestimated
+The initial version of the model (before post calibration) overestimated
 the production for most inland basins, especially where a large amount of water surface corresponded to reservoirs. 
 Waterbodies surface were added to the \gls{riversegment}
 within each unit basin, without knowing if the reservoir was indeed in
 connexion with the stream. As such, a large part of waterbodies was probably not
-part of the surface. In addition, streams in the downstream part of the rivers could had
-less carrying capacity than small head streams. The actual density
+part of the surface of habitat accessible to eel. In addition, streams in the downstream part of the rivers could have a lower
+carrying capacity than small head streams. The actual density
 in large deep stream might consequently be lower. On the other hand, coastal marshes and lagoons might have high
 productivity.
 
-The lack of data limited the post calibration to eel observations and estimations during 2015. A better post calibration of model could be done when a spatially and temporally larger dataset would be available. Further, post-calibration relied on a statistical method which appeared to be quite sensitive to initial parameters and outliers in the observations. The use of a more robust method, like hierarchical bayesian, could enhanced model fit with extended water surfaces.
+The lack of data limited the post calibration to eel observations and estimations during 2015. Further, the post-calibration process relied on a statistical method which appeared to be quite sensitive to initial parameters and outliers in the observations. The use of a more robust method, like hierarchical bayesian, could have enhanced model fit with extended water surfaces.
 
-\section{EDA 2.3 runs : 2021 vs 2024}
+\section{EDA runs : 2021 (2.3) vs 2024 (2.3.1)}
 
-The two last versions of EDA 2.3 runs, 2021 and current, relied on the same model construction and parameters. However the datasets were very different for France data which ended in various differences in the results. The current EDA run (2024) relied on an extensive dataset of 45814 electrofishing operations in France while it was 32819 in the 2021 run. Another big difference came from the dataset of size and weight measurements with 628499 and 274645 measures of size and weight in current run while they were 151148 and 125467 respectively in 2021. For the current version we indeed took into account two datasets (ASPE and RSA) which include all the electrofishing occuring in France since the 1980's which was not the case in 2021. For instance in the current dataset we had 33\% and 29\%  of yellow eels in the 150-300mm and 300-450mm ranges respectively in 2024 while they were 15\% and 7\% in 2021. This difference had certainly a noticeable effect on the models, especially the multinomial model. This could indeed explained why in the present run of EDA, we predicted approximately 72\% of yellow eels in the 150-450mm range for 2015 while it was 58\% for 2015 in the previous run. We also predicted that when density is higher (between 0.6 and 0.8 in per meter squared), the proportion of small individual (0-150mm) is lower in the present run (<35\% for 2021 predictions) than in the previous run (>60\% for 2015 prediction). We also highlighted some differences for the silvering model. While effects of distance to the sea and distance from Gilbratar were the same on proportion of male/female/immature per size class, it was not the wase for the effect of density. Female were dominant in the upper size classes (600 to >750mm) in both versions of EDA runs but with different effect of density. In the current versions, we witness a density depend effect on the presence of silvering female while it was not the case in the previous run. On the contrary, for the lower classes (150 to 600), when density increased, the proportion of male was also on the rise. The 150-450m range accounting for almost 2/3 of the dataset in the current version and being greatly dominated by male individuals, it is thus not surprising that we predicted that male silver eels exceeded female silver eels in both abundance (9.28 and 0.7 million respectively) and biomass (786 and 475 tons respectively). 
+The two last versions of EDA uns, 2021 and current, relied on the same model construction and parameters. However the datasets were very different for France data which resulted in different results. The last EDA 2.3.1 run relied on an extensive dataset of 45814 electrofishing operations in France while it was 30\% lower (32819) in EDA 2.3 run (2021). Another large difference came from the dataset of size and weight measurements with 628499 and 274645 measures of size and weight in current run while they were only 151148 and 125467 respectively in 2021. For the current version, we indeed took into account two datasets (ASPE and RSA) which include all the electrofishing occuring in France since the 1980 which was not the case in 2021. For instance in the current dataset we had 33\% and 29\%  of yellow eels in the 150-300mm and 300-450mm ranges respectively in 2024 while they were only 15\% and 7\% in 2021. This difference must had a noticeable effect on the models, especially the multinomial model. This could explain why in the present run of EDA, we predicted approximately 72\% of yellow eels in the 150-450mm range for 2015 while it was 58\% for 2015 in the previous run. We also predicted a smaller proportion of the shortest eel class (0-150 mm), 35\% in 2021 than in 2015(> 60\%), for very high densities (between 0.6 and 0.8 per \si{m^2}). We also highlighted some differences for the silvering model. While effects of distance to the sea and distance from Gilbratar were the same on the proportion of male/female/immature per size class, it was not the case for the effect of density. Female were dominant in 600 to >750mm size classe in both versions of EDA runs but with different effect of density. In the current versions, we witness a density-dependent effect on the presence of silvering female while it was not the case in the previous run. On the contrary, for the lower classes (150 to 600), when density increased, the proportion of male was also on the rise. The 150-450m range accounting for almost 2/3 of the dataset in the current version and being greatly dominated by male individuals, it is thus not surprising that we predicted that male silver eels would exceed female silver eels in both abundance (9.28 and 0.7 million respectively) and biomass (786 and 475 tons respectively). 
 
 \chapter{Annexes}
 
@@ -3262,8 +3260,8 @@ included in the $\Delta$ model (Figure \ref{model_delta_scatterplot_emu}).
 Length measurement correspond to silver, yellow or even glass eel stages.
 \Sexpr{vvv$silver$nb_na_taille} lines have missing data for an initial
 dataset size of \Sexpr{vvv$silver$total_number_before}.
-Length < 100 mm or >1000 mm are scrutinized for errors by checking weight
-distribution. This is done to detect and correct length entered
+Length < 100 mm or >1000 mm were scrutinized for errors by checking weight
+distribution. This was done to detect and correct length entered
 in cm that should have been reported in mm. This procedure allowed to correct
 \Sexpr{vvv$silver$nb_corrected_length} lines.
 For some electrofishing operations, repeated lines with the same rounded data
