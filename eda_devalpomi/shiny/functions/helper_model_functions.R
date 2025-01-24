@@ -315,7 +315,6 @@ predict_dam_effect <- function(
 
   # model habitat ------------------
   .dataset <- .dataset[.dataset$region != "COTIERS VENDEENS", ]
-
   .dataset_habitat <- .dataset %>%
     select(
       idsegment,
@@ -323,7 +322,8 @@ predict_dam_effect <- function(
       sqrtslope,
       region,
       cl_idbverr,
-      wettedsurfacem2
+      wettedsurfacem2,
+      presencesaumon
     ) %>%
     mutate(
       region = toupper(as.character(region)),
@@ -356,13 +356,13 @@ predict_dam_effect <- function(
   # we are joining the long dataset (4000 values per idsegment) to the river dataset
 
   tidy_epred_idsegment_final <- .dataset %>%
-    select(idsegment, cl_idbverr, pred_delta, pred_gamma) %>%
+    select(idsegment, cl_idbverr, pred_delta, pred_gamma, presencesaumon) %>%
     inner_join(tidy_epred_idsegment, by = c("idsegment", "cl_idbverr")) %>%
     mutate(
       pred_habitat = .epred,
       n = pred_delta * pred_gamma * pred_habitat * wettedsurfacem2 / 100
     ) %>%
-    group_by(region, idsegment, cl_idbverr) %>%
+    group_by(region, idsegment, cl_idbverr, presencesaumon) %>%
     summarize(
       pred_delta = first(pred_delta),
       pred_gamma = first(pred_gamma),
