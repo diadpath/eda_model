@@ -49,12 +49,14 @@ fun_bv <- function(data) {
     "[L8]", "LOIRE", "basin",
     "[L9]", "LOIRE", "basin",
     "[K0]", "LOIRE", "basin",
+	"[K12]", "ARROUX", "name",
+	"[K13]", "ARROUX", "name",	
     "[K1]", "LOIRE", "basin",
     "[K28]", "DORE", "name",
     "[K29]", "DORE", "name",
-    "[K2]", "ALLIER", "basin",
-    "[K28]", "DORE", "name", # will replace for this specific subbasin
-    "[K29]", "DORE", "name",
+	"[K25]", "ALAGNON", "name",
+	"[K2]", "ALLIER", "basin",
+	"[K33]", "SIOULE", "name",
     "[K3]", "ALLIER", "basin",
     "[K4]", "LOIRE", "basin",
     "[K5]", "CHER", "basin",
@@ -243,15 +245,16 @@ fn_dataset_model <- function(
   # TODO VERIF HERE
   dataset <- dataset[complete.cases(dataset), ]
   dataset$lriverwidth <- log(dataset$riverwidth)
+  dataset$medianflowm3ps[dataset$medianflowm3ps==0] <- 0.001
   dataset$lmedianflowm3ps <- log(dataset$medianflowm3ps)
+  dataset$lQ <- dataset$lmedianflowm3ps
   dataset$l_slope <- log(dataset$slope + 1)
   dataset$sqrtslope <- sqrt(dataset$slope) # TODO CHANGE MODEL
-  dataset$lQ <- dataset$lmedianflowm3ps
+
   cat(sprintf("dataset has %s lines \n", nrow(dataset)))
   dataset$lriverwidth[dataset$riverwidth == 0] <-
     log(dataset$riverwidth + 0.001)[dataset$riverwidth == 0]
-  dataset$lmedianflowm3ps[dataset$medianflowm3ps == 0] <-
-    log(dataset$medianflowm3ps[dataset$medianflowm3ps == 0] + 0.001)
+
   inf <- dataset %>% purrr::map_dbl(.f = ~ sum(is.infinite(.)))
   if (sum(inf) > 0) {
     cat("Column with infinite\n")
@@ -298,12 +301,10 @@ predict_dam_effect <- function(
   existing_basins <- model_gamma$xlevels$cl_idbverr
   new_basins <- unique(as.character(.dataset$cl_idbverr))
   which_missing <- !new_basins %in% existing_basins
-  new_basins_missing <- new_basins[which_missing]
+  new_basins_missing <- c(new_basins[which_missing], 'LOIRE')
   cat(sprintf("New bassins set to 'COUESNON' : %s \n", paste(new_basins_missing, collapse = ",")))
 
   .dataset$cl_idbverr[as.character(.dataset$cl_idbverr) %in% new_basins_missing] <- "COUESNON"
-  cat(sprintf("New bassins set to 'COUESNON' : %s \n", "GARTEMPE"))
-  .dataset$cl_idbverr[as.character(.dataset$cl_idbverr) %in% "GARTEMPE"] <- "COUESNON"
   .dataset$cl_idbverr <- as.factor(as.character(.dataset$cl_idbverr))
   levels(.dataset$cl_idbverr)
   # et ouais qui l'eut cru, on admet le concept pour l'instant peut être améliorer pour ménager
