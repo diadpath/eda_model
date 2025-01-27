@@ -10,8 +10,8 @@ m_mapview <- function(
     st_transform(crs = 4326) %>%
     left_join(predictions)
   layer <- layer %>% mutate(
-    # delta = pred_delta,
-    # density = pred_delta * pred_gamma,
+    delta = pred_delta,
+    density = pred_delta * pred_gamma/100,
     habitat = pred_habitat,
     number = pred_n
   )

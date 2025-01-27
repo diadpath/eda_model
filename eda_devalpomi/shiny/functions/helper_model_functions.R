@@ -49,14 +49,14 @@ fun_bv <- function(data) {
     "[L8]", "LOIRE", "basin",
     "[L9]", "LOIRE", "basin",
     "[K0]", "LOIRE", "basin",
-	"[K12]", "ARROUX", "name",
-	"[K13]", "ARROUX", "name",	
+    "[K12]", "ARROUX", "name",
+    "[K13]", "ARROUX", "name",
     "[K1]", "LOIRE", "basin",
     "[K28]", "DORE", "name",
     "[K29]", "DORE", "name",
-	"[K25]", "ALAGNON", "name",
-	"[K2]", "ALLIER", "basin",
-	"[K33]", "SIOULE", "name",
+    "[K25]", "ALAGNON", "name",
+    "[K2]", "ALLIER", "basin",
+    "[K33]", "SIOULE", "name",
     "[K3]", "ALLIER", "basin",
     "[K4]", "LOIRE", "basin",
     "[K5]", "CHER", "basin",
@@ -134,6 +134,58 @@ fn_quadratique <- function(vec, interaction = NULL, usepoly = FALSE) {
   return(vec2)
 }
 
+fn_dataset_model_format <- function(rna.,
+                                    basin.,
+                                    dam_rios_p_sp.,
+                                    annee.,
+                                    species.) {
+  dataset <- rna. %>%
+    inner_join(basin., by = "seaidsegment") %>%
+    left_join(
+      dam_rios_p_sp.@data %>%
+        dplyr::select(idsegment, starts_with("cs_height")),
+      by = c("idsegment" = "idsegment")
+    ) %>%
+    mutate(annee = annee.) %>%
+    fun_bv()
+  # we need a spatial query so we need the geom
+  dataset <- dataset %>% mutate_if(is.character, as.factor)
+  dataset$cl_annee <- as.factor(dataset$annee)
+  dataset$cl_emu <- as.factor(dataset$emu)
+  dataset$cl_idbverr <- as.factor(dataset$idbverr)
+  dataset$cl_geol_type <- as.factor(dataset$geol_type)
+  if (species. == "anguille") {
+    dataset$ef_fishingmethod <- as.factor("com")
+    dataset$ef_wetted_area <- 600
+  }
+  nas <- dataset %>% purrr::map_dbl(.f = ~ sum(is.na(.)))
+  cat("Column with na\n")
+  print(nas[nas > 0])
+  cat("those lines will be removed from dataset\n")
+  # TODO VERIF HERE
+  dataset <- dataset[complete.cases(dataset), ]
+  dataset$lriverwidth <- log(dataset$riverwidth)
+  dataset$medianflowm3ps[dataset$medianflowm3ps == 0] <- 0.001
+  dataset$lmedianflowm3ps <- log(dataset$medianflowm3ps)
+  dataset$lQ <- dataset$lmedianflowm3ps
+  dataset$l_slope <- log(dataset$slope + 1)
+  dataset$sqrtslope <- sqrt(dataset$slope) # TODO CHANGE MODEL
+
+  cat(sprintf("dataset has %s lines \n", nrow(dataset)))
+  dataset$lriverwidth[dataset$riverwidth == 0] <-
+    log(dataset$riverwidth + 0.001)[dataset$riverwidth == 0]
+
+  inf <- dataset %>% purrr::map_dbl(.f = ~ sum(is.infinite(.)))
+  if (sum(inf) > 0) {
+    cat("Column with infinite\n")
+    print(inf[inf > 0])
+  }
+  return(dataset)
+}
+
+
+
+
 # function to create the dataset
 fn_dataset_model <- function(
     .species = "saumon",
@@ -183,6 +235,8 @@ fn_dataset_model <- function(
     if (!exists("rrp")) {
       stop("object rrp missing, have you run loaddata ")
     }
+
+
     ll <- mapply(cumulated_dam_impact2,
       year = years,
       MoreArgs = list(
@@ -196,17 +250,7 @@ fn_dataset_model <- function(
     # currently we run with only one year,
     # but the script is able to handle several
     # years see dam_montepomi.Rmd in edamodel/eda2.3/report/montepomi
-    dam_rios_p <- dam_rios
-    df_interval <-
-      data.frame(
-        year = params$year, interval =
-          cut(2022, params$year, include.lowest = TRUE)
-      )
-    dam_rios_p@data <-
-      bind_rows(lapply(ll, function(X) X@data))
-    dam_rios_p@data <-
-      left_join(dam_rios_p@data, df_interval, by = c("year" = "year"))
-    stopifnot("year" %in% colnames(dam_rios_p@data))
+
     dam_rios_p_sp <- dam_rios_p
     save(dam_rios_p_sp,
       file = file.path(
@@ -218,48 +262,13 @@ fn_dataset_model <- function(
     # chargement des données de cumul d'ouvrage chargées précedemment
     load(file = file.path(.path, str_c(.species, "_dam_rios_p_sp.Rdata")))
   }
-  dataset <- rna %>%
-    left_join(basin, by = "seaidsegment") %>%
-    dplyr::select(-"seaidsegment") %>%
-    left_join(
-      dam_rios_p_sp@data %>%
-        dplyr::select(idsegment, starts_with("cs_height")),
-      by = c("idsegment" = "idsegment")
-    ) %>%
-    mutate(annee = .annee) %>%
-    fun_bv()
-  # we need a spatial query so we need the geom
-  dataset <- dataset %>% mutate_if(is.character, as.factor)
-  dataset$cl_annee <- as.factor(dataset$annee)
-  dataset$cl_emu <- as.factor(dataset$emu)
-  dataset$cl_idbverr <- as.factor(dataset$idbverr)
-  dataset$cl_geol_type <- as.factor(dataset$geol_type)
-  if (.species == "anguille") {
-    dataset$ef_fishingmethod <- as.factor("com")
-    dataset$ef_wetted_area <- 600
-  }
-  nas <- dataset %>% purrr::map_dbl(.f = ~ sum(is.na(.)))
-  cat("Column with na\n")
-  print(nas[nas > 0])
-  cat("those lines will be removed from dataset\n")
-  # TODO VERIF HERE
-  dataset <- dataset[complete.cases(dataset), ]
-  dataset$lriverwidth <- log(dataset$riverwidth)
-  dataset$medianflowm3ps[dataset$medianflowm3ps==0] <- 0.001
-  dataset$lmedianflowm3ps <- log(dataset$medianflowm3ps)
-  dataset$lQ <- dataset$lmedianflowm3ps
-  dataset$l_slope <- log(dataset$slope + 1)
-  dataset$sqrtslope <- sqrt(dataset$slope) # TODO CHANGE MODEL
-
-  cat(sprintf("dataset has %s lines \n", nrow(dataset)))
-  dataset$lriverwidth[dataset$riverwidth == 0] <-
-    log(dataset$riverwidth + 0.001)[dataset$riverwidth == 0]
-
-  inf <- dataset %>% purrr::map_dbl(.f = ~ sum(is.infinite(.)))
-  if (sum(inf) > 0) {
-    cat("Column with infinite\n")
-    print(inf[inf > 0])
-  }
+  dataset <- fn_dataset_model_format(
+    rna. = rna,
+    basin. = basin,
+    dam_rios_p_sp. = dam_rios_p_sp,
+    annee. = .annee,
+    species. = .species
+  )
   return(dataset)
 }
 
@@ -272,6 +281,7 @@ fn_dataset_model <- function(
 #  .model_gamma <- model_gamma
 #  .model_habitat <- model_habitat
 #  .scenario=params$scenario
+# .sub_basin = 'FR212340' # Vilaine
 predict_dam_effect <- function(
     .dataset,
     .path = ddatawd,
@@ -301,12 +311,13 @@ predict_dam_effect <- function(
   existing_basins <- model_gamma$xlevels$cl_idbverr
   new_basins <- unique(as.character(.dataset$cl_idbverr))
   which_missing <- !new_basins %in% existing_basins
-  new_basins_missing <- c(new_basins[which_missing], 'LOIRE')
+  new_basins_missing <- c(new_basins[which_missing], "LOIRE")
   cat(sprintf("New bassins set to 'COUESNON' : %s \n", paste(new_basins_missing, collapse = ",")))
+  .dataset$cl_idbverr <- as.character(.dataset$cl_idbverr)
+  .dataset$cl_idbverr[.dataset$cl_idbverr %in% new_basins_missing] <-
+    "COUESNON"
+  .dataset$cl_idbverr <- as.factor(.dataset$cl_idbverr)
 
-  .dataset$cl_idbverr[as.character(.dataset$cl_idbverr) %in% new_basins_missing] <- "COUESNON"
-  .dataset$cl_idbverr <- as.factor(as.character(.dataset$cl_idbverr))
-  levels(.dataset$cl_idbverr)
   # et ouais qui l'eut cru, on admet le concept pour l'instant peut être améliorer pour ménager
   # la susceptibilité des ligériens...
   .dataset$pred_gamma <- predict(.model_gamma,
@@ -357,7 +368,7 @@ predict_dam_effect <- function(
   # we are joining the long dataset (4000 values per idsegment) to the river dataset
 
   tidy_epred_idsegment_final <- .dataset %>%
-    select(idsegment, cl_idbverr, pred_delta, pred_gamma, presencesaumon) %>%
+    select(idsegment, cl_idbverr, pred_delta, pred_gamma) %>%
     inner_join(tidy_epred_idsegment, by = c("idsegment", "cl_idbverr")) %>%
     mutate(
       pred_habitat = .epred,
@@ -373,4 +384,114 @@ predict_dam_effect <- function(
       q25_n = quantile(n, 0.25, na.rm = TRUE),
       q75_n = quantile(n, 0.75, na.rm = TRUE)
     )
+}
+
+# params$sous_bassin = "FR212340"
+# function to create the dataset using both
+# filter to the basin and passing a table with new dam hypotheses `.tab_scenario`
+# (for pass and height)
+
+
+fn_dataset_model_basin <- function(
+    .species = "saumon",
+    .path = ddatawd,
+    .con = con,
+    .annee = 2022,
+    .dataset = dataset,
+    .sub_basin = params$sous_bassin,
+    .tab_scenario = NULL) {
+  # chargement rn et rna
+
+  if (!file.exists(file.path(.path, "rna.Rdata")) ||
+    !file.exists(file.path(.path, "rn.Rdata"))
+  ) {
+    stop("rn, and rna should have been loaded to Rdata while running fun_dataset_model,
+        run fn_dataset_model first")
+  } else {
+    load(file.path(.path, "rna.Rdata"))
+    load(file.path(.path, "rn.Rdata"))
+  }
+
+  # chargement du sous bassin
+
+  stopifnot(!is.null(.sub_basin))
+  basin <- dbGetQuery(
+    .con,
+    glue_sql("SELECT seaidsegment,name_basin
+            FROM eda_gerem.assoc_dbeel_rivers
+            where seaidsegment IN ({vals})",
+      vals = .sub_basin,
+      .con = con
+    )
+  )
+
+  # Generate data
+  if (!exists("dam_rios")) {
+    stop("object dam_rios missing, have you run loaddata ?")
+  }
+  if (!exists("rrp")) {
+    stop("object rrp missing, have you run loaddata ")
+  }
+  # filtration des ouvrage, idsegment, et idsegments aval sur le sous bassin
+  dam_rioss <- dam_rios
+  dam_rioss@data <- dam_rioss@data[dam_rioss@data$seaidsegment == .sub_basin, ]
+  dam_rioss@dam_rn_dwn <- dam_rioss@dam_rn_dwn[
+    dam_rioss@dam_rn_dwn$idsegmentsource %in% dam_rioss@data$idsegment,
+  ]
+  dam_rioss@datadam <- dam_rioss@datadam[dam_rioss@datadam$op_id %in% dam_rioss@dam_rn_dwn$op_id, ]
+  dam_rioss@dbeel_view_pass <- dam_rioss@dbeel_view_pass |>
+    filter(species == .species)
+  # here we need to replace the values of height and pass
+  # they will be in a new column named po_obstruction_height_new
+  # the old ones will be in po_obstruction_heigth_old
+
+
+  dam_rioss@datadam <- left_join(dam_rioss@datadam,
+    .tab_scenario %>%
+      select(id_original, po_obstruction_height) %>%
+      rename(po_obstruction_height_new = po_obstruction_height),
+    by = join_by(id_original)
+  ) %>%
+    mutate(
+      po_obstruction_height_old = po_obstruction_height,
+      po_obstruction_height = po_obstruction_height_new
+    )
+  # In this view we have several ob_id, and repeated values of id_original
+  # so the replacement from the .tab_scenario will be made for all the ob_id
+  # even if in the end cumulated_dam_impact2 just select the latest year.
+  dam_rioss@dbeel_view_pass <- left_join(dam_rioss@dbeel_view_pass,
+    .tab_scenario %>%
+      select(id_original, po_presence_pass) %>%
+      rename(po_presence_pass_new = po_presence_pass),
+    by = join_by(id_original)
+  ) %>%
+    mutate(
+      po_presence_pass_old = po_presence_pass,
+      po_presence_pass = po_presence_pass_new
+    )
+
+
+  ll <- mapply(cumulated_dam_impact2,
+    year = years,
+    MoreArgs = list(
+      object = dam_rioss,
+      predicted_height = rrp,
+      pass = dam_rioss@dbeel_view_pass,
+      sps = params$species,
+      var = params$var
+    )
+  )
+  dam_rios_p <- dam_rios
+  dam_rios_p@data <-
+    bind_rows(lapply(ll, function(X) X@data))
+
+  dataset <- fn_dataset_model_format(
+    rna. = rna,
+    basin. = basin,
+    dam_rios_p_sp. = dam_rios_p,
+    annee. = .annee,
+    species. = .species
+  )
+
+  return(dataset)
 }
