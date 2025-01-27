@@ -16,8 +16,7 @@ params:
   scenario: "actuel"
 ---
 
-Evaluation du rapport pour espece `r params$species`, year = `r params$year`, sous bassin = `r params$sous_bassin`
-\# TODO internationalisation des noms d'espece dans dbeel_view_pass
+Evaluation du rapport pour espece `r params$species`, year = `r params$year`, sous bassin = `r params$sous_bassin` \# TODO internationalisation des noms d'espece dans dbeel_view_pass
 
 ```{r qmdhelper}
 #| echo: FALSE
@@ -152,7 +151,12 @@ if (params$server == "localhost"){
       eda.port= 5432 )
 } 
 
-
+con <- dbConnect(Postgres(), 
+    dbname="eda2.3", 
+    host=getOption("eda.host"),
+    port=getOption("eda.port"), 
+    user= getOption("eda.user"), 
+    password= getOption("eda.password"))
 
 ```
 
@@ -217,12 +221,7 @@ dam_rios@dbeel_view_pass[dam_rios@dbeel_view_pass$ob_id %in% dam_with_pass_not_f
 #| warning: FALSE
 #| message: FALSE
 #| results: 'hide'
-con <- dbConnect(Postgres(), 
-    dbname="eda2.3", 
-    host=getOption("eda.host"),
-    port=getOption("eda.port"), 
-    user= getOption("eda.user"), 
-    password= getOption("eda.password"))
+
 # This will generate the prediction dataset
 dataset <- fn_dataset_model(
     .species=params$species,
@@ -312,7 +311,6 @@ m_mapview(
 
 ```
 
-
 ```{r generate_datasets_basins}
 #| echo: FALSE
 #| eval: FALSE
@@ -320,7 +318,7 @@ m_mapview(
 #| message: FALSE
 #| results: 'hide'
 
-# just a tes
+# just a test
 system.time(
 dataset <- fn_dataset_model_basin(
   .sous_bassin = "FR212340"
@@ -379,11 +377,11 @@ dummy_table$po_obstruction_height <- 0
 stopifnot(sum(duplicated(dummy_table$id_original))==0)
 
 dataset <- fn_dataset_model_basin(
-  .sous_bassin = params$sous_bassin,
+  .sub_basin = params$sous_bassin,
   .tab_scenario = dummy_table
 )
 
-newpred <- predict_dam_effect(
+system.time(newpred <- predict_dam_effect(
     .dataset = dataset,
     .sub_basin = NULL,
     .year = params$year,
@@ -391,9 +389,7 @@ newpred <- predict_dam_effect(
     .model_delta = model_delta,
     .model_gamma = model_gamma,
     .model_habitat = model_habitat
-)
+))
 
 save(newpred, file = file.path(eda_model_path,"eda_devalpomi","data","newpred.Rdata"))
 ```
-
-
