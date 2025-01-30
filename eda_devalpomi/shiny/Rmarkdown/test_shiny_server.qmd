@@ -9,16 +9,20 @@ params:
   server: "distant"  #localhost
   species: "saumon" # civelle anguille alose lamproie saumon see dbeel_view_pass
   year: 2022
-  sous_bassin: "FR212340"
+  sous_bassin: 
+  - "FR232538" 
+  - "FR226479"
   var: 
   - "cs_height_10_pco30"
   - "cs_height_14_p"
+  dam_rios: dam_rios_p_sp # dam_rios_p_ang
   scenario: "actuel"
 ---
 
 Evaluation du rapport pour espece `r params$species`, year = `r params$year`, sous bassin = `r params$sous_bassin` \# TODO internationalisation des noms d'espece dans dbeel_view_pass
 
 ```{r qmdhelper}
+#| label: qmdhelper 
 #| echo: FALSE
 #| eval: FALSE
 
@@ -26,13 +30,15 @@ Evaluation du rapport pour espece `r params$species`, year = `r params$year`, so
 params <- list(server="distant",
 species="saumon",
 year=2022,
-sous_bassin= "FR212340",
+sous_bassin= "FR209549",
 var=c("cs_height_10_pco30","cs_height_14_p"),
-scenario=c("actuel"))
+scenario=c("actuel"),
+dam_rios = "dam_rios_p_sp")
 
 ```
 
 ```{r init}
+#| label: init
 #| echo: FALSE
 #| warning: FALSE
 #| message: FALSE
@@ -160,16 +166,17 @@ con <- dbConnect(Postgres(),
 
 ```
 
-```{r loaddata}
+```{r copydata}
+#| label: copydata
 #| echo: FALSE
-#| eval: TRUE
+#| eval: FALSE
 #| warning: FALSE
 #| message: FALSE
 #| results: 'hide'
 # NOTE this chunk must be launched at start
 
 #This will move files between folders
-files1 <- c("rrp.Rdata","dam_rios.Rdata","dam_rios_p_shp.Rdata","dam_rios_p_sp.Rdata")
+files1 <- c("rrp.Rdata",paste0(params$dam_rios, ".Rdata"))
 files2 <- c("msat_lb_glm_deltafinal.Rdata",
 "mala_lb_glm_deltafinal.Rdata",
 "mang_lb_glm_deltafinal.RData",
@@ -188,34 +195,22 @@ mapply(FUN=fncopy,files1, MoreArgs = list(path = path1, overwrite = TRUE))
 mapply(FUN=fncopy,files2, MoreArgs = list(path = path2, overwrite = TRUE))
 mapply(FUN=fncopy,files3, MoreArgs = list(path = path3, overwrite = TRUE))
 mapply(FUN=fncopy,files4, MoreArgs = list(path = path4, overwrite = TRUE))
-#load(file=file.path(ddatawd,"dam_rios_p_shp.Rdata"))
-#load(file=file.path(ddatawd,"dam_rios_p_sp.Rdata"))
-load(file=file.path(ddatawd,"rrp.Rdata")) # gg glm model
-load(file=file.path(ddatawd,"dam_rios.Rdata"))
-dam_rios@data <- rename(dam_rios@data, "cumnbdamold"="cumnbdam")
-years <- params$year
-dam_rios@datadam$is_latest_period <- dam_rios@datadam$ob_ending_date=='2035-01-01'
-#TODO get rid of this bit ISSUE eda_dbeel#24 -----------------
 
-dam_with_pass_not_functional <- dam_rios@dbeel_view_pass %>% 
-    inner_join(dam_rios@datadam %>% select(ob_id, ouv_avis_tech_global_id)) %>%
-    filter(ouv_avis_tech_global_id %in% c(2,3)) %>% pull(ob_id) %>% unique()
-length(dam_with_pass_not_functional) # 15345
-dam_with_pass_not_functional_due_downstream_migration <- dam_rios@dbeel_view_pass %>% 
-    inner_join(dam_rios@datadam %>% select(ob_id, ouv_avis_tech_global_id, is_latest_period,ouv_conformite_montaison )) %>%
-    filter(ouv_avis_tech_global_id %in% c(2,3) & is_latest_period & ouv_conformite_montaison ) %>% pull(ob_id) %>% unique()
-length(dam_with_pass_not_functional_due_downstream_migration) # 4626
-# elements dans dam_with_pass_not_functional mais pas dans dam_with_pass_not_functional_due_downstream_migration
-#setdiff(c(1,2,3),c(1,2)) => 3
-dam_with_pass_not_functional <- setdiff(dam_with_pass_not_functional,dam_with_pass_not_functional_due_downstream_migration)
-length(dam_with_pass_not_functional) # 10719
-sum(dam_rios@dbeel_view_pass[dam_rios@dbeel_view_pass$ob_id %in% dam_with_pass_not_functional, "po_presence_pass"], na.rm=TRUE) # 161 passes pour lesquelles l'avis technique global est n�gatif
-dam_rios@dbeel_view_pass[dam_rios@dbeel_view_pass$ob_id %in% dam_with_pass_not_functional, "po_presence_pass"] <- FALSE
+#load(file=file.path(ddatawd,"rrp.Rdata")) # gg glm model
+load(file=file.path(ddatawd,paste0(params$dam_rios,".Rdata")))
+dam_rios <- get(params$dam_rios)
+dam_rios@data <- dam_rios@data %>% 
+  filter(year==params$year) %>%
+  select(-starts_with("cs_height"))
+save(dam_rios, file=ifelse(params$species=="anguille", 
+  file.path(ddatawd,"dam_rios_ang.Rdata"), 
+  file.path(ddatawd,"dam_rios.Rdata")))
 
-# end get rid of this -----------------
+# TODO clean up  dam_rios remove unneeded columns, maybe (?) remove shapes.
 ```
 
 ```{r generate_datasets}
+#| label: generate_datasets
 #| echo: FALSE
 #| eval: FALSE
 #| warning: FALSE
@@ -223,18 +218,25 @@ dam_rios@dbeel_view_pass[dam_rios@dbeel_view_pass$ob_id %in% dam_with_pass_not_f
 #| results: 'hide'
 
 # This will generate the prediction dataset
+#it will also save the calculated dam_rios_2022.Rdata
+# it's intended to be run once
+
 dataset <- fn_dataset_model(
     .species=params$species,
     .path = ddatawd,
     .con = con,
-    .annee = params$year,
-    .reload =FALSE   
+    .year = params$year,
+    .dam_rios = "dam_rios",
+    .rrp = "rrp",
+    .reload = TRUE,
+    .var = params$var  
 )
 #str(dataset)
 save(dataset, file = file.path(eda_model_path,"eda_devalpomi","data","dataset.Rdata"))
 ```
 
 ```{r prediction}
+#| label: prediction
 #| echo: FALSE
 #| eval: FALSE
 #| warning: FALSE
@@ -265,7 +267,6 @@ model_habitat <- readRDS(file.path(ddatawd, "model_beta_bayesmprior3slope3.rds")
 
 pred <- predict_dam_effect(
     .dataset = dataset,
-    .sub_basin = NULL,
     .year = params$year,
     .species = params$species,
     .model_delta = model_delta,
@@ -277,11 +278,11 @@ save(pred, file = file.path(eda_model_path,"eda_devalpomi","data","pred.Rdata"))
 ```
 
 ```{r mapprediction}
+#| label: mapprediction
 #| echo: FALSE
-#| eval: TRUE
+#| eval: FALSE
 #| warning: FALSE
 #| message: FALSE
-#| results: 'hide'
 load(file = file.path(eda_model_path,"eda_devalpomi","data","pred.Rdata"))
 load(file.path(ddatawd, "rn.Rdata")) # rn
 source(str_c(eda_model_path,"\\eda_devalpomi\\shiny\\functions\\m_mapview.R"))
@@ -311,29 +312,19 @@ m_mapview(
 
 ```
 
-```{r generate_datasets_basins}
-#| echo: FALSE
-#| eval: FALSE
-#| warning: FALSE
-#| message: FALSE
-#| results: 'hide'
-
-# just a test
-system.time(
-dataset <- fn_dataset_model_basin(
-  .sous_bassin = "FR212340"
-))
 
 
-```
+
+Attention dans l'interface il faudra peut être ramener les hauteurs prédites 
+pour que l'utilisateur puisse les voir.
 
 ```{r prediction_with_tablenewdata}
+#| label: prediction_with_tablenewdata
 #| echo: FALSE
-#| eval: FALSE
+#| eval: TRUE
 #| warning: FALSE
 #| message: FALSE
 # TODO VERIFY; this is currently run in helper model fn_dataset_dam_model
-
 load(file = file.path(eda_model_path,"eda_devalpomi","data","dataset.Rdata"))
 model_gamma_string <- switch(params$species,
     "saumon" = "msat_lb_glm_gammafinal.Rdata",
@@ -358,32 +349,47 @@ model_habitat <- readRDS(file.path(ddatawd, "model_beta_bayesmprior3slope3.rds")
 
 # generate a dummy dataset (Vilaine) -----------------
 
+resinit <- fn_dataset_model_basin_scenario(
+   .sub_basin = params$sous_bassin,
+   .tab_scenario = NULL,
+   .var = params$var
+ )
 
-dam_rioss <- dam_rios
-dam_rioss@data <- dam_rioss@data[dam_rioss@data$seaidsegment==params$sous_bassin, ]
-dam_rioss@dam_rn_dwn <- dam_rioss@dam_rn_dwn[
-      dam_rioss@dam_rn_dwn$idsegmentsource %in%   dam_rioss@data$idsegment,]
-dam_rioss@datadam <- dam_rioss@datadam[dam_rioss@datadam$op_id %in% dam_rioss@dam_rn_dwn$op_id,]
-dam_rioss@datadam <- dam_rioss@datadam %>% 
-          filter(strptime(str_c(params$year, "-01-01"), format = "%Y-%m-%d")
-                  %within%interval(start = as.POSIXlt(ob_starting_date), end = as.POSIXlt(ob_ending_date))
-                  & (strptime(str_c(params$year, "-01-01"), format = "%Y-%m-%d") != as.POSIXlt(ob_ending_date))) #26226
+ datasetinit <- resinit$dataset
+ damriosinit <- resinit$dam_rioss
+
+
+
 # this will get rid of duplicated values over time
-dummy_table <- dam_rioss@datadam |> select(id_original, ob_id, po_obstruction_height) |>
-      left_join(dam_rioss@dbeel_view_pass |> 
+# dummy_table currnenty puts height to zero and does not touch the pass
+dummy_table <- damriosinit@datadam |>
+ select(id_original, ob_id, po_obstruction_height) |>
+      left_join(damriosinit@dbeel_view_pass |> 
                   filter(species==params$species) |>
                   select(id_original, ob_id, po_presence_pass))
 dummy_table$po_obstruction_height <- 0
 stopifnot(sum(duplicated(dummy_table$id_original))==0)
 
-dataset <- fn_dataset_model_basin(
+resallzero <- fn_dataset_model_basin_scenario(
   .sub_basin = params$sous_bassin,
-  .tab_scenario = dummy_table
+  .tab_scenario = dummy_table,
+   .var = params$var
 )
+datasetallzero <- resallzero$dataset
 
-system.time(newpred <- predict_dam_effect(
-    .dataset = dataset,
-    .sub_basin = NULL,
+
+stopifnot(sum(datasetallzero$cs_height_10_pco30-datasetinit$cs_height_10_pco30)!=0)
+
+system.time(newpredallzero <- predict_dam_effect(
+    .dataset = datasetallzero,
+    .year = params$year,
+    .species = params$species,
+    .model_delta = model_delta,
+    .model_gamma = model_gamma,
+    .model_habitat = model_habitat
+))
+system.time(newpredinit <- predict_dam_effect(
+    .dataset = datasetinit,
     .year = params$year,
     .species = params$species,
     .model_delta = model_delta,
@@ -391,5 +397,61 @@ system.time(newpred <- predict_dam_effect(
     .model_habitat = model_habitat
 ))
 
-save(newpred, file = file.path(eda_model_path,"eda_devalpomi","data","newpred.Rdata"))
+```
+
+
+```{r mappredictionnbasin}
+#| label: mappredictionnbasin
+#| echo: FALSE
+#| eval: TRUE
+#| warning: FALSE
+#| message: FALSE
+load(file.path(ddatawd, "rn.Rdata")) # rn
+source(str_c(eda_model_path,"\\eda_devalpomi\\shiny\\functions\\m_mapview.R"))
+
+plafond <- function(x, digits){ceiling(x*10^digits)/10^digits}
+
+max_density <- newpredallzero %>%
+pull(density) %>% max() %>% plafond(2)
+
+newpredallzero$gain <- newpredallzero$density - newpredinit$density
+m_mapview(
+    predictions=newpredinit %>% filter(presencesaumon!=0),
+    rivermap = rn ,
+    modele = c("habitat"),
+    dark_mode = "dark") 
+    
+m_mapview(
+    predictions=newpredinit %>% filter(presencesaumon!=0),
+    rivermap = rn ,
+    modele = c("number"),
+    dark_mode = "dark") 
+
+#indiquer que c'est des densit�s pour 100 m
+m_mapview(
+    predictions=newpredinit %>% filter(presencesaumon!=0),
+    rivermap = rn ,
+    modele = c("density"),
+    dark_mode = "dark",
+    max_density=max_density) 
+
+m_mapview(
+    predictions=newpredallzero %>% filter(presencesaumon!=0),
+    rivermap = rn ,
+    modele = c("density"),
+    dark_mode = "dark",
+    max_density=max_density) 
+
+    m_mapview(
+    predictions=newpredallzero %>% filter(presencesaumon!=0),
+    rivermap = rn ,
+    modele = "gain",
+    dark_mode = "dark") 
+# m_mapview(
+#     predictions=pred,
+#     rivermap = rn,
+#     modele = "number",
+#     dark_mode = "dark") 
+
+
 ```
