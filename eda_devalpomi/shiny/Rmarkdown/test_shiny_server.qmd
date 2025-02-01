@@ -198,6 +198,7 @@ mapply(FUN=fncopy,files4, MoreArgs = list(path = path4, overwrite = TRUE))
 
 #load(file=file.path(ddatawd,"rrp.Rdata")) # gg glm model
 load(file=file.path(ddatawd,paste0(params$dam_rios,".Rdata")))
+
 dam_rios <- get(params$dam_rios)
 dam_rios@data <- dam_rios@data %>% 
   filter(year==params$year) %>%
@@ -205,6 +206,8 @@ dam_rios@data <- dam_rios@data %>%
 save(dam_rios, file=ifelse(params$species=="anguille", 
   file.path(ddatawd,"dam_rios_ang.Rdata"), 
   file.path(ddatawd,"dam_rios.Rdata")))
+dam_rios_shp <- loadshp(dam_rios)
+save(dam_rios_shp, file = file.path(ddatawd,"dam_rios_shp.Rdata"))
 
 # TODO clean up  dam_rios remove unneeded columns, maybe (?) remove shapes.
 ```
@@ -407,6 +410,7 @@ system.time(newpredinit <- predict_dam_effect(
 #| warning: FALSE
 #| message: FALSE
 load(file.path(ddatawd, "rn.Rdata")) # rn
+load(file=file.path(ddatawd,"dam_rios_shp.Rdata"))
 source(str_c(eda_model_path,"\\eda_devalpomi\\shiny\\functions\\m_mapview.R"))
 
 plafond <- function(x, digits){ceiling(x*10^digits)/10^digits}
@@ -442,16 +446,20 @@ m_mapview(
     dark_mode = "dark",
     max_density=max_density) 
 
-    m_mapview(
+m1 <- m_mapview(
     predictions=newpredallzero %>% filter(presencesaumon!=0),
     rivermap = rn ,
     modele = "gain",
     dark_mode = "dark") 
-# m_mapview(
-#     predictions=pred,
-#     rivermap = rn,
-#     modele = "number",
-#     dark_mode = "dark") 
+
+
+
+m2 <- m_mapview_dam(
+    dam_rios_sub. = resinit$dam_rioss,
+    dam_rios_shp. = dam_rios_shp,
+    dark_mode = "dark")
+
+m1+m2
 
 
 ```
