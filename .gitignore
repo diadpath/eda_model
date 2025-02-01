@@ -12,3 +12,4 @@ eda_model.Rproj
 eda_devalpomi/shiny/data/
 *.pdf
 *_files/*
+eda_devalpomi/shiny/temp/test/test_internet_dt.R
