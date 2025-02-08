@@ -208,8 +208,6 @@ save(dam_rios, file=ifelse(params$species=="anguille",
   file.path(ddatawd,"dam_rios.Rdata")))
 dam_rios_shp <- loadshp(dam_rios)
 save(dam_rios_shp, file = file.path(ddatawd,"dam_rios_shp.Rdata"))
-
-# TODO clean up  dam_rios remove unneeded columns, maybe (?) remove shapes.
 ```
 
 ```{r generate_datasets}
@@ -329,6 +327,8 @@ pour que l'utilisateur puisse les voir.
 #| message: FALSE
 # TODO VERIFY; this is currently run in helper model fn_dataset_dam_model
 load(file = file.path(eda_model_path,"eda_devalpomi","data","dataset.Rdata"))
+load(file = file.path(ddatawd,"dam_rios.Rdata")) # here we want the simple one (without colums)
+load(file=file.path(ddatawd,"rrp.Rdata")) # predictions
 model_gamma_string <- switch(params$species,
     "saumon" = "msat_lb_glm_gammafinal.Rdata",
     "anguille" = "TODO",
@@ -399,7 +399,7 @@ system.time(newpredinit <- predict_dam_effect(
     .model_gamma = model_gamma,
     .model_habitat = model_habitat
 ))
-
+save(newpredallzero, newpredinit, file = file.path(ddatawd,"newpred.Rdata"))
 ```
 
 
@@ -412,7 +412,7 @@ system.time(newpredinit <- predict_dam_effect(
 load(file.path(ddatawd, "rn.Rdata")) # rn
 load(file=file.path(ddatawd,"dam_rios_shp.Rdata"))
 source(str_c(eda_model_path,"\\eda_devalpomi\\shiny\\functions\\m_mapview.R"))
-
+source(str_c(eda_model_path,"\\eda_devalpomi\\shiny\\functions\\m_mapview_dam.R"))
 plafond <- function(x, digits){ceiling(x*10^digits)/10^digits}
 
 max_density <- newpredallzero %>%

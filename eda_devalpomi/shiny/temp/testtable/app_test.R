@@ -13,6 +13,20 @@ data <- data.frame(
   lat = c(37.7749, 40.730610, 51.5074, 48.8566, 35.6895),
   value = c(10, 20, 30, 40, 50)
 )
+getUsername <- function() {
+  name <- Sys.info()[["user"]]
+  return(name)
+}
+if (getUsername() == "marion.legrand") {
+  eda_model_path <- "D:/Documents/Workspace_eclipse/eda_model/"
+  montepomi_path <- "D:/Documents/Workspace_eclipse/montepomi/"
+} else {
+  eda_model_path <- "C:/workspace/eda_model"
+  montepomi_path <- "C:/workspace/montepomi/"
+}
+ddatawd <- file.path(eda_model_path, "eda_devalpomi/shiny/data")
+load(file = file.path(ddatawd, "newpred.Rdata")) # newpredallzero, newpredinit
+
 
 # Reactive data storage for selected points
 
