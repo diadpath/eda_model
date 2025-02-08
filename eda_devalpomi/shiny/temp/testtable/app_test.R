@@ -38,7 +38,8 @@ ui <- fluidPage(
     ),
     mainPanel(
       leafletOutput("output_mapview"),
-      DTOutput(outputId = "dtoutput")
+      DTOutput(outputId = "dtoutput"),
+      actionButton("clear_btn", "Clear table")
     )
   )
 )
@@ -96,8 +97,12 @@ server <- function(input, output, session) {
       id == click$id
     )
     if (nrow(selected_point) > 0) {
-      selected_data(rbind(selected_data(), selected_point))
-    } # nolint: indentation_linter.
+      if (!selected_point$id %in% selected_data()$id) {
+        selected_data(rbind(selected_data(), selected_point))
+      } else {
+        showNotification("Point déjà sélectionné!", type = "error")
+      }
+    }
   })
 
   # Display selected data
@@ -126,9 +131,8 @@ server <- function(input, output, session) {
 
 
   observeEvent(input$dtoutput_cell_edit, {
-    the_selected_data <- selected_data()
     selected_data(editData(
-      the_selected_data,
+      selected_data(),
       input$dtoutput_cell_edit, "dtoutput"
     ))
   })
@@ -180,6 +184,14 @@ server <- function(input, output, session) {
           showNotification("Selected file not found!", type = "error")
         }
       }
+    }
+  )
+
+  observeEvent(
+    input$clear_btn,
+    {
+      selected_data(data.frame(id = integer(), value = numeric()))
+      showNotification("Tableau nettoyé!", type = "message")
     }
   )
 }
