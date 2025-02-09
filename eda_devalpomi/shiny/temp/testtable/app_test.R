@@ -6,18 +6,13 @@ library(shinyFiles)
 # options(shiny.fullstacktrace = TRUE) # nolint
 
 
-# Sample data
-data <- data.frame(
-  id = 1:5,
-  long = c(-122.4194, -73.935242, -0.1278, 2.3522, 139.6917),
-  lat = c(37.7749, 40.730610, 51.5074, 48.8566, 35.6895),
-  value = c(10, 20, 30, 40, 50)
-)
-getUsername <- function() {
+
+
+getusername <- function() {
   name <- Sys.info()[["user"]]
   return(name)
 }
-if (getUsername() == "marion.legrand") {
+if (getusername() == "marion.legrand") {
   eda_model_path <- "D:/Documents/Workspace_eclipse/eda_model/"
   montepomi_path <- "D:/Documents/Workspace_eclipse/montepomi/"
 } else {
@@ -25,7 +20,29 @@ if (getUsername() == "marion.legrand") {
   montepomi_path <- "C:/workspace/montepomi/"
 }
 ddatawd <- file.path(eda_model_path, "eda_devalpomi/shiny/data")
-load(file = file.path(ddatawd, "newpred.Rdata")) # newpredallzero, newpredinit
+load(file = file.path(ddatawd, "newpred.Rdata"))
+rivers <- resinit$dataset
+# here I'm reusing the function from m_mapview_dam
+# because the id order will be similar to the one in the mapview
+layer <- create_dam_layer(
+  dam_rios_sub. = resinit$dam_rioss,
+  dam_rios_shp. = dam_rios_shp
+)
+dam_data <- layer |>
+  sf::st_drop_geometry() |>
+  select(-op_id, -hpred, -googlemapscoods, -source_h_chute)
+# newpredallzero, newpredinit resinit
+load(file.path(ddatawd, "rn.Rdata")) # rn
+load(file = file.path(ddatawd, "dam_rios_shp.Rdata"))
+source(str_c(
+  eda_model_path,
+  "\\eda_devalpomi\\shiny\\functions\\m_mapview.R"
+))
+source(str_c(
+  eda_model_path,
+  "\\eda_devalpomi\\shiny\\functions\\m_mapview_dam.R"
+))
+
 
 
 # Reactive data storage for selected points
@@ -71,7 +88,9 @@ server <- function(input, output, session) {
     }
     return(parseDirPath(volumes, input$folder_path_btn))
   })
-  selected_data <- reactiveVal(data.frame(id = integer(), value = numeric()))
+
+  selected_dam <- reactiveVal(dam_data[0, ])
+
   files <- reactive({
     input$save_btn
     if (is.null(input$folder_path_btn)) {
@@ -93,26 +112,24 @@ server <- function(input, output, session) {
     input$input_table_name
   })
 
+
   # Render leaflet output_mapview
   output$output_mapview <- renderLeaflet({
-    leaflet(data) %>%
-      addTiles() %>%
-      addCircleMarkers(
-        lng = ~long, lat = ~lat, layerId = ~id,
-        popup = ~ paste("ID:", id, "Value:", value)
-      )
+    m_mapview_dam(layer,
+      dark_mode = "dark"
+    )@map
   })
 
   # Handle output_mapview click event
   observeEvent(input$output_mapview_marker_click, {
     click <- input$output_mapview_marker_click
     selected_point <- subset(
-      data[, c("id", "value")],
+      dam_data[, c("id", "id_original", "op_placename", "po_obstruction_height", "hpred", "po_presence_pass")],
       id == click$id
     )
     if (nrow(selected_point) > 0) {
-      if (!selected_point$id %in% selected_data()$id) {
-        selected_data(rbind(selected_data(), selected_point))
+      if (!selected_point$id %in% selected_dam()$id) {
+        selected_dam(rbind(selected_dam(), selected_point))
       } else {
         showNotification("Point déjà sélectionné!", type = "error")
       }
@@ -122,51 +139,41 @@ server <- function(input, output, session) {
   # Display selected data
   output$dtoutput <- renderDT(
     datatable(
-      data = selected_data(),
+      data = selected_dam(),
       editable = TRUE,
-      selection = list(target = "column", disable = list(columns = c(1)))
+      selection = list(target = "column", disable = list(columns = c(1, 2, 3)))
     ),
     server = TRUE
   )
 
-  # observeEvent(input$dtoutput_cell_edit, {
-  #   info <- input$dtoutput_cell_edit
-  #   i <- info$row
-  #   j <- info$col
-  #   v <- info$value
-  #   selected_data(
-  #     dplyr::mutate(
-  #       .data = selected_data(),
-  #       value = DT::coerceValue(v, selected_data()[i, j])
-  #     )
-  #   )
-  #   selected_data <<- selected_data()
-  # })
-
 
   observeEvent(input$dtoutput_cell_edit, {
-    selected_data(editData(
-      selected_data(),
-      input$dtoutput_cell_edit, "dtoutput"
-    ))
+    selected_dam(
+      editData(
+        selected_dam(),
+        input$dtoutput_cell_edit, "dtoutput"
+      )
+    )
   })
 
 
 
-  # Save selected data to a file
+  # Save selected dam to a file
   observeEvent(input$save_btn, {
     if (length(folder_reactive()) == 0 | input$input_table_name == "") {
-      showNotification("Need to select folder and file input", type = "error")
+      showNotification("Il faut sélectionner le dossier et le fichier",
+        type = "error"
+      )
     } else {
       file_name <- paste0(input$input_table_name, "_", Sys.Date(), ".csv")
-      write.csv(selected_data(),
+      write.csv(selected_dam(),
         file = file.path(
           folder_reactive(),
           file_name
         ),
         row.names = FALSE
       )
-      showNotification("Data saved successfully!", type = "message")
+      showNotification("Enregistrement réussi!", type = "message")
     }
   })
 
@@ -174,7 +181,7 @@ server <- function(input, output, session) {
   observe({
     if (length(files()) > 0) {
       updateSelectInput(session, "selectinput_load_file",
-        label = "Load existing file:",
+        label = "Chargement du fichier:",
         choices = files(),
         selected = tail(files(), 1)
       )
@@ -187,15 +194,17 @@ server <- function(input, output, session) {
     input$load_btn,
     {
       if (length(folder_reactive()) == 0 | input$selectinput_load_file == "") {
-        showNotification("Need to select folder and file input", type = "error")
+        showNotification("Il faut sélectionner le dossier et le fichier",
+          type = "error"
+        )
       } else {
         file_path <- file.path(folder_reactive(), input$selectinput_load_file)
         if (file.exists(file_path)) {
-          new_data <- read.csv(file_path)
-          selected_data(new_data)
-          showNotification("Data loaded successfully!", type = "message")
+          new_dams <- read.csv(file_path)
+          selected_dam(new_dams)
+          showNotification("Chargement réussi!", type = "message")
         } else {
-          showNotification("Selected file not found!", type = "error")
+          showNotification("Fichier sélectionné introuvable!", type = "error")
         }
       }
     }
@@ -204,7 +213,9 @@ server <- function(input, output, session) {
   observeEvent(
     input$clear_btn,
     {
-      selected_data(data.frame(id = integer(), value = numeric()))
+      selected_dam(data.frame(
+        dam_data[0, ]
+      ))
       showNotification("Tableau nettoyé!", type = "message")
     }
   )
