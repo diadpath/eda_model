@@ -396,6 +396,8 @@ system.time(newpredinit <- predict_dam_effect(
     .model_habitat = model_habitat
 ))
 save(newpredallzero, newpredinit, file = file.path(ddatawd,"newpred.Rdata"))
+save(datasetallzero, datasetinit, file = file.path(ddatawd,"dataset.Rdata"))
+save(resinit, file = file.path(ddatawd,"resinit.Rdata"))
 ```
 
 \

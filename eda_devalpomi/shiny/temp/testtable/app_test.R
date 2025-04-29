@@ -3,6 +3,9 @@ library(leaflet)
 library(DT)
 library(shinyjs)
 library(shinyFiles)
+library(dplyr)
+library(stringr)
+library(sf)
 # options(shiny.fullstacktrace = TRUE) # nolint
 
 
@@ -21,19 +24,16 @@ if (getusername() == "marion.legrand") {
 }
 ddatawd <- file.path(eda_model_path, "eda_devalpomi/shiny/data")
 load(file = file.path(ddatawd, "newpred.Rdata"))
+load(file = file.path(ddatawd,"resinit.Rdata"))
+load(file = file.path(ddatawd,"dam_rios_shp.Rdata"))
 rivers <- resinit$dataset
 # here I'm reusing the function from m_mapview_dam
 # because the id order will be similar to the one in the mapview
-layer <- create_dam_layer(
-  dam_rios_sub. = resinit$dam_rioss,
-  dam_rios_shp. = dam_rios_shp
-)
-dam_data <- layer |>
-  sf::st_drop_geometry() |>
-  select(-op_id, -hpred, -googlemapscoods, -source_h_chute)
+
+
 # newpredallzero, newpredinit resinit
 load(file.path(ddatawd, "rn.Rdata")) # rn
-load(file = file.path(ddatawd, "dam_rios_shp.Rdata"))
+
 source(str_c(
   eda_model_path,
   "\\eda_devalpomi\\shiny\\functions\\m_mapview.R"
@@ -42,8 +42,13 @@ source(str_c(
   eda_model_path,
   "\\eda_devalpomi\\shiny\\functions\\m_mapview_dam.R"
 ))
-
-
+layer <- create_dam_layer(
+  dam_rios_sub. = resinit$dam_rioss,
+  dam_rios_shp. = dam_rios_shp
+)
+dam_data <- layer |>
+  sf::st_drop_geometry() |>
+  select( -hpred, -googlemapscoods, -source_h_chute)
 
 # Reactive data storage for selected points
 
@@ -124,7 +129,7 @@ server <- function(input, output, session) {
   observeEvent(input$output_mapview_marker_click, {
     click <- input$output_mapview_marker_click
     selected_point <- subset(
-      dam_data[, c("id", "id_original", "op_placename", "po_obstruction_height", "hpred", "po_presence_pass")],
+      dam_data[, c("id", "id_original", "op_placename", "po_obstruction_height", "po_presence_pass")],
       id == click$id
     )
     if (nrow(selected_point) > 0) {
