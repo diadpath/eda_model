@@ -32,10 +32,6 @@ create_dam_layer <- function(dam_rios_sub., dam_rios_shp.) {
 m_mapview_dam <- function(
     layer.,
     dark_mode = c("light", "dark")) {
-  if (is.null(dam_rios_shp.@shpdam)) {
-    stop("The m_mapview_dam method is expected to run
-    with a dataset where @shpdam is filled")
-  }
   dark_mode <- match.arg(dark_mode)
   layer <- layer.
   getlabel <- function(layer) {

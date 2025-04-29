@@ -359,8 +359,7 @@ predict_dam_effect <- function(
     mutate(
       region = toupper(as.character(region)),
       region = as.factor(region)
-    ) %>%
-    st_drop_geometry()
+    )
 
   #  if (.species == "saumon") {
   #    # TODO voir si necessaire

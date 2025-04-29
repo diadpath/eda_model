@@ -145,6 +145,7 @@ if (server == "localhost") {
 
 datawd <- "/data/"
 ddatawd <- str_c(getwd(), datawd)
+dir.create(ddatawd, showWarnings = FALSE)
 imgwd <- "/figure/"
 
 # choix de la version
@@ -1583,7 +1584,7 @@ nrow(dam_rios@datadam) # 28740
 # time for query (mins) 1.2 data from the riversegments loaded: 114384 lines 18/12
 # time for query on rivers (mins) = 0.2
 # Final join_downstream_obstruction_rn size  6268008
-save(dam_rios, file = file.path(getwd(), datawd, "dam_rios.Rdata"))
+save(dam_rios, file = file.path(ddatawd, "dam_rios.Rdata"))
 # load(file=file.path(getwd(),datawd,"dam_rios.Rdata"))
 
 
