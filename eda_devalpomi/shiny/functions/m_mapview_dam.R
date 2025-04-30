@@ -2,7 +2,7 @@
 #' with other mapviews
 #' @param dam_rios_shp. A dam rios object with the shpdam slot filled.
 #' @param dam_rios_sub. The subset on the basin
-create_dam_layer <- function(dam_rios_sub., dam_rios_shp.) {
+create_dam_layer <- function(dam_rios_sub., dam_rios_shp.,) {
   layer <- dam_rios_shp.@shpdam |>
     st_transform(crs = 4326) |>
     select(-idsegment) |>

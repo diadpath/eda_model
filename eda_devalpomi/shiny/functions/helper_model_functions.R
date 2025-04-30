@@ -417,10 +417,12 @@ fn_dataset_model_basin_scenario <- function(
     .path = ddatawd,
     .con = con,
     .year = 2022,
-    .dataset = dataset,
     .sub_basin = NULL,
     .tab_scenario = NULL,
-    .var = NULL) {
+    .var = NULL,
+    .dam_rios="dam_rios",
+    .rrp="rrp",
+    .reload =FALSE) {
   # chargement rn et rna
   if (is.null(.sub_basin)) stop(".sub_basin cannot be null in fn_dataset_model_basin_scenario")
   if (!file.exists(file.path(.path, "rna.Rdata")) ||
@@ -432,12 +434,21 @@ fn_dataset_model_basin_scenario <- function(
     load(file.path(.path, "rna.Rdata"))
     load(file.path(.path, "rn.Rdata"))
   }
-  # Generate data
-  if (!exists("dam_rios")) {
-    stop("object dam_rios missing, have you run copydata and then fn_dataset_model ?")
-  }
-  if (!exists("rrp")) {
-    stop("object rrp missing, have you run copydata and then fn_dataset_model ?")
+
+  if (.reload) {
+    if (!file.exists(file.path(ddatawd, paste0(.dam_rios, ".Rdata")))) {
+      stop("object .dam_rios missing, have you run copydata ?")
+    } else {
+      load(file.path(ddatawd, paste0(.dam_rios, ".Rdata")))
+    }
+    dam_rios <- get(.dam_rios)
+    dam_rios <<- dam_rios
+    if (!file.exists(file.path(ddatawd, paste0(.rrp, ".Rdata")))) {
+      stop("object .rrp missing, have you run copydata ?")
+    } else {
+      load(file.path(ddatawd, paste0(.rrp, ".Rdata")))
+    }
+    rrp <- get(.rrp)
   }
 
   # chargement du sous bassin

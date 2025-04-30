@@ -30,7 +30,7 @@ Evaluation du rapport pour espece `r params$species`, year = `r params$year`, so
 params <- list(server="distant",
 species="saumon",
 year=2022,
-sous_bassin= "FR209549",
+sous_bassin= c("FR232538","FR226479"),
 var=c("cs_height_10_pco30","cs_height_14_p"),
 scenario=c("actuel"),
 dam_rios = "dam_rios_p_sp")
@@ -323,7 +323,7 @@ Attention dans l'interface il faudra peut être ramener les hauteurs prédites p
 #| message: FALSE
 # TODO VERIFY; this is currently run in helper model fn_dataset_dam_model
 load(file = file.path(eda_model_path,"eda_devalpomi","data","dataset.Rdata"))
-load(file = file.path(ddatawd,"dam_rios.Rdata")) # here we want the simple one (without colums)
+load(file = file.path(ddatawd,"dam_rios.Rdata")) # here we want the simple one (without colums) i.e. the cumulated impact have not been calculated
 load(file=file.path(ddatawd,"rrp.Rdata")) # predictions
 model_gamma_string <- switch(params$species,
     "saumon" = "msat_lb_glm_gammafinal.Rdata",
@@ -351,7 +351,9 @@ model_habitat <- readRDS(file.path(ddatawd, "model_beta_bayesmprior3slope3.rds")
 resinit <- fn_dataset_model_basin_scenario(
    .sub_basin = params$sous_bassin,
    .tab_scenario = NULL,
-   .var = params$var
+   .var = params$var,
+   .dam_rios = dam_rios,
+   .rrp = rrp
  )
 
  datasetinit <- resinit$dataset

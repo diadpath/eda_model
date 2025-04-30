@@ -25,7 +25,7 @@ if (getusername() == "marion.legrand") {
 ddatawd <- file.path(eda_model_path, "eda_devalpomi/shiny/data")
 load(file = file.path(ddatawd, "newpred.Rdata"))
 load(file = file.path(ddatawd,"resinit.Rdata"))
-load(file = file.path(ddatawd,"dam_rios_shp.Rdata"))
+load(file = file.path(ddatawd,"dam_rios_shp.Rdata")) 
 rivers <- resinit$dataset
 # here I'm reusing the function from m_mapview_dam
 # because the id order will be similar to the one in the mapview

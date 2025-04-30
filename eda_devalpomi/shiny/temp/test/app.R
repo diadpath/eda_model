@@ -38,19 +38,6 @@ ui <- page_navbar(
         "Sous-bassin" = "sous_bassin"
       )
     ),
-    selectInput(
-      inputId = "SelectInput_historique",
-      label = "Scenario",
-      choices = list("Historique" = "historique", "Actuel" = "actuel")
-    ),
-    sliderInput(
-      inputId = "inputId",
-      label = "Periode",
-      min = 1960,
-      max = 2024,
-      value = 2024,
-      width = "100%"
-    ),
     "Lien vers formulaire demande d'ajout d'ouvrage"
   ),
   nav_panel(
@@ -77,7 +64,7 @@ ui <- page_navbar(
             inputId = "mySelectInput",
             label = "Effet des ouvrages",
             choices = list(
-              "Hauteur chute cumulee" = "a",
+              "Hauteur" = "a",
               "Hauteur + pap" = "b",
               "Abattement" = "value3"
             )
@@ -97,11 +84,11 @@ ui <- page_navbar(
             grid_card(
               area = "area0",
               card_header("Carte"),
-              card_body(uiOutput(outputId = "dynamicUiOutput"))
+              card_body(uiOutput(outputId = "MAP_(cliquable)"))
             ),
             grid_card(
               area = "area1",
-              card_header("Tableau"),
+              card_header("Tableau (generate scenario)"),
               card_body(DTOutput(outputId = "myTable", width = "100%"))
             )
           )
@@ -113,9 +100,9 @@ ui <- page_navbar(
     title = "Simulation",
     grid_container(
       layout = c(
-        "area2 area3",
-        "area1 area1",
-        "carte carte"
+        "area2 area3      ",
+        "area2 button_zone",
+        "carte carte      "
       ),
       row_sizes = c(
         "260px",
@@ -128,53 +115,6 @@ ui <- page_navbar(
       ),
       gap_size = "10px",
       grid_card(
-        area = "area1",
-        card_header(),
-        card_body(
-          grid_container(
-            layout = c(
-              "area1 area0"
-            ),
-            gap_size = "10px",
-            col_sizes = c(
-              "1fr",
-              "1fr"
-            ),
-            row_sizes = c(
-              "1.72fr"
-            ),
-            grid_card(
-              area = "area0",
-              card_body(
-                radioButtons(
-                  inputId = "myRadioButtons",
-                  label = "Choix du scÃƒÂ©nario hauteur de chute",
-                  choices = list(
-                    "RÃƒÂ©duction de 25%" = "b",
-                    "RÃƒÂ©uction  de 50%" = "value3",
-                    "RÃƒÂ©duction de 75%" = "value4",
-                    "RÃƒÂ©duction  de 100%" = "value5"
-                  ),
-                  width = "50%"
-                )
-              )
-            ),
-            grid_card(
-              area = "area1",
-              card_body(
-                radioButtons(
-                  inputId = "myRadioButtons",
-                  label = "Choix scÃƒÂ©nario efficacitÃƒÂ© des passes",
-                  choices = list("25%" = "value4", "50%" = "a", "75%" = "value3"),
-                  width = "100%"
-                )
-              )
-            )
-          )
-        ),
-        card_footer()
-      ),
-      grid_card(
         area = "carte",
         card_header(
           "RÃƒÂ©sumÃƒÂ©",
@@ -185,13 +125,32 @@ ui <- page_navbar(
       grid_card(
         area = "area2",
         card_body(
-          "Choisissez le ou les ouvrages (onglet densitÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â‚¬Å¾Ã‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â© / distribution)",
-          uiOutput(outputId = "dynamicUiOutput")
+          "Choisissez le ou les ouvrages (onglet)",
+          uiOutput(outputId = "Carte_interactive")
         )
       ),
       grid_card(
         area = "area3",
-        card_body(DTOutput(outputId = "myTable", width = "100%"))
+        card_body(DTOutput(outputId = "scenario", width = "100%"))
+      ),
+      grid_card(
+        area = "button_zone",
+        card_body(
+          actionButton(
+            inputId = "myButton",
+            label = "load",
+            width = "100%"
+          ),
+          actionButton(inputId = "myButton", label = "Save"),
+          actionButton(
+            inputId = "myButton",
+            label = "Choose folder"
+          ),
+          actionButton(
+            inputId = "myButton",
+            label = "Ouvrages aval"
+          )
+        )
       )
     )
   ),
