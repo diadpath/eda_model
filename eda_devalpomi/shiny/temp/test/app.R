@@ -23,28 +23,28 @@ ui <- page_navbar(
         "Lamproie" = "lamproie",
         "Anguille" = "anguille",
         "Aloses" = "aloses",
-        "Saumon" = "saumon",
-        "Value5" = "value5"
+        "Saumon" = "saumon"
       ),
-      selected = "lamproie",
+      selected = "saumon",
       width = "100%"
     ),
     selectInput(
       inputId = "mySelectInput",
       label = "Bassin",
       choices = list(
-        "Bretagne" = "bretagne",
-        "Loire" = "loire",
-        "Sous-bassin" = "sous_bassin"
-      )
+        "Scorff" = "Scorff",
+        "Loire" = "Loire",
+        "Vilaine" = "Vilaine"
+      ),
+      selected = "Scorff"
     ),
     "Lien vers formulaire demande d'ajout d'ouvrage"
   ),
   nav_panel(
-    title = "Resultats",
+    title = "Situation actuelle",
     grid_container(
       layout = c(
-        "area3"
+        "card_mont_resultats"
       ),
       gap_size = "10px",
       col_sizes = c(
@@ -54,21 +54,9 @@ ui <- page_navbar(
         "1fr"
       ),
       grid_card(
-        area = "area3",
-        card_header(
-          h2(strong("Resume")),
-          textOutput(outputId = "textOutput")
-        ),
+        area = "card_mont_resultats",
+        card_header(h2(strong("Resume"))),
         card_body(
-          selectInput(
-            inputId = "mySelectInput",
-            label = "Effet des ouvrages",
-            choices = list(
-              "Hauteur" = "a",
-              "Hauteur + pap" = "b",
-              "Abattement" = "value3"
-            )
-          ),
           grid_container(
             layout = c(
               "area0 area1"
@@ -84,11 +72,13 @@ ui <- page_navbar(
             grid_card(
               area = "area0",
               card_header("Carte"),
-              card_body(uiOutput(outputId = "MAP_(cliquable)"))
+              card_body(
+                uiOutput(outputId = "dynamicUiOutput_mont_carte")
+              )
             ),
             grid_card(
               area = "area1",
-              card_header("Tableau (generate scenario)"),
+              card_header("Tableau"),
               card_body(DTOutput(outputId = "myTable", width = "100%"))
             )
           )
@@ -97,31 +87,23 @@ ui <- page_navbar(
     )
   ),
   nav_panel(
-    title = "Simulation",
+    title = "Construction des scenarios",
     grid_container(
       layout = c(
-        "area2 area3      ",
-        "area2 button_zone",
-        "carte carte      "
+        "area2        area3       ",
+        "area2        button_zone ",
+        "map_actuelle map_scenario"
       ),
       row_sizes = c(
         "260px",
-        "0.86fr",
-        "1.14fr"
+        "0.78fr",
+        "1.22fr"
       ),
       col_sizes = c(
         "1fr",
         "1fr"
       ),
       gap_size = "10px",
-      grid_card(
-        area = "carte",
-        card_header(
-          "RÃƒÂ©sumÃƒÂ©",
-          textOutput(outputId = "RÃƒÂ©sumÃƒÂ©_scÃƒÂ©nario")
-        ),
-        card_body(uiOutput(outputId = "dynamicUiOutput"))
-      ),
       grid_card(
         area = "area2",
         card_body(
@@ -141,7 +123,11 @@ ui <- page_navbar(
             label = "load",
             width = "100%"
           ),
-          actionButton(inputId = "myButton", label = "Save"),
+          actionButton(inputId = "myButton", label = "Sauvegarde"),
+          actionButton(
+            inputId = "myButtoncalcule",
+            label = "Calcule"
+          ),
           actionButton(
             inputId = "myButton",
             label = "Choose folder"
@@ -151,22 +137,45 @@ ui <- page_navbar(
             label = "Ouvrages aval"
           )
         )
+      ),
+      grid_card(
+        area = "map_actuelle",
+        card_body(uiOutput(outputId = "dynamicUiOutputcartegain"))
+      ),
+      grid_card(
+        area = "map_scenario",
+        card_body(plotOutput(outputId = "plot"))
       )
     )
   ),
-  nav_panel(title = "Empty Tab")
+  nav_panel(
+    title = "Simulation des scenarios",
+    grid_container(
+      layout = c(
+        "area_simul_mont .",
+        ".               ."
+      ),
+      row_sizes = c(
+        "1fr",
+        "1fr"
+      ),
+      col_sizes = c(
+        "1fr",
+        "1fr"
+      ),
+      gap_size = "10px",
+      grid_card(
+        area = "area_simul_mont",
+        card_body(uiOutput(outputId = "dynamicUiOutput"))
+      )
+    )
+  )
 )
 
 
 server <- function(input, output) {
    
-  output$plot <- renderPlotly({
-    plot_ly(
-      diamonds[diamonds$cut == input$cut,], 
-      x = ~carat
-    ) |> 
-    add_histogram() 
-  })
+  
   
 }
 

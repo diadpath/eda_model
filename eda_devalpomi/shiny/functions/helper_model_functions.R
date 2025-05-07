@@ -424,8 +424,7 @@ fn_dataset_model_basin_scenario <- function(
     .rrp="rrp",
     .reload =FALSE) {
   # chargement rn et rna
-  if (is.null(.sub_basin)) stop(".sub_basin cannot be null in fn_dataset_model_basin_scenario")
-  if (!file.exists(file.path(.path, "rna.Rdata")) ||
+   if (!file.exists(file.path(.path, "rna.Rdata")) ||
     !file.exists(file.path(.path, "rn.Rdata"))
   ) {
     stop("rn, and rna should have been loaded to Rdata while running fun_dataset_model,
@@ -453,7 +452,9 @@ fn_dataset_model_basin_scenario <- function(
 
   # chargement du sous bassin
   ## test pour voir si l'idsegment du .sub_basin est un seaidsegment
-
+  
+ if (!is.null(.sub_basin)){
+   
   issea <- dbGetQuery(
     .con,
     glue_sql("SELECT issea from france.rn
@@ -473,7 +474,7 @@ fn_dataset_model_basin_scenario <- function(
       .con,
       glue_sql("SELECT idsegment
             FROM france.rn
-            where seaidsegment IN ({vals})",
+            where seaidsegment IN ({vals*})",
         vals = .sub_basin,
         .con = con
       )
@@ -485,18 +486,18 @@ fn_dataset_model_basin_scenario <- function(
     for (sub in 1:length(.sub_basin)) {
       idsegmentup <- dbGetQuery(
         .con,
-        glue_sql("SELECT * from france.upstream_segments_rn({vals})
+        glue_sql("SELECT * from france.upstream_segments_rn({the_sub_basin})
             ",
-          vals = .sub_basin[sub],
+          the_sub_basin = .sub_basin[sub],
           .con = con
         )
       )
       idsegment <- bind_rows(idsegment, idsegmentup)
       idsegmentdown <- dbGetQuery(
         .con,
-        glue_sql("SELECT * FROM dbeel_rivers.downstream_segments_rn({vals})
+        glue_sql("SELECT * FROM dbeel_rivers.downstream_segments_rn({the_sub_basin})
             ",
-          vals = .sub_basin[sub],
+          the_sub_basin = .sub_basin[sub],
           .con = con
         )
       )
@@ -528,7 +529,11 @@ fn_dataset_model_basin_scenario <- function(
   # they will be in a new column named po_obstruction_height_new
   # the old ones will be in po_obstruction_heigth_old
   rrps <- rrp[rrp$ob_id %in% dam_rioss@datadam$ob_id, ]
-
+ } else {
+   message(".sub_basin is null, calculation on the whole basin")
+   dam_rioss <- dam_rios
+   rrps <- rrp
+ }
 
   if (!is.null(.tab_scenario)) {
     dam_rioss@datadam <- left_join(dam_rioss@datadam,

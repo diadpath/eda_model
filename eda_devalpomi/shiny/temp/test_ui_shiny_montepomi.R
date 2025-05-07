@@ -1,4 +1,4 @@
-# remotes::install_github("rstudio/shinyuieditor")
+# 3
 
 library(shinyuieditor)
 
