@@ -174,6 +174,11 @@ con <- dbConnect(Postgres(),
 
 ```
 
+# Dam ranking 
+
+The dam ranking is done on all dams, and the rank according to the distance to the sea
+is calculated. The percentage flow is also calculated.
+
 ```{r}
 #| label: downstream_basins
 #| eval: TRUE
@@ -227,11 +232,19 @@ ranked_final$perc_flow[is.na(ranked_final$perc_flow)] <- 1
 
 ```
 
+# Dam effect
+
+Only dams where rank > 10 or flow > 50 % flow of the basin are selected.
+The calculation starts with the actual situation.
+Then all dams of rank 1 are removed, same for all dams of rank 2 ...
+The calculation stops when the total gain of dam removal (in juvenile
+production) is less than 1 % of the total production of the basin.
+
 
 ```{r}
 #| label: leaveoneout
 #| eval: TRUE
-#| echo: FALSE
+#| echo: TRUE
 #| warning: FALSE
 #| message: FALSE
 #| results: 'hide'
@@ -305,17 +318,23 @@ system.time(
 ll_res <- list()
 ll_res[["rank0"]][["pred_basin"]] <-  newpredinit |> left_join(rna |> select(idsegment, seaidsegment), by = join_by(idsegment)) |> group_by(seaidsegment) |>
   summarize(prod_basin = sum(pred_n))
+ll_res[["rank0"]][["dams_rios"]] <- resinit$dam_rioss
 #sum(ll_res$rank0$pred_basin$prod_basin) 4 968 803
 for (i in 1:max(ranked_select$rank)) {
-  message(sprintf("Scenario %s \n", i))
+  message(sprintf("Scenario %s", i))
+  #On sélectionne les barrages les plus proches de la mer (rang1), les deuxièmes ...
+  selected_dams <- 
+    ranked_select[ranked_select$rank == i, "op_id", drop = TRUE]
+  # On ne sélectionne que les bassins qui ont des barrages au rang i.... petit à petit on va perdre des bassins
+  # et réduire le caclul. Note j'ai du pour des raisons de taille d'objet réduire aussi le nombre de bassins à
+  # resinit, il doit y avoir quelques bassins sans barrages.
+  selected_basins <- 
+    ranked_select[ranked_select$rank == i, "seaidsegment", drop = TRUE]
   
-  selected_dams <- ranked_select[ranked_select$rank == i, "op_id", drop =
-                                   TRUE]
-  selected_basins <- ranked_select[ranked_select$rank == i, "seaidsegment", drop =
-                                     TRUE]
-  cat(sprintf("Number selected basins %s \n", length(selected_basins)))
+  message(sprintf("Number of selected basin(s) %s", length(selected_basins)))
   # this will get rid of duplicated values over time
   
+  # sub select dams on inital dataset and put height to zero
   table_zeroed <- damriosinit@datadam |>
     select(
       id_original,
@@ -346,7 +365,7 @@ for (i in 1:max(ranked_select$rank)) {
     .dam_rios = dam_rios,
     .rrp = rrp
   )
-  
+  # On sauve la liste
   ll_res[[paste0("rank", i)]][["dataset"]] <-  res_zeroed_rank$dataset
   
   stopifnot(
@@ -354,7 +373,7 @@ for (i in 1:max(ranked_select$rank)) {
       res_zeroed_rank$dataset$cs_height_10_pco30 - datasetinit$cs_height_10_pco30
     ) != 0
   )
-  
+  # Prédiciton, sur un dataset qui peut être réduit à quelques bassins
   system.time(
     newpredrank <- predict_dam_effect(
       .dataset =  res_zeroed_rank$dataset,
@@ -382,7 +401,13 @@ for (i in 1:max(ranked_select$rank)) {
   
   pourcent_gain = sum(ll_res[[paste0("rank", i)]][["delta"]]["delta"])/ 
     sum(ll_res$rank0$pred_basin$prod_basin) *100
+  message(sprintf("Le pourcentage de gain est %s", pourcent_gain))
   
+  ll_res[[paste0("rank", i)]][["tab_scenario"]] <-  
+    table_zeroed |> left_join(ranked_select) |> left_join(
+      rna |> filter(issea) |> select(seaidsegment, name) 
+        , join_by(seaidsegment))
+    
   if (pourcent_gain < 1) break
   # récupérer le rang de l'ouvrage, pourcentage débit, et son code.
   # avec un rbind des listes on aura tout.
@@ -391,5 +416,27 @@ for (i in 1:max(ranked_select$rank)) {
 }
 save(ll_res, file = file.path(ddatawd, "list_rank_pred.Rdata"))
 lapply(ll_res, )
+
+# The two last dams are not the Loire
+# rna[rna$idsegment %in% ll_res[["rank38"]][["delta"]]$seaidsegment,]$name
+# "le gouet de sa source à la mer [J15]"   
+# "le leguer de sa source à la mer & côtiers du leguer au rau du coat tredrez (c) [J22]"
+
+#rna[rna$idsegment %in% ll_res[["rank20"]][["delta"]]$seaidsegment,c("name", "seaidsegment")]
+#rna[rna$idsegment %in% "FR225995",c("name", "seaidsegment")]
+```
+
+Using the list produced in the previous dataset, we join all dams with their effect
+The list is structured as
+ll_res$dataset - The basin production
+ll_res$delta    
+```{r}
+#| label: summary_indiv_dam_effect
+#| eval: TRUE
+#| echo: TRUE
+#| warning: FALSE
+#| message: FALSE
+#| results: 'hide'
+
 
 ```
