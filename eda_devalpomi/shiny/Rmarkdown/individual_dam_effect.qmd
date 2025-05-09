@@ -149,7 +149,8 @@ source(file.path(eda_model_path,"S4/BaseEdaRiosRiversegmentsDbeelSilver.R"))
 source(file.path(eda_model_path,"S4/BaseEdaRiosRiversegmentsDamTurb.R"))
 # this one will be necessary in shiny repos so we keep it here ...
 source(file.path(eda_model_path,"eda_devalpomi/shiny/functions/helper_model_functions.R"))
-
+source(file.path(eda_model_path,"eda_devalpomi/shiny/functions/m_mapview.R"))
+source(file.path(eda_model_path,"eda_devalpomi/shiny/functions/m_mapview_dam.R"))
 if (params$server == "localhost"){
   options(eda.dbname= "eda2.3",
           eda.host= "localhost",
@@ -268,7 +269,7 @@ model_gamma_string <- switch(
   "alose" = NULL,
   "lamproie" = NULL
 )
-load(file.path(ddatawd, model_gamma_string))
+load(file.path(ddatawd, model_gamma_string))po_o
 model_gamma <- get(gsub(".Rdata", "", model_gamma_string))
 rm("model_gamma_string")
 # TODO remove msat_lb_glm_gammafinal
@@ -319,7 +320,8 @@ ll_res <- list()
 ll_res[["rank0"]][["pred_basin"]] <-  newpredinit |> left_join(rna |> select(idsegment, seaidsegment), by = join_by(idsegment)) |> group_by(seaidsegment) |>
   summarize(prod_basin = sum(pred_n))
 ll_res[["rank0"]][["dams_rios"]] <- resinit$dam_rioss
-#sum(ll_res$rank0$pred_basin$prod_basin) 4 968 803
+pourcent_gain_prev <- 0
+#sum(ll_res$rank0$pred_basin$prod_basin) 4 916 788
 for (i in 1:max(ranked_select$rank)) {
   message(sprintf("Scenario %s", i))
   #On sélectionne les barrages les plus proches de la mer (rang1), les deuxièmes ...
@@ -362,9 +364,14 @@ for (i in 1:max(ranked_select$rank)) {
     .sub_basin = selected_basins,
     .tab_scenario = table_zeroed,
     .var = params$var,
-    .dam_rios = dam_rios,
-    .rrp = rrp
+    .dam_rios = "dam_rios",
+    .rrp = rrp,
+    .reload = FALSE
   )
+  
+  # quick check to compare with init.... 
+  #left_join(res_zeroed_rank$dataset[c("idsegment","cs_height_10_pco30")],resinit$dataset[,c("idsegment","cs_height_10_pco30")]|>rename(cs_height_10_pco301 = cs_height_10_pco30))
+  
   # On sauve la liste
   ll_res[[paste0("rank", i)]][["dataset"]] <-  res_zeroed_rank$dataset
   
@@ -389,8 +396,11 @@ for (i in 1:max(ranked_select$rank)) {
     select(idsegment, seaidsegment), by = join_by(idsegment)) |>
     group_by(seaidsegment) |>
     summarize(prod_basin = sum(pred_n))
-  # sum(ll_res[[paste0("rank", i)]][["pred_basin"]]["prod_basin"]) # 13 124 359
+  # sum(pred_basin$prod_basin) # 13 124 359
   # get the table structure
+  
+  # left_join(resinit$dam_rioss@datadam[,c("id_original", "hpred")],res_zeroed_rank$dam_rioss@datadam[,c("id_original", "hpred")]|>rename(hpred1 = hpred)
+  
   
   ll_res[[paste0("rank", i)]][["delta"]] <-
     left_join(pred_basin,
@@ -399,23 +409,32 @@ for (i in 1:max(ranked_select$rank)) {
               join_by(seaidsegment)) |>
     mutate(delta = prod_basin - prod_basin0)
   
-  pourcent_gain = sum(ll_res[[paste0("rank", i)]][["delta"]]["delta"])/ 
-    sum(ll_res$rank0$pred_basin$prod_basin) *100
-  message(sprintf("Le pourcentage de gain est %s", pourcent_gain))
+
   
-  ll_res[[paste0("rank", i)]][["tab_scenario"]] <-  
+  # we need to join the name of the dam with its gain, currently we only
+  # have a gain per rank and idsegment in the delta. But we want this for the
+  # dams. So we join with ranked_select (which has op_id and idsegment) and we
+  # then join by the seaidsegment of each basin (one segment at the sea) so
+  # we get the name. 
+  ll_res[[paste0("rank", i)]][["result_per_dam"]] <-  
     table_zeroed |> left_join(ranked_select) |> left_join(
       rna |> filter(issea) |> select(seaidsegment, name) 
-        , join_by(seaidsegment))
-    
-  if (pourcent_gain < 1) break
+        , join_by(seaidsegment)) |> 
+    inner_join(ll_res[[paste0("rank", i)]][["delta"]])
+
+  pourcent_gain = sum(ll_res[[paste0("rank", i)]][["result_per_dam"]][["delta"]])/ 
+    sum(ll_res[[paste0("rank", i)]][["result_per_dam"]][["prod_basin0"]]) *100
+  message(sprintf("Le pourcentage de gain est %s", pourcent_gain))  
+  if (pourcent_gain_prev == pourcent_gain) break
+  pourcent_gain_prev <- pourcent_gain
+  if (pourcent_gain < 0.01) break
   # récupérer le rang de l'ouvrage, pourcentage débit, et son code.
   # avec un rbind des listes on aura tout.
-  
+ 
   gc()
 }
 save(ll_res, file = file.path(ddatawd, "list_rank_pred.Rdata"))
-lapply(ll_res, )
+
 
 # The two last dams are not the Loire
 # rna[rna$idsegment %in% ll_res[["rank38"]][["delta"]]$seaidsegment,]$name
@@ -428,8 +447,8 @@ lapply(ll_res, )
 
 Using the list produced in the previous dataset, we join all dams with their effect
 The list is structured as
-ll_res$dataset - The basin production
-ll_res$delta    
+`ll_res$ranki$dataset` - The basin production
+`ll_res$ranki$delta`    
 ```{r}
 #| label: summary_indiv_dam_effect
 #| eval: TRUE
@@ -438,5 +457,27 @@ ll_res$delta
 #| message: FALSE
 #| results: 'hide'
 
+load(file = file.path(ddatawd, "list_rank_pred.Rdata")) # named ll_res
+load(file=file.path(ddatawd,"dam_rios_shp.Rdata"))
+# We bind all rows from the result_per_dam sub elements
+result_per_dam <- bind_rows(sapply(ll_res, function(X) X$result_per_dam)) %>%
+  arrange(desc(delta))
+
+# results for dam_rios
+dam_riosr <- resinit$dam_rioss
+  
+dam_riosr@datadam <-  left_join(resinit$dam_rioss@datadam,
+          result_per_dam |> select(ob_id,rank_dist,perc_flow,rank, delta),
+          join_by(ob_id)) |> rename(size = delta)
+
+dam_layer <- create_dam_layer(
+    dam_rios_sub. = dam_riosr,
+    dam_rios_shp. = dam_rios_shp,
+    size = TRUE)
+
+m2 <- m_mapview_dam(
+    layer. = dam_layer,
+    dark_mode = "dark",
+    radius = TRUE)
 
 ```
