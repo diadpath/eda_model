@@ -411,7 +411,8 @@ predict_dam_effect <- function(
 # function to create the dataset using both
 # filter to the basin and passing a table with new dam hypotheses `.tab_scenario`for pass and height and rrp the predicted height
 
-# this function uses the dam_rios and rrp from globalenv
+#' this function uses the dam_rios and rrp from globalenv unless .reload
+#' is TRUE, then it will load datawd, .dam_rios
 fn_dataset_model_basin_scenario <- function(
     .species = "saumon",
     .path = ddatawd,
@@ -536,26 +537,36 @@ fn_dataset_model_basin_scenario <- function(
  }
 
   if (!is.null(.tab_scenario)) {
+    # la valeur venant de .tab_senario devient po_obstruction_height_new
     dam_rioss@datadam <- left_join(dam_rioss@datadam,
       .tab_scenario %>%
         select(id_original, po_obstruction_height) %>%
         rename(po_obstruction_height_new = po_obstruction_height),
       by = join_by(id_original)
     ) %>%
+      # l'ancienne valeur devient po_obstruction_height_old
+      # et je ne change que les valeurs qui viennent de .tab_scenario
       mutate(
         po_obstruction_height_old = po_obstruction_height,
-        po_obstruction_height = po_obstruction_height_new
+        po_obstruction_height = case_when(is.na(po_obstruction_height_new) ~ po_obstruction_height_old,
+                                          .default = po_obstruction_height_new)
       )
-    # this one is for predicted data
+    # this one is for predicted data, when we say that hpred (which is produced)
+    # for missing data is now po_obstruction_height.
+    # If theres is no new dam coming from .tab_scenario, then 
+    # we need to keep the old hpred (same as above)
     rrps <- left_join(rrps %>% rename(hpredold = hpred),
       .tab_scenario %>%
         select(id_original, po_obstruction_height) %>%
-        rename(hpred = po_obstruction_height),
+        rename(hpred_new= po_obstruction_height),
       by = join_by(id_original)
-    )
+    )  %>%
+      mutate(
+        hpred = case_when(is.na(hpred_new) ~ hpred_old,
+                                          .default = hpred_new))
     # In this view we have several ob_id, and repeated values of id_original
     # so the replacement from the .tab_scenario will be made for all the ob_id
-    # even if in the end cumulated_dam_impact2 just select the latest year.
+    # even if in the end cumulated_dam_impact2 just selects the latest year.
     dam_rioss@dbeel_view_pass <- left_join(dam_rioss@dbeel_view_pass,
       .tab_scenario %>%
         select(id_original, po_presence_pass) %>%
@@ -581,7 +592,6 @@ fn_dataset_model_basin_scenario <- function(
 
   dam_rioss@data <-
     bind_rows(lapply(ll, function(X) X@data))
-
   dataset <- fn_dataset_model_format(
     rna. = rna,
     basin. = NULL,
