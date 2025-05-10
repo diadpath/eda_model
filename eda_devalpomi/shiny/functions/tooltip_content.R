@@ -20,3 +20,9 @@ tooltip_tx_mortalite2 <- iconv("En amont des premiers ouvrages : ","UTF-8")
 tooltip_prod_aval1 <- iconv("Avec","UTF-8")
 tooltip_prod_aval2 <- iconv("produits en aval des premiers ouvrages","UTF-8")
                 
+tooltip_selectize_choix_scenario <-  iconv("Les scenarios sont édités dans la page scénario. Ils correspondent à une sélection d'ouvrages dont on veut modifier les caractéristiques.","UTF-8")
+
+
+tooltip_selectize_scenario_ref <- iconv("Si des corrections doivent être apportées aux ouvrages du bassin, par exemple, des passes ont été oubliées ou les hauteurs sont mauvaise,
+alors dans ce cas il faut éditer un scenario, et le selectionner comme référence dans le champ choix du scenario de réference. Par défaut le scénario de référernce est la situation
+actuelle (actuel).","UTF-8")

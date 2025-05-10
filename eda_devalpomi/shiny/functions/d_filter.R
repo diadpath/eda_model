@@ -93,6 +93,8 @@ get_mortouvrage_layer <- function(
 filter_select_input <- function(input, ldeval_origin){
 
   espece. <- input$selectize_espece
+  # TODO 2025 change to account for basin, not selecting a list, but
+  # filtering after.
   basin. <- "Loire-Bretagne"
   repartition.=input$selectize_repartition
   migration.=input$selectize_migration
