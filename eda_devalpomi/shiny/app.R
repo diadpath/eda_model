@@ -49,8 +49,8 @@ ouvrages <- filter_select_input(input =list(
         selectize_ouvrages_potentiels = CHOICES[["ouvrages_potentiels"]][1]),
     ldeval_origin = shiny_deval_list)$tablemortalitydam
 
-sidebar_acc <- accordion(
-    open = "Secteur",#c("Espece","Secteur"),
+sidebar_acc <- accordion( 
+    open = "Espece",#c("Espece","Secteur"),
     accordion_panel(
         "Espece",
         icon = fontawesome::fa("fish-fins"),
@@ -262,7 +262,7 @@ ui <- page_navbar(
     lang = "en",    
     title = tags$span(
         tags$img(
-            src = "hex-Devalpomi.png",
+            src = "hexdevalpomi.png",
             width = "46px",
             height = "auto",
             class = "me-3",
