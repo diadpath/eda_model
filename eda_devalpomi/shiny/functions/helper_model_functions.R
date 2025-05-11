@@ -359,8 +359,7 @@ predict_dam_effect <- function(
     mutate(
       region = toupper(as.character(region)),
       region = as.factor(region)
-    ) %>%
-    st_drop_geometry()
+    )
 
   #  if (.species == "saumon") {
   #    # TODO voir si necessaire
@@ -412,19 +411,21 @@ predict_dam_effect <- function(
 # function to create the dataset using both
 # filter to the basin and passing a table with new dam hypotheses `.tab_scenario`for pass and height and rrp the predicted height
 
-# this function uses the dam_rios and rrp from globalenv
+#' this function uses the dam_rios and rrp from globalenv unless .reload
+#' is TRUE, then it will load datawd, .dam_rios
 fn_dataset_model_basin_scenario <- function(
     .species = "saumon",
     .path = ddatawd,
     .con = con,
     .year = 2022,
-    .dataset = dataset,
     .sub_basin = NULL,
     .tab_scenario = NULL,
-    .var = NULL) {
+    .var = NULL,
+    .dam_rios="dam_rios",
+    .rrp="rrp",
+    .reload =FALSE) {
   # chargement rn et rna
-  if (is.null(.sub_basin)) stop(".sub_basin cannot be null in fn_dataset_model_basin_scenario")
-  if (!file.exists(file.path(.path, "rna.Rdata")) ||
+   if (!file.exists(file.path(.path, "rna.Rdata")) ||
     !file.exists(file.path(.path, "rn.Rdata"))
   ) {
     stop("rn, and rna should have been loaded to Rdata while running fun_dataset_model,
@@ -433,17 +434,28 @@ fn_dataset_model_basin_scenario <- function(
     load(file.path(.path, "rna.Rdata"))
     load(file.path(.path, "rn.Rdata"))
   }
-  # Generate data
-  if (!exists("dam_rios")) {
-    stop("object dam_rios missing, have you run copydata and then fn_dataset_model ?")
-  }
-  if (!exists("rrp")) {
-    stop("object rrp missing, have you run copydata and then fn_dataset_model ?")
+
+  if (.reload) {
+    if (!file.exists(file.path(ddatawd, paste0(.dam_rios, ".Rdata")))) {
+      stop("object .dam_rios missing, have you run copydata ?")
+    } else {
+      load(file.path(ddatawd, paste0(.dam_rios, ".Rdata")))
+    }
+    dam_rios <- get(.dam_rios)
+    dam_rios <<- dam_rios
+    if (!file.exists(file.path(ddatawd, paste0(.rrp, ".Rdata")))) {
+      stop("object .rrp missing, have you run copydata ?")
+    } else {
+      load(file.path(ddatawd, paste0(.rrp, ".Rdata")))
+    }
+    rrp <- get(.rrp)
   }
 
   # chargement du sous bassin
   ## test pour voir si l'idsegment du .sub_basin est un seaidsegment
-
+  
+ if (!is.null(.sub_basin)){
+   
   issea <- dbGetQuery(
     .con,
     glue_sql("SELECT issea from france.rn
@@ -463,7 +475,7 @@ fn_dataset_model_basin_scenario <- function(
       .con,
       glue_sql("SELECT idsegment
             FROM france.rn
-            where seaidsegment IN ({vals})",
+            where seaidsegment IN ({vals*})",
         vals = .sub_basin,
         .con = con
       )
@@ -475,18 +487,18 @@ fn_dataset_model_basin_scenario <- function(
     for (sub in 1:length(.sub_basin)) {
       idsegmentup <- dbGetQuery(
         .con,
-        glue_sql("SELECT * from france.upstream_segments_rn({vals})
+        glue_sql("SELECT * from france.upstream_segments_rn({the_sub_basin})
             ",
-          vals = .sub_basin[sub],
+          the_sub_basin = .sub_basin[sub],
           .con = con
         )
       )
       idsegment <- bind_rows(idsegment, idsegmentup)
       idsegmentdown <- dbGetQuery(
         .con,
-        glue_sql("SELECT * FROM dbeel_rivers.downstream_segments_rn({vals})
+        glue_sql("SELECT * FROM dbeel_rivers.downstream_segments_rn({the_sub_basin})
             ",
-          vals = .sub_basin[sub],
+          the_sub_basin = .sub_basin[sub],
           .con = con
         )
       )
@@ -518,29 +530,43 @@ fn_dataset_model_basin_scenario <- function(
   # they will be in a new column named po_obstruction_height_new
   # the old ones will be in po_obstruction_heigth_old
   rrps <- rrp[rrp$ob_id %in% dam_rioss@datadam$ob_id, ]
-
+ } else {
+   message(".sub_basin is null, calculation on the whole basin")
+   dam_rioss <- dam_rios
+   rrps <- rrp
+ }
 
   if (!is.null(.tab_scenario)) {
+    # la valeur venant de .tab_senario devient po_obstruction_height_new
     dam_rioss@datadam <- left_join(dam_rioss@datadam,
       .tab_scenario %>%
         select(id_original, po_obstruction_height) %>%
         rename(po_obstruction_height_new = po_obstruction_height),
       by = join_by(id_original)
     ) %>%
+      # l'ancienne valeur devient po_obstruction_height_old
+      # et je ne change que les valeurs qui viennent de .tab_scenario
       mutate(
         po_obstruction_height_old = po_obstruction_height,
-        po_obstruction_height = po_obstruction_height_new
+        po_obstruction_height = case_when(is.na(po_obstruction_height_new) ~ po_obstruction_height_old,
+                                          .default = po_obstruction_height_new)
       )
-    # this one is for predicted data
+    # this one is for predicted data, when we say that hpred (which is produced)
+    # for missing data is now po_obstruction_height.
+    # If theres is no new dam coming from .tab_scenario, then 
+    # we need to keep the old hpred (same as above)
     rrps <- left_join(rrps %>% rename(hpredold = hpred),
       .tab_scenario %>%
         select(id_original, po_obstruction_height) %>%
-        rename(hpred = po_obstruction_height),
+        rename(hpred_new= po_obstruction_height),
       by = join_by(id_original)
-    )
+    )  %>%
+      mutate(
+        hpred = case_when(is.na(hpred_new) ~ hpred_old,
+                                          .default = hpred_new))
     # In this view we have several ob_id, and repeated values of id_original
     # so the replacement from the .tab_scenario will be made for all the ob_id
-    # even if in the end cumulated_dam_impact2 just select the latest year.
+    # even if in the end cumulated_dam_impact2 just selects the latest year.
     dam_rioss@dbeel_view_pass <- left_join(dam_rioss@dbeel_view_pass,
       .tab_scenario %>%
         select(id_original, po_presence_pass) %>%
@@ -566,7 +592,6 @@ fn_dataset_model_basin_scenario <- function(
 
   dam_rioss@data <-
     bind_rows(lapply(ll, function(X) X@data))
-
   dataset <- fn_dataset_model_format(
     rna. = rna,
     basin. = NULL,

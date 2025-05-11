@@ -16,7 +16,6 @@ params:
   - "cs_height_10_pco30"
   - "cs_height_14_p"
   dam_rios: dam_rios_p_sp # dam_rios_p_ang
-  scenario: "actuel"
 ---
 
 Evaluation du rapport pour espece `r params$species`, year = `r params$year`, sous bassin = `r params$sous_bassin` \# TODO internationalisation des noms d'espece dans dbeel_view_pass
@@ -32,9 +31,7 @@ species="saumon",
 year=2022,
 sous_bassin= c("FR232538", "FR226479"), #"FR209549"
 var=c("cs_height_10_pco30","cs_height_14_p"),
-scenario=c("actuel"),
 dam_rios = "dam_rios_p_sp")
-
 ```
 
 ```{r init}
@@ -183,22 +180,22 @@ files2 <- c("msat_lb_glm_deltafinal.Rdata",
 "mlpm_lb_glm_deltafinal.Rdata",
 "msat_lb_glm_gammafinal.Rdata")
 files3 <- "model_beta_bayesmprior3slope3.rds"
-files4 <- "bv_hydro.Rdata"
-load(file=str_c(eda_model_path,"/eda_devalpomi/data/bv_hydro.Rdata"))
+#files4 <- "bv_hydro.Rdata"
+#load(file=str_c(eda_model_path,"/eda_devalpomi/data/bv_hydro.Rdata"))
 path1 <- file.path(eda_model_path,"eda2.3","report","montepomi","data")
 path2 <- file.path(montepomi_path,"data")
 path3 <- file.path(montepomi_path,"model")
-path4 <- file.path(eda_model_path,"eda_devalpomi","data")
+#path4 <- file.path(eda_model_path,"eda_devalpomi","data")
 fncopy <- function(file, path,...) { file.copy(from=file.path(path,file),
       to=file.path(ddatawd,file), copy.date = TRUE, ...)}
 mapply(FUN=fncopy,files1, MoreArgs = list(path = path1, overwrite = TRUE))
 mapply(FUN=fncopy,files2, MoreArgs = list(path = path2, overwrite = TRUE))
 mapply(FUN=fncopy,files3, MoreArgs = list(path = path3, overwrite = TRUE))
-mapply(FUN=fncopy,files4, MoreArgs = list(path = path4, overwrite = TRUE))
+#mapply(FUN=fncopy,files4, MoreArgs = list(path = path4, overwrite = TRUE))
 
 #load(file=file.path(ddatawd,"rrp.Rdata")) # gg glm model
 load(file=file.path(ddatawd,paste0(params$dam_rios,".Rdata")))
-
+#load(file=file.path(ddatawd,"bv_hydro.Rdata"))
 dam_rios <- get(params$dam_rios)
 dam_rios@data <- dam_rios@data %>% 
   filter(year==params$year) %>%
@@ -298,7 +295,7 @@ m_mapview(
     modele = c("number"),
     dark_mode = "dark") 
 
-#indiquer que c'est des densit�s pour 100 m
+#indiquer que c'est des densites pour 100 m
 m_mapview(
     predictions=pred %>% filter(presencesaumon!=0),
     rivermap = rn ,
@@ -313,11 +310,8 @@ m_mapview(
 
 ```
 
-
-
-
-Attention dans l'interface il faudra peut être ramener les hauteurs prédites 
-pour que l'utilisateur puisse les voir.
+Attention dans l'interface il faudra peut être ramener les hauteurs 
+prédites pour que l'utilisateur puisse les voir.
 
 ```{r prediction_with_tablenewdata}
 #| label: prediction_with_tablenewdata
@@ -327,7 +321,7 @@ pour que l'utilisateur puisse les voir.
 #| message: FALSE
 # TODO VERIFY; this is currently run in helper model fn_dataset_dam_model
 load(file = file.path(eda_model_path,"eda_devalpomi","data","dataset.Rdata"))
-load(file = file.path(ddatawd,"dam_rios.Rdata")) # here we want the simple one (without colums)
+load(file = file.path(ddatawd,"dam_rios.Rdata")) # here we want the simple one (without colums) i.e. the cumulated impact have not been calculated
 load(file=file.path(ddatawd,"rrp.Rdata")) # predictions
 model_gamma_string <- switch(params$species,
     "saumon" = "msat_lb_glm_gammafinal.Rdata",
@@ -355,7 +349,9 @@ model_habitat <- readRDS(file.path(ddatawd, "model_beta_bayesmprior3slope3.rds")
 resinit <- fn_dataset_model_basin_scenario(
    .sub_basin = params$sous_bassin,
    .tab_scenario = NULL,
-   .var = params$var
+   .var = params$var,
+   .dam_rios = dam_rios,
+   .rrp = rrp
  )
 
  datasetinit <- resinit$dataset
@@ -400,6 +396,8 @@ system.time(newpredinit <- predict_dam_effect(
     .model_habitat = model_habitat
 ))
 save(newpredallzero, newpredinit, file = file.path(ddatawd,"newpred.Rdata"))
+save(datasetallzero, datasetinit, file = file.path(ddatawd,"dataset.Rdata"))
+save(resinit, file = file.path(ddatawd,"resinit.Rdata"))
 ```
 
 
@@ -431,7 +429,7 @@ m_mapview(
     modele = c("number"),
     dark_mode = "dark") 
 
-#indiquer que c'est des densit�s pour 100 m
+#indiquer que c'est des densites pour 100 m
 m_mapview(
     predictions=newpredinit %>% filter(presencesaumon!=0),
     rivermap = rn ,
@@ -454,9 +452,12 @@ m1 <- m_mapview(
 
 
 
-m2 <- m_mapview_dam(
+dam_layer <- create_dam_layer(
     dam_rios_sub. = resinit$dam_rioss,
-    dam_rios_shp. = dam_rios_shp,
+    dam_rios_shp. = dam_rios_shp)
+
+m2 <- m_mapview_dam(
+    layer. = dam_layer,
     dark_mode = "dark")
 
 m1+m2
