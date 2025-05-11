@@ -4,36 +4,44 @@
 library(shiny)
 #options(shiny.trace=TRUE)
 library(bslib)
+library(shinyjs)
+library(shinyFiles)
+library(DT)
+
+library(sf) # st_join
+library(leaflet)
+library(leaflet.extras)
+library(leafem)
+library(leafpop)
+library(mapview)
+
 library(dplyr)
+library(tidyr)
 library(lubridate)
 library(plotly)
 library(histoslider)
 library(rlang)
-#library(shinyjs)
-#library(shinythemes) 
-library(leaflet)
+
 library(ggplot2)
-library(ggdark)
+library(ggdark) # devtools::install_github("nsgrantham/ggdark")
+
+library(stringi) # stri_trans_general 
+library(stringr)
+
+
+#library(chiflights22)
+#library(shinythemes) 
 #library(shinyWidgets) 
 #library(shinycssloaders)
 #library(rhandsontable)
 #library(plotly)
-library(sf) # st_join
 #library(tidyverse)
 #library(shinyalert)
 #library(xlsx)
-library(DT)
-library(stringi) # stri_trans_general 
-library(stringr)
-library(leaflet.extras)
 #library(leaflet.extras2)
 #library(XML)
 #library(RCurl)
-library(leafem)
-library(mapview)
-library(leafpop)
 # mapviewOptions(fgb = FALSE) # this allows leafm but slows down 
-library(tidyr) # pivot_longer
 #library(RPostgreSQL)
 #library(png)
 #library(purrr)
@@ -43,9 +51,13 @@ library(tidyr) # pivot_longer
 #library(curl)
 #library(pool)
 
-# ---------------------
-# colors 
-# ---------------------
+ 
+
+
+options(shiny.fullstacktrace = TRUE)
+
+# colors ---------------------
+
 
 bleu_EV <- "#00218f"
 turquoise_EV <- "#00C9C4"
@@ -62,9 +74,11 @@ SECONDARY <- jaune_EV
 SUCCESS <- turquoise_EV
 DANGER <- orange_EV
 WARNING <- orange_EVf
-# ---------------------
-# R scripts
-# ---------------------
+
+SLIDER_HEIGHT <- 150
+
+# R scripts ---------------------
+
 
 #source("appParts.R")
 #source("startupMessage.R")
@@ -81,12 +95,7 @@ source("functions/tooltip_content.R")
 if (! exists("shiny_deval_list")) load("data/shiny_deval_list.Rdata") # shiny_deval_list
 
 
-
-
-
-# ---------------------
-# data 
-# ---------------------
+# data ---------------------
 
 
 # These are scenario for migration flow (mf), using a calcareous river with constant flow, 
