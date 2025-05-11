@@ -1,19 +1,8 @@
 #pour tester ctrl F3
 #options(shiny.reactlog = TRUE)
-setwd("C:\\workspace\\eda_model\\eda_devalpomi\\shiny")
-library(shiny)
-library(bslib)
-library(dplyr)
-library(lubridate)
-library(plotly)
-#library(chiflights22)
-library(histoslider)
-library(rlang)
-library(ggdark) # devtools::install_github("nsgrantham/ggdark")
-source("global.R")
 
-SLIDER_HEIGHT <- 150
-options(shiny.fullstacktrace = TRUE)
+
+source("global.R")
 
 
 # TODO generate basins
@@ -157,6 +146,7 @@ card_carte_ouvrage_select <- card(
     leafletOutput("carte_ouvrage_select"), # , height = "600px"  
     max_height = 400,
     min_height = 50)
+
 card_tableau_ouvrage_select <- card(
     full_screen = TRUE,
     card_header(
@@ -167,6 +157,7 @@ card_tableau_ouvrage_select <- card(
     min_height = 50,
     div(dataTableOutput("tableau_ouvrage_select"), style = "font-size:80%") # sinon caractères trop gros
 )
+
 card_carte_bassin_gain <- card(
     full_screen = TRUE,
     card_header(
@@ -181,6 +172,7 @@ card_carte_bassin_gain <- card(
     leafletOutput("carte_bassin_gain"), # , height = "600px"  
     max_height = 400,
     min_height = 50)
+
 card_graphique_gain <- card(
     full_screen = TRUE,
     card_header(
@@ -194,6 +186,63 @@ card_graphique_gain <- card(
     plotlyOutput("plotly_gain"),
     max_height = 400,
     min_height = 50)
+
+# Montepomi panels
+
+tabpanelmont1 <- tabPanel("Situation actuelle",    
+    accordion( 
+        id = "accordion_situation_actuelle",
+        open = c("Résumé","Résultats"),
+        accordion_panel(
+            "Résumé",
+            #value = "accordion_panel_resume",
+            uiOutput("value_boxes_montepomi"),
+            open=TRUE),
+        accordion_panel(
+            "Résultats",
+            #value = "accordion_panel_bassin",
+            layout_columns(
+                card_carte_ouvrage_actu, card_tableau_ouvrage_rank
+            ),
+            open=TRUE))) 
+
+tabpanelmont2 <- tabPanel("Scenarios",
+    layout_columns(
+        card_carte_ouvrage_select, card_tableau_ouvrage_select
+    ),
+    layout_columns(
+        card_carte_bassin_gain, card_graphique_gain))
+
+tabpanelmont3 <- tabPanel("Rapport",   
+    layout_columns(              
+        card(
+            selectizeInput(
+                    "selectize_choix_scenario", "Choix des scenarios",
+                    choices = "test.csv",# FALSE TRUE 
+                    selected = NULL,
+                    multiple = TRUE,
+                    options = list(plugins = "remove_button", closeAfterSelect = TRUE)            
+                )%>% tooltip(
+                    bsicons::bs_icon("info-circle", title = "Scénario"),
+                    tooltip_selectize_choix_scenario  
+                )),
+        card(
+                selectizeInput(
+                    inputId ="selectize_choix_scenario_reference", 
+                    label = "Choix du scénario de référence",
+                    choices = "current",
+                    selected = "current",
+                    multiple = TRUE,
+                    options = list(plugins = "clear_button", closeAfterSelect = TRUE))
+            )%>% tooltip(
+                bsicons::bs_icon("info-circle", title = "Scénario référence"),
+                tooltip_selectize_scenario_ref 
+            )),                
+    layout_sidebar(fillable=TRUE,
+        sidebar = sidebar(
+            actionButton("bouton_rapport", label ="Editer rapport"))),
+)      
+
 
 # --------------------------- UI ----------------------------------------------------------
 
@@ -238,58 +287,9 @@ ui <- page_navbar(
         tabsetPanel(
             id = "tabsetpanel_montepomi",
             type= "pills",
-            tabPanel("Situation actuelle",
-                accordion( 
-                    id = "accordion_situation_actuelle",
-                    open = c("Résumé","Résultats"),
-                    accordion_panel(
-                        "Résumé",
-                        #value = "accordion_panel_resume",
-                        uiOutput("value_boxes_montepomi"),
-                        open=TRUE),
-                    accordion_panel(
-                        "Résultats",
-                        #value = "accordion_panel_bassin",
-                        layout_columns(
-                            card_carte_ouvrage_actu, card_tableau_ouvrage_rank
-                        ),
-                        open=TRUE))     
-            ),
-            tabPanel("Scenarios",
-                layout_columns(
-                    card_carte_ouvrage_select, card_tableau_ouvrage_select
-                ),
-                layout_columns(
-                    card_carte_bassin_gain, card_graphique_gain)),
-            tabPanel("Rapport",   
-                layout_columns(              
-                    card(
-                        selectizeInput(
-                                "selectize_choix_scenario", "Choix des scenarios",
-                                choices = "test.csv",# FALSE TRUE 
-                                selected = NULL,
-                                multiple = TRUE,
-                                options = list(plugins = "remove_button", closeAfterSelect = TRUE)            
-                            )%>% tooltip(
-                                bsicons::bs_icon("info-circle", title = "Scénario"),
-                                tooltip_selectize_choix_scenario  
-                            )),
-                    card(
-                        selectizeInput(
-                            inputId ="selectize_choix_scenario_reference", 
-                            label = "Choix du scénario de référence",
-                            choices = "current",
-                            selected = "current",
-                            multiple = TRUE,
-                            options = list(plugins = "clear_button", closeAfterSelect = TRUE))
-                         )%>% tooltip(
-                             bsicons::bs_icon("info-circle", title = "Scénario référence"),
-                             tooltip_selectize_scenario_ref 
-                         )),                
-                layout_sidebar(fillable=TRUE,
-                    sidebar = sidebar(
-                        actionButton("bouton_rapport", label ="Editer rapport"))),
-            )              
+            tabpanelmont1,
+            tabpanelmont2,
+            tabpanelmont3                    
         )),
     nav_item(
         input_dark_mode(id = "dark_mode", mode = "light")
@@ -316,11 +316,11 @@ server <- function(input, output, session) {
   # on the drive.
   observeEvent(input$check_box_choix_ref,{
         if (!input$check_box_choix_ref) {         
-                     updateSelectizeInput(session,
-                      "selectize_choix_scenario_reference", 
-                      choices = c("current","test1.csv","test2.csv"),
-                      selected = "current")
-         }
+          updateSelectizeInput(session,
+              "selectize_choix_scenario_reference", 
+              choices = c("current","test1.csv","test2.csv"),
+              selected = "current")
+        }
       })
   
   output$value_boxes_montepomi <- renderUI({

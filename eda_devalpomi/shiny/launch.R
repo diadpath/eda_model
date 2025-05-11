@@ -1,2 +1,3 @@
 # shiny::runApp(shinyApp(ui,server),launch.browser =TRUE)
+setwd("C:\\workspace\\eda_model\\eda_devalpomi\\shiny")
 shiny::runApp(shinyAppDir(appDir= getwd()),launch.browser =TRUE) # maintenant charge le logo...
