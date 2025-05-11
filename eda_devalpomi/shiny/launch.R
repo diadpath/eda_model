@@ -1,3 +1,16 @@
 # shiny::runApp(shinyApp(ui,server),launch.browser =TRUE)
-setwd("C:\\workspace\\eda_model\\eda_devalpomi\\shiny")
-shiny::runApp(shinyAppDir(appDir= getwd()),launch.browser =TRUE) # maintenant charge le logo...
+getusername <- function() {
+  name <- Sys.info()[["user"]]
+  return(name)
+}
+if (getusername() == "marion.legrand") {
+  eda_model_path <- "D:/Documents/Workspace_eclipse/eda_model"
+  montepomi_path <- "D:/Documents/Workspace_eclipse/montepomi"
+
+} else {
+  eda_model_path <- "C:/workspace/eda_model"
+  montepomi_path <- "C:/workspace/montepomi"
+}
+shiny_path <- file.path(eda_model_path, "eda_devalpomi/shiny")
+ddatawd <- file.path(eda_model_path, "eda_devalpomi/shiny/data")
+shiny::runApp(shinyAppDir(appDir= shiny_path),launch.browser =TRUE) 

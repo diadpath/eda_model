@@ -90,7 +90,11 @@ source("functions/d_filter.R")
 source("functions/d_summarize_devalpomi.R")
 source("functions/tooltip_content.R")
 # montepomi
-# TODO
+# here I'm reusing the function from m_mapview_dam
+# because the id order will be similar to the one in the mapview
+source("functions/m_mapview.R")
+source("functions/m_mapview_dam.R")
+
 
 if (! exists("shiny_deval_list")) load("data/shiny_deval_list.Rdata") # shiny_deval_list
 
@@ -143,6 +147,26 @@ calculation_code_table <- structure(list(`type calculation` = c("Full", "Supleme
             "4_3 = The type of turbine is not known, we use the average mortality of all types of turbines." ,
             "A grid protects the intake")), row.names = c(NA, -21L), class = c("tbl_df", 
         "tbl", "data.frame"))
+
+# montepomi dataset #TODO load dynamically at launch
+
+
+load(file = file.path(ddatawd, "newpred.Rdata"))
+load(file = file.path(ddatawd,"resinit.Rdata"))
+load(file = file.path(ddatawd,"dam_rios_shp.Rdata")) 
+rivers <- resinit$dataset
+layer <- create_dam_layer(
+    dam_rios_sub. = resinit$dam_rioss,
+    dam_rios_shp. = dam_rios_shp
+)
+dam_data <- layer |>
+    sf::st_drop_geometry() |>
+    select( -hpred, -googlemapscoods, -source_h_chute)
+
+
+# newpredallzero, newpredinit resinit
+load(file.path(ddatawd, "rn.Rdata")) # rn
+
 
 # for spinners color to match global color
 options(spinner.color="#92d050") # "#2eb9ce"
