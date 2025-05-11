@@ -555,7 +555,7 @@ fn_dataset_model_basin_scenario <- function(
     # for missing data is now po_obstruction_height.
     # If theres is no new dam coming from .tab_scenario, then 
     # we need to keep the old hpred (same as above)
-    rrps <- left_join(rrps %>% rename(hpredold = hpred),
+    rrps <- left_join(rrps %>% rename(hpred_old = hpred),
       .tab_scenario %>%
         select(id_original, po_obstruction_height) %>%
         rename(hpred_new= po_obstruction_height),
@@ -575,7 +575,8 @@ fn_dataset_model_basin_scenario <- function(
     ) %>%
       mutate(
         po_presence_pass_old = po_presence_pass,
-        po_presence_pass = po_presence_pass_new
+        po_presence_pass = case_when(is.na(po_presence_pass_new) ~po_presence_pass_old,
+                                     .default = po_presence_pass_new)
       )
   }
 
