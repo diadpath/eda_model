@@ -1,49 +1,5 @@
 #' this function will plot the dams, intended to be used in conjunction
 #' with other mapviews
-#' @param dam_rios_shp. A dam rios object with the shpdam slot filled.
-#' @param dam_rios_sub. The subset on the basin
-create_dam_layer <- function(dam_rios_sub., dam_rios_shp.,size = FALSE) {
-  layer <- dam_rios_shp.@shpdam |>
-    st_transform(crs = 4326) |>
-    select(-idsegment) |>
-    inner_join(dam_rios_sub.@datadam, by = join_by(op_id)) |>
-    left_join(
-      dam_rios_sub.@dbeel_view_pass |>
-        select(-all_of(c("id_original", "op_id"))),
-      by = join_by(ob_id)
-    )
-  layer$id <- seq_len(nrow(layer))
-  if (size){
-    layer <- layer |>
-      select(
-        id,
-        # op_id,
-        id_original,
-        op_placename,
-        po_obstruction_height,
-        hpred,
-        po_presence_pass,
-        googlemapscoods,
-        source_h_chute,
-        size)
-      }  else {
-        layer <- layer |>
-          select(
-            id,
-            # op_id,
-            id_original,
-            op_placename,
-            po_obstruction_height,
-            hpred,
-            po_presence_pass,
-            googlemapscoods,
-            source_h_chute
-          )
-      }
-  }
-
-  
-  
   #' Note if radius = TRUE then layer must have a column size
   m_mapview_dam <- function(
     layer.,
@@ -56,8 +12,8 @@ create_dam_layer <- function(dam_rios_sub., dam_rios_shp.,size = FALSE) {
       stop("With radius set to TRUE, layer must have a column named size")
       layer$size <- NA # for getcolor to always work below
     }
-    getlabel <- function(layer, radius) {
-      if (! radius){
+    getlabel <- function(layer, .radius) {
+      if (! .radius){
       layer |>
         mutate(label = sprintf(
           '%s <br>
@@ -72,7 +28,7 @@ create_dam_layer <- function(dam_rios_sub., dam_rios_shp.,size = FALSE) {
           layer$po_obstruction_height,
           layer$hpred,
           layer$source_h_chute,
-          layer$po_presence_pass,
+          layer$po_presence_pass
         )) |>
         pull(label)
       } else {
@@ -97,26 +53,45 @@ create_dam_layer <- function(dam_rios_sub., dam_rios_shp.,size = FALSE) {
           pull(label)
         }
     }
-    getcolor <- function(layer) {
+    getcolor <- function(layer, .radius) {
+      if (.radius){
       mapply(
         FUN = function(pres, h, size) {
           if (h == 0) {
             ifelse (is.na(size), "blue","cyan")
           } else if (pres & !is.na(pres)) {
-            ifelse (is.na(size), "forestgreen","green")
+            ifelse (is.na(size), "darkgreen","green")
           } else if (!pres & !is.na(pres)) {
             ifelse (is.na(size),"red","orange")
           } else {
-            ifelse (is.na(size),"grey","grey90")
+            ifelse (is.na(size),"grey","beige")
           }
         },
         layer$po_presence_pass,
         layer$hpred,
         layer$size
       )
+    } else {
+      mapply(
+          FUN = function(pres, h) {
+            if (h == 0) {
+             "blue"
+            } else if (pres & !is.na(pres)) {
+              "forestgreen"
+            } else if (!pres & !is.na(pres)) {
+              "red"
+            } else {
+              "grey"
+            }
+          },
+          layer$po_presence_pass,
+          layer$hpred
+      )
     }
-    layer$color <- getcolor(layer)
-    layer$label <- getlabel(layer, radius)
+    }
+   
+    layer$color <- getcolor(layer, .radius=radius)
+    layer$label <- getlabel(layer, .radius=radius)
     
     if (radius){
  
@@ -134,7 +109,12 @@ create_dam_layer <- function(dam_rios_sub., dam_rios_shp.,size = FALSE) {
         color = ~color,
         radius = ~size,
         layerId = ~id
-      )
+      ) |>
+      leaflet::addLegend(
+        position="topright",
+        colors = c("blue","cyan","darkgreen","limegreen","red","orange", "grey","beige"),
+        labels = c("h=0, prod", "h=0, prod=0", "Presence passe, prod=0", "Presence passe, prod=0>0", "Pas de passe, prod=0", "Pas de passe, prod=0>0", "h predite, prod=0", "h predite, prod>0"),
+        opacity = 1)
     } else {
       leaflet_map <- leaflet::leaflet() |>
         leaflet::addProviderTiles(switch(dark_mode,
@@ -148,7 +128,12 @@ create_dam_layer <- function(dam_rios_sub., dam_rios_shp.,size = FALSE) {
           color = ~color,
           layerId = ~id,
           clusterOptions = leaflet::markerClusterOptions()
-        ) 
+        ) |>
+        leaflet::addLegend(
+          position="topright",
+          colors = c("blue","forestgreen","red", "grey"),
+          labels = c("h=0", "Avec passe", "Sans passe", "h predite"),
+          opacity = 1)
     }
     
     m <- mapview::mapview()

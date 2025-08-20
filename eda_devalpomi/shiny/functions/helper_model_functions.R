@@ -208,7 +208,7 @@ fn_dataset_model_format <- function(rna.,
 # note : asssigns the content of .dam_rios and .rrp in
 # global environment
 fn_dataset_model <- function(
-    .species = "saumon",
+    .species = "sat",
     .path = ddatawd,
     .con = con,
     .year = 2022,
@@ -315,7 +315,7 @@ predict_dam_effect <- function(
     .dataset,
     .path = ddatawd,
     .year = 2022,
-    .species = "saumon",
+    .species = "sat",
     .model_delta = NULL,
     .model_gamma = NULL,
     .model_habitat = NULL,
@@ -337,8 +337,8 @@ predict_dam_effect <- function(
     "COUESNON"
   .dataset$cl_idbverr <- as.factor(.dataset$cl_idbverr)
 
-  # et ouais qui l'eut cru, on admet le concept pour l'instant peut être améliorer pour ménager
-  # la susceptibilité des ligériens...
+  # et ouais qui l'eut cru, on admet le concept pour l'instant peut etre ameliorer pour manager
+  # la susceptibilite des lieriens...
   .dataset$pred_gamma <- predict(.model_gamma,
     type = "response",
     newdata = .dataset
@@ -361,7 +361,7 @@ predict_dam_effect <- function(
       region = as.factor(region)
     )
 
-  #  if (.species == "saumon") {
+  #  if (.species == "sat") {
   #    # TODO voir si necessaire
   #    newserr1 <- newserr %>% filter(presencesaumon == 1)
   #  } else {
@@ -414,7 +414,7 @@ predict_dam_effect <- function(
 #' this function uses the dam_rios and rrp from globalenv unless .reload
 #' is TRUE, then it will load datawd, .dam_rios
 fn_dataset_model_basin_scenario <- function(
-    .species = "saumon",
+    .species = "sat",
     .path = ddatawd,
     .con = con,
     .year = 2022,
@@ -602,5 +602,53 @@ fn_dataset_model_basin_scenario <- function(
     var. = .var
   )
 
-  return(list(dataset = dataset, dam_rioss = dam_rioss))
+  return(list(dataset = dataset, dam_rioss = dam_rioss, rrps = rrps))
+}
+
+#' this function will build the dataset to be used in m_mapview_dam
+#' @param dam_rios_shp. A dam rios object with the shpdam slot filled.
+#' @param dam_rios_sub. The subset on the basin
+create_dam_layer <- function(dam_rios_sub.,  dam_rios_shp., params.= params, size = FALSE) {
+  
+  layer <- dam_rios_shp.@shpdam |>
+    st_transform(crs = 4326) |>
+    select(-idsegment) |>
+    inner_join(filter(dam_rios_sub.@datadam,is_latest_period), by = join_by(op_id)) |>
+    # note : dam_rios has been filtered on data in test_shiny_server.qmd but not for datadam.
+    # here I only select the latest version, that might need to be changed if we want to
+    # display the history of the dam.
+    left_join(
+      dam_rios_sub.@dbeel_view_pass |> 
+        filter(species == params.$species) |> 
+        select(-all_of(c("id_original", "op_id"))),
+      by = join_by(ob_id)
+    ) 
+  layer$id <- seq_len(nrow(layer))
+  if (size){
+    layer <- layer |>
+      select(
+        id,
+        # op_id,
+        id_original,
+        op_placename,
+        po_obstruction_height,
+        hpred,
+        po_presence_pass,
+        googlemapscoods,
+        source_h_chute,
+        size)
+  }  else {
+    layer <- layer |>
+      select(
+        id,
+        # op_id,
+        id_original,
+        op_placename,
+        po_obstruction_height,
+        hpred,
+        po_presence_pass,
+        googlemapscoods,
+        source_h_chute
+      )
+  }
 }

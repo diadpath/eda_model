@@ -13,4 +13,5 @@ if (getusername() == "marion.legrand") {
 }
 shiny_path <- file.path(eda_model_path, "eda_devalpomi/shiny")
 ddatawd <- file.path(eda_model_path, "eda_devalpomi/shiny/data")
+setwd(shiny_path)
 shiny::runApp(shinyAppDir(appDir= shiny_path),launch.browser =TRUE) 

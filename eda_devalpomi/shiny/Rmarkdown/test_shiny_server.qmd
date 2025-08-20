@@ -7,11 +7,12 @@ format:
 editor: visual
 params:
   server: "distant"  #localhost
-  species: "saumon" # civelle anguille alose lamproie saumon see dbeel_view_pass
+  species: "sat" # civelle anguille alose lamproie saumon see dbeel_view_pass
   year: 2022
   sous_bassin: 
   - "FR232538" 
   - "FR226479"
+  arzal_op_id: "74f87af5-3c23-4254-afbc-2854f1727791"
   var: 
   - "cs_height_10_pco30"
   - "cs_height_14_p"
@@ -20,21 +21,22 @@ params:
 
 Evaluation du rapport pour espece `r params$species`, year = `r params$year`, sous bassin = `r params$sous_bassin` \# TODO internationalisation des noms d'espece dans dbeel_view_pass
 
-```{r qmdhelper}
+```{r}
 #| label: qmdhelper 
 #| echo: FALSE
 #| eval: FALSE
 
 # this is only necessary in eclipse, Rstudio or vscodium should down
 params <- list(server="distant",
-species="saumon",
+species="sat",
 year=2022,
 sous_bassin= c("FR232538", "FR226479"), #"FR209549"
 var=c("cs_height_10_pco30","cs_height_14_p"),
 dam_rios = "dam_rios_p_sp")
+arzal_op_id = "74f87af5-3c23-4254-afbc-2854f1727791"
 ```
 
-```{r init}
+```{r}
 #| label: init
 #| echo: FALSE
 #| warning: FALSE
@@ -163,7 +165,7 @@ con <- dbConnect(Postgres(),
 
 ```
 
-```{r copydata}
+```{r }
 #| label: copydata
 #| echo: FALSE
 #| eval: FALSE
@@ -197,17 +199,22 @@ mapply(FUN=fncopy,files3, MoreArgs = list(path = path3, overwrite = TRUE))
 load(file=file.path(ddatawd,paste0(params$dam_rios,".Rdata")))
 #load(file=file.path(ddatawd,"bv_hydro.Rdata"))
 dam_rios <- get(params$dam_rios)
+# pour vÃ©rifier la source des donnÃ©es
+if (dam_rios@datadam[dam_rios@datadam$op_placename=="Barrage d'Arzal"& !is.na(dam_rios@datadam$op_placename),"op_id"][1]!=params$arzal_op_id) stop("wrong dataset")
 dam_rios@data <- dam_rios@data %>% 
   filter(year==params$year) %>%
   select(-starts_with("cs_height"))
-save(dam_rios, file=ifelse(params$species=="anguille", 
+save(dam_rios, file=ifelse(params$species=="eel", 
   file.path(ddatawd,"dam_rios_ang.Rdata"), 
   file.path(ddatawd,"dam_rios.Rdata")))
 dam_rios_shp <- loadshp(dam_rios)
+# pour verifier la source des donnees
+if (!params$arzal_op_id%in%dam_rios_shp@shpdam$op_id) stop("wrong dataset")
+if (!params$arzal_op_id%in%dam_rios_shp@datadam$op_id) stop("wrong dataset")
 save(dam_rios_shp, file = file.path(ddatawd,"dam_rios_shp.Rdata"))
 ```
 
-```{r generate_datasets}
+```{r }
 #| label: generate_datasets
 #| echo: FALSE
 #| eval: FALSE
@@ -233,7 +240,7 @@ dataset <- fn_dataset_model(
 save(dataset, file = file.path(eda_model_path,"eda_devalpomi","data","dataset.Rdata"))
 ```
 
-```{r prediction}
+```{r }
 #| label: prediction
 #| echo: FALSE
 #| eval: FALSE
@@ -242,20 +249,20 @@ save(dataset, file = file.path(eda_model_path,"eda_devalpomi","data","dataset.Rd
 #| results: 'hide'
 load(file = file.path(eda_model_path,"eda_devalpomi","data","dataset.Rdata"))
 model_gamma_string <- switch(params$species,
-    "saumon" = "msat_lb_glm_gammafinal.Rdata",
-    "anguille" = "TODO",
-    "alose" = NULL,
-    "lamproie" = NULL
+    "sat" = "msat_lb_glm_gammafinal.Rdata",
+    "eel" = "TODO",
+    "ala" = NULL,
+    "lpm" = NULL
 )
 load(file.path(ddatawd, model_gamma_string))
 model_gamma <- get(gsub(".Rdata", "", model_gamma_string))
 rm("model_gamma_string")
 # TODO remove msat_lb_glm_gammafinal
 model_delta_string <- switch(params$species,
-    "saumon" = "msat_lb_glm_deltafinal.Rdata",
-    "alose" = "mala_lb_glm_deltafinal.Rdata",
-    "anguille" = "mang_lb_glm_deltafinal.RData",
-    "lamproie" = "mlpm_lb_glm_deltafinal.Rdata"
+    "sat" = "msat_lb_glm_deltafinal.Rdata",
+    "ala" = "mala_lb_glm_deltafinal.Rdata",
+    "eel" = "mang_lb_glm_deltafinal.RData",
+    "lpm" = "mlpm_lb_glm_deltafinal.Rdata"
 )
 load(file.path(ddatawd, model_delta_string))
 model_delta <- get(gsub(".Rdata", "", model_delta_string))
@@ -275,7 +282,7 @@ pred <- predict_dam_effect(
 save(pred, file = file.path(eda_model_path,"eda_devalpomi","data","pred.Rdata"))
 ```
 
-```{r mapprediction}
+```{r }
 #| label: mapprediction
 #| echo: FALSE
 #| eval: FALSE
@@ -310,13 +317,12 @@ m_mapview(
 
 ```
 
-Attention dans l'interface il faudra peut être ramener les hauteurs 
-prédites pour que l'utilisateur puisse les voir.
+Attention dans l'interface il faudra peut Ãªtre ramener les hauteurs prÃ©dites pour que l'utilisateur puisse les voir.
 
-```{r prediction_with_tablenewdata}
+```{r }
 #| label: prediction_with_tablenewdata
 #| echo: FALSE
-#| eval: TRUE
+#| eval: FALSE
 #| warning: FALSE
 #| message: FALSE
 # TODO VERIFY; this is currently run in helper model fn_dataset_dam_model
@@ -324,20 +330,20 @@ load(file = file.path(eda_model_path,"eda_devalpomi","data","dataset.Rdata"))
 load(file = file.path(ddatawd,"dam_rios.Rdata")) # here we want the simple one (without colums) i.e. the cumulated impact have not been calculated
 load(file=file.path(ddatawd,"rrp.Rdata")) # predictions
 model_gamma_string <- switch(params$species,
-    "saumon" = "msat_lb_glm_gammafinal.Rdata",
-    "anguille" = "TODO",
-    "alose" = NULL,
-    "lamproie" = NULL
+    "sat" = "msat_lb_glm_gammafinal.Rdata",
+    "eel" = "TODO",
+    "ala" = NULL,
+    "lpm" = NULL
 )
 load(file.path(ddatawd, model_gamma_string))
 model_gamma <- get(gsub(".Rdata", "", model_gamma_string))
 rm("model_gamma_string")
 # TODO remove msat_lb_glm_gammafinal
 model_delta_string <- switch(params$species,
-    "saumon" = "msat_lb_glm_deltafinal.Rdata",
-    "alose" = "mala_lb_glm_deltafinal.Rdata",
-    "anguille" = "mang_lb_glm_deltafinal.RData",
-    "lamproie" = "mlpm_lb_glm_deltafinal.Rdata"
+    "sat" = "msat_lb_glm_deltafinal.Rdata",
+    "ala" = "mala_lb_glm_deltafinal.Rdata",
+    "eel" = "mang_lb_glm_deltafinal.RData",
+    "lpm" = "mlpm_lb_glm_deltafinal.Rdata"
 )
 load(file.path(ddatawd, model_delta_string))
 model_delta <- get(gsub(".Rdata", "", model_delta_string))
@@ -345,7 +351,8 @@ rm("model_delta_string")
 model_habitat <- readRDS(file.path(ddatawd, "model_beta_bayesmprior3slope3.rds"))
 
 # generate a dummy dataset (Vilaine) -----------------
-
+# attention this function loads dam_rios and rrp from globalenv unless, .reload
+# this function returns damrioss the dams on the sub basin
 resinit <- fn_dataset_model_basin_scenario(
    .sub_basin = params$sous_bassin,
    .tab_scenario = NULL,
@@ -354,9 +361,11 @@ resinit <- fn_dataset_model_basin_scenario(
    .rrp = rrp
  )
 
+
  datasetinit <- resinit$dataset
  damriosinit <- resinit$dam_rioss
-
+ rrpsinit <- resinit$rrps
+stopifnot("hpred"%in% colnames(rrpsinit))
 
 
 # this will get rid of duplicated values over time
@@ -396,12 +405,12 @@ system.time(newpredinit <- predict_dam_effect(
     .model_habitat = model_habitat
 ))
 save(newpredallzero, newpredinit, file = file.path(ddatawd,"newpred.Rdata"))
-save(datasetallzero, datasetinit, file = file.path(ddatawd,"dataset.Rdata"))
-save(resinit, file = file.path(ddatawd,"resinit.Rdata"))
+save(datasetallzero, datasetinit,  file = file.path(ddatawd,"dataset.Rdata"))
+save(resinit, file = file.path(ddatawd,"resinit.Rdata")) # resinit contains dataset, dam_rioss, and rrps.
+
 ```
 
-
-```{r mappredictionnbasin}
+```{r }
 #| label: mappredictionnbasin
 #| echo: FALSE
 #| eval: TRUE
@@ -412,7 +421,9 @@ load(file=file.path(ddatawd,"dam_rios_shp.Rdata"))
 source(str_c(eda_model_path,"\\eda_devalpomi\\shiny\\functions\\m_mapview.R"))
 source(str_c(eda_model_path,"\\eda_devalpomi\\shiny\\functions\\m_mapview_dam.R"))
 plafond <- function(x, digits){ceiling(x*10^digits)/10^digits}
-
+load(file = file.path(ddatawd,"newpred.Rdata"))
+load(file = file.path(ddatawd,"dataset.Rdata"))
+load(file = file.path(ddatawd,"resinit.Rdata"))
 max_density <- newpredallzero %>%
 pull(density) %>% max() %>% plafond(2)
 
@@ -449,8 +460,6 @@ m1 <- m_mapview(
     rivermap = rn ,
     modele = "gain",
     dark_mode = "dark") 
-
-
 
 dam_layer <- create_dam_layer(
     dam_rios_sub. = resinit$dam_rioss,

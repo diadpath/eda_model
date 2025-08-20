@@ -441,3 +441,4 @@ shiny_deval_list$sat$`Loire-Bretagne`$bv_layer <- shiny_deval_list$sat$`Loire-Br
 
 
 save(shiny_deval_list, file = str_c("C:/workspace/eda_model/eda_devalpomi/shiny/data/", "shiny_deval_list.Rdata"))
+

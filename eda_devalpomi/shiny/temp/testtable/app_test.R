@@ -64,8 +64,8 @@ ui <- fluidPage(
       verbatimTextOutput("textoutput_folder_selected"),
       textInput("input_table_name", label = "Please give a name"),
       verbatimTextOutput("textoutput_table_name"),
-      actionButton("save_btn", "Save Changes"),
-      actionButton("load_btn", "Load Data"),
+      actionButton("save_btn_mont2", "Save Changes"),
+      actionButton("load_btn_mont2", "Load Data"),
       selectInput(
         inputId = "selectinput_load_file",
         label = "Load existing file:",
@@ -73,9 +73,9 @@ ui <- fluidPage(
       )
     ),
     mainPanel(
-      leafletOutput("output_mapview"),
-      DTOutput(outputId = "dtoutput"),
-      actionButton("clear_btn", "Clear table")
+      leafletOutput("carte_ouvrage_select"),
+      DT::dataTableOutput(outputId = "tableau_ouvrage_select"),
+      actionButton("clear_tableau_ouvrage_select", "Clear table")
     )
   )
 )
@@ -97,7 +97,7 @@ server <- function(input, output, session) {
   selected_dam <- reactiveVal(dam_data[0, ])
 
   files <- reactive({
-    input$save_btn
+    input$save_btn_mont2
     if (is.null(input$folder_path_btn)) {
       return(NULL)
     } else {
@@ -118,16 +118,16 @@ server <- function(input, output, session) {
   })
 
 
-  # Render leaflet output_mapview
-  output$output_mapview <- renderLeaflet({
+  # Render leaflet carte_ouvrage_select
+  output$carte_ouvrage_select <- renderLeaflet({
     m_mapview_dam(layer,
       dark_mode = "dark"
     )@map
   })
 
-  # Handle output_mapview click event
-  observeEvent(input$output_mapview_marker_click, {
-    click <- input$output_mapview_marker_click
+  # Handle carte_ouvrage_select click event
+  observeEvent(input$carte_ouvrage_select_marker_click, {
+    click <- input$carte_ouvrage_select_marker_click
     selected_point <- subset(
       dam_data[, c("id", "id_original", "op_placename", "po_obstruction_height", "po_presence_pass")],
       id == click$id
@@ -142,7 +142,7 @@ server <- function(input, output, session) {
   })
 
   # Display selected data
-  output$dtoutput <- renderDT(
+  output$tableau_ouvrage_select <- renderDT(
     datatable(
       data = selected_dam(),
       editable = TRUE,
@@ -152,11 +152,11 @@ server <- function(input, output, session) {
   )
 
 
-  observeEvent(input$dtoutput_cell_edit, {
+  observeEvent(input$tableau_ouvrage_select_cell_edit, {
     selected_dam(
       editData(
         selected_dam(),
-        input$dtoutput_cell_edit, "dtoutput"
+        input$tableau_ouvrage_select_cell_edit, "tableau_ouvrage_select"
       )
     )
   })
@@ -164,7 +164,7 @@ server <- function(input, output, session) {
 
 
   # Save selected dam to a file
-  observeEvent(input$save_btn, {
+  observeEvent(input$save_btn_mont2, {
     if (length(folder_reactive()) == 0 | input$input_table_name == "") {
       showNotification("Il faut sélectionner le dossier et le fichier",
         type = "error"
@@ -196,7 +196,7 @@ server <- function(input, output, session) {
 
   # Load selected file
   observeEvent(
-    input$load_btn,
+    input$load_btn_mont2,
     {
       if (length(folder_reactive()) == 0 | input$selectinput_load_file == "") {
         showNotification("Il faut sélectionner le dossier et le fichier",
@@ -216,7 +216,7 @@ server <- function(input, output, session) {
   )
 
   observeEvent(
-    input$clear_btn,
+    input$clear_tableau_ouvrage_select,
     {
       selected_dam(data.frame(
         dam_data[0, ]

@@ -1,6 +1,25 @@
+
+getusername <- function() {
+  name <- Sys.info()[["user"]]
+  return(name)
+}
+if (getusername() == "marion.legrand") {
+  eda_model_path <- "D:/Documents/Workspace_eclipse/eda_model"
+  montepomi_path <- "D:/Documents/Workspace_eclipse/montepomi"
+  
+} else {
+  eda_model_path <- "C:/workspace/eda_model"
+  montepomi_path <- "C:/workspace/montepomi"
+}
+shiny_path <- file.path(eda_model_path, "eda_devalpomi/shiny")
+ddatawd <- file.path(eda_model_path, "eda_devalpomi/shiny/data")
+setwd(shiny_path)
+
 # ---------------------
 # load packages
 # ---------------------
+
+
 library(shiny)
 #options(shiny.trace=TRUE)
 library(bslib)
@@ -14,6 +33,7 @@ library(leaflet.extras)
 library(leafem)
 library(leafpop)
 library(mapview)
+library(bsicons)
 
 library(dplyr)
 library(tidyr)
@@ -80,8 +100,7 @@ SLIDER_HEIGHT <- 150
 # R scripts ---------------------
 
 
-#source("appParts.R")
-#source("startupMessage.R")
+
 # devalpomi
 source("functions/d_mapview.R")
 source("functions/d_table.R")
@@ -89,13 +108,75 @@ source("functions/d_plotly.R")
 source("functions/d_filter.R")
 source("functions/d_summarize_devalpomi.R")
 source("functions/tooltip_content.R")
+source("functions/helper_model_functions.R")
 # montepomi
 # here I'm reusing the function from m_mapview_dam
 # because the id order will be similar to the one in the mapview
 source("functions/m_mapview.R")
 source("functions/m_mapview_dam.R")
+# modules server 
+
+source("ui/ui_mont1.R")
+source("ui/ui_mont2.R")
+source("ui/ui_mont3.R")
+# additional UI (not in modules)
+
+# chargement des méthodes montepomi / devalpomi (pour les cumulated_dam_impact2)
+ddatawd <- file.path(eda_model_path,"eda_devalpomi/shiny/data")
+setGeneric("loaddb",def=function(object,...) standardGeneric("loaddb"))
+setGeneric("loaddb2",def=function(object,...) standardGeneric("loaddb2"))
+setGeneric("loadrdata",def=function(object,...) standardGeneric("loadrdata"))
+setGeneric("import_column",def=function(object,...) standardGeneric("import_column"))
+setGeneric("import_columns",def=function(object,...) standardGeneric("import_columns"))
+setGeneric("pretty_table",def=function(object,...) standardGeneric("pretty_table"))
+setGeneric("insert_into",def=function(object,...) standardGeneric("insert_into"))
+setGeneric("display",def=function(object,...) standardGeneric("display"))
+setGeneric("cumulated_dam_impact",def=function(object,...) standardGeneric("cumulated_dam_impact"))
+setGeneric("cumulated_dam_impact2",def=function(object,...) standardGeneric("cumulated_dam_impact2"))
+setGeneric("distance_sea",def=function(object,...) standardGeneric("distance_sea"))
+setGeneric("distance_sea_fromnodes",def=function(object,...) standardGeneric("distance_sea_fromnodes"))
+setGeneric("distance_source",def=function(object,...) standardGeneric("distance_source"))
+setGeneric("pass_joined_column",def=function(object,...) standardGeneric("pass_joined_column"))
+setGeneric("loaddb_all",def=function(object,...) standardGeneric("loaddb_all"))
+setGeneric("loaddb_width",def=function(object,...) standardGeneric("loaddb_width"))
+setGeneric("upstream_area",def=function(object,...) standardGeneric("upstream_area"))
+setGeneric("upstream_segments",def=function(object,...) standardGeneric("upstream_segments"))
+setGeneric("stream_order",def=function(object,...) standardGeneric("stream_order"))
+setGeneric("bassin_area",def=function(object,...) standardGeneric("bassin_area"))
+setGeneric("viewvector",def=function(object,...) standardGeneric("viewvector"))
+setGeneric("calculatedensities",def=function(object,...) standardGeneric("calculatedensities"))
+setGeneric("distance_upstream_between_stations",def=function(object,...) standardGeneric("distance_upstream_between_stations"))
+setGeneric("map",def=function(object,...) standardGeneric("map"))
+setGeneric("loadshp",def=function(object,...) standardGeneric("loadshp"))
+setGeneric("decale",def=function(object,...) standardGeneric("decale"))
+setGeneric("exportshape",def=function(object,...) standardGeneric("exportshape"))
+setGeneric("segment_mortality",def=function(object,...) standardGeneric("segment_mortality"))
+setGeneric("result_for_a_drain",def=function(object,...) standardGeneric("result_for_a_drain"))
+setGeneric("turbine_mortality",def=function(object,...) standardGeneric("turbine_mortality"))
+setGeneric("save_to_maria",def=function(object,...) standardGeneric("save_to_maria"))
+setGeneric("silvering_stages",def=function(object,...) standardGeneric("silvering_stages"))
+setGeneric("plot_categorical",def=function(object,...) standardGeneric("plot_categorical"))
+setGeneric("loaddbflow",def=function(object,...) standardGeneric("loaddbflow"))
 
 
+#connection functions for sql (but look at glue_sql for replacement now)
+source(file.path(eda_model_path,"S4/BaseEda.R"))
+source(file.path(eda_model_path,"eda2.4/R/fn_sql_0.r"))
+# function to read sql code
+source(file.path(eda_model_path,"eda2.4/R/fn_sql_readsql.R"))
+source(file.path(eda_model_path,"S4/BaseEdaRios.R"))
+source(file.path(eda_model_path,"S4/BaseEdaRiosRiversegments.R"))
+source(file.path(eda_model_path,"S4/BaseEdaDams.R"))
+source(file.path(eda_model_path,"S4/BaseEdaRiosRiversegmentsDam.R"))
+source(file.path(eda_model_path,"S4/BaseEdaRiosRiversegmentsDbeel.R"))
+source(file.path(eda_model_path,"S4/BaseEdaRiosRiversegmentsDbeelSilver.R"))
+source(file.path(eda_model_path,"S4/BaseEdaRiosRiversegmentsDamTurb.R"))
+
+
+# TODO generate basins
+
+
+source("ui/sidebar_acc.R")
 if (! exists("shiny_deval_list")) load("data/shiny_deval_list.Rdata") # shiny_deval_list
 
 
@@ -148,24 +229,60 @@ calculation_code_table <- structure(list(`type calculation` = c("Full", "Supleme
             "A grid protects the intake")), row.names = c(NA, -21L), class = c("tbl_df", 
         "tbl", "data.frame"))
 
-# montepomi dataset #TODO load dynamically at launch
+# montepomi dataset 
+# TODO calculate values dynamically
+vals <- list(
+  "surface_actuelle"="1000ha",
+  "surface_pristine" = "20000ha",
+  "pourcent_surface"="26%",
+  "Njuv_actuel"= 10000,
+  "Njuv_pristine"= 20000,
+  "pourcent_juv"="50%",
+  "pourcent_passe"="2%")
+# TODO see how to load this dynamically at initialisation
 
 
-load(file = file.path(ddatawd, "newpred.Rdata"))
-load(file = file.path(ddatawd,"resinit.Rdata"))
-load(file = file.path(ddatawd,"dam_rios_shp.Rdata")) 
-rivers <- resinit$dataset
-layer <- create_dam_layer(
-    dam_rios_sub. = resinit$dam_rioss,
-    dam_rios_shp. = dam_rios_shp
-)
-dam_data <- layer |>
-    sf::st_drop_geometry() |>
-    select( -hpred, -googlemapscoods, -source_h_chute)
 
 
-# newpredallzero, newpredinit resinit
+load(file = file.path(eda_model_path, "eda_devalpomi", "data", "dataset.Rdata"))
+load(file = file.path(ddatawd, "dam_rios.Rdata"))
+load(file = file.path(ddatawd,"dam_rios_shp.Rdata")) # TODO check if can be simplified
+load(file = file.path(ddatawd, "result_per_dam.Rdata")) # for rank 1 2 3 individual effect of the most important dams
 load(file.path(ddatawd, "rn.Rdata")) # rn
+load(file = file.path(ddatawd, "rrp.Rdata")) # predictions of height
+
+# chargement de tous les ouvrages
+
+
+
+resinit <- fn_dataset_model_basin_scenario(
+  .sub_basin = NULL, # TODO possibly limit the subbasins here later
+  .tab_scenario = NULL,
+  .var = params$var,
+  .dam_rios = dam_rios,
+  .rrp = rrp
+)
+rivers <- resinit$dataset
+# results for plot
+dam_riosr <- resinit$dam_rioss
+dam_riosr@datadam <-  left_join(resinit$dam_rioss@datadam,
+                                result_per_dam |> select(ob_id,rank_dist,perc_flow,rank, delta),
+                                join_by(ob_id)) |> rename(size = delta)
+# see in create_dam_layer, currently only selected is_latest_period in datadam
+dam_layer <- create_dam_layer(
+  dam_rios_sub. = dam_riosr,
+  dam_rios_shp. = dam_rios_shp,
+  size = TRUE)
+
+# TODO check if this is correct, or I could do something better
+dam_data <- dam_layer |>
+  sf::st_drop_geometry() |>
+  select( -hpred, -googlemapscoods, -source_h_chute)
+# Path to save folder
+
+
+folder_save_root <- file.path(ddatawd, "shinydata")
+dir.create(folder_save_root, showWarnings = FALSE)
 
 
 # for spinners color to match global color
@@ -173,3 +290,29 @@ options(spinner.color="#92d050") # "#2eb9ce"
 
 ## icon por maps
 #mapIcon <- makeIcon("www/images/mapIcon.png", iconWidth = 24, iconHeight =32)
+
+load(file.path(ddatawd, "ui_mont_listbasins.Rdata"))
+
+CHOICES <- list(
+  espece = c(        
+    "Anguille Europeenne" = "eel",
+    "Saumon Atlantique" = "sat",
+    "Grand Alose" = "ala",
+    "Lamproie Marine" = "lpm"
+  ),
+  bassin = c("Tous" ="",ui_mont_listbasins), # list de bassins nommés, voir build/build_data_for_shiny_montepomi.R
+  migration = c(        
+    "Vilaine",
+    "Elorn",
+    "Touques",     
+    "Constant (salmo)"
+  ),
+  repartition = c(
+    "Current",
+    "Pristine",
+    "Transport"
+  ),
+  ouvrages_potentiels =
+    c("FALSE","TRUE")
+)
+
