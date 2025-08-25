@@ -97,6 +97,17 @@ fun_bv <- function(data) {
   return(data)
 }
 
+
+# this function is used to convert code in the shiny app (sat, eel)
+# to the names used in dbeel_view_pass
+convert_code_to_species <- function(code){
+  case_when(code == "sat" ~ "saumon",
+            code == "eel" ~ "anguille",
+            code == "ala" ~ "alose",
+            code == "lpm" ~ "lamproie",
+            .default = "STOP THIS IS WRONG")
+}
+
 pdev <- function(mod) {
   (mod$null.deviance - mod$deviance) / mod$null.deviance
 }
@@ -524,7 +535,7 @@ fn_dataset_model_basin_scenario <- function(
              %within% interval(start = as.POSIXlt(ob_starting_date), end = as.POSIXlt(ob_ending_date)) &
                (strptime(str_c(.year, "-01-01"), format = "%Y-%m-%d") != as.POSIXlt(ob_ending_date))) # 26226
     dam_rioss@dbeel_view_pass <- dam_rioss@dbeel_view_pass |>
-      filter(species == .species)
+      filter(species == convert_code_to_species(.species))
     # here we need to replace the values of height and pass
     # they will be in a new column named po_obstruction_height_new
     # the old ones will be in po_obstruction_heigth_old
@@ -607,11 +618,7 @@ fn_dataset_model_basin_scenario <- function(
 #' @param dam_rios_shp. A dam rios object with the shpdam slot filled.
 #' @param dam_rios_sub. The subset on the basin
 create_dam_layer <- function(dam_rios_sub.,  dam_rios_shp., params., size = FALSE) {
-  species_view_pass = case_when(params.$species == "sat" ~ "saumon",
-                                params.$species == "eel" ~ "anguille",
-                                params.$species == "ala" ~ "alose",
-                                params.$species == "lpm" ~ "lamproie",
-                                .default = "STOP THIS IS WRONG")
+
   layer <- dam_rios_shp.@shpdam |>
     st_transform(crs = 4326) |>
     select(-idsegment) |>
@@ -621,7 +628,7 @@ create_dam_layer <- function(dam_rios_sub.,  dam_rios_shp., params., size = FALS
     # display the history of the dam.
     left_join(
       dam_rios_sub.@dbeel_view_pass |> 
-        filter(species == species_view_pass) |> 
+        filter(species == convert_code_to_species(params.$species)) |> 
         select(-all_of(c("id_original", "op_id"))),
       by = join_by(ob_id)
     ) 
@@ -655,12 +662,10 @@ create_dam_layer <- function(dam_rios_sub.,  dam_rios_shp., params., size = FALS
   }
 }
 
-# this function is used below twice in observeEvent selectize espece and selectize sector
-# updates the reactiveValues resinit, dam_layer, and dam_data 
-# I'm passing the reactiveValues as argument to the function to trigger their update when the function is called
-# (copilot) In a Shiny app, when you're working with a reactiveValues() object inside a function, you do not need to return it to the .GlobalEnv. 
-# Instead, you should pass it as an argument to the function if you want to modify or access it.
 
+
+# this function is used below twice in observeEvent selectize espece and selectize sector
+# updates resfinal, dam_layer, and dam_data and return them
 create_layer_data <- function(.result_per_dam, .dam_rios_shp, .params, resinit, resfinal, dam_layer, dam_data){
   resfinal <- resinit
   # this function can be computed with datasets having or not having (init) the size attribute joined
@@ -684,7 +689,14 @@ create_layer_data <- function(.result_per_dam, .dam_rios_shp, .params, resinit, 
 }
 
 # This function is for the shiny server_mont0.R it calculates the scenario with no dams
-calculate_scenario_zero <- function(resinit, newpred,  params, status){
+# it starts with dam_rios which should have been loaded when first launching the program
+# It loads the model selected in param but not the bayesian model which is too big and loaded at startup.
+# then makes the selection and calculation of cumulated dam impact on a subbasin.
+# It will create a dummy table, based on the data selected which only contain the dams of 
+# the sub basins and sets them to zero.
+# New predictions are performed both for the current state (resinit) and for the 
+# dummy data with dams set to zero resallzero.
+calculate_scenario_zero <- function(dam_rios, newpred,  params, status){
   model_gamma_string <- switch(params$species,
                                "sat" = "msat_lb_glm_gammafinal.Rdata",
                                "eel" = "TODO",
@@ -709,7 +721,7 @@ calculate_scenario_zero <- function(resinit, newpred,  params, status){
     .sub_basin = params$sous_bassin,
     .tab_scenario = NULL,
     .var = params$var,
-    .dam_rios = resinit$dam_rioss,
+    .dam_rios = dam_rios,
     .rrp = rrp
   )
   # running with all dams set to zero
@@ -747,6 +759,7 @@ calculate_scenario_zero <- function(resinit, newpred,  params, status){
     .model_gamma = model_gamma,
     .model_habitat = model_habitat
   )
+  # some predictions go awry.
   plafond <- function(x, digits){ceiling(x*10^digits)/10^digits}
   max_density <- newpredallzero %>%
     pull(density) %>% max() %>% plafond(2)

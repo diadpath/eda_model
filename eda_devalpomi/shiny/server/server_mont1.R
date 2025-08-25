@@ -11,10 +11,11 @@
 
 
 
-
+# input_selectize_espece  ------------------------
 # Setting up a listener for espece, this one applies to both montepomi and devalpomi
 # it creates resinit, which contains dam_rios when tous is selected,
 # or a subset of dam_rios when one or several sectors are selected
+
 observeEvent(
   eventExpr = input$selectize_espece, 
   ignoreInit = FALSE, 
@@ -58,6 +59,7 @@ observeEvent(
         
       } else { # selection d'un bassin
         # running with current dams
+        resinit$dam_rioss <- dam_rios
         ll <- calculate_scenario_zero(resinit, newpred,  isolate(params()), status)
         resinit <- ll$resinit
         newpred <- ll$newpred
@@ -127,11 +129,12 @@ observeEvent(
   })
 
 
-
+# input_selectize_bassin  ------------------------
 # Setting up a listener for secteur
 # The montepomi code is identical to espece...
-observeEvent(eventExpr = input$selectize_bassin, ignoreInit = TRUE, ignoreNULL = TRUE, 
+observeEvent(eventExpr = input$selectize_bassin, ignoreInit = TRUE, ignoreNULL = FALSE, 
              handlerExpr ={
+               par <- isolate(params())
                cat("run input$selectize_secteur \n")
                validate(need(status$connectOK, "Pas de connexion"))
                if (input$nav == "devalpomi") {
@@ -160,6 +163,7 @@ observeEvent(eventExpr = input$selectize_bassin, ignoreInit = TRUE, ignoreNULL =
                  newpred$newpredallzero <- newpredallzero
                  newpred$newpredinit <- newpredinit
                } else { # selection d'un bassin
+                 resinit$dam_rioss <- dam_rios
                  # running with current dams
                  ll <-calculate_scenario_zero(resinit, newpred,  isolate(params()), status)
                  resinit <- ll$resinit

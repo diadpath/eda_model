@@ -113,7 +113,7 @@
       leaflet::addLegend(
         position="topright",
         colors = c("blue","cyan","darkgreen","limegreen","red","orange", "grey","black"),
-        labels = c("h=0, prod", "h=0, prod=0", "Presence passe, prod=0", "Presence passe, prod=0>0", "Pas de passe, prod=0", "Pas de passe, prod=0>0", "h predite, prod=0", "h predite, prod>0"),
+        labels = c("h=0, prod=NA", "h=0, prod !=NA", "Presence passe, prod=NA", "Presence passe, prod !=NA", "Pas de passe, prod=NA", "Pas de passe, prod!=NA", "h predite, prod NA", "h predite, prod!=NA"),
         opacity = 1)
     } else {
       leaflet_map <- leaflet::leaflet() |>
