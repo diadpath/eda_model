@@ -340,10 +340,10 @@ for (i in 1:max(ranked_select$rank)) {
   # this will get rid of duplicated values over time
   
   # need this as the param$species names have been adapted to fit devalpomi and the names in dbeel_view_pass are different
-  species_view_pass = case_when(params$species == "sat ~ "saumon",
-                        params$species == "eel ~ "anguille",
-                        params$species == "ala ~ "alose",
-                        params$species == "lpm ~ "lamproie",
+  species_view_pass = case_when(params$species == "sat" ~ "saumon",
+                        params$species == "eel" ~ "anguille",
+                        params$species == "ala" ~ "alose",
+                        params$species == "lpm" ~ "lamproie",
                         .default ~ "STOP THIS IS WRONG")
                         
 

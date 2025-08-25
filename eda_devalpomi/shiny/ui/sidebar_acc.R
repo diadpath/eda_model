@@ -67,6 +67,12 @@ sidebar_acc <- accordion(
                 tooltip_ouvrages_potentiels
             )
     ),
+    accordion_panel(
+      title = "Connexion",
+      value = "acc_connect",
+      icon = fontawesome::fa("network-wired"),
+      textOutput(outputId = "dbconnexion" ) 
+    ),
     id = "sidebar_acc",
-    open = c("Espece","Bassin")
+    open = c("Espece","Bassin","Connexion")
 )

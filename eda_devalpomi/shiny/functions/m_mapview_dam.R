@@ -60,11 +60,11 @@
           if (h == 0) {
             ifelse (is.na(size), "blue","cyan")
           } else if (pres & !is.na(pres)) {
-            ifelse (is.na(size), "darkgreen","green")
+            ifelse (is.na(size), "darkgreen","limegreen")
           } else if (!pres & !is.na(pres)) {
             ifelse (is.na(size),"red","orange")
           } else {
-            ifelse (is.na(size),"grey","beige")
+            ifelse (is.na(size),"grey","black")
           }
         },
         layer$po_presence_pass,
@@ -112,7 +112,7 @@
       ) |>
       leaflet::addLegend(
         position="topright",
-        colors = c("blue","cyan","darkgreen","limegreen","red","orange", "grey","beige"),
+        colors = c("blue","cyan","darkgreen","limegreen","red","orange", "grey","black"),
         labels = c("h=0, prod", "h=0, prod=0", "Presence passe, prod=0", "Presence passe, prod=0>0", "Pas de passe, prod=0", "Pas de passe, prod=0>0", "h predite, prod=0", "h predite, prod>0"),
         opacity = 1)
     } else {

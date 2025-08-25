@@ -47,6 +47,16 @@ library(ggdark) # devtools::install_github("nsgrantham/ggdark")
 
 library(stringi) # stri_trans_general 
 library(stringr)
+# Necessary for fn_dataset_model_basin_scenario
+library(DBI)
+library(RPostgres)
+library(glue)
+# Bayesian preditions
+library("cmdstanr")
+library("brms")             # Bayesian modeling through Stan
+library("tidybayes")        # Manipulate Stan objects in a tidy way
+
+
 
 
 #library(chiflights22)
@@ -99,27 +109,49 @@ SLIDER_HEIGHT <- 150
 
 # R scripts ---------------------
 
+# functions
 
+# loading all files in functions/
+lff <- list.files("functions",pattern="*.R$", full.names=TRUE, 
+                  ignore.case=TRUE)
+sapply(lff,source,.GlobalEnv)
 
-# devalpomi
-source("functions/d_mapview.R")
-source("functions/d_table.R")
-source("functions/d_plotly.R")
-source("functions/d_filter.R")
-source("functions/d_summarize_devalpomi.R")
-source("functions/tooltip_content.R")
-source("functions/helper_model_functions.R")
-# montepomi
-# here I'm reusing the function from m_mapview_dam
-# because the id order will be similar to the one in the mapview
-source("functions/m_mapview.R")
-source("functions/m_mapview_dam.R")
 # modules server 
 
 source("ui/ui_mont1.R")
 source("ui/ui_mont2.R")
 source("ui/ui_mont3.R")
-# additional UI (not in modules)
+
+# Basins (and sidebar)
+# require prior loading of both ui_mont_listbasins and CHOICES
+# ui_mont_listbasins is a named vecor tous = "",Aber="FR200308",Alagnon="FR214925" 
+load(file.path(ddatawd, "ui_mont_listbasins.Rdata"))
+CHOICES <- list(
+  espece = c(
+    "Saumon Atlantique" = "sat",
+    "Anguille Europeenne" = "eel",
+    "Grand Alose" = "ala",
+    "Lamproie Marine" = "lpm"
+  ),
+  bassin = c("Tous" ="",ui_mont_listbasins), # list de bassins nommés, voir build/build_data_for_shiny_montepomi.R
+  migration = c(        
+    "Vilaine",
+    "Elorn",
+    "Touques",     
+    "Constant (salmo)"
+  ),
+  repartition = c(
+    "Current",
+    "Pristine",
+    "Transport"
+  ),
+  ouvrages_potentiels =
+    c("FALSE","TRUE")
+)
+source("ui/sidebar_acc.R")
+if (! exists("shiny_deval_list")) load("data/shiny_deval_list.Rdata") # shiny_deval_list
+
+
 
 # chargement des méthodes montepomi / devalpomi (pour les cumulated_dam_impact2)
 ddatawd <- file.path(eda_model_path,"eda_devalpomi/shiny/data")
@@ -173,11 +205,6 @@ source(file.path(eda_model_path,"S4/BaseEdaRiosRiversegmentsDbeelSilver.R"))
 source(file.path(eda_model_path,"S4/BaseEdaRiosRiversegmentsDamTurb.R"))
 
 
-# TODO generate basins
-
-
-source("ui/sidebar_acc.R")
-if (! exists("shiny_deval_list")) load("data/shiny_deval_list.Rdata") # shiny_deval_list
 
 
 # data ---------------------
@@ -230,54 +257,18 @@ calculation_code_table <- structure(list(`type calculation` = c("Full", "Supleme
         "tbl", "data.frame"))
 
 # montepomi dataset 
-# TODO calculate values dynamically
-vals <- list(
-  "surface_actuelle"="1000ha",
-  "surface_pristine" = "20000ha",
-  "pourcent_surface"="26%",
-  "Njuv_actuel"= 10000,
-  "Njuv_pristine"= 20000,
-  "pourcent_juv"="50%",
-  "pourcent_passe"="2%")
-# TODO see how to load this dynamically at initialisation
 
-
-
-
-load(file = file.path(eda_model_path, "eda_devalpomi", "data", "dataset.Rdata"))
 load(file = file.path(ddatawd, "dam_rios.Rdata"))
 load(file = file.path(ddatawd,"dam_rios_shp.Rdata")) # TODO check if can be simplified
 load(file = file.path(ddatawd, "result_per_dam.Rdata")) # for rank 1 2 3 individual effect of the most important dams
 load(file.path(ddatawd, "rn.Rdata")) # rn
 load(file = file.path(ddatawd, "rrp.Rdata")) # predictions of height
-
+# There is just one model habitat
+model_habitat <- readRDS(file.path(ddatawd, "model_beta_bayesmprior3slope3.rds"))
 # chargement de tous les ouvrages
 
 
 
-resinit <- fn_dataset_model_basin_scenario(
-  .sub_basin = NULL, # TODO possibly limit the subbasins here later
-  .tab_scenario = NULL,
-  .var = params$var,
-  .dam_rios = dam_rios,
-  .rrp = rrp
-)
-rivers <- resinit$dataset
-# results for plot
-dam_riosr <- resinit$dam_rioss
-dam_riosr@datadam <-  left_join(resinit$dam_rioss@datadam,
-                                result_per_dam |> select(ob_id,rank_dist,perc_flow,rank, delta),
-                                join_by(ob_id)) |> rename(size = delta)
-# see in create_dam_layer, currently only selected is_latest_period in datadam
-dam_layer <- create_dam_layer(
-  dam_rios_sub. = dam_riosr,
-  dam_rios_shp. = dam_rios_shp,
-  size = TRUE)
-
-# TODO check if this is correct, or I could do something better
-dam_data <- dam_layer |>
-  sf::st_drop_geometry() |>
-  select( -hpred, -googlemapscoods, -source_h_chute)
 # Path to save folder
 
 
@@ -291,28 +282,7 @@ options(spinner.color="#92d050") # "#2eb9ce"
 ## icon por maps
 #mapIcon <- makeIcon("www/images/mapIcon.png", iconWidth = 24, iconHeight =32)
 
-load(file.path(ddatawd, "ui_mont_listbasins.Rdata"))
+serveur_postgres <- "distant" # you can change this to "localhost"
 
-CHOICES <- list(
-  espece = c(        
-    "Anguille Europeenne" = "eel",
-    "Saumon Atlantique" = "sat",
-    "Grand Alose" = "ala",
-    "Lamproie Marine" = "lpm"
-  ),
-  bassin = c("Tous" ="",ui_mont_listbasins), # list de bassins nommés, voir build/build_data_for_shiny_montepomi.R
-  migration = c(        
-    "Vilaine",
-    "Elorn",
-    "Touques",     
-    "Constant (salmo)"
-  ),
-  repartition = c(
-    "Current",
-    "Pristine",
-    "Transport"
-  ),
-  ouvrages_potentiels =
-    c("FALSE","TRUE")
-)
+
 

@@ -63,7 +63,15 @@ observeEvent(input$carte_ouvrage_select_marker_click, {
     })
 
 # create a reactive variable which is a table with the structure of dam_data
-selected_dam <- reactiveVal(dam_data[0, ])
+selected_dam <- reactiveVal(
+ value = data.frame("id"=NA,
+                      "id_original"=NA,
+                      "op_placename"=NA,
+                      "po_obstruction_height"=NA,
+                      "po_presence_pass"=NA,
+                      "size"=NA)[0,])
+  
+  
 
 # Display selected data (
 output$tableau_ouvrage_select <- renderDT(

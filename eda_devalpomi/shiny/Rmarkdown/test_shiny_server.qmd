@@ -199,7 +199,7 @@ mapply(FUN=fncopy,files3, MoreArgs = list(path = path3, overwrite = TRUE))
 load(file=file.path(ddatawd,paste0(params$dam_rios,".Rdata")))
 #load(file=file.path(ddatawd,"bv_hydro.Rdata"))
 dam_rios <- get(params$dam_rios)
-# pour vÃ©rifier la source des donnÃ©es
+# pour verifier la source des donne©es
 if (dam_rios@datadam[dam_rios@datadam$op_placename=="Barrage d'Arzal"& !is.na(dam_rios@datadam$op_placename),"op_id"][1]!=params$arzal_op_id) stop("wrong dataset")
 dam_rios@data <- dam_rios@data %>% 
   filter(year==params$year) %>%
@@ -237,7 +237,8 @@ dataset <- fn_dataset_model(
     .var = params$var  
 )
 #str(dataset)
-save(dataset, file = file.path(eda_model_path,"eda_devalpomi","data","dataset.Rdata"))
+save(dataset, file = file.path(ddatawd,
+                               paste0("dataset_", params$species,"_", params$year,".Rdata")))
 ```
 
 ```{r }
@@ -279,7 +280,8 @@ pred <- predict_dam_effect(
     .model_habitat = model_habitat
 )
 
-save(pred, file = file.path(eda_model_path,"eda_devalpomi","data","pred.Rdata"))
+save(pred, file = file.path(ddatawd,
+                            paste0("pred_",params$species,"_", params$year,".Rdata")))
 ```
 
 ```{r }
@@ -317,7 +319,7 @@ m_mapview(
 
 ```
 
-Attention dans l'interface il faudra peut Ãªtre ramener les hauteurs prÃ©dites pour que l'utilisateur puisse les voir.
+Attention dans l'interface il faudra peut être ramener les hauteurs prédites pour que l'utilisateur puisse les voir.
 
 ```{r }
 #| label: prediction_with_tablenewdata
@@ -410,6 +412,8 @@ save(resinit, file = file.path(ddatawd,"resinit.Rdata")) # resinit contains data
 
 ```
 
+save(newpredallzero, file = paste0(ddatawd, "newpredallzero\_", params()\$species,"\_", params()\$year,".Rdata"))
+
 ```{r }
 #| label: mappredictionnbasin
 #| echo: FALSE
@@ -428,6 +432,9 @@ max_density <- newpredallzero %>%
 pull(density) %>% max() %>% plafond(2)
 
 newpredallzero$gain <- newpredallzero$density - newpredinit$density
+newpredallzero$delta <- newpredallzero$pred_n - newpredinit$pred_n
+# Saving for shiny ....
+save(newpredallzero,newpredinit, file = paste0(ddatawd, "newpred_", params$species,"_", params$year,".Rdata"))
 m_mapview(
     predictions=newpredinit %>% filter(presencesaumon!=0),
     rivermap = rn ,
