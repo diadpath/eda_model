@@ -119,7 +119,7 @@
       leaflet_map <- leaflet::leaflet() |>
         leaflet::addProviderTiles(switch(dark_mode,
                                          "dark" = leaflet::providers$CartoDB.DarkMatter,
-                                         "light" = leaflet::providers$Esri.NatGeoWorldMap,
+                                         "light" = leaflet::providers$OpenTopoMap,
                                          group = "fond"
         )) |>
         leaflet::addCircleMarkers(

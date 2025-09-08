@@ -1,8 +1,8 @@
 fun_tableau_ouvrage_rank <- function(resinit, selected_dam=NULL, params.){
-  # fn_dataset_model ne filtre pas les dernières années sur datadam, seulement
-  # au moment du calcul de cumul sur le réseau hydrographique.
-  # pour le moment je choisis de laisser comme ça et de faire le filtre dans le tableau.
-  # Note : la fonction   create_dam_layer fait pareil :  inner_join(filter(dam_rios_sub.@datadam,is_latest_period), by = join_by(op_id)) |>
+  # fn_dataset_model ne filtre pas les derniï¿½res annï¿½es sur datadam, seulement
+  # au moment du calcul de cumul sur le rï¿½seau hydrographique.
+  # pour le moment je choisis de laisser comme ï¿½a et de faire le filtre dans le tableau.
+  # Note : la fonction   m_create_dam_layer fait pareil :  inner_join(filter(dam_rios_sub.@datadam,is_latest_period), by = join_by(op_id)) |>
   table_dam <- resinit$dam_rioss@datadam |> 
     filter(is_latest_period) |>
     left_join(

@@ -42,10 +42,10 @@ status <- reactiveValues(
 
 resinit <- reactiveValues()
 resfinal <- reactiveValues()
-newpred <- reactiveValues(newpredallzero = NULL,newpredinit =NULL)
-dam_data <- reactiveValues()
-dam_layer <- reactiveValues()
-
+newpredreact <- reactiveVal()
+dam_data <- reactiveVal()
+dam_layer <- reactiveVal()
+list_scenario <- reactiveVal()
 
 # We want to use a pool to handle the connexion from the server.
 

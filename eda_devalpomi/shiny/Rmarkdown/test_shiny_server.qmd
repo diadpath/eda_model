@@ -9,9 +9,7 @@ params:
   server: "distant"  #localhost
   species: "sat" # civelle anguille alose lamproie saumon see dbeel_view_pass
   year: 2022
-  sous_bassin: 
-  - "FR232538" 
-  - "FR226479"
+  sous_bassin: NULL
   arzal_op_id: "74f87af5-3c23-4254-afbc-2854f1727791"
   var: 
   - "cs_height_10_pco30"
@@ -78,6 +76,7 @@ load_library("posterior")
 load_library("bayesplot")
 load_library("mapview")
 load_library("glue")
+load_library("plotly")
 # packages for statistical models
 # install.packages("cmdstanr", repos = c('https://stan-dev.r-universe.dev', getOption("repos")))
 
@@ -139,7 +138,7 @@ source(file.path(eda_model_path,"S4/BaseEdaRiosRiversegmentsDbeel.R"))
 source(file.path(eda_model_path,"S4/BaseEdaRiosRiversegmentsDbeelSilver.R"))
 source(file.path(eda_model_path,"S4/BaseEdaRiosRiversegmentsDamTurb.R"))
 # this one will be necessary in shiny repos so we keep it here ...
-source(file.path(eda_model_path,"eda_devalpomi/shiny/functions/helper_model_functions.R"))
+
 
 if (params$server == "localhost"){
   options(eda.dbname= "eda2.3",
@@ -162,6 +161,10 @@ con <- dbConnect(Postgres(),
     port=getOption("eda.port"), 
     user= getOption("eda.user"), 
     password= getOption("eda.password"))
+
+lff <- list.files(file.path(eda_model_path,"eda_devalpomi/shiny/functions"),pattern="*.R$", full.names=TRUE, 
+                  ignore.case=TRUE)
+nothing <- sapply(lff,source,echo =FALSE,.GlobalEnv)
 
 ```
 
@@ -226,6 +229,7 @@ save(dam_rios_shp, file = file.path(ddatawd,"dam_rios_shp.Rdata"))
 #it will also save the calculated dam_rios_2022.Rdata
 # it's intended to be run once
 
+
 dataset <- fn_dataset_model(
     .species=params$species,
     .path = ddatawd,
@@ -248,7 +252,8 @@ save(dataset, file = file.path(ddatawd,
 #| warning: FALSE
 #| message: FALSE
 #| results: 'hide'
-load(file = file.path(eda_model_path,"eda_devalpomi","data","dataset.Rdata"))
+load(file = file.path(ddatawd,
+                               paste0("dataset_", params$species,"_", params$year,".Rdata")))
 model_gamma_string <- switch(params$species,
     "sat" = "msat_lb_glm_gammafinal.Rdata",
     "eel" = "TODO",
@@ -271,13 +276,15 @@ rm("model_delta_string")
 model_habitat <- readRDS(file.path(ddatawd, "model_beta_bayesmprior3slope3.rds"))
 
 
-pred <- predict_dam_effect(
+pred <- m_predict_dam_effect(
     .dataset = dataset,
     .year = params$year,
     .species = params$species,
     .model_delta = model_delta,
     .model_gamma = model_gamma,
-    .model_habitat = model_habitat
+    .model_habitat = model_habitat,
+        .predict_habitat = TRUE,
+    .initial_pred = NULL
 )
 
 save(pred, file = file.path(ddatawd,
@@ -296,19 +303,19 @@ source(str_c(eda_model_path,"\\eda_devalpomi\\shiny\\functions\\m_mapview.R"))
 m_mapview(
     predictions=pred %>% filter(presencesaumon!=0),
     rivermap = rn ,
-    modele = c("habitat"),
+    modele = "habitat",
     dark_mode = "dark") 
 m_mapview(
     predictions=pred %>% filter(presencesaumon!=0),
     rivermap = rn ,
-    modele = c("number"),
+    modele = "pred_n",
     dark_mode = "dark") 
 
 #indiquer que c'est des densites pour 100 m
 m_mapview(
     predictions=pred %>% filter(presencesaumon!=0),
     rivermap = rn ,
-    modele = c("density"),
+    modele = "density",
     dark_mode = "dark") 
 # m_mapview(
 #     predictions=pred,
@@ -320,6 +327,8 @@ m_mapview(
 ```
 
 Attention dans l'interface il faudra peut être ramener les hauteurs prédites pour que l'utilisateur puisse les voir.
+
+TODO tester avec m_calculate_scenario_zero
 
 ```{r }
 #| label: prediction_with_tablenewdata
@@ -390,29 +399,49 @@ datasetallzero <- resallzero$dataset
 
 stopifnot(sum(datasetallzero$cs_height_10_pco30-datasetinit$cs_height_10_pco30)!=0)
 
-system.time(newpredallzero <- predict_dam_effect(
+system.time(newpredallzero <- m_predict_dam_effect(
     .dataset = datasetallzero,
     .year = params$year,
     .species = params$species,
     .model_delta = model_delta,
     .model_gamma = model_gamma,
-    .model_habitat = model_habitat
+    .model_habitat = model_habitat,
+    .predict_habitat = FALSE,
+    .initial_pred = newpredinit
 ))
-system.time(newpredinit <- predict_dam_effect(
+system.time(newpredinit <- m_predict_dam_effect(
     .dataset = datasetinit,
     .year = params$year,
     .species = params$species,
     .model_delta = model_delta,
     .model_gamma = model_gamma,
-    .model_habitat = model_habitat
+    .model_habitat = model_habitat,
+    .predict_habitat = FALSE,
+    .initial_pred = newpredinit
 ))
 save(newpredallzero, newpredinit, file = file.path(ddatawd,"newpred.Rdata"))
 save(datasetallzero, datasetinit,  file = file.path(ddatawd,"dataset.Rdata"))
 save(resinit, file = file.path(ddatawd,"resinit.Rdata")) # resinit contains dataset, dam_rioss, and rrps.
-
+save(newpredallzero, file = paste0(ddatawd, "newpredallzero_", params()$species,"_", params()$year,".Rdata"))
 ```
 
-save(newpredallzero, file = paste0(ddatawd, "newpredallzero\_", params()\$species,"\_", params()\$year,".Rdata"))
+```{r }
+#| label: prediction_for_loire_bretagne
+#| echo: FALSE
+#| eval: FALSE
+#| warning: FALSE
+#| message: FALSE
+
+ ll <-m_calculate_scenario_zero(resinit, 
+                                newpred=list(),  
+                                params, 
+                                status=list(con = con)
+                                )
+  resinit <- ll$resinit
+  newpred <- ll$newpred
+        
+save(newpred, file = file.path(ddatawd,paste0("newpred_", params$species,"_", params$year,".Rdata")))
+```
 
 ```{r }
 #| label: mappredictionnbasin
@@ -428,47 +457,51 @@ plafond <- function(x, digits){ceiling(x*10^digits)/10^digits}
 load(file = file.path(ddatawd,"newpred.Rdata"))
 load(file = file.path(ddatawd,"dataset.Rdata"))
 load(file = file.path(ddatawd,"resinit.Rdata"))
-max_density <- newpredallzero %>%
-pull(density) %>% max() %>% plafond(2)
-
-newpredallzero$gain <- newpredallzero$density - newpredinit$density
-newpredallzero$delta <- newpredallzero$pred_n - newpredinit$pred_n
+# Utilisé pour garder les cartes à la même échelle
+load(file = file.path(ddatawd,"newpred.Rdata"))
+# A list with newpredallzero, newpredinit,  coming from chunk prediction_with_tablenewdata
 # Saving for shiny ....
-save(newpredallzero,newpredinit, file = paste0(ddatawd, "newpred_", params$species,"_", params$year,".Rdata"))
 m_mapview(
-    predictions=newpredinit %>% filter(presencesaumon!=0),
+    predictions=newpred$newpredinit %>% filter(presencesaumon!=0),
     rivermap = rn ,
     modele = c("habitat"),
     dark_mode = "dark") 
     
 m_mapview(
-    predictions=newpredinit %>% filter(presencesaumon!=0),
+    predictions=newpred$newpredinit %>% filter(presencesaumon!=0),
     rivermap = rn ,
-    modele = c("number"),
+    modele = c("pred_n"),
     dark_mode = "dark") 
 
 #indiquer que c'est des densites pour 100 m
 m_mapview(
-    predictions=newpredinit %>% filter(presencesaumon!=0),
+    predictions=newpred$newpredinit %>% filter(presencesaumon!=0),
     rivermap = rn ,
     modele = c("density"),
     dark_mode = "dark",
-    max_density=max_density) 
+    max.=max_density) 
 
 m_mapview(
-    predictions=newpredallzero %>% filter(presencesaumon!=0),
+    predictions=newpred$newpredallzero %>% filter(presencesaumon!=0),
     rivermap = rn ,
     modele = c("density"),
     dark_mode = "dark",
-    max_density=max_density) 
+    max.=max_density) 
+
+m_mapview(
+    predictions=newpred$newpredallzero %>% filter(presencesaumon!=0),
+    rivermap = rn ,
+    modele = c("density"),
+    dark_mode = "dark",
+    max.=max_density) 
 
 m1 <- m_mapview(
     predictions=newpredallzero %>% filter(presencesaumon!=0),
     rivermap = rn ,
-    modele = "gain",
+    modele = "delta_pred_n",
     dark_mode = "dark") 
 
-dam_layer <- create_dam_layer(
+dam_layer <- m_create_dam_layer(
     dam_rios_sub. = resinit$dam_rioss,
     dam_rios_shp. = dam_rios_shp)
 

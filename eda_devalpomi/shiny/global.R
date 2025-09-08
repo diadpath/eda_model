@@ -52,10 +52,11 @@ library(DBI)
 library(RPostgres)
 library(glue)
 # Bayesian preditions
-library("cmdstanr")
-library("brms")             # Bayesian modeling through Stan
-library("tidybayes")        # Manipulate Stan objects in a tidy way
-
+library(cmdstanr)
+library(brms)             # Bayesian modeling through Stan
+library(tidybayes)        # Manipulate Stan objects in a tidy way
+# Markdown report
+library(rmarkdown)
 
 
 
@@ -133,7 +134,7 @@ CHOICES <- list(
     "Grand Alose" = "ala",
     "Lamproie Marine" = "lpm"
   ),
-  bassin = c("Tous" ="",ui_mont_listbasins), # list de bassins nommés, voir build/build_data_for_shiny_montepomi.R
+  bassin = c("Tous" ="",ui_mont_listbasins), # list de bassins nomm?s, voir build/build_data_for_shiny_montepomi.R
   migration = c(        
     "Vilaine",
     "Elorn",
@@ -153,7 +154,7 @@ if (! exists("shiny_deval_list")) load("data/shiny_deval_list.Rdata") # shiny_de
 
 
 
-# chargement des méthodes montepomi / devalpomi (pour les cumulated_dam_impact2)
+# chargement des m?thodes montepomi / devalpomi (pour les cumulated_dam_impact2)
 ddatawd <- file.path(eda_model_path,"eda_devalpomi/shiny/data")
 setGeneric("loaddb",def=function(object,...) standardGeneric("loaddb"))
 setGeneric("loaddb2",def=function(object,...) standardGeneric("loaddb2"))

@@ -44,21 +44,42 @@ card_tableau_ouvrage_select <- card(
         div(dataTableOutput("tableau_ouvrage_select"), style = "font-size:80%"), # sinon caractères trop gros
         actionButton("clear_tableau_ouvrage_select", "Clear table"),
         actionButton("load_ouvrage_aval", "Ouvrage aval"),
-        actionButton("calcul", "Calcul"),
+        actionButton("button_mont2_calcul", "Calcul",  class = "btn-primary btn-lg"),
     ))
+
+choices_prod =  c("Densité actuelle"= "density_actu",
+                  "Production actuelle" = "pred_n_actu",
+                  "Gain de production" = "delta_pred_n",
+                  "Gain de densité" = "delta_density",
+                  "Production scénario" = "pred_n",
+                  "Densité scénario" = "density",
+                  "habitat" = "pred_habitat")
 
 card_carte_bassin_gain <- card(
     full_screen = TRUE,
     card_header(
-        "Gain de production",
+        "Production",
         tooltip(
             bsicons::bs_icon("info-circle", title = "A propos du calcul"),
-            "blabla todo"
+            "Pour afficher le gain cliquer sur le bouton calcul dans le tableau
+            de sélection des ouvrages, pred_n, pred_n_actu, et delta_pred_n sont
+            en nombre de juvéniles pour le scénario actuel, le scénario sans barrage,
+            et le delta entre les deux. density, density_actu et delta density
+            sont les mêmes résultats mais en termes de gain de densité pour 100 m2." 
         ),
         class = "d-flex justify-content-between align-items-center"
     ),
     #plotlyOutput("flight_paths")
-    leafletOutput("carte_bassin_gain"), # , height = "600px"  
+
+    layout_sidebar(fillable = TRUE, 
+                   sidebar = sidebar(
+                   selectInput(inputId = "select_prod_type_mont2",
+                               label = "Choix des variables à afficher",
+                                  choices =  choices_prod,
+                                  selected = choices_prod[6],
+                                  multiple = FALSE,
+                                  )),
+    leafletOutput("carte_bassin_gain")), # , height = "600px"  
     max_height = 400,
     min_height = 50)
 
@@ -83,5 +104,5 @@ tabpanelmont2 <- tabPanel("Scenarios",
         col_widths =c(5,7)
     ),
     layout_columns(
-        card_carte_bassin_gain, card_graphique_gain))
+        card_carte_bassin_gain , card_graphique_gain))
 

@@ -4,13 +4,6 @@
 
 
 
-
-
-
-
-
-
-
 # input_selectize_espece  ------------------------
 # Setting up a listener for espece, this one applies to both montepomi and devalpomi
 # it creates resinit, which contains dam_rios when tous is selected,
@@ -46,32 +39,35 @@ observeEvent(
         resinit$dataset <- dataset
         resinit$dam_rioss <- dam_rios
         # chargement des predictions pour tous les barrages a zezo voir test_shiny_server
-        # the files contains newpredinit and newpredzero
+        # newpred est une liste avec newpredinit and newpredzero
         path <- file.path(ddatawd,
                           paste0("newpred_", par$species,"_", par$year,".Rdata"))
         
         if (! file.exists(path)) stop(paste("the dataset", path, "has not been created, creating it now
                                         need to run the test_shiny_server.Rmd with appropriate params"))
         load(path)
-        # Assigning reactiveValues
-        newpred$newpredallzero <- newpredallzero
-        newpred$newpredinit <- newpredinit
+        # Assigning reactiveVal
+        newpredreact(newpred)
         
       } else { # selection d'un bassin
         # running with current dams
+        # resinit is reset to the whole basin
         resinit$dam_rioss <- dam_rios
-        ll <- calculate_scenario_zero(resinit, newpred,  isolate(params()), status)
-        resinit <- ll$resinit
+        ll <- m_calculate_scenario_zero(dam_rios, newpredreact(),  isolate(params()), status)
+        # uses fn_dataset_model_basin_scenario to restrict to the subbasin
+        resinit <- ll$resinit # resinit now corresponds to subbasin
         newpred <- ll$newpred
+        newpredreact(newpred)
       } # end else 
-      layer_data <- create_layer_data(.result_per_dam = result_per_dam, .dam_rios_shp = dam_rios_shp, .params = isolate(params()), resinit)
-      dam_layer <- layer_data$dam_layer
-      dam_data <- layer_data$dam_data
+      # layer_data corresponds to subbasin or whole basin
+      layer_data <- m_create_layer_data(.result_per_dam = result_per_dam, .dam_rios_shp = dam_rios_shp, .params = isolate(params()), resinit)
+      dam_layer(layer_data$dam_layer)
+      dam_data(layer_data$dam_data)
       resfinal <- layer_data$resfinal
       
       output$carte_ouvrage_actu <- renderLeaflet({
         m <- m_mapview_dam(
-          layer. = dam_layer,
+          layer. = dam_layer(),
           dark_mode = input$dark_mode,
           radius = TRUE)
         m@map
@@ -79,12 +75,21 @@ observeEvent(
       
       output$tableau_ouvrage_rank <- renderDT({
         validate(need(length(reactiveValuesToList(resinit))>0, message= "waiting for initialisation"))
-        validate(need(nrow(dam_layer)>0, message= "waiting for initialisation"))
+        validate(need(nrow(dam_layer())>0, message= "waiting for initialisation"))
         # If the initiation has not been done, resinit is still just a list...
         fun_tableau_ouvrage_rank(resfinal, selected_dam=NULL, params.=params())
       })
-      vals <- calculate_values_for_box(newpred, dam_layer)
-      
+
+      vals <- m_calculate_values_for_box(newpredreact(), dam_layer())
+      list_scenario(list(scenario_0 = list(name = "Pristine",
+                                           newpred = NULL, # always contained in newpred$newpredallzero
+                                           density = vals$mean_density_pristine,
+                                           pred_n = vals$Njuv_pristine),
+                         scenario_1 = list(name= "Current",
+                                           newpred = newpredreact(),
+                                           density = vals$mean_density,
+                                           pred_n = vals$Njuv_actuel
+                         )))
       output$value_boxes_montepomi <- renderUI({
         box_density <- value_box(
           title = "GAIN DE DENSITE",
@@ -159,34 +164,37 @@ observeEvent(eventExpr = input$selectize_bassin, ignoreInit = TRUE, ignoreNULL =
                  if (! file.exists(path)) stop(paste("the dataset", path, "has not been created, creating it now
                                         need to run the test_shiny_server.Rmd with appropriate params"))
                  load(path)
-                 # Assigning reactiveValues
-                 newpred$newpredallzero <- newpredallzero
-                 newpred$newpredinit <- newpredinit
+                 # Assigning reactiveVal
+                 newpredreact(newpred)
+                 
                } else { # selection d'un bassin
-                 resinit$dam_rioss <- dam_rios
                  # running with current dams
-                 ll <-calculate_scenario_zero(resinit, newpred,  isolate(params()), status)
+                 ll <-m_calculate_scenario_zero(dam_rios, newpredreact(),  isolate(params()), status)
                  resinit <- ll$resinit
-                 newpred <- ll$newpred
+                 newpredreact(ll$newpred)
                } # end else 
-               layer_data <- create_layer_data(.result_per_dam = result_per_dam, .dam_rios_shp = dam_rios_shp, .params = isolate(params()), resinit)
-               dam_layer <- layer_data$dam_layer
-               dam_data <- layer_data$dam_data
+               layer_data <- m_create_layer_data(.result_per_dam = result_per_dam, .dam_rios_shp = dam_rios_shp, .params = isolate(params()), resinit)
+               dam_layer(layer_data$dam_layer)
+               dam_data(layer_data$dam_data)
                resfinal <- layer_data$resfinal
+               
                output$carte_ouvrage_actu <- renderLeaflet({
                  cat("debug : re-running leaflet\n")
                  m <- m_mapview_dam(
-                   layer. = dam_layer,
+                   layer. = dam_layer(),
                    dark_mode = input$dark_mode,
                    radius = TRUE)
                  m@map
                }
                )
+               
                output$tableau_ouvrage_rank <- renderDT({
                  # If the initiation has not been done, resinit is still just a list...
                  fun_tableau_ouvrage_rank(resfinal, selected_dam=NULL, params.=params())
                })
-               vals <- calculate_values_for_box(newpred, dam_layer)
+               
+
+               vals <- m_calculate_values_for_box(newpredreact(), dam_layer())
                
                output$value_boxes_montepomi <- renderUI({
                  box_density <- value_box(

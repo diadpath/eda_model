@@ -42,7 +42,7 @@ source(str_c(
   eda_model_path,
   "\\eda_devalpomi\\shiny\\functions\\m_mapview_dam.R"
 ))
-layer <- create_dam_layer(
+layer <- m_create_dam_layer(
   dam_rios_sub. = resinit$dam_rioss,
   dam_rios_shp. = dam_rios_shp
 )
