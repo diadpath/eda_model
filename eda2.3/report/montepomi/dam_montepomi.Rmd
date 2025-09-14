@@ -1576,7 +1576,7 @@ dam_rios@datadam <-
                     !is.na(op_placename)
             )
     )
-
+if (any(dam_rios@datadam$id_original == 'ROE88566')) stop ("Cordemais still there")
 nrow(dam_rios@datadam) # 28740
 # object <- dam_rios # pour débug
 # dam_rios <- loaddb2(dam_rios)

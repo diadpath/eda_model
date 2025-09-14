@@ -46,6 +46,7 @@ observeEvent(
         if (! file.exists(path)) stop(paste("the dataset", path, "has not been created, creating it now
                                         need to run the test_shiny_server.Rmd with appropriate params"))
         load(path)
+        if (! "newpredallzero" %in% names(newpred)) stop("Internal error, newpredallzero should have been calculated in newpred") # bug
         # Assigning reactiveVal
         newpredreact(newpred)
         
@@ -79,7 +80,7 @@ observeEvent(
         # If the initiation has not been done, resinit is still just a list...
         fun_tableau_ouvrage_rank(resfinal, selected_dam=NULL, params.=params())
       })
-
+      browser()
       vals <- m_calculate_values_for_box(newpredreact(), dam_layer())
       list_scenario(list(scenario_0 = list(name = "Pristine",
                                            newpred = NULL, # always contained in newpred$newpredallzero

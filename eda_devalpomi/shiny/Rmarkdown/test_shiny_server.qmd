@@ -435,14 +435,27 @@ save(newpredallzero, file = paste0(ddatawd, "newpredallzero_", params$species,"_
 #| warning: FALSE
 #| message: FALSE
 
- ll <-m_calculate_scenario_zero(resinit, 
+model_delta_string <- switch(params$species,
+    "sat" = "msat_lb_glm_deltafinal.Rdata",
+    "ala" = "mala_lb_glm_deltafinal.Rdata",
+    "eel" = "mang_lb_glm_deltafinal.RData",
+    "lpm" = "mlpm_lb_glm_deltafinal.Rdata"
+)
+load(file.path(ddatawd, model_delta_string))
+model_delta <- get(gsub(".Rdata", "", model_delta_string))
+rm("model_delta_string")
+model_habitat <- readRDS(file.path(ddatawd, "model_beta_bayesmprior3slope3.rds"))
+load(file = file.path(ddatawd,"dam_rios.Rdata"))
+load(file=file.path(ddatawd,"rrp.Rdata")) # predictions
+load(file = file.path(ddatawd,"resinit.Rdata"))
+ll <-m_calculate_scenario_zero(resinit, 
                                 newpred=list(),  
                                 params, 
                                 status=list(con = con)
                                 )
-  resinit <- ll$resinit
-  newpred <- ll$newpred
-        
+resinit <- ll$resinit
+newpred <- ll$newpred
+stopifnot("newpredallzero" %in% names(newpred))        
 save(newpred, file = file.path(ddatawd,paste0("newpred_", params$species,"_", params$year,".Rdata")))
 ```
 
@@ -467,7 +480,7 @@ load(file = file.path(ddatawd,"newpred.Rdata"))
 m_mapview(
     predictions=newpred$newpredinit %>% filter(presencesaumon!=0),
     rivermap = rn ,
-    modele = c("habitat"),
+    modele = c("pred_habitat"),
     dark_mode = "dark") 
     
 m_mapview(
