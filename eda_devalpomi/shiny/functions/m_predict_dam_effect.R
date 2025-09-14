@@ -108,7 +108,7 @@ m_predict_dam_effect <- function(
         q25_n = quantile(n, 0.25, na.rm = TRUE),
         q75_n = quantile(n, 0.75, na.rm = TRUE)
       ) |>
-      mutate(density = pred_delta * pred_gamma / 100)
+      mutate(density = pred_delta * pred_gamma /100)
     # we are joining the long dataset (4000 values per idsegment) to the river dataset
   } else {
     if (.verbose) cat(sprintf("Getting habitat predictions from .initial_pred \n"))
@@ -134,8 +134,8 @@ m_predict_dam_effect <- function(
       inner_join(.initial_pred |> ungroup() |> 
                    select(idsegment, pred_habitat),
                  by = join_by("idsegment")) |>
-      mutate(density = pred_delta * pred_gamma,
-             pred_n = density * pred_habitat * wettedsurfacem2 / 100)
+      mutate(density = pred_delta * pred_gamma/100,
+             pred_n = density * pred_habitat * wettedsurfacem2)
   }
   return(tidy_epred_idsegment_final)
 }

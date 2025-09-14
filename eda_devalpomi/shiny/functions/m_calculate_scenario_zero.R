@@ -99,6 +99,7 @@ m_calculate_scenario_zero <- function(dam_rios, newpred,  params, status){
     .predict_habitat = FALSE,
     .initial_pred = newpredallzero
   )
+
   # pass some values and calculate delta...
   newpredallzero <- m_fn_delta(newpredallzero,newpredinit)
   newpred$newpredallzero <- newpredallzero
