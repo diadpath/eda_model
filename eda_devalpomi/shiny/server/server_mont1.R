@@ -83,8 +83,8 @@ observeEvent(
       vals <- m_calculate_values_for_box(newpredreact(), dam_layer())
       list_scenario(list(scenario_0 = list(name = "Pristine",
                                            newpred = NULL, # always contained in newpred$newpredallzero
-                                           density = vals$mean_density_pristine,
-                                           pred_n = vals$Njuv_pristine),
+                                           density = vals$mean_density_scenario, # this is prisine
+                                           pred_n = vals$Njuv_scenario), # this is prisine
                          scenario_1 = list(name= "Current",
                                            newpred = newpredreact(),
                                            density = vals$mean_density,
@@ -94,7 +94,7 @@ observeEvent(
         box_density <- value_box(
           title = "GAIN DE DENSITE",
           value =  vals$mean_gain_density, 
-          tags$p(sprintf("Densité actuelle %s  sans barrages %s", vals$mean_density,vals$mean_density_pristine)),
+          tags$p(sprintf("Densité actuelle %s  sans barrages %s", vals$mean_density,vals$mean_density_scenario)),
           full_screen = FALSE,
           showcase = bsicons::bs_icon("water"),#               
           fill = TRUE
@@ -106,7 +106,7 @@ observeEvent(
         box_production <- value_box(
           title = "POURCENTAGE PRODUCTION JUVENILES",
           value=vals$pourcent_juv,
-          tags$p(sprintf("Pour une production actuelle de %s et une production sans barrages de %s", vals$Njuv_actuel,vals$Njuv_pristine)),
+          tags$p(sprintf("Pour une production actuelle de %s et une production sans barrages de %s", vals$Njuv_actuel,vals$Njuv_scenario)),
           showcase = bsicons::bs_icon("file-earmark-bar-graph-fill"),
           fill = TRUE #,
           #theme = "bg-gradient-teal-blue"         

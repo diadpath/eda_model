@@ -25,9 +25,9 @@ params <- reactive({
 vals <- reactive(
   list(
   Njuv_actuel= 0,
-  Njuv_pristine= 0,
+  Njuv_scenario= 0,
   mean_density= 0,
-  mean_density_pristine = 0,
+  mean_density_scenario = 0,
   mean_gain_density = 0,
   nb_dam = 0,
   nb_pass = 0,

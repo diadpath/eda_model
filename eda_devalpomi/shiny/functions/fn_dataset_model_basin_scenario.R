@@ -6,6 +6,7 @@
 
 #' this function uses the dam_rios and rrp from globalenv unless .reload
 #' is TRUE, then it will load datawd, .dam_rios
+#' it filters the  year to .year (no more duplicated `dam_rioss@datadam`) and the species to .species in dbeel_view_pass
 fn_dataset_model_basin_scenario <- function(
     .species = "sat",
     .path = ddatawd,
@@ -111,12 +112,6 @@ fn_dataset_model_basin_scenario <- function(
       dam_rioss@dam_rn_dwn$idsegmentsource %in% dam_rioss@data$idsegment,
     ]
     dam_rioss@datadam <- dam_rioss@datadam[dam_rioss@datadam$op_id %in% dam_rioss@dam_rn_dwn$op_id, ]
-    dam_rioss@datadam <- dam_rioss@datadam %>%
-      filter(strptime(str_c(.year, "-01-01"), format = "%Y-%m-%d")
-             %within% interval(start = as.POSIXlt(ob_starting_date), end = as.POSIXlt(ob_ending_date)) &
-               (strptime(str_c(.year, "-01-01"), format = "%Y-%m-%d") != as.POSIXlt(ob_ending_date))) # 26226
-    dam_rioss@dbeel_view_pass <- dam_rioss@dbeel_view_pass |>
-      filter(species == convert_code_to_species(.species))
     # here we need to replace the values of height and pass
     # they will be in a new column named po_obstruction_height_new
     # the old ones will be in po_obstruction_heigth_old
@@ -126,6 +121,15 @@ fn_dataset_model_basin_scenario <- function(
     dam_rioss <- dam_rios
     rrps <- rrp
   }
+  # in any case we filter out the year and the species in dbeel_view_pass
+  # so 
+  dam_rioss@datadam <- dam_rioss@datadam %>%
+    filter(strptime(str_c(.year, "-01-01"), format = "%Y-%m-%d")
+           %within% interval(start = as.POSIXlt(ob_starting_date), end = as.POSIXlt(ob_ending_date)) &
+             (strptime(str_c(.year, "-01-01"), format = "%Y-%m-%d") != as.POSIXlt(ob_ending_date))) # 26226
+  dam_rioss@dbeel_view_pass <- dam_rioss@dbeel_view_pass |>
+    filter(species == convert_code_to_species(.species))
+  
   
   if (!is.null(.tab_scenario)) {
     # la valeur venant de .tab_senario devient po_obstruction_height_new
@@ -191,6 +195,6 @@ fn_dataset_model_basin_scenario <- function(
     species. = .species,
     var. = .var
   )
-  
+  stopifnot(sum(duplicated(dam_rioss@datadam$id_original))==0)
   return(list(dataset = dataset, dam_rioss = dam_rioss, rrps = rrps))
 }

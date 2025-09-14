@@ -171,17 +171,16 @@ observeEvent(input$button_mont2_calcul,
                #  A list with newpredallzero, newpredinit and newpredscenario
                #  Layer data is calculated with resinit so dam_layer will be created using resinit
                layer_data <- m_create_layer_data(.result_per_dam = result_per_dam, .dam_rios_shp = dam_rios_shp, .params = isolate(params()), resinit)
-               dam_layer(layer_data$dam_layer) 
-               # TODO check
-               vals <- m_calculate_values_for_box(newpredreact(), dam_layer())
+           
+               vals <- m_calculate_values_for_box(newpredreact(), layer_data$dam_layer)
                list_scenario <- list_scenario() # the initial values are filled in server_mont1 otherwise each scenario tested adds a new one
                numero_scenario <- as.numeric(gsub("scenario_","",names(list_scenario)[length(names(list_scenario))]))+1 #just adds 1
                
-               list_scenario[paste0("scenario_", numero_scenario)]
-                 list(scenario_0 = list(name =      input$input_table_name,
+               list_scenario[paste0("scenario_", numero_scenario)] <-
+                                   list(name =      input$input_table_name,
                                                     newpred = newpred, 
-                                                    density = vals$mean_density_pristine, # In this context pristine means scenario
-                                                    pred_n = vals$Njuv_pristine))
+                                                    density = vals$mean_density_scenario, 
+                                                    pred_n = vals$Njuv_scenario)
                                                                   
                                                                                     
                # creation d'une liste reactive list_scenario avec les resultats du scenario actuel et ceux du pristine

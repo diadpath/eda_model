@@ -337,8 +337,9 @@ TODO tester avec m_calculate_scenario_zero
 #| warning: FALSE
 #| message: FALSE
 # TODO VERIFY; this is currently run in helper model fn_dataset_dam_model
-load(file = file.path(eda_model_path,"eda_devalpomi","data","dataset.Rdata"))
-load(file = file.path(ddatawd,"dam_rios.Rdata")) # here we want the simple one (without colums) i.e. the cumulated impact have not been calculated
+# load(file = file.path(eda_model_path,"eda_devalpomi","data","dataset.Rdata"))
+load(file = file.path(ddatawd,"dam_rios.Rdata")) 
+#here we want the simple one (without colums) i.e. the cumulated impact have not been calculated
 load(file=file.path(ddatawd,"rrp.Rdata")) # predictions
 model_gamma_string <- switch(params$species,
     "sat" = "msat_lb_glm_gammafinal.Rdata",
@@ -377,15 +378,15 @@ resinit <- fn_dataset_model_basin_scenario(
  damriosinit <- resinit$dam_rioss
  rrpsinit <- resinit$rrps
 stopifnot("hpred"%in% colnames(rrpsinit))
-
+stopifnot(sum(duplicated(damriosinit@datadam$id_original))==0)
 
 # this will get rid of duplicated values over time
 # dummy_table currnenty puts height to zero and does not touch the pass
 dummy_table <- damriosinit@datadam |>
  select(id_original, ob_id, po_obstruction_height) |>
-      left_join(damriosinit@dbeel_view_pass |> 
-                  filter(species==params$species) |>
-                  select(id_original, ob_id, po_presence_pass))
+      left_join(damriosinit@dbeel_view_pass)
+# note the selection of the species in dbeel view pass has been done
+# 
 dummy_table$po_obstruction_height <- 0
 stopifnot(sum(duplicated(dummy_table$id_original))==0)
 
@@ -399,6 +400,17 @@ datasetallzero <- resallzero$dataset
 
 stopifnot(sum(datasetallzero$cs_height_10_pco30-datasetinit$cs_height_10_pco30)!=0)
 
+system.time(newpredinit <- m_predict_dam_effect(
+    .dataset = datasetinit,
+    .year = params$year,
+    .species = params$species,
+    .model_delta = model_delta,
+    .model_gamma = model_gamma,
+    .model_habitat = model_habitat,
+    .predict_habitat = TRUE,
+    .initial_pred = NULL
+))
+
 system.time(newpredallzero <- m_predict_dam_effect(
     .dataset = datasetallzero,
     .year = params$year,
@@ -409,20 +421,11 @@ system.time(newpredallzero <- m_predict_dam_effect(
     .predict_habitat = FALSE,
     .initial_pred = newpredinit
 ))
-system.time(newpredinit <- m_predict_dam_effect(
-    .dataset = datasetinit,
-    .year = params$year,
-    .species = params$species,
-    .model_delta = model_delta,
-    .model_gamma = model_gamma,
-    .model_habitat = model_habitat,
-    .predict_habitat = FALSE,
-    .initial_pred = newpredinit
-))
+
 save(newpredallzero, newpredinit, file = file.path(ddatawd,"newpred.Rdata"))
 save(datasetallzero, datasetinit,  file = file.path(ddatawd,"dataset.Rdata"))
 save(resinit, file = file.path(ddatawd,"resinit.Rdata")) # resinit contains dataset, dam_rioss, and rrps.
-save(newpredallzero, file = paste0(ddatawd, "newpredallzero_", params()$species,"_", params()$year,".Rdata"))
+save(newpredallzero, file = paste0(ddatawd, "newpredallzero_", params$species,"_", params$year,".Rdata"))
 ```
 
 ```{r }
