@@ -54,7 +54,10 @@ observeEvent(
         # running with current dams
         # resinit is reset to the whole basin
         resinit$dam_rioss <- dam_rios
-        ll <- m_calculate_scenario_zero(dam_rios, newpredreact(),  isolate(params()), status)
+        ll <- m_calculate_scenario_zero(dam_rios, 
+                                        newpredreact(),
+                                        isolate(params()), 
+                                        status)
         # uses fn_dataset_model_basin_scenario to restrict to the subbasin
         resinit <- ll$resinit # resinit now corresponds to subbasin
         newpred <- ll$newpred
@@ -156,7 +159,9 @@ observeEvent(eventExpr = input$selectize_bassin, ignoreInit = TRUE, ignoreNULL =
                  load(path)
                  resinit$dataset <- dataset
                  resinit$dam_rioss <- dam_rios
-                 # chargement des predictions pour tous les barrages a zezo voir test_shiny_server
+                 # chargement d'un jeu de données par défaut, correspondant à tous les bassins,
+                 # et contenant des predictions pour tous les barrages a zero et dans la situation actuelle
+                 #  voir test_shiny_server
                  # the files contains newpredinit and newpredzero
                  path <- file.path(ddatawd,
                                    paste0("newpred_", par$species,"_", par$year,".Rdata"))
@@ -169,11 +174,17 @@ observeEvent(eventExpr = input$selectize_bassin, ignoreInit = TRUE, ignoreNULL =
                  
                } else { # selection d'un bassin
                  # running with current dams
-                 ll <-m_calculate_scenario_zero(dam_rios, newpredreact(),  isolate(params()), status)
+                 ll <-m_calculate_scenario_zero(dam_rios, 
+                                                newpredreact(),  
+                                                isolate(params()),
+                                                status)
                  resinit <- ll$resinit
                  newpredreact(ll$newpred)
                } # end else 
-               layer_data <- m_create_layer_data(.result_per_dam = result_per_dam, .dam_rios_shp = dam_rios_shp, .params = isolate(params()), resinit)
+               layer_data <- m_create_layer_data(.result_per_dam = result_per_dam, 
+                                                 .dam_rios_shp = dam_rios_shp, 
+                                                 .params = isolate(params()),
+                                                 resinit)
                dam_layer(layer_data$dam_layer)
                dam_data(layer_data$dam_data)
                resfinal <- layer_data$resfinal

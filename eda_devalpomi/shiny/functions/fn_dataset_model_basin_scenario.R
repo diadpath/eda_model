@@ -1,3 +1,33 @@
+#'Selection du sous bassin ou bassin et passage des données du scenario. Puis lancement `fn_dataset_model_format`.
+#'
+#'=> Chargement des données
+#'
+#'Cette fonction commence par charger rn et rna à partir des Rdata.
+#'Pour ce qui est dam_rios et rrp, ils sont chargés à partir de .globalenv  à moins que .reload soit TRUE.
+#'Elle fitre l'année à l'année en cours (normalement ce n'est plus nécessaire car `dam_rioss@datadam` qui a été sauvé ).
+#'
+#'=> Chargement des données du sous bassin.
+#'
+#'Lorsque .subbasin n'est pas nul, alors il y une première requète pour vérifier si le bassin est un bassin côtier (issea= TRUE).
+#' Si c'est un bassin côtier, alors c'est facile on va chercher dans la table tous les bassins ayant le même seaidsegment.
+#' Si ce n'est pas un bassin côtier, alors il faut aller utiliser une fonction qui prends un peu plus de temps, `france.upstream_segments_rn({the_sub_basin})`. 
+#'
+#'=> Filtration des données sur le sous bassins, pour les données ouvrage @datadam, les idsegments @data et les idsegments aval @damrndown . Filtration également sur @dbeel_view_pass sur l'espèce en cours.
+#'                                       
+#'=> Remplacement des données de hauteur d'ouvrage à partir des données dans .tab_scenario   `.tab_scenario` pour `po_obstruction_height` et `hpred` 
+#' @note  Note pour fn_dataset_model_basin_scenario le paramètre `basin`dans fn_dataset_model_format() est null quand cette fonction est passée à partir de fn_dataset_model_basin_scenario car elle joint dam_rios.@data qui est déjà diminué. 
+#' @param .species defaut "sat"
+#' @param .path defaut ddatawd
+#' @param .year defaut 2022
+#' @param .sub_basin Defaut NULL, le code du sous bassin
+#' @param .tab_scenario Defaut NULL un tableau de données d'ouvrages avec les colonnes id, id_original, op_placename, po_obstruction_height, po_presence_pass
+#' @param .var Defaut NULL, la variable ou les variables d'ouvrages sélectionnées pour effectuer le calcul de cumul d'ouvrages avec la fonction `cumulated_dam_impact2`.
+#' @param .dam_rios Un objet de classe `BaseEdaRiosRiversegmentsDam`
+#' @param .rrp Un jeu de données de prédiction des hauteurs d'ouvrage
+#' @param   .reload Boolean defaut FALSE, faut il recharger les dam_rios et rrp à partir de l'environnement actuel.
+#' @return Une liste avec dataset, le dataset prédict, dam_rioss (dam_rios subset) le jeu de données ouvrage **réduit au bassin sélectionné** et rrps (rrp subset) le jeu de données de prédiction 
+#'des hauteurs d'ouvrages **réduit au bassin sélectionné** 
+
 # params$sous_bassin = "FR212340"
 # params$sous_bassin = "FR219530" # Allier
 # .sub_basin <- c("FR232538", "FR226479")

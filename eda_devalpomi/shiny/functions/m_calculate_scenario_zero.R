@@ -1,22 +1,36 @@
-
-# This function is for the shiny server_mont0.R it calculates the scenario with no dams
-# it starts with dam_rios which should have been loaded when first launching the program
-# It loads the model selected in param but not the bayesian model which is too big and loaded at startup.
-# then makes the selection and calculation of cumulated dam impact on a subbasin.
-# It will create a dummy table, based on the data selected which only contain the dams of 
-# the sub basins and sets them to zero.
-# New predictions are performed both for the current state (resinit) and for the 
-# dummy data with dams set to zero resallzero.
-
-# these values are returned by calculate scenario zero in newpredallzero
-# density_actu <> (newpred$newpredinit$density)
-# pred_n_actu <> (newpred$newpredinit$pred_n)
-# delta_pred_n newpredallzero$pred_n - newpredinit$pred_n
-# delta_density  newpredallzero$density - newpredinit$density
-# pred_n newpredallzero$pred_n,
-# density newpredallzero$density
-
-m_calculate_scenario_zero <- function(dam_rios, newpred,  params, status){
+#' Cette fonction permet de predire l'effet des ouvrages pour la situation actuelle et la situation pristine (sans ouvrage). En pratique elle reproduit le code de génération du jeu de données et de prédiction de l'effet des barrages, testé dans `test_shiny_server.R` dans les chunk `generate datasets` et `prediction` . 
+#' Elle est lancée dans `shiny_server_mont1.R.`
+#' Elle lance différents processus calculés par les fonctions `fn_dataset_model_basin_scenario` et `m_predict_dam_effect`. 
+#' Les données des modèles delta et gamma sont chargées à partir des chaines passées en dur dans la fonction et d'un switch sur param$species pour récupérer le code de l'espèce.
+#' Resinit est d'abord calculé par `fn_dataset_model_basin_scenario`
+#' avec .tab_scenario = NULL dans model_scenario pour calculer la situation actuelle.
+#' Il est  ensuite passé avec un .tab_scenario qui correspond à faire passer à zéro tous les po_obstruction_height.
+#' Ces deux jeux de données sont utilisés pour faire les prédiction, et deux jeux de données newpredallzero et newpredinit sont créés.
+#' @note Note, ces éléments permettent plus tart de calculer les éléments suivants : 
+#'`density_actu <> (newpred$newpredinit$density)
+#' pred_n_actu <> (newpred$newpredinit$pred_n)
+#' delta_pred_n  <>  newpredallzero$pred_n - newpredinit$pred_n
+#' delta_density  <>   newpredallzero$density - newpredinit$density
+#' pred_n  <> newpredallzero$pred_n,
+#'#'density  <> newpredallzero$density`
+#' @param dam_rios. Le jeu de données des ouvrages et des segments de classe dam_rios
+#' @param newpred. Une prediction avec `newpredinit` et `newpredallzero`provenant d'une prédiction 
+#' précedente et passée pour éviter les recalculs
+#' @param params. Une liste pouvant provenir dans shiny de la variable reactive param()
+#' et contenant les éléments species, sous_bassin, year, var (e.g. `c("cs_height_10_pco30" "cs_height_14_p")`
+#' et dam_rios (dam_rios_p_sp) 
+#' @param status. Une valeur réactive (ReactiveValues) contenant les élements con, 
+#' une connection de classe pool et connectOK un booleen correspondant à l'évaluation
+#' de dbGetInfo(con)$valid
+#' @returns La fonction retourne une liste avec les éléments `resinit` un jeu de 
+#' données retourné par `fn_dataset_model_basin_scenario` et 
+#' `newpred` lui même une liste contenant deux éléments, newpredallzero
+#'  (les prédictions sans ouvrage) 
+#' et newpredinit (les  predictions en l'état actuel des ouvrages).
+m_calculate_scenario_zero <- function(dam_rios,
+                                      newpred,
+                                      params,
+                                      status){
   model_gamma_string <- switch(params$species,
                                "sat" = "msat_lb_glm_gammafinal.Rdata",
                                "eel" = "TODO",

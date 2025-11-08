@@ -1,5 +1,6 @@
 
-
+#' Fonction pour récupérer les noms des bassins et les classer à partir de leur code
+#' 
 fun_bv <- function(data) {
   # noms à chercher soit dans name soit dans basin
   # use this to search in code unique(rna$basin)[grep("\\[L",unique(rna$basin))] # nolint

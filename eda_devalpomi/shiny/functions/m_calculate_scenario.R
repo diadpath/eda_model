@@ -1,21 +1,29 @@
-
-# This function calculates the scenario when passing a table of new values for dams in server_mont2.R
-# it starts with dam_rios which should have been loaded when first launching the program
-# It loads the model selected in param but not the bayesian model which is too big and loaded at startup.
-# then makes the selection and calculation of cumulated dam impact on a subbasin.
-# It uses the table with new values to change the values of dam with fn_dataset_model_basin_scenario
-# Predictions are only done for the new scenario (i.e. unlike in m_calculate_scenario_zero which
-# calculates current scenario and pristine scenario )
-
-# these values are returned by calculate scenario zero in newpredallzero
-# density_actu <> (newpred$newpredinit$density)
-# pred_n_actu <> (newpred$newpredinit$pred_n)
-# delta_pred_n  <>  newpredallzero$pred_n - newpredinit$pred_n
-# delta_density  <>   newpredallzero$density - newpredinit$density
-# pred_n  <> newpredallzero$pred_n,
-# density  <> newpredallzero$density
-
-m_calculate_scenario <- function(dam_rios, newpred,  params, status, tab_scenario){
+#' Calcul de l'effet d'un scénario d'effacement d'ouvrages par rapport à la situation actuelle.
+#' @description Cette fonction calcule un scenario lorsqu'on passe une tablede nouvelles valeurs dans server_mont2.R. Elle doit être utilisée pour refaire le calcul des impacts cumulés sur un sous bassin.
+#' Les prédictions sur le même bassin avec m_calculate_scenario_zero
+#' doivent avoir été effectuées pour disposer d'un jeu de données newpred avec newpredallzero et newpredinit.
+#' Elle utilise une table avec des nouvelles données pour refaire la génération d'un dataset de cumuls d'ouvrages à l'aide de la fonction 
+#' `fn_dataset_model_basin_scenario`.
+#' Contrairement à `m_calculate_scenario_zero` cette fonction ne fera des prédictions que pour le nouveau scénario et les stocke en interne dans `resscenario` ensuite elle fait tourner 
+#' m_predict_dam_effect. 
+#' Elle calcule aussi l'écart entre le scénario actuel et le scénario testé à l'aide de `m_fn_delta` 
+#' @param dam_rios Un objet de class dam_rios
+#' @param scenario_zero Un jeu de données généré par `m_calculate_scenario_zero` sur le meme bassin 
+#' @param params Une liste pouvant provenir dans shiny de la variable reactive param()
+#' et contenant les éléments species, sous_bassin, year, var (e.g. `c("cs_height_10_pco30" "cs_height_14_p")`
+#' et dam_rios (dam_rios_p_sp) [NOTE TODO CELUI LA JE DOIS VERIFIER A QUOI IL SERT]
+#' @param status. Une valeur réactive (ReactiveValues) contenant les élements con, 
+#' une connection de classe pool et connectOK un booleen correspondant à l'évaluation
+#' de dbGetInfo(con)$valid
+#' @returns La fonction retourne une liste avec les éléments  `newpred` lui même une liste contenant trois éléments, `newpredallzero`  (les prédictions sans ouvrage provenance newpred passé en entrée) 
+#' `newpredinit` (les  predictions en l'état actuel des ouvrages provenance newpred passé en entrée)
+#' et `newpredscenario` qui correspond à newpredallzero 
+#' auquel on a ajouté un calcul de `delta_pred_n` et  `delta_density` l'écart entre un scenario d'effacement et le scenario actuel.
+m_calculate_scenario <- function(dam_rios,
+                                 previous_pred, 
+                                 params,
+                                 status,
+                                 tab_scenario){
   model_gamma_string <- switch(params$species,
                                "sat" = "msat_lb_glm_gammafinal.Rdata",
                                "eel" = "TODO",

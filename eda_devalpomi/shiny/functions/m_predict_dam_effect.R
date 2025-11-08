@@ -1,15 +1,29 @@
+#' Prédiction de l'effet des ouvrages en combinant les modèles delta
+#'   (`.model_delta`), gamma (`.model_gamma`) et les predictions de surface
+#' d'habitat (`.model_habitat`) . Si `.predict_habitat` est FALSE, alors 
+#' il faut passer un dataset the predictions existante dans `.initial_pred`
+#' et contenant la prédiction de l'effet de l'habitat, colonnes `idsegment,
+#' cl_idbverr, pred_delta, pred_gamma, wettedsurfacem2`. 
+#'  La prédiction est effectuée sur dataset, un objet créé par
+#' `fn_dataset_model` (lancement sur tout) ou  `fn_dataset_model_basin_scenario`.
+#' @param .dataset Un jeu de données pour effectuer les predictions préparé par
+#' `fn_dataset_model_basin_scenario` ou `fn_dataset_model`.
+#' @param .path  Le chemin vers les données `.path <- ddatawd`
+#' @param .year L'année en cours par défaut 2022 les markdown et le shiny `params$year`
+#' @param .species L'espèce en cours défaut "sat" le plus souvent params$species
+#' @param .model_delta Le modèle delta pour l'espèce en cours
+#' @param .model_gamma Le modèle gamma pour l'espèce en cours
+#' @param .model_habitat Le modèle habitat pour l'espèce en cours 
+#' @param .scenario Default NULL, Un tableau avec les colonnes params$scenario
+#' @param .predict_habitat Default FALSE faut il reprédire les habitats, note si c'est
+#' FALSE on ne peut plus calculer  sd_n, q25n, q75n car je n'ai plus les tirages de l'habitat
+#' seulement les résultats.
+#' @param .verbose Default TRUE.
+#' @param .initial_pred Default NULL.
+#' @param draws Le nombre de tirages passés à epred_draws lorsque .predict_habitat n'est pas nul.
+#' @return Un jeu de données avec les prédictions par idsegment et contenant les colonnes
+#'  pred_delta, pred_gamma, pred_habitat, pred_n, (sd_n, q25_n, q75_n).
 
-#  .dataset <- dataset
-#  .path <- ddatawd
-#  .sub_basin <- NULL
-#  .year <- params$year
-#  .species <- params$species
-#  .model_delta <- model_delta
-#  .model_gamma <- model_gamma
-#  .model_habitat <- model_habitat
-#  .scenario=params$scenario
-# .sub_basin = 'FR212340' # Vilaine
-#  .predict_habitat => faut il reprédire les habitats ?
 m_predict_dam_effect <- function(
     .dataset,
     .path = ddatawd,
