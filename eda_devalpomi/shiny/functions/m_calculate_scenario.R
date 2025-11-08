@@ -10,10 +10,10 @@
 # these values are returned by calculate scenario zero in newpredallzero
 # density_actu <> (newpred$newpredinit$density)
 # pred_n_actu <> (newpred$newpredinit$pred_n)
-# delta_pred_n newpredallzero$pred_n - newpredinit$pred_n
-# delta_density  newpredallzero$density - newpredinit$density
-# pred_n newpredallzero$pred_n,
-# density newpredallzero$density
+# delta_pred_n  <>  newpredallzero$pred_n - newpredinit$pred_n
+# delta_density  <>   newpredallzero$density - newpredinit$density
+# pred_n  <> newpredallzero$pred_n,
+# density  <> newpredallzero$density
 
 m_calculate_scenario <- function(dam_rios, newpred,  params, status, tab_scenario){
   model_gamma_string <- switch(params$species,

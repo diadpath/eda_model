@@ -80,7 +80,6 @@ observeEvent(
         # If the initiation has not been done, resinit is still just a list...
         fun_tableau_ouvrage_rank(resfinal, selected_dam=NULL, params.=params())
       })
-      browser()
       vals <- m_calculate_values_for_box(newpredreact(), dam_layer())
       list_scenario(list(scenario_0 = list(name = "Pristine",
                                            newpred = NULL, # always contained in newpred$newpredallzero
