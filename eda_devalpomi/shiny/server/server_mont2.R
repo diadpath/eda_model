@@ -39,9 +39,11 @@ output$textoutput_table_name <- renderText({
 
 # reactive to changes in dam_layer
 output$carte_ouvrage_select <- renderLeaflet({
+  if(!is.null(dam_layer())){
   m_mapview_dam(dam_layer(),
                 dark_mode = input$dark_mode
   )@map
+  }
 })
 
 # Handle carte_ouvrage_select click event
@@ -72,7 +74,7 @@ selected_dam <- reactiveVal(
 
 
 
-# Display selected data (
+# Display selected data 
 output$tableau_ouvrage_select <- renderDT({
   datatable(
     data = selected_dam(),
@@ -82,7 +84,7 @@ output$tableau_ouvrage_select <- renderDT({
   server = TRUE
 )
 
-# Observe the tableau_ouvrage_select edition and modify the select_dam reactive table
+# Observe the tableau_ouvrage_select_edit and modify the select_dam reactive table
 # EditData Edit a data object using the information from the editor in a DataTable
 # info is obtained from input$tableId_cell_edit from Shiny, and is a data frame
 # containing columns row, col, and value
@@ -154,7 +156,7 @@ observeEvent(
   },
   handlerExpr = {
     selected_dam(data.frame(
-      dam_data[0, ]
+      dam_data()[0, ]
     ))
     showNotification("Tableau nettoyé!", type = "message")
   }
@@ -167,7 +169,12 @@ observeEvent(input$button_mont2_calcul,
                validate(need(nrow(selected_dam())>0, "Une sélection des ouvrages par click sur la carte ou chargement d'un scénario est nécessaire"))
     
               # Uses m_calculate_scenario, a different version from m_calculate_scenario_zero which only calculates the scenario with changes in current dams.
-               newpred <- m_calculate_scenario(dam_rios = dam_rios, newpred = newpredreact(),  isolate(params()), status, tab_scenario = selected_dam())
+              #  (i.e. unlike in m_calculate_scenario_zero which calculates current scenario and pristine scenario )
+               newpred <- m_calculate_scenario(dam_rios = dam_rios, 
+                                               newpred = newpredreact(),  
+                                               params= isolate(params()), 
+                                               status, 
+                                               tab_scenario = selected_dam())
                #  A list with newpredallzero, newpredinit and newpredscenario
                #  Layer data is calculated with resinit so dam_layer will be created using resinit
                layer_data <- m_create_layer_data(.result_per_dam = result_per_dam, .dam_rios_shp = dam_rios_shp, .params = isolate(params()), resinit)
@@ -175,7 +182,7 @@ observeEvent(input$button_mont2_calcul,
                vals <- m_calculate_values_for_box(newpredreact(), layer_data$dam_layer)
                list_scenario <- list_scenario() # the initial values are filled in server_mont1 otherwise each scenario tested adds a new one
                numero_scenario <- as.numeric(gsub("scenario_","",names(list_scenario)[length(names(list_scenario))]))+1 #just adds 1
-               
+               browser()
                list_scenario[paste0("scenario_", numero_scenario)] <-
                                    list(name =      input$input_table_name,
                                                     newpred = newpred, 
