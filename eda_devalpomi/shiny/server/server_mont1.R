@@ -60,16 +60,17 @@ observeEvent(
                                         isolate(params()), 
                                         status)
         # uses fn_dataset_model_basin_scenario to restrict to the subbasin
-        resinit <- ll$resinit # resinit now corresponds to subbasin
-        pred <- ll$pred
         predreact(ll)
         finished_subasin_load(TRUE)
       } # end else 
       # layer_data corresponds to subbasin or whole basin
-      layer_data <- m_create_layer_data(.result_per_dam = result_per_dam, .dam_rios_shp = dam_rios_shp, .params = isolate(params()), resinit)
+      layer_data <- m_create_layer_data(.result_per_dam = result_per_dam,
+                                        .dam_rios_shp = dam_rios_shp,
+                                        .params = isolate(params()),
+                                        predreact())
       dam_layer(layer_data$dam_layer)
       dam_data(layer_data$dam_data)
-      resfinal <- layer_data$resfinal
+
       
       output$carte_ouvrage_actu <- renderLeaflet({
         m <- m_mapview_dam(
@@ -83,35 +84,39 @@ observeEvent(
         validate(need(length(reactiveValuesToList(resinit))>0, message= "waiting for initialisation"))
         validate(need(nrow(dam_layer())>0, message= "waiting for initialisation"))
         # If the initiation has not been done, resinit is still just a list...
-        fun_tableau_ouvrage_rank(resfinal, selected_dam=NULL, params.=params())
+        fun_tableau_ouvrage_rank(layer_data$resfinal, selected_dam=NULL, params.=params())
       })
-      vals <- m_calculate_values_for_box(predreact(), dam_layer())
-      list_scenario(list(scenario_0 = list(name = "Pristine",
-                                           pred = NULL, # always contained in pred$predallzero
-                                           density = vals$mean_density_scenario, # this is prisine
-                                           pred_n = vals$Njuv_scenario), # this is prisine
-                         scenario_1 = list(name= "Current",
+      vals <- m_calculate_values_for_box(predactu = predreact()$pred$predactu, 
+                                         predscenario = predreact()$pred$predallzero,
+                                         dam_layer = dam_layer())
+      list_scenario(list(scenario_0 = list(name = "actuel",
+                                           pred = predreact()$pred$predactu, 
+                                           density = vals$mean_density, 
+                                           pred_n = vals$Njuv_actu),
+                         #pristine is the first scenario tested in server_mont_1
+                         scenario_1 = list(name= "pristine",
                                            pred = predreact(),
-                                           density = vals$mean_density,
-                                           pred_n = vals$Njuv_actuel
+                                           density = vals$mean_density_scenario, # this is prisine
+                                           pred_n = vals$Njuv_scenario  # this is prisine
                          )))
       output$value_boxes_montepomi <- renderUI({
         box_density <- value_box(
           title = "GAIN DE DENSITE",
           value =  vals$mean_gain_density, 
-          tags$p(sprintf("Densité actuelle %s  sans barrages %s", vals$mean_density,vals$mean_density_scenario)),
+          tags$p(sprintf("Densité actuelle %s  sans barrages %s", vals$mean_density_actu,vals$mean_density_scenario)),
           full_screen = FALSE,
           showcase = bsicons::bs_icon("water"),#               
           fill = TRUE
         ) %>% 
           tooltip(bsicons::bs_icon("info-circle", title = "Calcul de densité"),
                   sprintf("La densité correspond au nombre de juvéniles pour 100 m2,
-                  la densité max est de %s", vals$max_density))       
+                  la densité max est de %s", vals$max_density_scenario))       
         
         box_production <- value_box(
           title = "POURCENTAGE PRODUCTION JUVENILES",
           value=vals$pourcent_juv,
-          tags$p(sprintf("Pour une production actuelle de %s et une production sans barrages de %s", vals$Njuv_actuel,vals$Njuv_scenario)),
+          tags$p(sprintf("Pour une production actuelle de %s", vals$Njuv_actu)),
+          tags$p(sprintf("sans barrages de %s",vals$Njuv_scenario)),
           showcase = bsicons::bs_icon("file-earmark-bar-graph-fill"),
           fill = TRUE #,
           #theme = "bg-gradient-teal-blue"         
@@ -180,16 +185,14 @@ observeEvent(eventExpr = input$selectize_bassin, ignoreInit = TRUE, ignoreNULL =
                                                 predreact(),  
                                                 isolate(params()),
                                                 status)
-                 resinit <- ll$resinit
                  predreact(ll)
                } # end else 
                layer_data <- m_create_layer_data(.result_per_dam = result_per_dam, 
                                                  .dam_rios_shp = dam_rios_shp, 
                                                  .params = isolate(params()),
-                                                 resinit)
+                                                 predreact())
                dam_layer(layer_data$dam_layer)
                dam_data(layer_data$dam_data)
-               resfinal <- layer_data$resfinal
                
                output$carte_ouvrage_actu <- renderLeaflet({
                  cat("debug : re-running leaflet\n")
@@ -203,30 +206,42 @@ observeEvent(eventExpr = input$selectize_bassin, ignoreInit = TRUE, ignoreNULL =
                
                output$tableau_ouvrage_rank <- renderDT({
                  # If the initiation has not been done, resinit is still just a list...
-                 fun_tableau_ouvrage_rank(resfinal, selected_dam=NULL, params.=params())
+                 fun_tableau_ouvrage_rank(layer_data$resfinal, selected_dam=NULL, params.=params())
                })
                
 
-               vals <- m_calculate_values_for_box(predreact(), dam_layer())
+               vals <- m_calculate_values_for_box(predactu = predreact()$pred$predactu, 
+                                                  predscenario = predreact()$pred$predallzero,
+                                                  dam_layer = dam_layer())
+               list_scenario(list(scenario_0 = list(name = "actuel",
+                                                    pred = predreact()$pred$predactu, 
+                                                    density = vals$mean_density_actu, 
+                                                    pred_n = vals$Njuv_actu),
+                                  #pristine is the first scenario tested in server_mont_1
+                                  scenario_1 = list(name= "pristine",
+                                                    pred = predreact()$pred$predallzero,
+                                                    density = vals$mean_density_scenario, # this is prisine
+                                                    pred_n = vals$Njuv_scenario  # this is prisine
+                                  )))
                
                output$value_boxes_montepomi <- renderUI({
                  box_density <- value_box(
                    title = "GAIN DE DENSITE",
                    value =  vals$mean_gain_density, 
-                   tags$p(sprintf("Densité actuelle %s  sans barrages %s", vals$mean_density,vals$mean_density_pristine)),
+                   tags$p(sprintf("Densité actuelle %s  sans barrages %s", vals$mean_density_actu,vals$mean_density_scenario)),
                    full_screen = FALSE,
                    showcase = bsicons::bs_icon("water"),#               
                    fill = TRUE
                  ) %>% 
                    tooltip(bsicons::bs_icon("info-circle", title = "Calcul de densité"),
                            sprintf("La densité correspond au nombre de juvéniles pour 100 m2,
-                  la densité max est de %s", vals$max_density))       
+                  la densité max est de %s", vals$max_density_scenario))       
                  
                  box_production <- value_box(
                    title = "POURCENTAGE PRODUCTION JUVENILES",
                    value=vals$pourcent_juv,
-                   tags$p(sprintf("Pour une production actuelle de %s", vals$Njuv_actuel)),
-                   tags$p(sprintf("sans barrages de %s",vals$Njuv_pristine)),
+                   tags$p(sprintf("Pour une production actuelle de %s", vals$Njuv_actu)),
+                   tags$p(sprintf("sans barrages de %s",vals$Njuv_scenario)),
                    showcase = bsicons::bs_icon("file-earmark-bar-graph-fill"),
                    fill = TRUE #,
                    #theme = "bg-gradient-teal-blue"         

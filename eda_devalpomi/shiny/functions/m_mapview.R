@@ -1,8 +1,10 @@
-#' @param modele
+#' @param prediction
+#' @param rivermap Le jeu de données rivières (rn par défaut)
+#' @param modèle Le type sortie
 m_mapview <- function(
     predictions,
     rivermap = rn,
-    modele = c("density_actu",
+    output = c("density_actu",
                "pred_n_actu",
                "delta_pred_n",
                "delta_density",
@@ -25,7 +27,7 @@ m_mapview <- function(
           "dark" = c("CartoDB.DarkMatter", "Esri.WorldShadedRelief"),
           "light" = c("Esri.NatGeoWorldMap", "GeoportailFrance.orthos")
         ),
-      zcol = modele
+      zcol = output
     )
   } else {
     m <- mapview(layer,
@@ -34,7 +36,7 @@ m_mapview <- function(
           "dark" = c("CartoDB.DarkMatter", "Esri.WorldShadedRelief"),
           "light" = c("Esri.NatGeoWorldMap", "GeoportailFrance.orthos")
         ),
-      zcol = modele,
+      zcol = output,
       at = pretty(c(0, max.), n = 10)
     )
   }

@@ -1,7 +1,7 @@
 fun_tableau_ouvrage_rank <- function(resinit, selected_dam=NULL, params.){
-  # fn_dataset_model ne filtre pas les derni�res ann�es sur datadam, seulement
-  # au moment du calcul de cumul sur le r�seau hydrographique.
-  # pour le moment je choisis de laisser comme �a et de faire le filtre dans le tableau.
+  # fn_dataset_model ne filtre pas les dernieres annes sur datadam, seulement
+  # au moment du calcul de cumul sur le reseau hydrographique.
+  # pour le moment je choisis de laisser comme ca et de faire le filtre dans le tableau.
   # Note : la fonction   m_create_dam_layer fait pareil :  inner_join(filter(dam_rios_sub.@datadam,is_latest_period), by = join_by(op_id)) |>
   table_dam <- resinit$dam_rioss@datadam |> 
     filter(is_latest_period) |>
@@ -61,53 +61,3 @@ fun_tableau_ouvrage_rank <- function(resinit, selected_dam=NULL, params.){
   # mortalitytable
 }
 
-eel_mortality_size<-function(
-    Dr,
-    Q,
-    N,
-    H,
-    QND,
-    size,
-    typ=c("Kaplan","Francis","Pelton","Ichtyocompatible"))
-{
-  # --- initial tests -----------------------------------------
-  
-  typ[is.na(typ)]<-"NA"
-  if (! all(typ%in%c("Kaplan","Francis","Pelton","Ichtyocompatible"))) 
-    warning(sprintf("typ %s not processed, should be one of 'Kaplan', 'Francis', 'Pelton', 'Ichtyocompatible'", 
-                    unique( typ[!typ%in%c("Kaplan","Francis","Pelton","Ichtyocompatible")])))
-  QND[is.na(QND)]<-"NA"
-  if (! all(QND%in%c("QND","QN","ND","NA"))) {
-    warning(sprintf("QND %s not processed, should be one of 'QND','QN','ND'", 
-                    unique(QND[!QND%in%c("QND","QN","ND")])))
-  }
-  if (size>1) warning("Size >1 : size should be provided in meter")
-  # --- Check types -----------------------------------------	
-  M <- rep(NA,length(typ))
-  indexk <- typ=="Kaplan" & !is.na(typ)
-  indexf <- typ=="Francis" & !is.na(typ)
-  indexp <- typ=="Pelton" & !is.na(typ)
-  indexi <- typ=="Ichtyocompatible" & !is.na(typ)
-  
-  # --- Kaplan ------------------------------------------------
-  idxQND  <-  QND=="QND"
-  idxQN  <-  QND=="QN"
-  idxND  <-  QND=="ND"
-  if (sum(indexk&idxQND)>0) 
-    M[indexk&idxQND] <- pmin(100,12.42*size^1.36*Q[indexk&idxQND]^-0.22*Dr[indexk&idxQND]^-0.10*N[indexk&idxQND]^0.49)
-  if (sum(indexk&idxQN)>0) 
-    M[indexk&idxQN] <- pmin(100,6.59*size^1.63*Q[indexk&idxQN]^-0.24*N[indexk&idxQN]^0.63)
-  if (sum(indexk&idxND)>0) 
-    M[indexk&idxND] <- pmin(100,4.67*size^1.53*Dr[indexk&idxND]^-0.48*N[indexk&idxND]^0.6)
-  # ---  Francis -----------------------------------------------
-  if (sum(indexf)>0)
-    M[indexf]  <-  
-    100*sin((pi/180)*pmin(90,-17.98 + 45.62 *  H[indexf]^0.181 * Dr[indexf]^-0.207 * size^0.224))^2
-  # --- Pelton --------------------------------------------------
-  if (sum(indexp)>0)
-    M[indexp] <- 100
-  # --- ichtyocompatible ----------------------------------------
-  if (sum(indexi)>0)
-    M[indexi] <- 0	
-  return(M)
-}

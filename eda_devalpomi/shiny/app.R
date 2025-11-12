@@ -6,7 +6,7 @@ source("global.R")
 
 
 
-# Montepomi panels
+# Montepomi paElonels
 
 
 # --------------------------- UI ----------------------------------------------------------

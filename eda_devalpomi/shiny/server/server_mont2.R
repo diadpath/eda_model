@@ -172,63 +172,61 @@ observeEvent(input$button_mont2_calcul,
               #  (i.e. unlike in m_calculate_scenario_zero which calculates current scenario and pristine scenario )
               #  # there is a reactive issue there, predreact needs to be that of subbasin
                predscenario <- m_calculate_scenario(dam_rios = dam_rios, 
-                                               previous_pred = predreact(),  
+                                               predlist = predreact(),  
                                                params= isolate(params()), 
                                                status, 
                                                tab_scenario = selected_dam())
                #  A list with predallzero, predactu and predscenario
                #  Layer data is calculated with resinit so dam_layer will be created using resinit
-               browser()
+               predreact(predscenario) # replace the reactive dataset with the current scenario
                layer_data <- m_create_layer_data(.result_per_dam = result_per_dam,
                                                  .dam_rios_shp = dam_rios_shp,
                                                  .params = isolate(params()),
-                                                 predscenario)
-               vals <- m_calculate_values_for_box(predreact(), layer_data$dam_layer)
-               list_scenario <- list_scenario() # the initial values are filled in server_mont1 otherwise each scenario tested adds a new one
+                                                 pred = predscenario)
+               vals <- m_calculate_values_for_box(predactu = predscenario$pred$predactu,
+                                                   predscenario = predscenario$pred$predscenario,
+                                                  dam_layer = dam_layer())
+               browser()
+               if (vals$mean_gain_density_digits == 0) warnings("there is no difference between current scenario and this one ...")
+               list_scenario_temp <- list_scenario() # the initial values are filled in server_mont1 otherwise each scenario tested adds a new one
                # check here that the ba
-               numero_scenario <- as.numeric(gsub("scenario_","",names(list_scenario)[length(names(list_scenario))]))+1 #just adds 1
+               numero_scenario <- as.numeric(gsub("scenario_","",names(list_scenario_temp)[length(names(list_scenario_temp))]))+1 #just adds 1
                # creation d'une liste reactive list_scenario avec les resultats du scenariocurrent, ceux du pristine
                # on y rajoute par itération les noms des scénarios testés, la liste contient aussi la densité actuelle
                # et la densité
                # .... 
-               if (list_scenario$scenario_1$pred_n == vals$Njuv_scenario) warnings("there is no difference between current scenario and this one ...")
-               list_scenario[[paste0("scenario_", numero_scenario)]] <-
+
+               list_scenario_temp[[paste0("scenario_", numero_scenario)]] <-
                                    list(name =      input$input_table_name,
-                                                    pred = pred, 
+                                                    pred = predscenario$pred,predscenario, 
                                                     density = vals$mean_density_scenario, 
                                                     pred_n = vals$Njuv_scenario)
-                                                                  
-                                                                                    
-
-               
-
-               
-               # Lancement du calcul du scénario en cours et ajout à la liste list_scenario
-               
-               # Calcul de la densité moyenne et nombre total, on le met dans la liste
-               
-               # avec un sapply(list_scenario, function(X) X$density) parel pour predn
-               # récupération du nom du scenario actuel, pristine et de tous les scenarios testés
-               # 
-               
-               
-               cat("output_bassin_gain triggered")
-               #validate(need("pred_n" %in% colnames(predallzero), "no gain yet"))
+               # Put it back in the reactive variable.
+               list_scenario(list_scenario_temp)
                
                output$carte_bassin_gain <-  renderLeaflet({ 
                  m_mapview(
-                   predictions=predallzero %>% filter(presencesaumon!=0),
+                   predictions=predscenario$pred$predscenario %>%
+                     left_join(predscenario$resinit$dataset |> select(idsegment, presencesaumon), by=join_by(idsegment)) |>
+                     filter(presencesaumon!=0),
                    rivermap = rn ,
                    modele = input$select_prod_type_mont2,
                    dark_mode = input$dark_mode)@map 
                })
                
+               
                output$plotly_gain <- renderPlotly({
                  scenario <- data.frame(
-                   name = c("scenario 1", "scenario 2", "Effacement total"),
-                   density = c(2,8,10),
-                   number = c(2000,8000,10000))
-                 p <- plotly_gain(scenario)
-                 plotly_base(p, ggplot=FALSE, dark_mode=dark_mode) 
+                   name = sapply(list_scenario(), function(X)X$name),
+                   density = sapply(list_scenario(), function(X)X$density),
+                   number =  sapply(list_scenario(), function(X)X$pred_n))
+                 plotly_base(scenario, ggplot=FALSE, dark_mode=input$dark_mode) 
                })
+            
              })
+
+
+# TODO change the output when the input$select_prod_typemont2 is triggered
+#observeEvent()
+               
+               

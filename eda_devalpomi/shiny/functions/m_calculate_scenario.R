@@ -64,12 +64,11 @@ m_calculate_scenario <- function(dam_rios,
       .model_gamma = model_gamma,
       .model_habitat = model_habitat,
       .predict_habitat =  FALSE,
-      .initial_pred = predlit$pred$predactu)  
+      .initial_pred = predlist$pred$predactu)  
 
   # pass some values and calculate delta...
-  predscenario <- m_fn_delta(predscenario,previous_pred$predactu)
+  predscenario <- m_fn_delta(predscenario, predlist$pred$predactu)
   # addi
-  pred <- previous_pred
-  pred$predscenario <- predscenario
-  return(pred)
+   predlist$pred$predscenario <- predscenario
+  return(predlist)
 }
