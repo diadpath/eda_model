@@ -5,30 +5,30 @@
 #' Resinit est d'abord calculé par `fn_dataset_model_basin_scenario`
 #' avec .tab_scenario = NULL dans model_scenario pour calculer la situation actuelle.
 #' Il est  ensuite passé avec un .tab_scenario qui correspond à faire passer à zéro tous les po_obstruction_height.
-#' Ces deux jeux de données sont utilisés pour faire les prédiction, et deux jeux de données newpredallzero et newpredinit sont créés.
+#' Ces deux jeux de données sont utilisés pour faire les prédiction, et deux jeux de données predallzero et predactu sont créés.
 #' @note Note, ces éléments permettent plus tart de calculer les éléments suivants : 
-#'`density_actu <> (newpred$newpredinit$density)
-#' pred_n_actu <> (newpred$newpredinit$pred_n)
-#' delta_pred_n  <>  newpredallzero$pred_n - newpredinit$pred_n
-#' delta_density  <>   newpredallzero$density - newpredinit$density
-#' pred_n  <> newpredallzero$pred_n,
-#'#'density  <> newpredallzero$density`
-#' @param dam_rios. Le jeu de données des ouvrages et des segments de classe dam_rios
-#' @param newpred. Une prediction avec `newpredinit` et `newpredallzero`provenant d'une prédiction 
+#'`density_actu <> (pred$predactu$density)
+#' pred_n_actu <> (pred$predactu$pred_n)
+#' delta_pred_n  <>  predallzero$pred_n - predactu$pred_n
+#' delta_density  <>   predallzero$density - predactu$density
+#' pred_n  <> predallzero$pred_n,
+#'#'density  <> predallzero$density`
+#' @param dam_rios Le jeu de données des ouvrages et des segments de classe dam_rios
+#' @param predlist Une prediction avec resinit et pred contenant au moins `predactu` et `predallzero`provenant d'une prédiction 
 #' précedente et passée pour éviter les recalculs
-#' @param params. Une liste pouvant provenir dans shiny de la variable reactive param()
+#' @param params Une liste pouvant provenir dans shiny de la variable reactive param()
 #' et contenant les éléments species, sous_bassin, year, var (e.g. `c("cs_height_10_pco30" "cs_height_14_p")`
 #' et dam_rios (dam_rios_p_sp) 
-#' @param status. Une valeur réactive (ReactiveValues) contenant les élements con, 
+#' @param status Une valeur réactive (ReactiveValues) contenant les élements con, 
 #' une connection de classe pool et connectOK un booleen correspondant à l'évaluation
 #' de dbGetInfo(con)$valid
 #' @returns La fonction retourne une liste avec les éléments `resinit` un jeu de 
 #' données retourné par `fn_dataset_model_basin_scenario` et 
-#' `newpred` lui même une liste contenant deux éléments, newpredallzero
+#' `pred` lui même une liste contenant deux éléments, predallzero
 #'  (les prédictions sans ouvrage) 
-#' et newpredinit (les  predictions en l'état actuel des ouvrages).
+#' et predactu (les  predictions en l'état actuel des ouvrages).
 m_calculate_scenario_zero <- function(dam_rios,
-                                      newpred,
+                                      predlist,
                                       params,
                                       status){
   model_gamma_string <- switch(params$species,
@@ -81,8 +81,8 @@ m_calculate_scenario_zero <- function(dam_rios,
   
 
   # here if the m_calculate_scenario_zero is calculated for the first time, newppred is passed as list()
-  if (length(newpred) == 0){
-    newpredallzero <- m_predict_dam_effect(
+  if (length(predlist$pred) == 0){
+    predallzero <- m_predict_dam_effect(
       .dataset = resallzero$dataset,
       .year = params$year,
       .species = params$species,
@@ -92,7 +92,7 @@ m_calculate_scenario_zero <- function(dam_rios,
       .predict_habitat = TRUE,
       .initial_pred =  NULL)
   } else {
-    newpredallzero <- m_predict_dam_effect(
+    predallzero <- m_predict_dam_effect(
       .dataset = resallzero$dataset,
       .year = params$year,
       .species = params$species,
@@ -100,10 +100,10 @@ m_calculate_scenario_zero <- function(dam_rios,
       .model_gamma = model_gamma,
       .model_habitat = model_habitat,
       .predict_habitat =  FALSE,
-      .initial_pred = newpred$newpredallzero)  
+      .initial_pred = predlist$pred$predallzero)  
   }
   
-  newpredinit <- m_predict_dam_effect(
+  predactu <- m_predict_dam_effect(
     .dataset = resinit$dataset,
     .year = params$year,
     .species = params$species,
@@ -111,13 +111,10 @@ m_calculate_scenario_zero <- function(dam_rios,
     .model_gamma = model_gamma,
     .model_habitat = model_habitat,
     .predict_habitat = FALSE,
-    .initial_pred = newpredallzero
+    .initial_pred = predallzero
   )
 
   # pass some values and calculate delta...
-  newpredallzero <- m_fn_delta(newpredallzero,newpredinit)
-  newpred$newpredallzero <- newpredallzero
-  newpred$newpredinit <- newpredinit
-  newpred <- newpred
-  return(list("resinit" = resinit, "newpred" = newpred))
+  predallzero <- m_fn_delta(predallzero,predactu)
+  return(list("resinit" = resinit, "pred" = list("predallzero"=predallzero, "predactu"=predactu)))
 }

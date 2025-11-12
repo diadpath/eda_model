@@ -40,13 +40,15 @@ status <- reactiveValues(
   connectOK = FALSE
 )
 
+
+
 resinit <- reactiveValues()
 resfinal <- reactiveValues()
-newpredreact <- reactiveVal()
+predreact <- reactiveVal()
 dam_data <- reactiveVal()
 dam_layer <- reactiveVal()
 list_scenario <- reactiveVal()
-
+finished_subasin_load <- reactiveVal(TRUE)
 # We want to use a pool to handle the connexion from the server.
 
 load_database <- function(serveur_postgres, status) {	

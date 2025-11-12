@@ -39,29 +39,31 @@ observeEvent(
         resinit$dataset <- dataset
         resinit$dam_rioss <- dam_rios
         # chargement des predictions pour tous les barrages a zezo voir test_shiny_server
-        # newpred est une liste avec newpredinit and newpredzero
+        # pred est une liste avec predactu and predzero
         path <- file.path(ddatawd,
-                          paste0("newpred_", par$species,"_", par$year,".Rdata"))
+                          paste0("pred_", par$species,"_", par$year,".Rdata"))
         
         if (! file.exists(path)) stop(paste("the dataset", path, "has not been created, creating it now
                                         need to run the test_shiny_server.Rmd with appropriate params"))
         load(path)
-        if (! "newpredallzero" %in% names(newpred)) stop("Internal error, newpredallzero should have been calculated in newpred") # bug
+        if (! "predallzero" %in% names(pred)) stop("Internal error, predallzero should have been calculated in pred") # bug
         # Assigning reactiveVal
-        newpredreact(newpred)
+        predreact(list("resinit" = resinit, "pred" = pred))
         
       } else { # selection d'un bassin
+        finished_subasin_load(FALSE)
         # running with current dams
         # resinit is reset to the whole basin
         resinit$dam_rioss <- dam_rios
         ll <- m_calculate_scenario_zero(dam_rios, 
-                                        newpredreact(),
+                                        predreact(),
                                         isolate(params()), 
                                         status)
         # uses fn_dataset_model_basin_scenario to restrict to the subbasin
         resinit <- ll$resinit # resinit now corresponds to subbasin
-        newpred <- ll$newpred
-        newpredreact(newpred)
+        pred <- ll$pred
+        predreact(ll)
+        finished_subasin_load(TRUE)
       } # end else 
       # layer_data corresponds to subbasin or whole basin
       layer_data <- m_create_layer_data(.result_per_dam = result_per_dam, .dam_rios_shp = dam_rios_shp, .params = isolate(params()), resinit)
@@ -83,13 +85,13 @@ observeEvent(
         # If the initiation has not been done, resinit is still just a list...
         fun_tableau_ouvrage_rank(resfinal, selected_dam=NULL, params.=params())
       })
-      vals <- m_calculate_values_for_box(newpredreact(), dam_layer())
+      vals <- m_calculate_values_for_box(predreact(), dam_layer())
       list_scenario(list(scenario_0 = list(name = "Pristine",
-                                           newpred = NULL, # always contained in newpred$newpredallzero
+                                           pred = NULL, # always contained in pred$predallzero
                                            density = vals$mean_density_scenario, # this is prisine
                                            pred_n = vals$Njuv_scenario), # this is prisine
                          scenario_1 = list(name= "Current",
-                                           newpred = newpredreact(),
+                                           pred = predreact(),
                                            density = vals$mean_density,
                                            pred_n = vals$Njuv_actuel
                          )))
@@ -162,24 +164,24 @@ observeEvent(eventExpr = input$selectize_bassin, ignoreInit = TRUE, ignoreNULL =
                  # chargement d'un jeu de données par défaut, correspondant à tous les bassins,
                  # et contenant des predictions pour tous les barrages a zero et dans la situation actuelle
                  #  voir test_shiny_server
-                 # the files contains newpredinit and newpredzero
+                 # the files contains predactu and predzero
                  path <- file.path(ddatawd,
-                                   paste0("newpred_", par$species,"_", par$year,".Rdata"))
+                                   paste0("pred_", par$species,"_", par$year,".Rdata"))
                  
                  if (! file.exists(path)) stop(paste("the dataset", path, "has not been created, creating it now
                                         need to run the test_shiny_server.Rmd with appropriate params"))
                  load(path)
                  # Assigning reactiveVal
-                 newpredreact(newpred)
+                 predreact(list("resinit" = resinit, "pred" = pred))
                  
                } else { # selection d'un bassin
                  # running with current dams
                  ll <-m_calculate_scenario_zero(dam_rios, 
-                                                newpredreact(),  
+                                                predreact(),  
                                                 isolate(params()),
                                                 status)
                  resinit <- ll$resinit
-                 newpredreact(ll$newpred)
+                 predreact(ll)
                } # end else 
                layer_data <- m_create_layer_data(.result_per_dam = result_per_dam, 
                                                  .dam_rios_shp = dam_rios_shp, 
@@ -205,7 +207,7 @@ observeEvent(eventExpr = input$selectize_bassin, ignoreInit = TRUE, ignoreNULL =
                })
                
 
-               vals <- m_calculate_values_for_box(newpredreact(), dam_layer())
+               vals <- m_calculate_values_for_box(predreact(), dam_layer())
                
                output$value_boxes_montepomi <- renderUI({
                  box_density <- value_box(

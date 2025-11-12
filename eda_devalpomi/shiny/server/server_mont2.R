@@ -167,26 +167,26 @@ observeEvent(input$button_mont2_calcul,
              { 
 
                validate(need(nrow(selected_dam())>0, "Une sélection des ouvrages par click sur la carte ou chargement d'un scénario est nécessaire"))
-    
+               req(finished_subasin_load()) # Attend que le chargement du sous-bassin soit terminé
               # Uses m_calculate_scenario, a different version from m_calculate_scenario_zero which only calculates the scenario with changes in current dams.
               #  (i.e. unlike in m_calculate_scenario_zero which calculates current scenario and pristine scenario )
-               newpred <- m_calculate_scenario(dam_rios = dam_rios, 
-                                               newpred = newpredreact(),  
+              #  # there is a reactive issue there, predreact needs to be that of subbasin
+               predscenario <- m_calculate_scenario(dam_rios = dam_rios, 
+                                               previous_pred = predreact(),  
                                                params= isolate(params()), 
                                                status, 
                                                tab_scenario = selected_dam())
-               #  A list with newpredallzero, newpredinit and newpredscenario
+               #  A list with predallzero, predactu and predscenario
                #  Layer data is calculated with resinit so dam_layer will be created using resinit
+               browser()
                layer_data <- m_create_layer_data(.result_per_dam = result_per_dam,
                                                  .dam_rios_shp = dam_rios_shp,
                                                  .params = isolate(params()),
-                                                 newpredinit)
-           
-               vals <- m_calculate_values_for_box(newpredreact(), layer_data$dam_layer)
+                                                 predscenario)
+               vals <- m_calculate_values_for_box(predreact(), layer_data$dam_layer)
                list_scenario <- list_scenario() # the initial values are filled in server_mont1 otherwise each scenario tested adds a new one
                # check here that the ba
                numero_scenario <- as.numeric(gsub("scenario_","",names(list_scenario)[length(names(list_scenario))]))+1 #just adds 1
-               browser()
                # creation d'une liste reactive list_scenario avec les resultats du scenariocurrent, ceux du pristine
                # on y rajoute par itération les noms des scénarios testés, la liste contient aussi la densité actuelle
                # et la densité
@@ -194,7 +194,7 @@ observeEvent(input$button_mont2_calcul,
                if (list_scenario$scenario_1$pred_n == vals$Njuv_scenario) warnings("there is no difference between current scenario and this one ...")
                list_scenario[[paste0("scenario_", numero_scenario)]] <-
                                    list(name =      input$input_table_name,
-                                                    newpred = newpred, 
+                                                    pred = pred, 
                                                     density = vals$mean_density_scenario, 
                                                     pred_n = vals$Njuv_scenario)
                                                                   
@@ -213,11 +213,11 @@ observeEvent(input$button_mont2_calcul,
                
                
                cat("output_bassin_gain triggered")
-               #validate(need("pred_n" %in% colnames(newpredallzero), "no gain yet"))
+               #validate(need("pred_n" %in% colnames(predallzero), "no gain yet"))
                
                output$carte_bassin_gain <-  renderLeaflet({ 
                  m_mapview(
-                   predictions=newpredallzero %>% filter(presencesaumon!=0),
+                   predictions=predallzero %>% filter(presencesaumon!=0),
                    rivermap = rn ,
                    modele = input$select_prod_type_mont2,
                    dark_mode = input$dark_mode)@map 

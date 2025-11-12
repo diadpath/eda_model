@@ -400,7 +400,7 @@ datasetallzero <- resallzero$dataset
 
 stopifnot(sum(datasetallzero$cs_height_10_pco30-datasetinit$cs_height_10_pco30)!=0)
 
-system.time(newpredinit <- m_predict_dam_effect(
+system.time(predactu <- m_predict_dam_effect(
     .dataset = datasetinit,
     .year = params$year,
     .species = params$species,
@@ -411,7 +411,7 @@ system.time(newpredinit <- m_predict_dam_effect(
     .initial_pred = NULL
 ))
 
-system.time(newpredallzero <- m_predict_dam_effect(
+system.time(predallzero <- m_predict_dam_effect(
     .dataset = datasetallzero,
     .year = params$year,
     .species = params$species,
@@ -419,13 +419,13 @@ system.time(newpredallzero <- m_predict_dam_effect(
     .model_gamma = model_gamma,
     .model_habitat = model_habitat,
     .predict_habitat = FALSE,
-    .initial_pred = newpredinit
+    .initial_pred = predactu
 ))
 
-save(newpredallzero, newpredinit, file = file.path(ddatawd,"newpred.Rdata"))
+save(predallzero, predactu, file = file.path(ddatawd,"pred.Rdata"))
 save(datasetallzero, datasetinit,  file = file.path(ddatawd,"dataset.Rdata"))
 save(resinit, file = file.path(ddatawd,"resinit.Rdata")) # resinit contains dataset, dam_rioss, and rrps.
-save(newpredallzero, file = paste0(ddatawd, "newpredallzero_", params$species,"_", params$year,".Rdata"))
+save(predallzero, file = paste0(ddatawd, "predallzero_", params$species,"_", params$year,".Rdata"))
 ```
 
 ```{r }
@@ -449,14 +449,14 @@ load(file = file.path(ddatawd,"dam_rios.Rdata"))
 load(file=file.path(ddatawd,"rrp.Rdata")) # predictions
 load(file = file.path(ddatawd,"resinit.Rdata"))
 ll <-m_calculate_scenario_zero(resinit, 
-                                newpred=list(),  
+                                pred=list(),  
                                 params, 
                                 status=list(con = con)
                                 )
 resinit <- ll$resinit
-newpred <- ll$newpred
-stopifnot("newpredallzero" %in% names(newpred))        
-save(newpred, file = file.path(ddatawd,paste0("newpred_", params$species,"_", params$year,".Rdata")))
+pred <- ll$pred
+stopifnot("predallzero" %in% names(pred))        
+save(pred, file = file.path(ddatawd,paste0("pred_", params$species,"_", params$year,".Rdata")))
 ```
 
 ```{r }
@@ -470,49 +470,49 @@ load(file=file.path(ddatawd,"dam_rios_shp.Rdata"))
 source(str_c(eda_model_path,"\\eda_devalpomi\\shiny\\functions\\m_mapview.R"))
 source(str_c(eda_model_path,"\\eda_devalpomi\\shiny\\functions\\m_mapview_dam.R"))
 plafond <- function(x, digits){ceiling(x*10^digits)/10^digits}
-load(file = file.path(ddatawd,"newpred.Rdata"))
+load(file = file.path(ddatawd,"pred.Rdata"))
 load(file = file.path(ddatawd,"dataset.Rdata"))
 load(file = file.path(ddatawd,"resinit.Rdata"))
 # Utilisé pour garder les cartes à la même échelle
-load(file = file.path(ddatawd,"newpred.Rdata"))
-# A list with newpredallzero, newpredinit,  coming from chunk prediction_with_tablenewdata
+load(file = file.path(ddatawd,"pred.Rdata"))
+# A list with predallzero, predactu,  coming from chunk prediction_with_tablenewdata
 # Saving for shiny ....
 m_mapview(
-    predictions=newpred$newpredinit %>% filter(presencesaumon!=0),
+    predictions=pred$predactu %>% filter(presencesaumon!=0),
     rivermap = rn ,
     modele = c("pred_habitat"),
     dark_mode = "dark") 
     
 m_mapview(
-    predictions=newpred$newpredinit %>% filter(presencesaumon!=0),
+    predictions=pred$predactu %>% filter(presencesaumon!=0),
     rivermap = rn ,
     modele = c("pred_n"),
     dark_mode = "dark") 
 
 #indiquer que c'est des densites pour 100 m
 m_mapview(
-    predictions=newpred$newpredinit %>% filter(presencesaumon!=0),
+    predictions=pred$predactu %>% filter(presencesaumon!=0),
     rivermap = rn ,
     modele = c("density"),
     dark_mode = "dark",
     max.=max_density) 
 
 m_mapview(
-    predictions=newpred$newpredallzero %>% filter(presencesaumon!=0),
+    predictions=pred$predallzero %>% filter(presencesaumon!=0),
     rivermap = rn ,
     modele = c("density"),
     dark_mode = "dark",
     max.=max_density) 
 
 m_mapview(
-    predictions=newpred$newpredallzero %>% filter(presencesaumon!=0),
+    predictions=pred$predallzero %>% filter(presencesaumon!=0),
     rivermap = rn ,
     modele = c("density"),
     dark_mode = "dark",
     max.=max_density) 
 
 m1 <- m_mapview(
-    predictions=newpredallzero %>% filter(presencesaumon!=0),
+    predictions=predallzero %>% filter(presencesaumon!=0),
     rivermap = rn ,
     modele = "delta_pred_n",
     dark_mode = "dark") 

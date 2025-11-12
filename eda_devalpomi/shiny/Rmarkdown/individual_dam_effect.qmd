@@ -315,7 +315,7 @@ datasetinit <- resinit$dataset
 damriosinit <- resinit$dam_rioss
 
 system.time(
-  newpredinit <- m_predict_dam_effect(
+  predactu <- m_predict_dam_effect(
     .dataset = datasetinit,
     .year = params$year,
     .species = params$species,
@@ -328,9 +328,9 @@ system.time(
 )
 
 # calculate dataset for each rank on all basins.
-# res0 containts newpredinit and dam_riosss
+# res0 containts predactu and dam_riosss
 ll_res <- list()
-ll_res[["rank0"]][["pred_basin"]] <-  newpredinit |> left_join(rna |> select(idsegment, seaidsegment), by = join_by(idsegment)) |> group_by(seaidsegment) |>
+ll_res[["rank0"]][["pred_basin"]] <-  predactu |> left_join(rna |> select(idsegment, seaidsegment), by = join_by(idsegment)) |> group_by(seaidsegment) |>
   summarize(prod_basin = sum(pred_n))
 ll_res[["rank0"]][["dams_rios"]] <- resinit$dam_rioss
 pourcent_gain_prev <- 0
@@ -409,7 +409,7 @@ for (i in 1:max(ranked_select$rank)) {
   # Prediciton, sur un dataset qui peut etre reduit a quelques bassins
    # On ne fait plus retourner la prédiction des habitats.
   system.time(
-    newpredrank <- m_predict_dam_effect(
+    predrank <- m_predict_dam_effect(
       .dataset =  res_zeroed_rank$dataset,
       .year = params$year,
       .species = params$species,
@@ -417,16 +417,16 @@ for (i in 1:max(ranked_select$rank)) {
       .model_gamma = model_gamma,
       .model_habitat = NULL,
       .predict_habitat = FALSE,
-      .initial_pred = newpredinit
+      .initial_pred = predactu
     )
   )
   
- problems_with_pred <-  newpredrank |> select(idsegment, pred_n) |>
-    left_join (newpredinit |> select(idsegment, pred_n) |> rename(pred_n0 = pred_n  )) |> filter(round(pred_n,2)< round(pred_n0,2))
+ problems_with_pred <-  predrank |> select(idsegment, pred_n) |>
+    left_join (predactu |> select(idsegment, pred_n) |> rename(pred_n0 = pred_n  )) |> filter(round(pred_n,2)< round(pred_n0,2))
 
  stopifnot(nrow(problems_with_pred)==0)
   
-  pred_basin  <- newpredrank |> 
+  pred_basin  <- predrank |> 
     left_join(rna |>
     select(idsegment, seaidsegment), by = join_by(idsegment)) |>
     group_by(seaidsegment) |>

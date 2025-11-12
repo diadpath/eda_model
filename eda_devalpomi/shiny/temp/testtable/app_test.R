@@ -23,7 +23,7 @@ if (getusername() == "marion.legrand") {
   montepomi_path <- "C:/workspace/montepomi/"
 }
 ddatawd <- file.path(eda_model_path, "eda_devalpomi/shiny/data")
-load(file = file.path(ddatawd, "newpred.Rdata"))
+load(file = file.path(ddatawd, "pred.Rdata"))
 load(file = file.path(ddatawd,"resinit.Rdata"))
 load(file = file.path(ddatawd,"dam_rios_shp.Rdata")) 
 rivers <- resinit$dataset
@@ -31,7 +31,7 @@ rivers <- resinit$dataset
 # because the id order will be similar to the one in the mapview
 
 
-# newpredallzero, newpredinit resinit
+# predallzero, predactu resinit
 load(file.path(ddatawd, "rn.Rdata")) # rn
 
 source(str_c(

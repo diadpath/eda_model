@@ -9,7 +9,7 @@ params:
 
 <!-- Commentaire, 
 il ne faut pas de noms de chunk 
-Les newpred sont passés avec le knit_child(envir= ...)
+Les pred sont passés avec le knit_child(envir= ...)
 -->
 ```{r }
 #| echo: FALSE
@@ -21,7 +21,7 @@ if(!exists("scenario")) stop("This subsection should be run within an environmen
 if(!exists("rn")) stop("This subsection should be run within an environment which contains an object rn")
 
 m_mapview(
-    predictions=scenario$newpred$newpredinit %>% filter(presencesaumon!=0),
+    predictions=scenario$pred$predactu %>% filter(presencesaumon!=0),
     rivermap = rn ,
     modele = c("habitat"),
     dark_mode = dark_mode) 
