@@ -1,0 +1,92 @@
+#pour tester ctrl F3
+#options(shiny.reactlog = TRUE)
+
+options(shiny.autoload.r=FALSE) 
+source("global.R")
+
+
+
+# Montepomi panels
+
+
+# --------------------------- UI ----------------------------------------------------------
+
+ui <- page_navbar(
+    fillable = TRUE,
+    fillable_mobile = TRUE,
+    id = "nav",
+    theme = bs_theme(
+        preset = "shiny",
+        primary = PRIMARY,
+        secondary=SECONDARY,
+        success = SUCCESS,
+        warning = WARNING,
+        danger = DANGER, 
+        font_scale = 0.8,
+        base_font = c("Grandstander", "sans-serif"),
+        code_font = c("Courier", "monospace"),
+        heading_font = "'Helvetica Neue', Helvetica, sans-serif"
+#        base_font = font_google("Fira Sans"),
+#        code_font = font_google("Fira Code"),
+#        heading_font = font_google("Fredoka One")
+    ),
+    lang = "en",    
+    title = tags$span(
+        tags$img(
+            src = "hexdevalpomi.svg",
+            width = "46px",
+            height = "auto",
+            class = "me-3",
+            alt = "Shiny hex logo"
+        ),
+        "MONTEPOMI - DEVALPOMI"
+    ),
+     header = use_busy_spinner(spin = "fading-circle"),
+
+    sidebar = sidebar(width = 275, sidebar_acc), #sidebar_acc.R 
+    nav_spacer(),
+    nav_panel(
+        "devalpomi",
+    ),
+    nav_panel(
+        "montepomi",
+        tabsetPanel(
+            id = "tabsetpanel_montepomi",
+            type= "pills",
+            tabpanelmont1,
+            tabpanelmont2, 
+            tabpanelmont3                  
+        )),
+    nav_item(
+        input_dark_mode(id = "dark_mode", mode = "light")
+    ),
+    selected ="montepomi"
+)
+
+
+server <- function(input, output, session) {
+  
+  # observer if montepomi or devalpomi tabs are open to close the
+  # accordions accordingly
+  observeEvent(input$nav,{
+        if (input$nav == "montepomi") {
+          accordion_panel_open(id= "sidebar_acc", c("acc_espece", "acc_bassin"), session = session)
+          accordion_panel_close(id = "sidebar_acc", values=c("acc_migration","acc_repartition","acc_donnees"), session = session)
+        } else if (input$nav == "devalpomi"){
+          accordion_panel_close(id = "sidebar_acc", values="acc_bassin", session = session)
+          accordion_panel_open(id = "sidebar_acc", values=c("acc_espece","acc_migration","acc_repartition","acc_donnees"), 
+              session = session)
+        }
+      },ignoreInit = TRUE)
+ 
+  
+      # these files are in /server
+  for (file in list.files("server")) {
+    source(file.path("server", file), local = TRUE, encoding = 'UTF-8')$value
+  }
+
+}
+
+shinyApp(ui = ui, server = server)
+
+

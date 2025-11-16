@@ -9,7 +9,9 @@
 *.md
 /.RData
 /credentials.yml
-eda_devalpomi/shiny/data/
+eda_devalpomi/shinypomi/shinydata/
+eda_devalpomi/shinypomi/data/
+eda_devalpomi/shinypomi/man/
 *.pdf
 *_files/*
 eda_devalpomi/shiny/temp/test/test_internet_dt.R
