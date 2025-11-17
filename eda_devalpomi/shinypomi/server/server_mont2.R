@@ -239,7 +239,7 @@ observeEvent(
      selected_dam_new <-  dam_data()[, c("id", "id_original", "op_placename", "po_obstruction_height", "po_presence_pass","ouvrage_aval")] |>
        filter(id_original %in% id_original_aval)
      sel <- selected_dam()
-     selected_dam_new <- anti_join(selected_dam_new, sel)
+     selected_dam_new <- anti_join(selected_dam_new, sel, by = "id_original")
      sel <- rbind(selected_dam_new, sel)
      sel$ouvrage_aval <- FALSE
      selected_dam(sel)
@@ -258,7 +258,7 @@ observeEvent(input$button_mont2_calcul,
               # Uses m_calculate_scenario, a different version from m_calculate_scenario_zero which only calculates the scenario with changes in current dams.
               #  (i.e. unlike in m_calculate_scenario_zero which calculates current scenario and pristine scenario )
               #  # there is a reactive issue there, predreact needs to be that of subbasin
-        
+               browser()
                
                predscenario <- m_calculate_scenario(dam_rios = dam_rios, 
                                                predlist = predreact(),  
@@ -294,8 +294,8 @@ observeEvent(input$button_mont2_calcul,
                hide_spinner()
                output$carte_bassin_gain <-  renderLeaflet({ 
                  m_mapview(
-                   predictions=predscenario$pred$predscenario %>%
-                     left_join(predscenario$resinit$dataset |> select(idsegment, presencesaumon), by=join_by(idsegment)) |>
+                   predictions=predreact()$pred$predscenario %>%
+                     left_join(predreact()$resinit$dataset |> select(idsegment, presencesaumon), by=join_by(idsegment)) |>
                      filter(presencesaumon!=0),
                    rivermap = rn ,
                    output = input$select_prod_type_mont2,

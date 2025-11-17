@@ -34,12 +34,12 @@ card_tableau_ouvrage_select <- card(
                     "Ex : scenario1"),
             verbatimTextOutput("textoutput_table_name"),
             actionButton("save_btn_mont2", "Sauvegarder"),
-            actionButton("load_btn_mont2", "Charger"),
             selectInput(
                 inputId = "input_load_file_mont2",
                 label = "Chargement de données existantes:",
                 choices = ""
-            )
+            ),
+            actionButton("load_btn_mont2", "Charger")
         ),
         div(dataTableOutput("tableau_ouvrage_select"), style = "font-size:80%"), # sinon caractères trop gros
         actionButton("clear_tableau_ouvrage_select", "Effacer"),
