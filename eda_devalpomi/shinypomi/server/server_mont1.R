@@ -48,7 +48,7 @@ observeEvent(
         load(path)
         if (! "predallzero" %in% names(pred)) stop("Internal error, predallzero should have been calculated in pred") # bug
         # Assigning reactiveVal
-        predreact(list("resinit" = resinit, "pred" = pred))
+        predreact(list("resinit" = resinit, "pred" = pred, "basin"= par$sous_bassin))
         
       } else { # selection d'un bassin
         show_spinner()
@@ -56,7 +56,7 @@ observeEvent(
         # running with current dams
         # resinit is reset to the whole basin
         resinit$dam_rioss <- dam_rios
-        notify_info(sprintf("Calcul cumuls ouvrage pour : %s", params()$sous_bassin))
+        notify_info(sprintf("Calcul cumuls ouvrage pour : %s", par$sous_bassin))
         ll <- m_calculate_scenario_zero(dam_rios, 
                                         predreact(),
                                         isolate(params()), 
@@ -180,7 +180,7 @@ observeEvent(eventExpr = input$selectize_bassin, ignoreInit = TRUE, ignoreNULL =
                                         need to run the test_shiny_server.Rmd with appropriate params"))
                  load(path)
                  # Assigning reactiveVal
-                 predreact(list("resinit" = resinit, "pred" = pred))
+                 predreact(list("resinit" = resinit, "pred" = pred, "basin"= par$sous_bassin))
                  
                } else { # selection d'un bassin
                  finished_subasin_load(FALSE)

@@ -38,7 +38,7 @@ m_create_layer_data <- function(.result_per_dam, .dam_rios_shp, .params, pred){
   dam_data <- dam_layer |>
     sf::st_drop_geometry() |>
     select( -hpred, -googlemapscoods, -source_h_chute) |>
-    mutate(ouvrage_aval=FALSE)
+    mutate(ouvrage_aval = FALSE, supprime_ligne = FALSE)
   
   return(list("dam_layer" = dam_layer, "dam_data" = dam_data, resfinal = pred$resinit))
 }

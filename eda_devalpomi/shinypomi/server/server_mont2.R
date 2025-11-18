@@ -50,7 +50,7 @@ output$carte_ouvrage_select <- renderLeaflet({
 observeEvent(input$carte_ouvrage_select_marker_click, {
   click <- input$carte_ouvrage_select_marker_click
   selected_point <- subset(
-    dam_data()[, c("id", "id_original", "op_placename", "po_obstruction_height", "po_presence_pass","ouvrage_aval")],
+    dam_data()[, c("id", "id_original", "op_placename", "po_obstruction_height", "po_presence_pass","ouvrage_aval", "supprime_ligne")],
     id == click$id
   )
   if (nrow(selected_point) > 0) {
@@ -69,7 +69,8 @@ selected_dam <- reactiveVal(
                      "op_placename"=NA,
                      "po_obstruction_height"=NA,
                      "po_presence_pass"=NA,
-                     "ouvrage_aval"=NA
+                     "ouvrage_aval"=NA,
+                     "supprime_ligne"=NA
                      )[0,]
 )
 
@@ -92,12 +93,19 @@ output$tableau_ouvrage_select <- renderDT({
     id= sel$id,
     replace_na_with_false = FALSE
   )
+  sel$supprime_ligne <- logical_to_checkbox(
+    vec = sel$supprime_ligne, 
+    name = "supprime_ligne",
+    id= sel$id,
+    replace_na_with_false = FALSE
+  )
   }
   datatable(
     data = sel,
     escape = FALSE,
     editable = TRUE,
-    selection = list(target = "column", disable = list(columns = c(1, 2, 3, 5, 6))),
+    selection = list(target = "column",
+                     disable = list(columns = c(1, 2, 3, 5, 6, 7))),
     options = list(
       paging = FALSE,
       dom = 't'),
@@ -114,6 +122,13 @@ output$tableau_ouvrage_select <- renderDT({
                   var id = $(this).data('id');
                   var checked = $(this).is(':checked');
                   Shiny.setInputValue('update_po_presence_pass', {id: id, value: checked}, {priority: 'event'});
+                });
+                
+                // Listen for column supprime_ligne changes
+                table.on('change', 'input.chk-supprime_ligne', function() {
+                  var id = $(this).data('id');
+                  var checked = $(this).is(':checked');
+                  Shiny.setInputValue('update_supprime_ligne', {id: id, value: checked}, {priority: 'event'});
                 });
               ")
   )},
@@ -138,6 +153,22 @@ observeEvent(input$update_po_presence_pass, {
   selected_dam(sel)
 })
 
+# Update supprime_ligne column
+observeEvent(input$update_supprime_ligne, {
+  sel <- selected_dam() 
+  sel$supprime_ligne[sel$id==input$update_supprime_ligne$id] <- input$update_supprime_ligne$value
+  selected_dam(sel)
+})
+
+
+observeEvent(input$tableau_ouvrage_remove_line, {
+    sel <- selected_dam()
+    selected_rows <- which(sel$supprime_ligne)
+    if (length(selected_rows)>0) {
+    sel <- sel[-selected_rows, ]
+    selected_dam(sel)
+  }
+})
 
 
 
@@ -236,7 +267,7 @@ observeEvent(
        )
      } else {
      id_original_aval <- select_downstream_dam(pred = predreact(), ouv_id = ouv_id)
-     selected_dam_new <-  dam_data()[, c("id", "id_original", "op_placename", "po_obstruction_height", "po_presence_pass","ouvrage_aval")] |>
+     selected_dam_new <-  dam_data()[, c("id", "id_original", "op_placename", "po_obstruction_height", "po_presence_pass","ouvrage_aval","supprime_ligne")] |>
        filter(id_original %in% id_original_aval)
      sel <- selected_dam()
      selected_dam_new <- anti_join(selected_dam_new, sel, by = "id_original")
@@ -248,6 +279,13 @@ observeEvent(
 )
 
 
+observeEvent(input$button_mont2_zero,
+             {
+               sel <- selected_dam()
+               sel$po_obstruction_height <- 0
+               selected_dam(sel)
+             }
+)
 
 observeEvent(input$button_mont2_calcul,
              { 
@@ -258,7 +296,20 @@ observeEvent(input$button_mont2_calcul,
               # Uses m_calculate_scenario, a different version from m_calculate_scenario_zero which only calculates the scenario with changes in current dams.
               #  (i.e. unlike in m_calculate_scenario_zero which calculates current scenario and pristine scenario )
               #  # there is a reactive issue there, predreact needs to be that of subbasin
-               browser()
+               validate(need(ncol(sel)!=1, "Format de données du tableau corrompu, vérifier le tableau lors du chargement."))
+               validate(need(params()$sous_bassin == predreact()$basin, "Attention le bassin a été changé, recharger le bassin"))
+               
+               # test que tous les ouvrages du tableau appartiennent au sous-bassin
+               if ( ! all(sel$id_original %in% predreact()$resinit$dam_rioss@datadam$id_original)){
+                 fautifs <- sel$id_original[!sel$id_original %in% predreact()$resinit$dam_rioss@datadam$id_original]
+                 fautifs <- paste(fautifs, collapse = ", ")
+                 basins_id <- match(params()$sous_bassin,ui_mont_listbasins)
+                 basins_names <-  paste(names(ui_mont_listbasins[basins_id]), collapse = " ,")
+                 showNotification(sprintf("Les ouvrages %s ne sont pas sur le bassin %s",fautifs ,basins_names),  
+                                  type = "Error")
+               }
+                 
+               
                
                predscenario <- m_calculate_scenario(dam_rios = dam_rios, 
                                                predlist = predreact(),  
