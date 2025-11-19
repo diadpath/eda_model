@@ -345,6 +345,7 @@ observeEvent(input$button_mont2_calcul, {
     tab_scenario = sel,
     name_scenario = isolate(input$input_table_name)
   )
+
   #  A list with predallzero, predactu and predscenario
   #  Layer data is calculated with resinit so dam_layer will be created using resinit
   predreact(predscenario) # replace the reactive dataset with the current scenario
@@ -359,7 +360,11 @@ observeEvent(input$button_mont2_calcul, {
     predscenario = predscenario$pred$predscenario,
     dam_layer = dam_layer()
   )
-  if (vals$mean_gain_density_digits == 0) warnings("there is no difference between current scenario and this one ...")
+  if (vals$mean_gain_density_digits == 0)     showNotification("Il n'y a pas de différence avec le scenario actuel, avez vous changé des hauteurs ou des passes ?",
+                                                               type = "warning"
+  )
+
+  
   list_scenario_temp <- list_scenario() # the initial values are filled in server_mont1 otherwise each scenario tested adds a new one
   # check here that the ba
   numero_scenario <- as.numeric(gsub("scenario_", "", names(list_scenario_temp)[length(names(list_scenario_temp))])) + 1 # just adds 1
@@ -371,7 +376,7 @@ observeEvent(input$button_mont2_calcul, {
   list_scenario_temp[[paste0("scenario_", numero_scenario)]] <-
     list(
       name = isolate(input$input_table_name),
-      pred = predscenario$pred, predscenario,
+      pred = predscenario$pred, 
       density = vals$mean_density_scenario,
       pred_n = vals$Njuv_scenario
     )
@@ -381,6 +386,8 @@ observeEvent(input$button_mont2_calcul, {
   
   output$carte_bassin_gain <- renderLeaflet({
     req(finished_subasin_load())
+    validate(need(input$selectize_bassin != "", "Choisir un bassin"))
+    validate(need(!is.null(predreact()$pred$predscenario), "Appuyez sur le bouton calcul"))
      m1 <- m_mapview_river(
       predictions = predreact()$pred$predscenario %>%
         left_join(predreact()$resinit$dataset |> select(idsegment, presencesaumon), by = join_by(idsegment)) |>
@@ -397,11 +404,13 @@ observeEvent(input$button_mont2_calcul, {
       tab_scenario = sel)
     
     m3 = m1+m2
-    m3@map
+    if (input$affiche_ouvrage_mont2) m3@map else m1@map
   })
 
 
   output$plotly_gain <- renderPlotly({
+    validate(need(input$selectize_bassin != "", "Choisir un bassin"))
+    validate(need(!is.null(list_scenario()$scenario_2), "Appuyez sur le bouton calcul"))
     scenario <- data.frame(
       name = sapply(list_scenario(), function(X) X$name)[c(2, 1, 3)],
       density = sapply(list_scenario(), function(X) X$density)[c(2, 1, 3)],
@@ -411,3 +420,4 @@ observeEvent(input$button_mont2_calcul, {
     plotly_gain(scenario, title = sprintf("Scenario %s", scenario$name[3]), color = I(PRIMARY), dark_mode = input$dark_mode)
   })
 })
+

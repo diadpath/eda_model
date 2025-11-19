@@ -16,7 +16,7 @@ m_calculate_values_for_box <- function(predactu, predscenario, dam_layer){
   # pristine when scenario zero
   vals$max_density_scenario <- round(max(predscenario$density),2)
   vals$mean_gain_density <- round(mean(predscenario$delta_density), 2)
-  vals$mean_gain_density_digits <- round(mean(predscenario$delta_density))
+  vals$mean_gain_density_digits <- mean(predscenario$delta_density)
   vals$Njuv_actu <- round(sum(predactu$pred_n))
   vals$Njuv_scenario <- round(sum(predscenario$pred_n))
   vals$pourcent_juv <- sprintf("%s%%", pourcent_juv )

@@ -92,7 +92,12 @@ card_carte_bassin_gain <- card(
                                choices =  choices_dam_mode,
                                selected = choices_dam_mode[2],
                                multiple = FALSE,
-                   )),
+                   ),
+                   input_switch(id = "affiche_ouvrage_mont2", 
+                                label = "Affiche ouvrage",
+                                value = FALSE, 
+                                width = 2)),
+                   
     leafletOutput("carte_bassin_gain")), # , height = "600px"  
     max_height = 400,
     min_height = 50)
