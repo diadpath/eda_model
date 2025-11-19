@@ -50,4 +50,5 @@ m_create_dam_layer <- function(dam_rios_sub.,  dam_rios_shp., params., size = FA
         source_h_chute
       )
   }
+  return(layer)
 }

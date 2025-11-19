@@ -36,7 +36,7 @@ load(file.path(ddatawd, "rn.Rdata")) # rn
 
 source(str_c(
   eda_model_path,
-  "\\eda_devalpomi\\shiny\\functions\\m_mapview.R"
+  "\\eda_devalpomi\\shiny\\functions\\m_mapview_river.R"
 ))
 source(str_c(
   eda_model_path,

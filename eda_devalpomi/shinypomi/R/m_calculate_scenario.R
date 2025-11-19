@@ -15,6 +15,8 @@
 #' @param status. Une valeur réactive (ReactiveValues) contenant les élements con, 
 #' une connection de classe pool et connectOK un booleen correspondant à l'évaluation
 #' de dbGetInfo(con)$valid
+#' @param tab_scenario Le tableau de barrages avec les nouvelles hypothèses
+#' @parma name_scenario le nom du scénario
 #' @returns La fonction retourne une liste avec les éléments  `pred` lui même une liste contenant trois éléments, `predallzero`  (les prédictions sans ouvrage provenance pred passé en entrée) 
 #' `predactu` (les  predictions en l'état actuel des ouvrages provenance pred passé en entrée)
 #' et `predscenario` qui correspond à predallzero 
@@ -24,13 +26,15 @@ m_calculate_scenario <- function(dam_rios,
                                  predlist, 
                                  params,
                                  status,
-                                 tab_scenario){
+                                 tab_scenario,
+                                 name_scenario){
   model_gamma_string <- switch(params$species,
                                "sat" = "msat_lb_glm_gammafinal.Rdata",
                                "eel" = "TODO",
                                "ala" = NULL,
                                "lpm" = NULL
   )
+  
   load(file.path(ddatawd, model_gamma_string))
   model_gamma <- get(gsub(".Rdata", "", model_gamma_string))
   rm("model_gamma_string")
@@ -44,7 +48,7 @@ m_calculate_scenario <- function(dam_rios,
   model_delta <- get(gsub(".Rdata", "", model_delta_string))
   rm("model_delta_string")
   # model habitat is loaded in global.R
-
+  notify_info(sprintf("Prediction cumul ouvrages scenario : %s", name_scenario))
   resscenario <- fn_dataset_model_basin_scenario(
     .con = status$con,
     .sub_basin = params$sous_bassin,
@@ -54,7 +58,7 @@ m_calculate_scenario <- function(dam_rios,
   
   # here if the m_calculate_scenario_zero is calculated for the first time, newppred is passed as list()
   
-
+  notify_info(sprintf("Prediction abondance : %s", name_scenario))
 
     predscenario <- m_predict_dam_effect(
       .dataset = resscenario$dataset,

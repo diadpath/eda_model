@@ -31,7 +31,7 @@
 #    migration.,
 #    model_missing.)
 
-m_mapview <- function(
+d_mapview <- function(
     ldeval_layer,
     dark_mode = "light",
     ouvrages_potentiels = FALSE) {

@@ -42,8 +42,10 @@ card_tableau_ouvrage_select <- card(
             actionButton("load_btn_mont2", "Charger")
         ),
         div(dataTableOutput("tableau_ouvrage_select"), style = "font-size:80%"), # sinon caractères trop gros
-        actionButton("clear_tableau_ouvrage_select", "Effacer"),
-        actionButton("button_load_ouvrage_aval", "Ouvrage aval"),
+        actionButton("clear_tableau_ouvrage_select", "Effacer tout"),
+        actionButton("tableau_ouvrage_remove_line", "Effacer ligne"),
+        actionButton("button_load_ouvrage_aval", "Ouvrages aval"),
+        actionButton("button_mont2_zero", "h=0"),
         actionButton("button_mont2_calcul", "Calcul",  class = "btn-primary btn-lg"),
     ))
 
@@ -54,6 +56,10 @@ choices_prod =  c("Densité actuelle"= "density_actu",
                   "Production scénario" = "pred_n",
                   "Densité scénario" = "density",
                   "habitat" = "pred_habitat")
+
+choices_dam_mode <- c("Impact individuel" = "individual_dam_effect",
+                      "Scenario" = "scenario",
+                      "cluster" = "cluster")
 
 card_carte_bassin_gain <- card(
     full_screen = TRUE,
@@ -80,7 +86,13 @@ card_carte_bassin_gain <- card(
                                   choices =  choices_prod,
                                   selected = choices_prod[6],
                                   multiple = FALSE,
-                                  )),
+                                  ),
+                   selectInput(inputId = "select_dam_mode_mont2",
+                               label = "Type affichage barrages",
+                               choices =  choices_dam_mode,
+                               selected = choices_dam_mode[2],
+                               multiple = FALSE,
+                   )),
     leafletOutput("carte_bassin_gain")), # , height = "600px"  
     max_height = 400,
     min_height = 50)

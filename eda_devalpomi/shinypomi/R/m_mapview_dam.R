@@ -1,12 +1,20 @@
 #' this function will plot the dams, intended to be used in conjunction
-#' with other mapviews
-  #' Note if radius = TRUE then layer must have a column size
+#' with other pviews
+#' @note if radius = TRUE then layer must have a column size
+#' @param layer. The layer of dams produced by `m_create_layer_data`
+#' @param dark_mode "light" or "dark"
+#' @param dam_mode  One of "scenario" (provide a table with modified dams),  "individual_dam_effect", "cluster"
+#' @param scenario The table of dam scenario to be passed if dam_mode = "scenario"
   m_mapview_dam <- function(
     layer.,
     dark_mode = c("light", "dark"),
-    radius = FALSE) {
+    dam_mode = c("scenario",  "individual_dam_effect", "cluster"),
+    tab_scenario = NULL) {
     
     dark_mode <- match.arg(dark_mode)
+    dam_mode <- match.arg(dam_mode)
+    if (!is.null(tab_scenario) & dam_mode == "individual_dam_effect") stop("provide a tab_scenario (selected_dam()) if dam_mode = scenario")
+    radius <- dam_mode == "individual_dam_effect"
     layer <- layer.
     if (radius & !"size" %in% colnames(layer)) {
       stop("With radius set to TRUE, layer must have a column named size")
@@ -93,7 +101,7 @@
     layer$color <- getcolor(layer, .radius=radius)
     layer$label <- getlabel(layer, .radius=radius)
     
-    if (radius){
+    if (dam_mode == "individual_dam_effect"){
  
       layer$size = 1+log(layer$size+1) #  range 1-13
       layer$size[is.na(layer$size)] <- 0.01
@@ -115,11 +123,56 @@
         colors = c("blue","cyan","darkgreen","limegreen","red","orange", "grey","black"),
         labels = c("h=0, prod=NA", "h=0, prod !=NA", "Presence passe, prod=NA", "Presence passe, prod !=NA", "Pas de passe, prod=NA", "Pas de passe, prod!=NA", "h predite, prod NA", "h predite, prod!=NA"),
         opacity = 1)
-    } else {
+    
+    } else if (dam_mode == "scenario") {
+      
+  
+      # test for change only in the subset where data has changed and then join
+      # the remainder of the table
+      layerscenario <- layer |> 
+        select(id_original, po_obstruction_height, po_presence_pass) |>
+      rename(hold = po_obstruction_height, passold =po_presence_pass) |>
+      inner_join(        tab_scenario, by = join_by(id_original))
+      layeroutside <- layer[!layer$id_original %in% layerscenario$id_original,]
+      layerscenario$po_presence_pass[is.na(layerscenario$po_presence_pass)] <- FALSE
+      layerscenario$passold[is.na(layerscenario$passold)] <- FALSE
+      testchangepass <- layerscenario$po_presence_pass != layerscenario$passold
+      layerscenario$po_obstruction_height[is.na(layerscenario$po_obstruction_height)] <- 0
+      layerscenario$hold[is.na(layerscenario$hold)] <- 0
+      testchangeheight <- layerscenario$po_obstruction_height != layerscenario$hold
+      layerscenario$color[testchangeheight | testchangepass]<- "orange"
+      layer <- layerscenario |> select(-hold,-passold) |>
+        bind_rows(layeroutside)
       leaflet_map <- leaflet::leaflet() |>
         leaflet::addProviderTiles(switch(dark_mode,
                                          "dark" = leaflet::providers$CartoDB.DarkMatter,
                                          "light" = leaflet::providers$OpenTopoMap,
+                                         group = "fond"
+        )) |>
+        leaflet::addCircleMarkers(
+          data = layer,
+          popup = ~label,
+          color = ~color,
+          layerId = ~id,
+          clusterOptions = NULL
+        ) |>
+        leaflet::addLegend(
+          position="topright",
+          colors = c("blue","forestgreen","red", "grey", "orange"),
+          labels = c("h=0", "Avec passe", "Sans passe", "h predite", "scenario"),
+          opacity = 1)
+      
+    } else if (dam_mode == "cluster") {
+      
+      leaflet_map <- leaflet::leaflet() |>
+        leaflet::addProviderTiles(switch(dark_mode,
+                                         "dark" = leaflet::providers$CartoDB.DarkMatter,
+                                         "light" = leaflet::providers$Esri.WorldImagery,
+                                         group = "fond"
+        )) |>
+        leaflet::addProviderTiles(switch(dark_mode,
+                                         "dark" = leaflet::providers$Stadia.AlidadeSatellite,
+                                         "light" = leaflet::providers$GeoportailFrance.orthos,
                                          group = "fond"
         )) |>
         leaflet::addCircleMarkers(

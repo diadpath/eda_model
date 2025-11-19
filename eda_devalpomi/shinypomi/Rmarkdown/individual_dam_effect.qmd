@@ -146,9 +146,6 @@ source(file.path(eda_model_path,"S4/BaseEdaRiosRiversegmentsDbeel.R"))
 source(file.path(eda_model_path,"S4/BaseEdaRiosRiversegmentsDbeelSilver.R"))
 source(file.path(eda_model_path,"S4/BaseEdaRiosRiversegmentsDamTurb.R"))
 # this one will be necessary in shiny repos so we keep it here ...
-source(file.path(eda_model_path,"eda_devalpomi/shinypomi/functions/helper_model_functions.R"))
-source(file.path(eda_model_path,"eda_devalpomi/shinypomi/functions/m_mapview.R"))
-source(file.path(eda_model_path,"eda_devalpomi/shinypomi/functions/m_mapview_dam.R"))
 if (params$server == "localhost"){
   options(eda.dbname= "eda2.3",
           eda.host= "localhost",
@@ -172,7 +169,7 @@ con <- dbConnect(Postgres(),
     password= getOption("eda.password"))
 
 
-lff <- list.files(file.path(eda_model_path,"eda_devalpomi/shinypomi/functions"),pattern="*.R$", full.names=TRUE, 
+lff <- list.files(file.path(eda_model_path,"eda_devalpomi/shinypomi/R"),pattern="*.R$", full.names=TRUE, 
                   ignore.case=TRUE)
 nothing <- sapply(lff,source,echo =FALSE,.GlobalEnv)
 
@@ -531,7 +528,6 @@ dam_layer <- m_create_dam_layer(
 
 m2 <- m_mapview_dam(
     layer. = dam_layer,
-    dark_mode = "dark",
-    radius = TRUE)
+    dark_mode = "dark")
 m2
 ```

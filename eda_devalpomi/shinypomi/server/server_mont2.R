@@ -3,19 +3,20 @@
 
 # this should be the folder loaded in global.R currently shiny/shinydata/userdata
 # from this folder shiny/shinydata/userdata/Vilaine
-# should be created 
+# should be created
 if (!dir.exists(folder_save_root)) stop(sprintf("dir %s% n'est pas crée"))
 
 # print the folder name below the input
 output$textoutput_folder_name <- renderText({
   input$input_folder_name
-}) 
+})
 
 observeEvent(
   eventExpr = input$input_folder_name,
   handlerExpr = {
-    if (! file.exists(file.path(folder_save_root, input$input_folder_name)))
-      dir.create(file.path(folder_save_root, input$input_folder_name), showWarnings = FALSE)            
+    if (!file.exists(file.path(folder_save_root, input$input_folder_name))) {
+      dir.create(file.path(folder_save_root, input$input_folder_name), showWarnings = FALSE)
+    }
   }
 )
 
@@ -25,9 +26,9 @@ observeEvent(
 files_mont2 <- reactive({
   input$save_btn_mont2
   return(list.files(file.path(folder_save_root, input$input_folder_name),
-                    pattern = "*\\.csv",
-                    full.names = FALSE
-  ))      
+    pattern = "*\\.csv",
+    full.names = FALSE
+  ))
 })
 
 
@@ -35,22 +36,29 @@ files_mont2 <- reactive({
 output$textoutput_table_name <- renderText({
   file_name <- paste0(input$input_table_name, ".csv")
   file_name
-}) 
+})
 
 # reactive to changes in dam_layer
 output$carte_ouvrage_select <- renderLeaflet({
-  if(!is.null(dam_layer())){
-  m_mapview_dam(dam_layer(),
-                dark_mode = input$dark_mode
-  )@map
-  }
+    req(!is.null(dam_layer())) 
+    req(finished_subasin_load())
+    m1 <- m_mapview_dam(dam_layer(),
+      dark_mode = input$dark_mode,
+      dam_mode = "cluster"
+    )
+    m2 <- m_mapview_river(predictions = predreact()$pred$predactu,
+                          rivermap = rn,
+                          output = "none",
+                          dark_mode = input$dark_mode)
+    m3 <- m2+m1
+    m3@map
 })
 
 # Handle carte_ouvrage_select click event
 observeEvent(input$carte_ouvrage_select_marker_click, {
   click <- input$carte_ouvrage_select_marker_click
   selected_point <- subset(
-    dam_data()[, c("id", "id_original", "op_placename", "po_obstruction_height", "po_presence_pass","ouvrage_aval", "supprime_ligne")],
+    dam_data()[, c("id", "id_original", "op_placename", "po_obstruction_height", "po_presence_pass", "ouvrage_aval", "supprime_ligne")],
     id == click$id
   )
   if (nrow(selected_point) > 0) {
@@ -64,66 +72,71 @@ observeEvent(input$carte_ouvrage_select_marker_click, {
 
 # create a reactive variable which is a table with the structure of dam_data
 selected_dam <- reactiveVal(
-  value = data.frame("id"=NA,
-                     "id_original"=NA,
-                     "op_placename"=NA,
-                     "po_obstruction_height"=NA,
-                     "po_presence_pass"=NA,
-                     "ouvrage_aval"=NA,
-                     "supprime_ligne"=NA
-                     )[0,]
+  value = data.frame(
+    "id" = NA,
+    "id_original" = NA,
+    "op_placename" = NA,
+    "po_obstruction_height" = NA,
+    "po_presence_pass" = NA,
+    "ouvrage_aval" = NA,
+    "supprime_ligne" = NA
+  )[0, ]
 )
 
 
 
-# Display selected data 
-output$tableau_ouvrage_select <- renderDT({
-  sel <- selected_dam()
-  # when edited the datatable with 
-  if (is.logical(sel$po_presence_pass)){
-  sel$po_presence_pass <- logical_to_checkbox(
-    vec = sel$po_presence_pass, 
-    name = "po_presence_pass",
-    id= sel$id,
-    replace_na_with_false = TRUE
-    )
-  sel$ouvrage_aval <- logical_to_checkbox(
-    vec = sel$ouvrage_aval, 
-    name = "ouvrage_aval",
-    id= sel$id,
-    replace_na_with_false = FALSE
-  )
-  sel$supprime_ligne <- logical_to_checkbox(
-    vec = sel$supprime_ligne, 
-    name = "supprime_ligne",
-    id= sel$id,
-    replace_na_with_false = FALSE
-  )
-  }
-  datatable(
-    data = sel,
-    escape = FALSE,
-    editable = TRUE,
-    selection = list(target = "column",
-                     disable = list(columns = c(1, 2, 3, 5, 6, 7))),
-    options = list(
-      paging = FALSE,
-      dom = 't'),
-    callback = JS("
+# Display selected data
+output$tableau_ouvrage_select <- renderDT(
+  {
+    sel <- selected_dam()
+    # when edited the datatable with
+    if (is.logical(sel$po_presence_pass)) {
+      sel$po_presence_pass <- logical_to_checkbox(
+        vec = sel$po_presence_pass,
+        name = "po_presence_pass",
+        id = sel$id,
+        replace_na_with_false = TRUE
+      )
+      sel$ouvrage_aval <- logical_to_checkbox(
+        vec = sel$ouvrage_aval,
+        name = "ouvrage_aval",
+        id = sel$id,
+        replace_na_with_false = FALSE
+      )
+      sel$supprime_ligne <- logical_to_checkbox(
+        vec = sel$supprime_ligne,
+        name = "supprime_ligne",
+        id = sel$id,
+        replace_na_with_false = FALSE
+      )
+    }
+    datatable(
+      data = sel,
+      escape = FALSE,
+      editable = TRUE,
+      selection = list(
+        target = "column",
+        disable = list(columns = c(1, 2, 3, 5, 6, 7))
+      ),
+      options = list(
+        paging = FALSE,
+        dom = "t"
+      ),
+      callback = JS("
                 // Listen for column ouvrage_aval changes
                 table.on('change', 'input.chk-ouvrage_aval', function() {
                   var id = $(this).data('id');
                   var checked = $(this).is(':checked');
                   Shiny.setInputValue('update_ouvrage_aval', {id: id, value: checked}, {priority: 'event'});
                 });
-                
+
                 // Listen for column po_presence_pass changes
                 table.on('change', 'input.chk-po_presence_pass', function() {
                   var id = $(this).data('id');
                   var checked = $(this).is(':checked');
                   Shiny.setInputValue('update_po_presence_pass', {id: id, value: checked}, {priority: 'event'});
                 });
-                
+
                 // Listen for column supprime_ligne changes
                 table.on('change', 'input.chk-supprime_ligne', function() {
                   var id = $(this).data('id');
@@ -131,7 +144,8 @@ output$tableau_ouvrage_select <- renderDT({
                   Shiny.setInputValue('update_supprime_ligne', {id: id, value: checked}, {priority: 'event'});
                 });
               ")
-  )},
+    )
+  },
   server = TRUE
 )
 
@@ -141,30 +155,30 @@ output$tableau_ouvrage_select <- renderDT({
 
 # Update ouvrage_aval column
 observeEvent(input$update_ouvrage_aval, {
-  sel <- selected_dam() 
-  sel$ouvrage_aval[sel$id==input$update_ouvrage_aval$id] <- input$update_ouvrage_aval$value
+  sel <- selected_dam()
+  sel$ouvrage_aval[sel$id == input$update_ouvrage_aval$id] <- input$update_ouvrage_aval$value
   selected_dam(sel)
 })
 
 # Update po_presence_pass column
 observeEvent(input$update_po_presence_pass, {
-  sel <- selected_dam() 
-  sel$po_presence_pass[sel$id==input$update_po_presence_pass$id] <- input$update_po_presence_pass$value
+  sel <- selected_dam()
+  sel$po_presence_pass[sel$id == input$update_po_presence_pass$id] <- input$update_po_presence_pass$value
   selected_dam(sel)
 })
 
 # Update supprime_ligne column
 observeEvent(input$update_supprime_ligne, {
-  sel <- selected_dam() 
-  sel$supprime_ligne[sel$id==input$update_supprime_ligne$id] <- input$update_supprime_ligne$value
+  sel <- selected_dam()
+  sel$supprime_ligne[sel$id == input$update_supprime_ligne$id] <- input$update_supprime_ligne$value
   selected_dam(sel)
 })
 
 
 observeEvent(input$tableau_ouvrage_remove_line, {
-    sel <- selected_dam()
-    selected_rows <- which(sel$supprime_ligne)
-    if (length(selected_rows)>0) {
+  sel <- selected_dam()
+  selected_rows <- which(sel$supprime_ligne)
+  if (length(selected_rows) > 0) {
     sel <- sel[-selected_rows, ]
     selected_dam(sel)
   }
@@ -182,7 +196,7 @@ observeEvent(input$tableau_ouvrage_select_cell_edit, {
   selected_dam(
     editData(
       data = sel,
-      info = input$tableau_ouvrage_select_cell_edit, 
+      info = input$tableau_ouvrage_select_cell_edit,
       proxy = "tableau_ouvrage_select"
     )
   )
@@ -193,13 +207,13 @@ observeEvent(input$tableau_ouvrage_select_cell_edit, {
 observeEvent(input$save_btn_mont2, {
   if (input$input_table_name == "" | input$input_folder_name == "") {
     showNotification("Il faut sélectionner le dossier et le fichier",
-                     type = "error"
+      type = "error"
     )
   } else {
-    file_path <- paste0(file.path(folder_save_root, input$input_folder_name,input$input_table_name), ".csv")
+    file_path <- paste0(file.path(folder_save_root, input$input_folder_name, input$input_table_name), ".csv")
     write.csv(selected_dam(),
-              file = file_path,
-              row.names = FALSE
+      file = file_path,
+      row.names = FALSE
     )
     showNotification("Enregistrement réussi!", type = "message")
   }
@@ -209,9 +223,9 @@ observeEvent(input$save_btn_mont2, {
 observe({
   if (length(files_mont2()) > 0) {
     updateSelectInput(session, "input_load_file_mont2",
-                      label = "Chargement du fichier:",
-                      choices = files_mont2(),
-                      selected = tail(files_mont2(), 1)
+      label = "Chargement du fichier:",
+      choices = files_mont2(),
+      selected = tail(files_mont2(), 1)
     )
   }
 }) # end observe
@@ -219,14 +233,14 @@ observe({
 
 # Load selected file
 observeEvent(
-  input$load_btn_mont2,  
-  {  
-    if ( input$input_folder_name == "") {
+  input$load_btn_mont2,
+  {
+    if (input$input_folder_name == "") {
       showNotification("Il faut sélectionner le folder",
-                       type = "error"
+        type = "error"
       )
     } else {
-      file_path <- file.path(folder_save_root,  input$input_folder_name, input$input_load_file_mont2)
+      file_path <- file.path(folder_save_root, input$input_folder_name, input$input_load_file_mont2)
       if (file.exists(file_path)) {
         new_dams <- read.csv(file_path)
         selected_dam(new_dams)
@@ -260,112 +274,140 @@ observeEvent(
   },
   handlerExpr = {
     # identifie la ligne selectionnée et renvoie l'ouvrage
-     ouv_id <-  selected_dam()[ selected_dam()$ouvrage_aval,"id_original"]
-     if (length(ouv_id)==0) {
-       showNotification("Il faut sélectionner avoir au moins un ouvrage coché pour la colonne ouvrage aval",
-                        type = "warning"
-       )
-     } else {
-     id_original_aval <- select_downstream_dam(pred = predreact(), ouv_id = ouv_id)
-     selected_dam_new <-  dam_data()[, c("id", "id_original", "op_placename", "po_obstruction_height", "po_presence_pass","ouvrage_aval","supprime_ligne")] |>
-       filter(id_original %in% id_original_aval)
-     sel <- selected_dam()
-     selected_dam_new <- anti_join(selected_dam_new, sel, by = "id_original")
-     sel <- rbind(selected_dam_new, sel)
-     sel$ouvrage_aval <- FALSE
-     selected_dam(sel)
-     }
+    ouv_id <- selected_dam()[selected_dam()$ouvrage_aval, "id_original"]
+    if (length(ouv_id) == 0) {
+      showNotification("Il faut sélectionner avoir au moins un ouvrage coché pour la colonne ouvrage aval",
+        type = "warning"
+      )
+    } else {
+      id_original_aval <- select_downstream_dam(pred = predreact(), ouv_id = ouv_id)
+      selected_dam_new <- dam_data()[, c("id", "id_original", "op_placename", "po_obstruction_height", "po_presence_pass", "ouvrage_aval", "supprime_ligne")] |>
+        filter(id_original %in% id_original_aval)
+      sel <- selected_dam()
+      selected_dam_new <- anti_join(selected_dam_new, sel, by = "id_original")
+      sel <- rbind(selected_dam_new, sel)
+      sel$ouvrage_aval <- FALSE
+      selected_dam(sel)
+    }
   }
 )
 
 
-observeEvent(input$button_mont2_zero,
-             {
-               sel <- selected_dam()
-               sel$po_obstruction_height <- 0
-               selected_dam(sel)
-             }
-)
+observeEvent(input$button_mont2_zero, {
+  sel <- selected_dam()
+  sel$po_obstruction_height <- 0
+  selected_dam(sel)
+})
 
-observeEvent(input$button_mont2_calcul,
-             { 
-               show_spinner()
-               sel <- selected_dam()
-               validate(need(nrow(sel)>0, "Une sélection des ouvrages par click sur la carte ou chargement d'un scénario est nécessaire"))
-               req(finished_subasin_load()) # Attend que le chargement du sous-bassin soit terminé
-              # Uses m_calculate_scenario, a different version from m_calculate_scenario_zero which only calculates the scenario with changes in current dams.
-              #  (i.e. unlike in m_calculate_scenario_zero which calculates current scenario and pristine scenario )
-              #  # there is a reactive issue there, predreact needs to be that of subbasin
-               validate(need(ncol(sel)!=1, "Format de données du tableau corrompu, vérifier le tableau lors du chargement."))
-               validate(need(params()$sous_bassin == predreact()$basin, "Attention le bassin a été changé, recharger le bassin"))
-               
-               # test que tous les ouvrages du tableau appartiennent au sous-bassin
-               if ( ! all(sel$id_original %in% predreact()$resinit$dam_rioss@datadam$id_original)){
-                 fautifs <- sel$id_original[!sel$id_original %in% predreact()$resinit$dam_rioss@datadam$id_original]
-                 fautifs <- paste(fautifs, collapse = ", ")
-                 basins_id <- match(params()$sous_bassin,ui_mont_listbasins)
-                 basins_names <-  paste(names(ui_mont_listbasins[basins_id]), collapse = " ,")
-                 showNotification(sprintf("Les ouvrages %s ne sont pas sur le bassin %s",fautifs ,basins_names),  
-                                  type = "Error")
-               }
-                 
-               
-               
-               predscenario <- m_calculate_scenario(dam_rios = dam_rios, 
-                                               predlist = predreact(),  
-                                               params= isolate(params()), 
-                                               status, 
-                                               tab_scenario = sel)
-               #  A list with predallzero, predactu and predscenario
-               #  Layer data is calculated with resinit so dam_layer will be created using resinit
-               predreact(predscenario) # replace the reactive dataset with the current scenario
-               layer_data <- m_create_layer_data(.result_per_dam = result_per_dam,
-                                                 .dam_rios_shp = dam_rios_shp,
-                                                 .params = isolate(params()),
-                                                 pred = predscenario)
-               vals <- m_calculate_values_for_box(predactu = predscenario$pred$predactu,
-                                                   predscenario = predscenario$pred$predscenario,
-                                                  dam_layer = dam_layer())
-               if (vals$mean_gain_density_digits == 0) warnings("there is no difference between current scenario and this one ...")
-               list_scenario_temp <- list_scenario() # the initial values are filled in server_mont1 otherwise each scenario tested adds a new one
-               # check here that the ba
-               numero_scenario <- as.numeric(gsub("scenario_","",names(list_scenario_temp)[length(names(list_scenario_temp))]))+1 #just adds 1
-               # creation d'une liste reactive list_scenario avec les resultats du scenariocurrent, ceux du pristine
-               # on y rajoute par itération les noms des scénarios testés, la liste contient aussi la densité actuelle
-               # et la densité
-               # .... 
+observeEvent(input$button_mont2_calcul, {
+  sel <- selected_dam()
+  if (!nrow(sel) > 0) {
+    showNotification("Une sélection des ouvrages par click sur la carte ou chargement d'un scénario est nécessaire",
+      type = "error"
+    )
+  }
+  req(finished_subasin_load())
+  validate(need(nrow(sel) > 0, "Une sélection des ouvrages par click sur la carte ou chargement d'un scénario est nécessaire"))
+  req(finished_subasin_load()) # Attend que le chargement du sous-bassin soit terminé
+  # Uses m_calculate_scenario, a different version from m_calculate_scenario_zero which only calculates the scenario with changes in current dams.
+  #  (i.e. unlike in m_calculate_scenario_zero which calculates current scenario and pristine scenario )
+  #  # there is a reactive issue there, predreact needs to be that of subbasin
+  if (ncol(sel) == 1) {
+    showNotification("Format de données du tableau corrompu, vérifier le tableau lors du chargement.",
+                     type = "error"
+    )
+  }
+  validate(need(ncol(sel) != 1, "Format de données du tableau corrompu, vérifier le tableau lors du chargement."))
+  if (params()$sous_bassin != predreact()$basin) {
+    showNotification("Attention le bassin a été changé, recharger le bassin",
+                     type = "error"
+    )
+  }
+  validate(need(params()$sous_bassin == predreact()$basin, "Attention le bassin a été changé, recharger le bassin"))
 
-               list_scenario_temp[[paste0("scenario_", numero_scenario)]] <-
-                                   list(name =      input$input_table_name,
-                                                    pred = predscenario$pred,predscenario, 
-                                                    density = vals$mean_density_scenario, 
-                                                    pred_n = vals$Njuv_scenario)
-               # Put it back in the reactive variable.
-               list_scenario(list_scenario_temp)
-               hide_spinner()
-               output$carte_bassin_gain <-  renderLeaflet({ 
-                 m_mapview(
-                   predictions=predreact()$pred$predscenario %>%
-                     left_join(predreact()$resinit$dataset |> select(idsegment, presencesaumon), by=join_by(idsegment)) |>
-                     filter(presencesaumon!=0),
-                   rivermap = rn ,
-                   output = input$select_prod_type_mont2,
-                   dark_mode = input$dark_mode)@map 
-               })
-               
-               
-               output$plotly_gain <- renderPlotly({
-                 scenario <- data.frame(
-                   name = sapply(list_scenario(), function(X)X$name)[c(2,1,3)],
-                   density = sapply(list_scenario(), function(X)X$density)[c(2,1,3)],
-                   number =  sapply(list_scenario(), function(X)X$pred_n)[c(2,1,3)])
-                 scenario$name <- factor(scenario$name, levels = scenario$name[order(scenario$number, decreasing = TRUE)])
-                plotly_gain(scenario, title = sprintf("Scenario %s", scenario$name[3]), color = I(PRIMARY),dark_mode=input$dark_mode) 
-               })
-               
-             })
+  show_spinner()
+  # test que tous les ouvrages du tableau appartiennent au sous-bassin
+  if (!all(sel$id_original %in% predreact()$resinit$dam_rioss@datadam$id_original)) {
+    fautifs <- sel$id_original[!sel$id_original %in% predreact()$resinit$dam_rioss@datadam$id_original]
+    fautifs <- paste(fautifs, collapse = ", ")
+    basins_id <- match(params()$sous_bassin, ui_mont_listbasins)
+    basins_names <- paste(names(ui_mont_listbasins[basins_id]), collapse = " ,")
+    showNotification(sprintf("Les ouvrages %s ne sont pas sur le bassin %s", fautifs, basins_names),
+      type = "error"
+    )
+  }
+  
+  predscenario <- m_calculate_scenario(
+    dam_rios = dam_rios,
+    predlist = predreact(),
+    params = isolate(params()),
+    status,
+    tab_scenario = sel,
+    name_scenario = isolate(input$input_table_name)
+  )
+  #  A list with predallzero, predactu and predscenario
+  #  Layer data is calculated with resinit so dam_layer will be created using resinit
+  predreact(predscenario) # replace the reactive dataset with the current scenario
+  layer_data <- m_create_layer_data(
+    .result_per_dam = result_per_dam,
+    .dam_rios_shp = dam_rios_shp,
+    .params = isolate(params()),
+    pred = predscenario
+  )
+  vals <- m_calculate_values_for_box(
+    predactu = predscenario$pred$predactu,
+    predscenario = predscenario$pred$predscenario,
+    dam_layer = dam_layer()
+  )
+  if (vals$mean_gain_density_digits == 0) warnings("there is no difference between current scenario and this one ...")
+  list_scenario_temp <- list_scenario() # the initial values are filled in server_mont1 otherwise each scenario tested adds a new one
+  # check here that the ba
+  numero_scenario <- as.numeric(gsub("scenario_", "", names(list_scenario_temp)[length(names(list_scenario_temp))])) + 1 # just adds 1
+  # creation d'une liste reactive list_scenario avec les resultats du scenariocurrent, ceux du pristine
+  # on y rajoute par itération les noms des scénarios testés, la liste contient aussi la densité actuelle
+  # et la densité
+  # ....
+
+  list_scenario_temp[[paste0("scenario_", numero_scenario)]] <-
+    list(
+      name = isolate(input$input_table_name),
+      pred = predscenario$pred, predscenario,
+      density = vals$mean_density_scenario,
+      pred_n = vals$Njuv_scenario
+    )
+  # Put it back in the reactive variable.
+  list_scenario(list_scenario_temp)
+  hide_spinner()
+  
+  output$carte_bassin_gain <- renderLeaflet({
+    req(finished_subasin_load())
+     m1 <- m_mapview_river(
+      predictions = predreact()$pred$predscenario %>%
+        left_join(predreact()$resinit$dataset |> select(idsegment, presencesaumon), by = join_by(idsegment)) |>
+        filter(presencesaumon != 0),
+      rivermap = rn,
+      output = input$select_prod_type_mont2,
+      dark_mode = input$dark_mode
+    )
+     
+    m2 <- m_mapview_dam(
+      layer. = dam_layer(),
+      dark_mode = input$dark_mode,
+      dam_mode =input$select_dam_mode_mont2,
+      tab_scenario = sel)
+    
+    m3 = m1+m2
+    m3@map
+  })
 
 
-
-               
-               
+  output$plotly_gain <- renderPlotly({
+    scenario <- data.frame(
+      name = sapply(list_scenario(), function(X) X$name)[c(2, 1, 3)],
+      density = sapply(list_scenario(), function(X) X$density)[c(2, 1, 3)],
+      number = sapply(list_scenario(), function(X) X$pred_n)[c(2, 1, 3)]
+    )
+    scenario$name <- factor(scenario$name, levels = scenario$name[order(scenario$number, decreasing = TRUE)])
+    plotly_gain(scenario, title = sprintf("Scenario %s", scenario$name[3]), color = I(PRIMARY), dark_mode = input$dark_mode)
+  })
+})

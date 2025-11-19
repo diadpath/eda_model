@@ -156,7 +156,7 @@ if (! exists("shiny_deval_list")) load("shinydata/shiny_deval_list.Rdata") # shi
 
 
 # chargement des m?thodes montepomi / devalpomi (pour les cumulated_dam_impact2)
-
+options(warn = -1)
 setGeneric("loaddb",def=function(object,...) standardGeneric("loaddb"))
 setGeneric("loaddb2",def=function(object,...) standardGeneric("loaddb2"))
 setGeneric("loadrdata",def=function(object,...) standardGeneric("loadrdata"))
@@ -205,6 +205,8 @@ source(file.path(eda_model_path,"S4/BaseEdaRiosRiversegmentsDam.R"))
 source(file.path(eda_model_path,"S4/BaseEdaRiosRiversegmentsDbeel.R"))
 source(file.path(eda_model_path,"S4/BaseEdaRiosRiversegmentsDbeelSilver.R"))
 source(file.path(eda_model_path,"S4/BaseEdaRiosRiversegmentsDamTurb.R"))
+
+options(warn = 0)
 
 
 

@@ -300,24 +300,24 @@ save(pred, file = file.path(ddatawd,
 load(file = file.path(eda_model_path,"eda_devalpomi","data","pred.Rdata"))
 load(file.path(ddatawd, "rn.Rdata")) # rn
 source(str_c(eda_model_path,"\\eda_devalpomi\\shiny\\functions\\m_mapview.R"))
-m_mapview(
+m_mapview_river(
     predictions=pred %>% filter(presencesaumon!=0),
     rivermap = rn ,
     output = "habitat",
     dark_mode = "dark") 
-m_mapview(
+m_mapview_river(
     predictions=pred %>% filter(presencesaumon!=0),
     rivermap = rn ,
     output = "pred_n",
     dark_mode = "dark") 
 
 #indiquer que c'est des densites pour 100 m
-m_mapview(
+m_mapview_river(
     predictions=pred %>% filter(presencesaumon!=0),
     rivermap = rn ,
     output = "density",
     dark_mode = "dark") 
-# m_mapview(
+# m_mapview_river(
 #     predictions=pred,
 #     rivermap = rn,
 #     output = "number",
@@ -477,41 +477,41 @@ load(file = file.path(ddatawd,"resinit.Rdata"))
 load(file = file.path(ddatawd,"pred.Rdata"))
 # A list with predallzero, predactu,  coming from chunk prediction_with_tablenewdata
 # Saving for shiny ....
-m_mapview(
+m_mapview_river(
     predictions=pred$predactu %>% filter(presencesaumon!=0),
     rivermap = rn ,
     modele = c("pred_habitat"),
     dark_mode = "dark") 
     
-m_mapview(
+m_mapview_river(
     predictions=pred$predactu %>% filter(presencesaumon!=0),
     rivermap = rn ,
     output = c("pred_n"),
     dark_mode = "dark") 
 
 #indiquer que c'est des densites pour 100 m
-m_mapview(
+m_mapview_river(
     predictions=pred$predactu %>% filter(presencesaumon!=0),
     rivermap = rn ,
     output = c("density"),
     dark_mode = "dark",
     max.=max_density) 
 
-m_mapview(
+m_mapview_river(
     predictions=pred$predallzero %>% filter(presencesaumon!=0),
     rivermap = rn ,
     output = c("density"),
     dark_mode = "dark",
     max.=max_density) 
 
-m_mapview(
+m_mapview_river(
     predictions=pred$predallzero %>% filter(presencesaumon!=0),
     rivermap = rn ,
     output = c("density"),
     dark_mode = "dark",
     max.=max_density) 
 
-m1 <- m_mapview(
+m1 <- m_mapview_river(
     predictions=predallzero %>% filter(presencesaumon!=0),
     rivermap = rn ,
     output = "delta_pred_n",
@@ -526,6 +526,10 @@ m2 <- m_mapview_dam(
     dark_mode = "dark")
 
 m1+m2
+
+
+m_mapview_dam_river
+
 
 
 ```

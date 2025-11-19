@@ -566,7 +566,7 @@ server <- function(input, output, session) {
                   message = "Les calculs sont effectués de mars à mai pour le Saumon, choisir migration  = Constant (salmo)"))
         }
         shinybusy::show_modal_spinner(spin="flower", text="loading map")
-        m <- m_mapview(
+        m <- m_mapview_river(
             ldeval_layer=list_deval_layer(),
             dark_mode = input$dark_mode,
             ouvrages_potentiels=input$selectize_ouvrages_potentiels

@@ -79,7 +79,7 @@ observeEvent(
         m <- m_mapview_dam(
           layer. = dam_layer(),
           dark_mode = input$dark_mode,
-          radius = TRUE)
+          dam_mode ="individual_dam_effect")
         m@map
       })
       
@@ -87,8 +87,12 @@ observeEvent(
         validate(need(length(reactiveValuesToList(resinit))>0, message= "waiting for initialisation"))
         validate(need(nrow(dam_layer())>0, message= "waiting for initialisation"))
         # If the initiation has not been done, resinit is still just a list...
-        fun_tableau_ouvrage_rank(layer_data$resfinal, selected_dam=NULL, params.=params())
+        fun_tableau_ouvrage_rank(layer_data$resinitwithsize, 
+                                 selected_dam=NULL, 
+                                 params.=params())
       })
+      
+      
       vals <- m_calculate_values_for_box(predactu = predreact()$pred$predactu, 
                                          predscenario = predreact()$pred$predallzero,
                                          dam_layer = dam_layer())
@@ -207,14 +211,16 @@ observeEvent(eventExpr = input$selectize_bassin, ignoreInit = TRUE, ignoreNULL =
                  m <- m_mapview_dam(
                    layer. = dam_layer(),
                    dark_mode = input$dark_mode,
-                   radius = TRUE)
+                   dam_mode ="individual_dam_effect")
                  m@map
                }
                )
                
                output$tableau_ouvrage_rank <- renderDT({
                  # If the initiation has not been done, resinit is still just a list...
-                 fun_tableau_ouvrage_rank(layer_data$resfinal, selected_dam=NULL, params.=params())
+                 fun_tableau_ouvrage_rank(layer_data$resinitwithsize,
+                                          selected_dam=NULL, 
+                                          params.=params())
                })
                
 

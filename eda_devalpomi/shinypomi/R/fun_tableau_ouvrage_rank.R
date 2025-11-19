@@ -1,4 +1,4 @@
-fun_tableau_ouvrage_rank <- function(resinit, selected_dam=NULL, params.){
+fun_tableau_ouvrage_rank <- function(resinit, selected_dam =NULL, params.){
   # fn_dataset_model ne filtre pas les dernieres annes sur datadam, seulement
   # au moment du calcul de cumul sur le reseau hydrographique.
   # pour le moment je choisis de laisser comme ca et de faire le filtre dans le tableau.
@@ -13,9 +13,23 @@ fun_tableau_ouvrage_rank <- function(resinit, selected_dam=NULL, params.){
     ) 
   table_dam <- table_dam  |>	
     arrange(desc(size)) |>
-    select(id_original,op_placename, size, rank_dist, perc_flow, rank, po_obstruction_height,hpred,ouv_avis_tech_global_id, ouv_date_avis,ouv_conformite_montaison,ouv_conformite_devalaison,         
-           ouv_commentaire_chute_bdoe,ref_commentaire_sous_type_roe,h_chute_date_mesure, source_h_chute,ouv_type_evt,                      
-           ,commentaire_maj_h_chute) |>	
+    select(id_original,
+           op_placename,
+           size, 
+           rank_dist,
+           perc_flow, 
+           rank,
+           po_obstruction_height,
+           hpred,
+           ouv_avis_tech_global_id,
+           ouv_date_avis,
+           ouv_conformite_montaison,
+           ouv_conformite_devalaison,         
+           ouv_commentaire_chute_bdoe,
+           ref_commentaire_sous_type_roe,
+           h_chute_date_mesure, 
+           source_h_chute,ouv_type_evt,                      
+           commentaire_maj_h_chute) |>	
     rename("Ouvrage"="op_placename",
            "Code ROE" ="id_original",
            "Production Juv"= "size",

@@ -20,7 +20,7 @@ if(!exists("dark_mode")) stop("This subsection should be run within an environme
 if(!exists("scenario")) stop("This subsection should be run within an environment which contains an object scenario")
 if(!exists("rn")) stop("This subsection should be run within an environment which contains an object rn")
 
-m_mapview(
+m_mapview_river(
     predictions=scenario$pred$predactu %>% filter(presencesaumon!=0),
     rivermap = rn ,
     modele = c("habitat"),

@@ -13,7 +13,7 @@
 #' `dam_layer` : a layer for dams,
 #' `dam_data` a dataset with columns `id`,`id_original`,`op_placename`,`po_obstruction_height`,
 #' `po_presence_pass`,`ouvrage_aval` (utilisé pour le shiny pour indiquer d'aller chercher les ouvrages en aval)
-#' resfinal Same as `pred$resinit`  but with values for `rank_dist`, `perc_flow` and `size` added to 
+#' predwithsize Same as `pred`  but with values for `rank_dist`, `perc_flow` and `size` added to 
 #' `pred$dam_rioss@datadam`
 #' `Size` is the effect of the dams removal in terms of juvenile gain, `perc_flow`
 #' is the percentage of the flow in the segment compared to the estuary, and `rank_dist`
@@ -40,5 +40,5 @@ m_create_layer_data <- function(.result_per_dam, .dam_rios_shp, .params, pred){
     select( -hpred, -googlemapscoods, -source_h_chute) |>
     mutate(ouvrage_aval = FALSE, supprime_ligne = FALSE)
   
-  return(list("dam_layer" = dam_layer, "dam_data" = dam_data, resfinal = pred$resinit))
+  return(list("dam_layer" = dam_layer, "dam_data" = dam_data, resinitwithsize=pred$resinit))
 }
