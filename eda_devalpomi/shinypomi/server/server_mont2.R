@@ -7,6 +7,18 @@
 if (!dir.exists(folder_save_root)) stop(sprintf("dir %s% n'est pas crée"))
 
 # print the folder name below the input
+
+observeEvent(
+  eventExpr = input$selectize_bassin,
+  handlerExpr = {
+    updateTextInput(
+      inputId ="input_folder_name",
+      label = "Bassin",
+      value = names(ui_mont_listbasins[input$selectize_bassin == ui_mont_listbasins]),
+      placeholder = NULL
+    )
+  }  
+)
 output$textoutput_folder_name <- renderText({
   input$input_folder_name
 })
@@ -40,18 +52,20 @@ output$textoutput_table_name <- renderText({
 
 # reactive to changes in dam_layer
 output$carte_ouvrage_select <- renderLeaflet({
-    req(!is.null(dam_layer())) 
-    req(finished_subasin_load())
-    m1 <- m_mapview_dam(dam_layer(),
-      dark_mode = input$dark_mode,
-      dam_mode = "cluster"
-    )
-    m2 <- m_mapview_river(predictions = predreact()$pred$predactu,
-                          rivermap = rn,
-                          output = "none",
-                          dark_mode = input$dark_mode)
-    m3 <- m2+m1
-    m3@map
+  req(!is.null(dam_layer()))
+  req(finished_subasin_load())
+  m1 <- m_mapview_dam(dam_layer(),
+    dark_mode = input$dark_mode,
+    dam_mode = "cluster"
+  )
+  m2 <- m_mapview_river(
+    predictions = predreact()$pred$predactu,
+    rivermap = rn,
+    output = "none",
+    dark_mode = input$dark_mode
+  )
+  m3 <- m2 + m1
+  m3@map
 })
 
 # Handle carte_ouvrage_select click event
@@ -227,6 +241,11 @@ observe({
       choices = files_mont2(),
       selected = tail(files_mont2(), 1)
     )
+    updateSelectInput(session, "selectize_choix_scenario_mont3",
+                      label = "Choix des scenarios",
+                      choices = files_mont2(),
+                      selected = files_mont2()
+    )
   }
 }) # end observe
 
@@ -314,13 +333,13 @@ observeEvent(input$button_mont2_calcul, {
   #  # there is a reactive issue there, predreact needs to be that of subbasin
   if (ncol(sel) == 1) {
     showNotification("Format de données du tableau corrompu, vérifier le tableau lors du chargement.",
-                     type = "error"
+      type = "error"
     )
   }
   validate(need(ncol(sel) != 1, "Format de données du tableau corrompu, vérifier le tableau lors du chargement."))
   if (params()$sous_bassin != predreact()$basin) {
     showNotification("Attention le bassin a été changé, recharger le bassin",
-                     type = "error"
+      type = "error"
     )
   }
   validate(need(params()$sous_bassin == predreact()$basin, "Attention le bassin a été changé, recharger le bassin"))
@@ -336,7 +355,7 @@ observeEvent(input$button_mont2_calcul, {
       type = "error"
     )
   }
-  
+
   predscenario <- m_calculate_scenario(
     dam_rios = dam_rios,
     predlist = predreact(),
@@ -360,11 +379,13 @@ observeEvent(input$button_mont2_calcul, {
     predscenario = predscenario$pred$predscenario,
     dam_layer = dam_layer()
   )
-  if (vals$mean_gain_density_digits == 0)     showNotification("Il n'y a pas de différence avec le scenario actuel, avez vous changé des hauteurs ou des passes ?",
-                                                               type = "warning"
-  )
+  if (vals$mean_gain_density_digits == 0) {
+    showNotification("Il n'y a pas de différence avec le scenario actuel, avez vous changé des hauteurs ou des passes ?",
+      type = "warning"
+    )
+  }
 
-  
+
   list_scenario_temp <- list_scenario() # the initial values are filled in server_mont1 otherwise each scenario tested adds a new one
   # check here that the ba
   numero_scenario <- as.numeric(gsub("scenario_", "", names(list_scenario_temp)[length(names(list_scenario_temp))])) + 1 # just adds 1
@@ -372,23 +393,23 @@ observeEvent(input$button_mont2_calcul, {
   # on y rajoute par itération les noms des scénarios testés, la liste contient aussi la densité actuelle
   # et la densité
   # ....
-
+  
   list_scenario_temp[[paste0("scenario_", numero_scenario)]] <-
     list(
       name = isolate(input$input_table_name),
-      pred = predscenario$pred, 
+      pred = predscenario$pred,
       density = vals$mean_density_scenario,
       pred_n = vals$Njuv_scenario
     )
   # Put it back in the reactive variable.
   list_scenario(list_scenario_temp)
   hide_spinner()
-  
+
   output$carte_bassin_gain <- renderLeaflet({
     req(finished_subasin_load())
     validate(need(input$selectize_bassin != "", "Choisir un bassin"))
     validate(need(!is.null(predreact()$pred$predscenario), "Appuyez sur le bouton calcul"))
-     m1 <- m_mapview_river(
+    m1 <- m_mapview_river(
       predictions = predreact()$pred$predscenario %>%
         left_join(predreact()$resinit$dataset |> select(idsegment, presencesaumon), by = join_by(idsegment)) |>
         filter(presencesaumon != 0),
@@ -396,14 +417,15 @@ observeEvent(input$button_mont2_calcul, {
       output = input$select_prod_type_mont2,
       dark_mode = input$dark_mode
     )
-     
+
     m2 <- m_mapview_dam(
       layer. = dam_layer(),
       dark_mode = input$dark_mode,
-      dam_mode =input$select_dam_mode_mont2,
-      tab_scenario = sel)
-    
-    m3 = m1+m2
+      dam_mode = input$select_dam_mode_mont2,
+      tab_scenario = sel
+    )
+
+    m3 <- m1 + m2
     if (input$affiche_ouvrage_mont2) m3@map else m1@map
   })
 
@@ -411,13 +433,14 @@ observeEvent(input$button_mont2_calcul, {
   output$plotly_gain <- renderPlotly({
     validate(need(input$selectize_bassin != "", "Choisir un bassin"))
     validate(need(!is.null(list_scenario()$scenario_2), "Appuyez sur le bouton calcul"))
+    # va chercher le dernier scenario
+    
     scenario <- data.frame(
-      name = sapply(list_scenario(), function(X) X$name)[c(2, 1, 3)],
-      density = sapply(list_scenario(), function(X) X$density)[c(2, 1, 3)],
-      number = sapply(list_scenario(), function(X) X$pred_n)[c(2, 1, 3)]
+      name = sapply(list_scenario(), function(X) X$name)[c(2, 1, length(list_scenario()))],
+      density = sapply(list_scenario(), function(X) X$density)[c(2, 1, length(list_scenario()))],
+      number = sapply(list_scenario(), function(X) X$pred_n)[c(2, 1, length(list_scenario()))]
     )
     scenario$name <- factor(scenario$name, levels = scenario$name[order(scenario$number, decreasing = TRUE)])
     plotly_gain(scenario, title = sprintf("Scenario %s", scenario$name[3]), color = I(PRIMARY), dark_mode = input$dark_mode)
   })
 })
-

@@ -1,6 +1,17 @@
 ---
 title: "Rapport montepomi"
-output: html_document
+output: 
+  html_document:
+    theme: 
+      primary : "#00218f"
+      secondary : "#ffb428"
+      success : "#00C9C4"
+      warning : "#b2513c"
+      danger : "#ff7557"
+      font_scale : 0.8
+      base_font : "Grandstander"
+      code_font : "Courier"
+      heading_font : "Helvetica, sans-serif"
 params: 
         year: 2022
         species: sat
@@ -8,7 +19,7 @@ params:
         date: !r Sys.Date()
         dark_mode: dark
 ---
-
+<!-- ci dessus le !expr(PRIMARY) marche pas meme en passant avec Renv... donc je les passe en dur -->
 Creation du rapport sur le bassin `r params$sous_bassin` pour l'espèce `r params$species`.
 <!-- Commentaire, avec render soit les données sont passées via params soit en passant un renv -->
 Je veux aussi tester l'environnement :
@@ -42,7 +53,14 @@ ddatawd <- file.path(eda_model_path, "eda_devalpomi/shinypomi/data")
 ```
 
 ```{r}
-# do something with dam_data and dam_layer
+na <- names(list_scenario)
+dd <- data.frame("scenario"= na, "Nom"="", "Densité_moyenne"=0, "Nombre_prédit"=0)
+for (i in 1:length(na)){
+  dd[i,2] <- list_scenario[[na[i]]]$name
+  dd[i,3] <- list_scenario[[na[i]]]$density
+  dd[i,4] <- list_scenario[[na[i]]]$pred_n
+}
+knitr::kable(dd)
 
 ```
 
@@ -54,17 +72,13 @@ ddatawd <- file.path(eda_model_path, "eda_devalpomi/shinypomi/data")
 #| results: 'asis'
 #| echo: FALSE
 
-# Define parameters for each child
-sections <- list()
-# eval the content of reactive list_scenario
-list_scenario_e <- list_scenario()
-if (length(list_scenario_e)>0) {
-  for (i in 1:length(list_scenario_e)){
-    scenario <- list_scenario_e[i]
-    render_env_sub = new.env()
-    render_env_sub$scenario <- scenario
-    render_env_sub$dark_mode <- params$dark_mode # passed to Rmd via params.
-    render_env_sub$rn <- rn
+
+# eval the content list_scenario passed to render_env in the main report
+
+if (length(list_scenario)>0) {
+  for (i in 1:length(list_scenario)){
+    scenario <- list_scenario[[i]]
+    render_env$scenario <- scenario
     cat(knitr::knit_child("montepomi_markdown_subreport.Rmd", envir = render_env, quiet = TRUE))
   }
 }
