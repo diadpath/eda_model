@@ -7,8 +7,8 @@
 # TODO adapt to sat
 funplotly_flow <- function(input, ldeval, ldeval_origin, op_id.,dark_mode){
   espece.=input$selectize_espece
-  tablehppdam <- getdam(ldeval, op_id.) # 1 line
-  tablehppdamorigin <- getdamorigin(input, ldeval_origin, op_id.) # 1 line ... more columns
+  tablehppdam <- d_getdam(ldeval, op_id.) # 1 line
+  tablehppdamorigin <- d_getdamorigin(input, ldeval_origin, op_id.) # 1 line ... more columns
   if (nrow(tablehppdamorigin)!=1) warning("check funplotly_flow, tablehppdamorigin should be 1 line")
   if (espece. == "eel") name_prefixQ <- "segment_q_1004_" else  name_prefixQ <- "segment_q_0305_"
   tableflow <- tablehppdam %>% dplyr::select(starts_with(name_prefixQ)) %>%
@@ -31,7 +31,7 @@ funplotly_flow <- function(input, ldeval, ldeval_origin, op_id.,dark_mode){
 # this function works on a single dam and extract size structure from that dam
 # this is not called for sat
 funplotly_size <- function(input, ldeval_origin, op_id., dark_mode, species="eel"){
-  tablehppdam <- getdamorigin(input, ldeval_origin, op_id.)
+  tablehppdam <- d_getdamorigin(input, ldeval_origin, op_id.)
   tablesilver <- bind_rows(
           tablehppdam %>% dplyr::select(starts_with("cnmale")) %>%
               pivot_longer(everything(),names_prefix="cnmale",names_to="Size_class", values_to="cumNsilver") %>%
@@ -54,7 +54,7 @@ funplotly_size <- function(input, ldeval_origin, op_id., dark_mode, species="eel
 # this function works on a single dam and extract sex ratio from that dam
 # this is not called for sat
 funplotly_sexeel <- function(input, ldeval_origin, op_id.,dark_mode){
-  tablehppdam <- getdamorigin(input, ldeval_origin, op_id.)
+  tablehppdam <- d_getdamorigin(input, ldeval_origin, op_id.)
   segment <- tablehppdam$idsegment
   cumNsilver <- bind_rows(
           tablehppdam %>% dplyr::select(starts_with("cnmale")) %>%

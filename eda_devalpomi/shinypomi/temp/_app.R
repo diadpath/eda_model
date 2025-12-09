@@ -41,7 +41,7 @@ CHOICES <- list(
 )
 
 # Create dataset to initialise the values in slider
-ouvrages <- filter_select_input(input =list(
+ouvrages <- d_filter_select_input(input =list(
         selectize_espece = CHOICES[["espece"]][1],
        # selectize_secteur = CHOICES[["secteur"]][1],
         selectize_repartition = CHOICES[["repartition"]][1],
@@ -312,11 +312,7 @@ ui <- page_navbar(
 # --------------------------- SERVER ----------------------------------------------------------
 
 server <- function(input, output, session) {
-  # ---------------------------------------------------------
-  # Flights tab logic
-  #
-  # ---------------------------------------------------------
-  
+
   # Mapping from input id name to updating input function
   input_discrete_vars <- list(
       selectize_espece = updateSelectInput,
@@ -358,10 +354,10 @@ server <- function(input, output, session) {
               do_update(FALSE)
               on.exit(do_update(TRUE), add = TRUE) 
               rvdam$op_id_pere <- vector()
-              ldeval <- filter_select_input(input,ldeval_origin = shiny_deval_list)
+              ldeval <- d_filter_select_input(input,ldeval_origin = shiny_deval_list)
               # restrict dataset d
                if (is.null(ldeval))return()
-               d <- ldeval$tablemortalitydam[filter_index(ldeval$tablemortalitydam, input), ] 
+               d <- ldeval$tablemortalitydam[d_filter_index(ldeval$tablemortalitydam, input), ] 
               
             })
       })
@@ -378,8 +374,8 @@ server <- function(input, output, session) {
 #              do_update(FALSE)
 #              on.exit(do_update(TRUE), add = TRUE)
 #              
-#              ldeval <- filter_select_input(input,ldeval_origin = shiny_deval_list)
-#              d <- ldeval$tablemortalitydam[filter_index(ldeval$tablemortalitydam, input), ]
+#              ldeval <- d_filter_select_input(input,ldeval_origin = shiny_deval_list)
+#              d <- ldeval$tablemortalitydam[d_filter_index(ldeval$tablemortalitydam, input), ]
 #              
 #              if (nrow(d) == 0) return()
 #              # this will select the variables (siders) which were not selected already
@@ -443,10 +439,10 @@ server <- function(input, output, session) {
                     message = "wait"))
        }
     
-        ldeval <- filter_select_input(input,ldeval_origin = shiny_deval_list)
+        ldeval <- d_filter_select_input(input,ldeval_origin = shiny_deval_list)
         # restrict dataset according to histosilders
     # TODO
-        #ldeval$tablemortalitydam <- ldeval$tablemortalitydam[filter_index(ldeval$tablemortalitydam, names(input_numeric_vars)), ]
+        #ldeval$tablemortalitydam <- ldeval$tablemortalitydam[d_filter_index(ldeval$tablemortalitydam, names(input_numeric_vars)), ]
         validate(need(!is.null(ldeval), message = "combinaison impossible"))
         ldeval
         
@@ -464,14 +460,14 @@ server <- function(input, output, session) {
                                                        input$selectize_migration == "Touques") , 
                     message = "wait"))
     }
-        ldevallayer <- get_mortouvrage_layer(
+        ldevallayer <- d_get_mortdam_layer(
             ldeval_origin = shiny_deval_list,
             espece. = input$selectize_espece,
            basin. = "Loire-Bretagne",
             repartition. = input$selectize_repartition,
             migration. = input$selectize_migration,
             model_missing.=input$selectize_ouvrages_potentiels)
-        ldevallayer$mortouvrage_layer <- ldevallayer$mortouvrage_layer[filter_index(ldevallayer$mortouvrage_layer, input), ]
+        ldevallayer$mortouvrage_layer <- ldevallayer$mortouvrage_layer[d_filter_index(ldevallayer$mortouvrage_layer, input), ]
         ldevallayer
       }) 
   
@@ -694,7 +690,7 @@ output$turbinetable <- renderDataTable({
   
   output$stationhydroreference <-  renderUI({
         validate(need(length(rvdam$op_id_pere)>0, "click on a dam"))
-        tt <- getdamorigin(input, ldeval_origin=shiny_deval_list, op_id.=rvdam$op_id_pere)
+        tt <- d_getdamorigin(input, ldeval_origin=shiny_deval_list, op_id.=rvdam$op_id_pere)
         fluidPage(
             div("Flow extrapolation", style = paste("color:",switch(input$dark_mode, "light"=I(PRIMARY),"dark"="white"),";font-size: 28px;"), align = "center"), 
             br(),
@@ -719,7 +715,7 @@ output$turbinetable <- renderDataTable({
   output$htmltrashrack <- renderUI({              
         validate(need(length(rvdam$op_id_pere)>0, "click on a dam"))								
         op_id_pere <- rvdam$op_id_pere
-        thishpp <- getdamorigin(input, ldeval_origin=shiny_deval_list, op_id.=rvdam$op_id_pere)		
+        thishpp <- d_getdamorigin(input, ldeval_origin=shiny_deval_list, op_id.=rvdam$op_id_pere)		
         downstream_mitigation_measure <- thishpp$mitigation_measure_no_id
         downstream_mitigation_measure <- dplyr::recode(downstream_mitigation_measure,
             `282`="water intake", 
@@ -763,7 +759,7 @@ output$turbinetable <- renderDataTable({
   
   output$htmldam <- renderUI({
         op_id_pere <- rvdam$op_id_pere
-        thishpp <- getdamorigin(input, ldeval_origin = shiny_deval_list, op_id.=op_id_pere)
+        thishpp <- d_getdamorigin(input, ldeval_origin = shiny_deval_list, op_id.=op_id_pere)
         # barrages attachés à cet ouvrage, il peut y en avoir plusieurs
         #dams <- shiny_deval_list[[input$selectize_espece]][[input$selectize_secteur]][["datadam"]]
       dams <- shiny_deval_list[[input$selectize_espece]][["Loire-Bretagne"]][["datadam"]]
@@ -812,10 +808,7 @@ output$turbinetable <- renderDataTable({
         )
       }) #%>%   bindCache(list_deval_layer(), input$dark_mode) 
   
-# TODO develop montepomi 
-  output$table_montepomi <- DT::renderDataTable({
-        datatable(mtcars)
-      }) 
+
   
 }
 

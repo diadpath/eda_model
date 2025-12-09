@@ -23,7 +23,7 @@
 
 # espece. <- "eel" ; basin.= "Loire-Bretagne"; repartition.="Current";migration.="Vilaine";model_missing.="TRUE";dark_mode = "light"
 # load("shinydata/shiny_deval_list.Rdata")
-# ldeval_layer <-get_mortouvrage_layer(
+# ldeval_layer <-d_get_mortdam_layer(
 #   ldeval_origin = shiny_deval_list,
 #    espece.,
 #    basin.,

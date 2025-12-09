@@ -46,6 +46,27 @@ ui <- page_navbar(
     nav_spacer(),
     nav_panel(
         "devalpomi",
+        accordion( 
+            id = "accordion_devalpomi",
+            open = c("Résumé","Bassin"),
+            accordion_panel(
+                "Résumé",
+                #value = "accordion_panel_resume",
+                uiOutput("value_boxes"),
+                open=TRUE),
+            accordion_panel(
+                "Bassin",
+                #value = "accordion_panel_bassin",
+                layout_columns(
+                    card_carte_mortalite, card_tableau_mortalite_ouvrage
+                ),
+                open=TRUE),
+            accordion_panel(
+                "ouvrage",
+                #value = "accordion_panel_ouvrage",
+                layout_columns(card_migration,navset_card_mortalite_ouvrage,col_widths=c(4,8)),
+                open =FALSE
+            ))
     ),
     nav_panel(
         "montepomi",

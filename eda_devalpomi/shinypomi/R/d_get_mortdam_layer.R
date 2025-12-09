@@ -1,26 +1,27 @@
-# op_id.="978fe84f-a337-490e-b674-ad283f9522e8"
-getdam <-function(ldeval, op_id.){
-  tablehppdam <- 	 ldeval$tablemortalitydam %>% 
-      filter(op_id_pere==op_id.) 
-  return(tablehppdam)		
-}
+#' return maps of mortality rates during the downstream migration according to choices espece, basin ....
+#' @param ldeval_origin shiny_deval_list
+#' @param espece. One of  "eel" "salmon", default "eel"
+#' @param basin. "Loire-Bretagne" (only one choice to reduce size of the app)
+#' @param repartition. default "Current";	
+#' @param migration. default "Vilaine"
+#' @param model_missing. default "FALSE" do we want to model missing values
+#' @return a list with two elements, `mortouvrage_layer` a table ordered according
+#' to the number of deadfish net_nb_killed and if equal potential_nb_killed with detailed values
+#' for the dam and size structure of eel coming from upstream and `bv_layer`
+#' a table with columns nb_mort, mort_rate, nsilver. The layer values allow to plot map.
+#' @note THIS FUNCTION REQUIRES TO LOAD PACKAGE sf
+#'  
+#' @example  
+#' ldeval_origin=shiny_deval_list; espece. = "eel";basin.="Bretagne"; repartition.="Current";	migration.="Vilaine";	model_missing.="FALSE"
 
-getdamorigin <-function(input, ldeval_origin, op_id.){
-  tablehppdamorigin <- 	 ldeval_origin[[input$selectize_espece]][["Loire-Bretagne"]]$tablehppdbeel %>% filter(op_id==op_id.) %>%
-      filter(is.na(op_op_id)) 
-  return(tablehppdamorigin)		
-}
-
-#' ldeval_origin = shiny_deval_list; espece. = "eel"; basin.="Bretagne"; repartition.="Current";	migration.="Vilaine";	model_missing.="FALSE"
-#' # NOTE THIS FUNCTION REQUIRES TO LOAD PACKAGE sf
-get_mortouvrage_layer <- function(
+#' 
+d_get_mortdam_layer <- function(
     ldeval_origin,
     espece.="eel",
     basin.="Loire-Bretagne",
     repartition.="Current",
     migration.="Vilaine",
     model_missing.="FALSE"){
-  #browser()
   # get maps and merge with data -----------------
   bv_layer <- ldeval_origin[[espece.]][[basin.]]$bv_layer	
   tablemortalityturbine <- ldeval_origin[[espece.]][[basin.]][[repartition.]][[migration.]][[model_missing.]][["tablemortalityturbine"]]
@@ -39,8 +40,8 @@ get_mortouvrage_layer <- function(
   bv_layer$mort_rate_all[is.na(bv_layer$mort_rate_all )] <- 0
   bv_layer$taux_mortalite <- 100*bv_layer$mort_rate
   
-  nb_bassin <- round(sum(bv_layer$nsilver,na.rm=TRUE))
-  nb_aval_bassin <- sum(bv_layer$nsilver[is.na(bv_layer$nb_mort)],na.rm=TRUE)
+  #nb_bassin <- round(sum(bv_layer$nsilver,na.rm=TRUE))
+  #nb_aval_bassin <- sum(bv_layer$nsilver[is.na(bv_layer$nb_mort)],na.rm=TRUE)
   
   
   hpp_layer <-  ldeval_origin[["hpp_layer"]] %>% distinct() # juste op_id et the_geom
@@ -87,65 +88,4 @@ get_mortouvrage_layer <- function(
   #				mortouvrage_layer$num2 <- 1:nrow(mortouvrage_layer)
   #				mortouvrage_layer$num2[!is.na(mortouvrage_layer$potential_nb_killed)&mortouvrage_layer$potential_nb_killed==0] <- NA
   return(list(bv_layer=bv_layer, mortouvrage_layer=mortouvrage_layer))
-}
-
-
-filter_select_input <- function(input, ldeval_origin){
-
-  espece. <- input$selectize_espece
-  # TODO 2025 change to account for basin, not selecting a list, but
-  # filtering after.
-  basin. <- "Loire-Bretagne"
-  repartition.=input$selectize_repartition
-  migration.=input$selectize_migration
-  model_missing.=input$selectize_ouvrages_potentiels   
-  ldeval <- ldeval_origin[[espece.]][[basin.]][[repartition.]][[migration.]][[model_missing.]]
-  if (!is.null(ldeval)){
-  # distance_sea, prod_amont, mort_ouvrage
-  # when building data (build_data_for_shiny) prod_mod_actu is replaced with prod_mod_pristine in pristine(sat) and nsilverwd with eel and 
-  # nsilver_pmax_tr in transport scenarios so I always use nsilver and prod_mod_actu for production
-  tablehppdbeel <- ldeval_origin[[espece.]][[basin.]]$tablehppdbeel
-  ldeval$tablemortalitydam <- ldeval$tablemortalitydam %>%
-      inner_join(tablehppdbeel %>% select(op_id, idsegment), by= c("op_id_pere"="op_id"))  %>% # to get idsegment...
-      distinct(op_id_pere, .keep_all  = TRUE) %>% # this one removes duplicated values when joining
-      inner_join(ldeval$data %>% select(idsegment, prod_mod_actu, nsilver, distanceseam), by = "idsegment")
-}
-  # applique le filtre des données numériques
-  return(ldeval)
-}
-
-
-
-filter_index <- function(d, input) { 
-  idx <- rep(TRUE, nrow(d))
-  for (var in names(d)) {
-    idx <- idx & filter_col(d, var, input)
-  }
-  idx & !is.na(idx)  
-}
-
-filter_col <- function(d, var, input) {
-  vals <- d[[var]]
-  inputvarname <- str_c("selectize_", var)
-  input_val <- input[[inputvarname]]
-  if (is.null(input_val) || identical(input_val, "")) {
-    return(TRUE)
-  }
-  # If character, return the variable corresponding to the input
-  # so far we are extracting from lists we don't want that
-#    if (is.character(vals) || is.factor(vals) || is.logical(vals)) {
-#      return(d[[var]] %in% input_val)
-#    }
-  
-  # N.B. between() will remove NAs, which we probably don't
-  # want to remove until the slider is considered 'active'
-  # here active tests that the slider has been moved
-  rng <- range(vals, na.rm = TRUE)
-  active <- isTRUE(rng[1] <= input_val[1] || input_val[2] <= rng[2])
-  
-  if (!active) {
-    return(TRUE)
-  }
-  
-  dplyr::between(vals, input_val[1], input_val[2])
 }

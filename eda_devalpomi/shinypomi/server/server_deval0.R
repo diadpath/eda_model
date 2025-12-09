@@ -44,10 +44,10 @@ lapply(names(input_discrete_vars_D), function(var) {
     on.exit(do_update(TRUE), add = TRUE) 
     # Calculations
     rvdam$op_id_pere <- vector()
-    ldeval <- filter_select_input(input,ldeval_origin = shiny_deval_list)
+    ldeval <- d_filter_select_input(input,ldeval_origin = shiny_deval_list)
     # restrict dataset d
     if (is.null(ldeval))return()
-    d <- ldeval$tablemortalitydam[filter_index(ldeval$tablemortalitydam, input), ] 
+    d <- ldeval$tablemortalitydam[d_filter_index(ldeval$tablemortalitydam, input), ] 
     
   })
 })

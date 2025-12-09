@@ -33,6 +33,7 @@ library(leaflet)
 library(leaflet.extras)
 
 library(mapview)
+library(leafpop) # popupTable
 library(bsicons)
 
 library(dplyr)
@@ -120,9 +121,9 @@ sapply(lff,source,.GlobalEnv)
 
 # modules server 
 
-source("ui/ui_mont1.R")
-source("ui/ui_mont2.R")
-source("ui/ui_mont3.R")
+lui <- list.files("ui",pattern="*.R$", full.names=TRUE, 
+                  ignore.case=TRUE)
+sapply(lui,source,.GlobalEnv)
 
 # Basins (and sidebar)
 # require prior loading of both ui_mont_listbasins and CHOICES
@@ -135,7 +136,7 @@ CHOICES <- list(
     "Grand Alose" = "ala",
     "Lamproie Marine" = "lpm"
   ),
-  bassin = c("Tous" ="",ui_mont_listbasins), # list de bassins nomm?s, voir build/build_data_for_shiny_montepomi.R
+  bassin = c("Tous" ="",ui_mont_listbasins[order(names(ui_mont_listbasins))]), # list de bassins nomm?s, voir build/build_data_for_shiny_montepomi.R
   migration = c(        
     "Vilaine",
     "Elorn",
@@ -151,8 +152,21 @@ CHOICES <- list(
     c("FALSE","TRUE")
 )
 source("ui/sidebar_acc.R")
+
+
+
+
+
 if (! exists("shiny_deval_list")) load("shinydata/shiny_deval_list.Rdata") # shiny_deval_list
 
+# devalpomi
+ouvrages <- d_filter_select_input(input =list(
+  selectize_espece = CHOICES[["espece"]][1],
+  # selectize_secteur = CHOICES[["secteur"]][1],
+  selectize_repartition = CHOICES[["repartition"]][1],
+  selectize_migration = CHOICES[["migration"]][1],
+  selectize_ouvrages_potentiels = CHOICES[["ouvrages_potentiels"]][1]),
+  ldeval_origin = shiny_deval_list)$tablemortalitydam
 
 
 # chargement des m?thodes montepomi / devalpomi (pour les cumulated_dam_impact2)

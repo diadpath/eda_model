@@ -28,7 +28,7 @@
 
 #espece. <- "eel" ; basin.= "Loire"; repartition.="Current";migration.="Vilaine";model_missing.="TRUE"
 
-#ldeval_layer <-get_mortouvrage_layer(
+#ldeval_layer <-d_get_mortdam_layer(
 #    shiny_list=shiny_deval_list,
 #    espece.,
 #    basin.,
@@ -41,7 +41,7 @@ m_map <- function(
     dark_mode = "light"
 ){
 	
-#  ll <- get_mortouvrage_layer(basin.=basin,
+#  ll <- d_get_mortdam_layer(basin.=basin,
 #      repartition.=repartition,
 #      migration.=migration,
 #      model_missing.=model_missing)	

@@ -23,10 +23,10 @@ observeEvent(
       updateSelectInput(inputId="selectize_migration", selected ="Vilaine")
     if (input$nav == "devalpomi") {
       rvdam$op_id_pere <- vector()
-      ldeval <- filter_select_input(input,ldeval_origin = shiny_deval_list)
+      ldeval <- d_filter_select_input(input,ldeval_origin = shiny_deval_list)
       # restrict dataset d
       if (is.null(ldeval))return()
-      d <- ldeval$tablemortalitydam[filter_index(ldeval$tablemortalitydam, input), ] 
+      d <- ldeval$tablemortalitydam[d_filter_index(ldeval$tablemortalitydam, input), ] 
     } else if (input$nav == "montepomi"){
       if (is.null(input$selectize_bassin)) {
         # correspond a "tous" car Tous="", au chargement, et c'est en fait NULL

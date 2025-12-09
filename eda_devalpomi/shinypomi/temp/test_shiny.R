@@ -27,7 +27,7 @@ list_deval_layer <- {
           repartition.=input$selectize_repartition
           migration.=input$selectize_migration
           model_missing.=input$selectize_ouvrage_potentiel
-          get_mortouvrage_layer(
+          d_get_mortdam_layer(
               ldeval_origin=shiny_deval_list,
               espece.,
               basin.,
