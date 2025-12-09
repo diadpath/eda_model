@@ -467,24 +467,21 @@ for (i in 1:max(ranked_select$rank)) {
 }
 save(ll_res, file = file.path(ddatawd, "list_rank_pred.Rdata"))
 
-
-
-```
-
-\
-\
-\
-\# The two last dams are not the Loire
-# rna\[rna\$idsegment %in% ll_res\[\["rank38"\]\]\[\["delta"\]\]\$seaidsegment,\]\$name
-# "le gouet de sa source a la mer \[J15\]"
-# "le leguer de sa source ala mer & cotiers du leguer au rau du coat tredrez (c) \[J22\]"
+ #The two last dams are not the Loire
+ #rna\[rna\$idsegment %in% ll_res\[\["rank38"\]\]\[\["delta"\]\]\$seaidsegment,\]\$name
+ "le gouet de sa source a la mer \[J15\]"
+ "le leguer de sa source ala mer & cotiers du leguer au rau du coat tredrez (c) \[J22\]"
 
 #rna\[rna\$idsegment %in% ll_res\[\["rank20"\]\]\[\["delta"\]\]\$seaidsegment,c("name", "seaidsegment")\]
 #rna\[rna\$idsegment %in% "FR225995",c("name", "seaidsegment")\]
+```
+
+
+
 
 Using the list produced in the previous dataset, we join all dams with their effect The list is structured as `ll_res$ranki$dataset` - The basin production `ll_res$ranki$delta`
 
-```         
+        
 Je comprends pas pourquoi delta est négatif.
 FR200226
 cs_height_10_pco30 11.230582
@@ -495,7 +492,6 @@ FR200090    1.483707e+04    1.826522e+04    -3.428150e+03
 [1] 0
 > sum(ll_res$rank0$dams_rios@data$cs_height_10_pco30)
 [1] 1772812
-
 
 
 

@@ -16,7 +16,7 @@
 #' une connection de classe pool et connectOK un booleen correspondant à l'évaluation
 #' de dbGetInfo(con)$valid
 #' @param tab_scenario Le tableau de barrages avec les nouvelles hypothèses
-#' @parma name_scenario le nom du scénario
+#' @param name_scenario le nom du scénario
 #' @returns La fonction retourne une liste avec les éléments  `pred` lui même une liste contenant trois éléments, `predallzero`  (les prédictions sans ouvrage provenance pred passé en entrée) 
 #' `predactu` (les  predictions en l'état actuel des ouvrages provenance pred passé en entrée)
 #' et `predscenario` qui correspond à predallzero 

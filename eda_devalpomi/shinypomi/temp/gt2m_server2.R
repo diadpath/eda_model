@@ -199,7 +199,7 @@ observeEvent(input$gt2mortalitytable_rows_selected, {
 			model_missing <- as.character(input$checkboxgt2missing)
 			
 			# get the original tables passed to DT
-			ll <- get_mortouvrage_layer(basin.=basin,
+			ll <- d_get_mortdam_layer(basin.=basin,
 					repartition.=repartition,
 					migration.=migration,
 					model_missing.=model_missing)	
@@ -277,7 +277,7 @@ observeEvent(input$gt2mortalitymap_marker_click,  {
 			rvgt2mdam$op_id_pere <- input$gt2mortalitymap_marker_click$id	
 			
 			# now get data
-			ll <- get_mortouvrage_layer(basin.=basin,
+			ll <- d_get_mortdam_layer(basin.=basin,
 					repartition.=repartition,
 					migration.=migration,
 					model_missing.=model_missing)	
@@ -331,7 +331,7 @@ output$gt2plotlysexeel <- renderPlotly({
 
 output$gt2stationhydroreference <-renderUI({
 			validate(need(length(rvgt2mdam$op_id_pere)>0, "click on a dam"))
-			tt <- getdam(op_id.=rvgt2mdam$op_id_pere)
+			tt <- d_getdam(op_id.=rvgt2mdam$op_id_pere)
 			fluidPage(
 			  div("Flow extrapolation", style = "color:#92d050;font-size: 32px;", align = "center"), 
 			  br(),
@@ -376,7 +376,7 @@ observe({
 								validate(need(length(basin.)>0, 'Select a basin'))
 								validate(need(length(rvgt2mdam$op_id_pere)>0, "click on a dam"))								
 								op_id_pere <- rvgt2mdam$op_id_pere
-								thishpp <- getdam(op_id.=op_id_pere)
+								thishpp <- d_getdam(op_id.=op_id_pere)
 								dam <- gt2_envir$gt2list$datadam %>% 
 										filter(op_id==op_id_pere) 
 								# dam attached to this dam
@@ -429,12 +429,11 @@ observe({
 		})
 output$gt2htmltrashrack <- 		renderUI({
 			
-			#browser()
 			basin. <- selected_basins_gt2$basin								
 			validate(need(length(basin.)>0, 'Select a basin'))
 			validate(need(length(rvgt2mdam$op_id_pere)>0, "click on a dam"))								
 			op_id_pere <- rvgt2mdam$op_id_pere
-			thishpp <- getdam(op_id.=op_id_pere)		
+			thishpp <- d_getdam(op_id.=op_id_pere)		
 			downstream_mitigation_measure <- thishpp$mitigation_measure_no_id
 			downstream_mitigation_measure <- dplyr::recode(downstream_mitigation_measure,
 					`282`="water intake", 

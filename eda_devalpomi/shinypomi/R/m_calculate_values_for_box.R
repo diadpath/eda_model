@@ -7,7 +7,7 @@
 #' @returns a list with values mean_density_actu.... to be used for display and
 #' output table summarizing the scenario.
 m_calculate_values_for_box <- function(predactu, predscenario, dam_layer){
-  pourcent_juv <- 100*round(sum(predscenario$delta_pred_n)/sum(predscenario$pred_n_actu), 2)
+  pourcent_juv <- 100*round(sum(predscenario$pred_n_actu)/sum(predscenario$pred_n), 2)
   dam_layer$po_presence_pass[is.na(dam_layer$po_presence_pass)] <- FALSE
   pourcent_pass <- 100 *round(sum(dam_layer$po_presence_pass)/nrow(dam_layer),2)
   vals <- list()
