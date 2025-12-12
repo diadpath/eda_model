@@ -1,19 +1,4 @@
 
-getusername <- function() {
-  name <- Sys.info()[["user"]]
-  return(name)
-}
-if (getusername() == "marion.legrand") {
-  eda_model_path <- "D:/Documents/Workspace_eclipse/eda_model"
-  montepomi_path <- "D:/Documents/Workspace_eclipse/montepomi"
-  
-} else {
-  eda_model_path <- "C:/workspace/eda_model"
-  montepomi_path <- "C:/workspace/montepomi"
-}
-shiny_path <- file.path(eda_model_path, "eda_devalpomi/shinypomi")
-ddatawd <- file.path(eda_model_path, "eda_devalpomi/shinypomi/shinydata")
-setwd(shiny_path)
 
 # ---------------------
 # load packages
@@ -121,9 +106,7 @@ sapply(lff,source,.GlobalEnv)
 
 # modules server 
 
-lui <- list.files("ui",pattern="*.R$", full.names=TRUE, 
-                  ignore.case=TRUE)
-sapply(lui,source,.GlobalEnv)
+
 
 # Basins (and sidebar)
 # require prior loading of both ui_mont_listbasins and CHOICES
@@ -153,7 +136,9 @@ CHOICES <- list(
 )
 source("ui/sidebar_acc.R")
 
-
+lui <- list.files("ui",pattern="*.R$", full.names=TRUE, 
+                  ignore.case=TRUE)
+sapply(lui,source,.GlobalEnv)
 
 
 

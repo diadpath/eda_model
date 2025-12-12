@@ -257,7 +257,7 @@ save(basins, file = str_c("C:/workspace/eda_model/eda_devalpomi/shinypomi/shinyd
 
 load(file = str_c("C:/workspace/eda_model/eda_devalpomi/shinypomi/shinydata", "basins.Rdata"))
 load(file=str_c("C:/workspace/eda_model/eda_devalpomi/shinypomi/shinydata", "othersilver.Rdata"))
-load(file=str_c("C:/workspace//eda_model/eda_devalpomi/shinydata","turb_rios_lb_chunk_turbine_mortality.Rdata")) # this is turb_rios not turb_rios_lb
+load(file=str_c("C:/workspace/eda_model/eda_devalpomi/data/","turb_rios_lb_chunk_turbine_mortality.Rdata")) # this is turb_rios not turb_rios_lb
 turb_rios@tablehppdbeel <- turb_rios@tablehppdbeel[!is.na(turb_rios@tablehppdbeel$idsegment),]
 current_nsilver <- turb_rios@data$nsilver 
 prod_mod_actu <-  turb_rios@data$prod_mod_actu 	
