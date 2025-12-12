@@ -156,10 +156,10 @@ setMethod(
       
       # loading the data for hpp ------------------------------------
       
-      
+      # note id comes from view_dbeel_hpp
       mainquery <-
           glue::glue_sql("SELECT 
-                  id,
+                  id, 
                   view_dbeel_hpp.op_id,
                   op_gis_systemname,
                   op_gis_layername,
@@ -522,7 +522,16 @@ setMethod(
             "70" = rep(1 / 3, nrow(hpp_turb)),
             "90" = rep(1 / 3, nrow(hpp_turb))
         )
+ 
+      if ("id" %in% colnames(size_table_eel)){
+        # bug the elements after rearranging must be in the same order
+        # note the id is the identifier of hpp, with an hpp size is the same
+        hpp_turb <- hpp_turb |> arrange(id)
+        size_table_eel <- size_table_eel |> arrange(id)
+        size_table_eel <- size_table_eel |> select(-id)
+      }
       stopifnot(ncol(size_table_eel) == length(middle_class_eel))
+      
       # these must be proportions :
       stopifnot(all(round(rowSums(size_table_eel)) == 1 |
                   is.na(round(
@@ -537,6 +546,14 @@ setMethod(
         size_table_sat <-
             data.frame("15" = rep(1 / 2, nrow(hpp_turb)),
                 "18" = rep(1 / 2, nrow(hpp_turb)))
+      
+      if ("id" %in% colnames(size_table_sat)){
+        # bug the elements after rearranging must be in the same order
+        # note the id is the identifier of hpp, with an hpp size is the same
+    
+        size_table_sat <- size_table_sat |> arrange(id)
+        size_table_sat <- size_table_sat |> select(-id)
+      }
       stopifnot(ncol(size_table_sat) == length(middle_class_sat))
       # these must be proportions :
       stopifnot(all(round(rowSums(size_table_sat)) == 1 |
@@ -844,11 +861,6 @@ setMethod(
       # SALMON MORTALITIES
       #========================================
       #========================================
-      
-      
-      
-      
-      
       #==========================================
       # Formula for salmon
       # 3_1 Bosc_Larinier_2000
@@ -856,6 +868,8 @@ setMethod(
       # 3_3 Default for Pelton or VLH
       #==========================================
       
+      # the order must be the order of size_table which is arranged by id
+      hpp_turb <- hpp_turb |> arrange(id)
       
       hpp_turb$mortality_smolt <- smolt_mortality_allsize(
           size_table = size_table_sat,
@@ -870,6 +884,7 @@ setMethod(
           formulef = "Bosc_Larinier_2000",
           return_type = "vector"
       )
+
       
       hpp_turb$typecalcs[is.na(hpp_turb$typecalcs) &
               !is.na(hpp_turb$mortality_smolt)] <- 1
@@ -2722,6 +2737,7 @@ smolt_mortality_allsize <-
 #' if(interactive()){
 #eel_mortality_size(Dr=1.78,Q=8,N=117,H=3,QND="QND",size=0.70, typ="Francis") #21.49
 #eel_mortality_size(Dr=1.3,Q=5.2,N=205,H=3,QND="QND",size=0.70, typ="Kaplan") #70.35
+#eel_mortality_size(Dr=1.78,Q=8,N=117,H=3,QND="QND",size=0.70, typ="Francis")
 #'  }
 #' }
 #' @rdname eel_mortality_size

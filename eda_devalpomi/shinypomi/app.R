@@ -2,6 +2,23 @@
 # options(shiny.reactlog = TRUE)
 
 options(shiny.autoload.r = FALSE)
+
+getusername <- function() {
+    name <- Sys.info()[["user"]]
+    return(name)
+}
+if (getusername() == "marion.legrand") {
+    eda_model_path <- "D:/Documents/Workspace_eclipse/eda_model"
+    montepomi_path <- "D:/Documents/Workspace_eclipse/montepomi"
+    
+} else {
+    eda_model_path <- "C:/workspace/eda_model"
+    montepomi_path <- "C:/workspace/montepomi"
+}
+shiny_path <- file.path(eda_model_path, "eda_devalpomi/shinypomi")
+ddatawd <- file.path(eda_model_path, "eda_devalpomi/shinypomi/shinydata")
+setwd(shiny_path)
+
 source("global.R")
 
 

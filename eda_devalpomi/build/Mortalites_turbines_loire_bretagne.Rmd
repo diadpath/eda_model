@@ -331,20 +331,13 @@ if (any(duplicated(hpp$op_id))) stop( "there is an error")
 hpp_turb <- left_join( hpp, turb_rios@tableturbinedbeel, by=c("hpp_id"="turb_hpp_id")) #1192
 
 #hpp_turb[is.na(hpp_turb$idsegmentsource),]
-# only one dam not projected
-
-
-# some dams have sum zero, for these ones and 
+# No dams badly projected
 
 # applying the turbine_mortality function (see BaseEdaRiosRiversegmentsDamTurb.r), the function is reproduced
 # below
 
-
-
-
 #size_table_eel <- hpp_turb[,c("cnsilver150300","cnsilver300450","cnsilver450600","cnsilver600750","cnsilver750")]/
 #		rowSums(hpp_turb[,c("cnsilver150300","cnsilver300450","cnsilver450600","cnsilver600750","cnsilver750")])
-# for either missing segment or values where production is null I put 
 
 # Running turbine mortality function  ------------------------------------------------------------------------------
 
@@ -355,7 +348,7 @@ hpp_turb <- left_join( hpp, turb_rios@tableturbinedbeel, by=c("hpp_id"="turb_hpp
 
 size_table_eel <- hpp_turb[,c("cnsilver150300","cnsilver300450","cnsilver450600","cnsilver600750","cnsilver750")]/
     rowSums(hpp_turb[,c("cnsilver150300","cnsilver300450","cnsilver450600","cnsilver600750","cnsilver750")])
-size_table_eel [is.na(size_table_eel)] <- 0.2
+size_table_eel [is.na(size_table_eel)] <- 0.2 # some segments have no eel, here we can assume any repartition
 # size table sat, has two columns, all lines in Loire have zero in column S15, and 1 in column S18
 size_table_sat <-
     data.frame("S15" = rep(1, nrow(hpp_turb)),
