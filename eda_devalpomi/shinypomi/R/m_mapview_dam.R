@@ -130,7 +130,7 @@
       # test for change only in the subset where data has changed and then join
       # the remainder of the table
       layerscenario <- layer |> 
-        select(id_original, po_obstruction_height, po_presence_pass) |>
+        select(id_original, po_obstruction_height, po_presence_pass, hpred) |>
       rename(hold = po_obstruction_height, passold =po_presence_pass) |>
       inner_join(        tab_scenario, by = join_by(id_original))
       layeroutside <- layer[!layer$id_original %in% layerscenario$id_original,]
@@ -140,7 +140,9 @@
       layerscenario$po_obstruction_height[is.na(layerscenario$po_obstruction_height)] <- 0
       layerscenario$hold[is.na(layerscenario$hold)] <- 0
       testchangeheight <- layerscenario$po_obstruction_height != layerscenario$hold
-      layerscenario$color[testchangeheight | testchangepass]<- "orange"
+      testchangehpred <- layerscenario$hpred != layerscenario$hold
+      #Attention may not have sense if the model does not use hpred 
+      layerscenario$color[testchangeheight | testchangepass | testchangehpred]<- "orange"
       layer <- layerscenario |> select(-hold,-passold) |>
         bind_rows(layeroutside)
       leaflet_map <- leaflet::leaflet() |>
