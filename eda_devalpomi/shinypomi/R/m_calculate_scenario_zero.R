@@ -37,8 +37,11 @@ m_calculate_scenario_zero <- function(dam_rios,
                                "ala" = NULL,
                                "lpm" = NULL
   )
-  load(file.path(ddatawd, model_gamma_string))
-  model_gamma <- get(gsub(".Rdata", "", model_gamma_string))
+  if (! is.null(model_gamma_string)){
+    load(file.path(ddatawd, model_gamma_string))
+    model_gamma <- get(gsub(".Rdata", "", model_gamma_string))
+  }  
+
   rm("model_gamma_string")
   model_delta_string <- switch(params$species,
                                "sat" = "msat_lb_glm_deltafinal.Rdata",
@@ -50,8 +53,11 @@ m_calculate_scenario_zero <- function(dam_rios,
   model_delta <- get(gsub(".Rdata", "", model_delta_string))
   rm("model_delta_string")
   # model habitat is loaded in global.R
-  notify_info(sprintf("Prediction actuel"),timeout = 2000)
+  if (isRunning()){
+  shinybusy::notify_info(sprintf("Prediction actuel"),timeout = 2000)
+  }
   resinit <- fn_dataset_model_basin_scenario(
+    .species = params$species,
     .con = status$con,
     .sub_basin = params$sous_bassin,
     .tab_scenario = NULL,
@@ -71,18 +77,20 @@ m_calculate_scenario_zero <- function(dam_rios,
   
   dummy_table$po_obstruction_height <- 0
   stopifnot(sum(duplicated(dummy_table$id_original))==0)
-  notify_info(sprintf("Prediction h=0"),timeout = 2000)
+  if (isRunning()) notify_info(sprintf("Prediction h=0"),timeout = 2000)
   resallzero <- fn_dataset_model_basin_scenario(
+    .species = params$species,
     .con = status$con,
     .sub_basin = params$sous_bassin,
     .tab_scenario = dummy_table,
     .var = params$var
   )
+  browser()
+  stopifnot(sum(resallzero$dataset[,params$var]-resinit$dataset[,params$var])!=0)
   
-  stopifnot(sum(resallzero$dataset$cs_height_10_pco30-resinit$dataset$cs_height_10_pco30)!=0)
-  
-  notify_info(sprintf("Modele abondance"),timeout = 2000)
+  if (isRunning()) notify_info(sprintf("Modele abondance"),timeout = 2000)
   # here if the m_calculate_scenario_zero is calculated for the first time, newppred is passed as list()
+
   if (length(predlist$pred) == 0){
     predallzero <- m_predict_dam_effect(
       .dataset = resallzero$dataset,

@@ -28,7 +28,6 @@ m_create_layer_data <- function(.result_per_dam, .dam_rios_shp, .params, pred){
                                              .result_per_dam |> select(ob_id,rank_dist,perc_flow,rank, delta),
                                              join_by(ob_id)) |> rename(size = delta)
   }
-  browser()
   # see in m_create_dam_layer, currently only selected is_latest_period in damrioss@datadam
   dam_layer <- m_create_dam_layer(
     dam_rios_sub. = pred$resinit$dam_rioss,

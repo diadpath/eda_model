@@ -18,6 +18,8 @@ m_mapview_river <- function(
                "pred_n",
                "density",
                "pred_habitat",
+               "pred_delta",
+               "pred_gamma",
                "none"),
     dark_mode = c("light", "dark"),
     max. = NULL) {

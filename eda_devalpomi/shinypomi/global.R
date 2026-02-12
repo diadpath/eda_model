@@ -116,7 +116,7 @@ CHOICES <- list(
   espece = c(
     "Saumon Atlantique" = "sat",
     "Anguille Europeenne" = "eel",
-    "Grand Alose" = "ala",
+    "Grande Alose" = "ala",
     "Lamproie Marine" = "lpm"
   ),
   bassin = c("Tous" ="",ui_mont_listbasins[order(names(ui_mont_listbasins))]), # list de bassins nomm?s, voir build/build_data_for_shiny_montepomi.R
@@ -154,7 +154,7 @@ ouvrages <- d_filter_select_input(input =list(
   ldeval_origin = shiny_deval_list)$tablemortalitydam
 
 
-# chargement des m?thodes montepomi / devalpomi (pour les cumulated_dam_impact2)
+# chargement des methodes montepomi / devalpomi (pour les cumulated_dam_impact2)
 options(warn = -1)
 setGeneric("loaddb",def=function(object,...) standardGeneric("loaddb"))
 setGeneric("loaddb2",def=function(object,...) standardGeneric("loaddb2"))

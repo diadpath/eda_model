@@ -31,13 +31,21 @@ fn_dataset_model_format <- function(rna.,
       mutate(annee = year.) %>%
       fun_bv()
   }
+  
+  if (species. == 'ala'){
+    dataset$idbverr[(dataset$emu %in% "FR_Loir" & dataset$idbverr != "ALLIER" )| is.na(dataset$idbverr)] <- "Loire"
+    dataset$idbverr[dataset$idbverr == "ALLIER" & !is.na(dataset$idbverr)] <- "Allier"
+    dataset$idbverr[dataset$emu %in% "FR_Bret"] <- "Bretagne"
+  }
+  
   # we need a spatial query so we need the geom
-  dataset <- dataset %>% mutate_if(is.character, as.factor)
+  # CHECK THIS ! MIGHT BE BREAKING CHANGE FOR SALMON
+  #dataset <- dataset %>% mutate_if(is.character, as.factor) 
   dataset$cl_annee <- as.factor(dataset$annee)
   dataset$cl_emu <- as.factor(dataset$emu)
   dataset$cl_idbverr <- as.factor(dataset$idbverr)
   dataset$cl_geol_type <- as.factor(dataset$geol_type)
-  if (species. == "anguille") {
+  if (species. == "ang") {
     dataset$ef_fishingmethod <- as.factor("com")
     dataset$ef_wetted_area <- 600
   }
@@ -48,7 +56,6 @@ fn_dataset_model_format <- function(rna.,
   cat("Column with na\n")
   print(nas[nas > 0])
   cat("those lines will be removed from dataset\n")
-  # TODO VERIF HERE
   dataset <- dataset[complete.cases(dataset), ]
   dataset$lriverwidth <- log(dataset$riverwidth)
   dataset$medianflowm3ps[dataset$medianflowm3ps == 0] <- 0.001
