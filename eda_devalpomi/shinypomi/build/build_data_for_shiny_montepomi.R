@@ -1,4 +1,6 @@
 # Basins
+# 
+# ce script c'est juste pour les noms de bassin
 
 
 load(file.path(ddatawd, "rna.Rdata"))
