@@ -165,6 +165,8 @@ con <- dbConnect(Postgres(),
 lff <- list.files(file.path(eda_model_path,"eda_devalpomi/shinypomi/functions"),pattern="*.R$", full.names=TRUE, 
                   ignore.case=TRUE)
 nothing <- sapply(lff,source,echo =FALSE,.GlobalEnv)
+# load the package
+devtools::load_all()
 
 ```
 
@@ -219,8 +221,8 @@ save(dam_rios_shp, file = file.path(ddatawd,"dam_rios_shp.Rdata"))
 
 ```{r }
 #| label: generate_datasets
-#| echo: FALSE
-#| eval: FALSE
+#| echo: TRUE
+#| eval: TRUE
 #| warning: FALSE
 #| message: FALSE
 #| results: 'hide'
@@ -247,8 +249,8 @@ save(dataset, file = file.path(ddatawd,
 
 ```{r }
 #| label: prediction
-#| echo: FALSE
-#| eval: FALSE
+#| echo: TRUE
+#| eval: TRUE
 #| warning: FALSE
 #| message: FALSE
 #| results: 'hide'
@@ -336,8 +338,8 @@ Il va peut être falloir exclure les estuaires + parties non productives car en 
 
 ```{r }
 #| label: prediction_with_tablenewdata
-#| echo: FALSE
-#| eval: FALSE
+#| echo: TRUE
+#| eval: TRUE
 #| warning: FALSE
 #| message: FALSE
 
@@ -432,8 +434,8 @@ save(predallzero, file = file.path(ddatawd, paste0("predallzero_", params$specie
 
 ```{r }
 #| label: prediction_for_loire_bretagne
-#| echo: FALSE
-#| eval: FALSE
+#| echo: TRUE
+#| eval: TRUE
 #| warning: FALSE
 #| message: FALSE
 
@@ -464,74 +466,65 @@ save(pred, file = file.path(ddatawd,paste0("pred_", params$species,"_", params$y
 
 ```{r }
 #| label: mappredictionnbasin
-#| echo: FALSE
+#| echo: TRUE
 #| eval: TRUE
 #| warning: FALSE
 #| message: FALSE
 load(file.path(ddatawd, "rn.Rdata")) # rn
 load(file=file.path(ddatawd,"dam_rios_shp.Rdata"))
-source(str_c(eda_model_path,"\\eda_devalpomi\\shiny\\functions\\m_mapview.R"))
-source(str_c(eda_model_path,"\\eda_devalpomi\\shiny\\functions\\m_mapview_dam.R"))
 plafond <- function(x, digits){ceiling(x*10^digits)/10^digits}
-load(file = file.path(ddatawd,"pred.Rdata"))
-load(file = file.path(ddatawd,"dataset.Rdata"))
-load(file = file.path(ddatawd,"resinit.Rdata"))
 # Utilisé pour garder les cartes à la même échelle
-load(file = file.path(ddatawd,"pred.Rdata"))
+load(file = file.path(ddatawd,paste0("pred_", params$species,"_", params$year,".Rdata")))
 # A list with predallzero, predactu,  coming from chunk prediction_with_tablenewdata
 # Saving for shiny ....
 m_mapview_river(
-    predictions=pred$predactu %>% filter(presencesaumon!=0),
+    predictions=pred$predactu ,
     rivermap = rn ,
-    modele = c("pred_habitat"),
+    output = c("pred_habitat"),
     dark_mode = "dark") 
     
 m_mapview_river(
-    predictions=pred$predactu %>% filter(presencesaumon!=0),
+    predictions=pred$predactu ,
     rivermap = rn ,
     output = c("pred_n"),
     dark_mode = "dark") 
 
+max_density=max(pred$predactu$density) #1
+
 #indiquer que c'est des densites pour 100 m
 m_mapview_river(
-    predictions=pred$predactu %>% filter(presencesaumon!=0),
+    predictions=pred$predactu ,
+    rivermap = rn ,
+    output = c("density"),
+    dark_mode = "dark",
+    max.= max_density) 
+
+m_mapview_river(
+    predictions=pred$predallzero,
     rivermap = rn ,
     output = c("density"),
     dark_mode = "dark",
     max.=max_density) 
 
-m_mapview_river(
-    predictions=pred$predallzero %>% filter(presencesaumon!=0),
-    rivermap = rn ,
-    output = c("density"),
-    dark_mode = "dark",
-    max.=max_density) 
-
-m_mapview_river(
-    predictions=pred$predallzero %>% filter(presencesaumon!=0),
-    rivermap = rn ,
-    output = c("density"),
-    dark_mode = "dark",
-    max.=max_density) 
 
 m1 <- m_mapview_river(
-    predictions=predallzero %>% filter(presencesaumon!=0),
+    predictions=pred$predallzero,
     rivermap = rn ,
     output = "delta_pred_n",
     dark_mode = "dark") 
 
 dam_layer <- m_create_dam_layer(
     dam_rios_sub. = resinit$dam_rioss,
-    dam_rios_shp. = dam_rios_shp)
+    dam_rios_shp. = dam_rios_shp,
+    params. = params)
 
 m2 <- m_mapview_dam(
     layer. = dam_layer,
-    dark_mode = "dark")
+    dark_mode = "dark",
+    dam_mode = "cluster")
+    
 
 m1+m2
-
-
-m_mapview_dam_river
 
 
 
