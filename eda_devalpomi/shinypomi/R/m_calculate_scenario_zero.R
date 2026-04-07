@@ -85,7 +85,6 @@ m_calculate_scenario_zero <- function(dam_rios,
     .tab_scenario = dummy_table,
     .var = params$var
   )
-  browser()
   stopifnot(sum(resallzero$dataset[,params$var]-resinit$dataset[,params$var])!=0)
   
   if (isRunning()) notify_info(sprintf("Modele abondance"),timeout = 2000)
