@@ -4,7 +4,7 @@
 #' @param layer. The layer of dams produced by `m_create_layer_data`
 #' @param dark_mode "light" or "dark"
 #' @param dam_mode  One of "scenario" (provide a table with modified dams),  "individual_dam_effect", "cluster"
-#' @param scenario The table of dam scenario to be passed if dam_mode = "scenario"
+#' @param tab_scenario The table of dam scenario to be passed if dam_mode = "scenario"
   m_mapview_dam <- function(
     layer.,
     dark_mode = c("light", "dark"),
@@ -126,7 +126,7 @@
     
     } else if (dam_mode == "scenario") {
       
-  
+      if (is.null(tab_scenario)) stop("You should load a tab_scenario to use m_mapview_dam with option scenario")
       # test for change only in the subset where data has changed and then join
       # the remainder of the table
       layerscenario <- layer |> 
