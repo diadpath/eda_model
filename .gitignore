@@ -16,3 +16,9 @@ eda_devalpomi/shinypomi/man/
 *_files/*
 eda_devalpomi/shinypomi/temp/test/test_internet_dt.R
 .lintr
+eda2.3/report/report2.3/montepomi.code-workspace
+*.out
+*.blg
+*.log
+*.aux
+eda_devalpomi/shinypomi/Rmarkdown/test_shiny_server_ala_files/
