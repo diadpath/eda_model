@@ -36,7 +36,7 @@ observeEvent(
         if (! file.exists(path)) stop(paste("the dataset", path, "has not been created, creating it now
                                         need to run the test_shiny_server.Rmd with appropriate params"))
         load(path)
-        resinit$dataset <- dataset
+        resinit$dataset <- datasetinit
         resinit$dam_rioss <- dam_rios
         # chargement des predictions pour tous les barrages a zezo voir test_shiny_server
         # pred est une liste avec predactu and predzero

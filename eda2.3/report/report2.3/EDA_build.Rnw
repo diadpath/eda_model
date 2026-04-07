@@ -10889,7 +10889,7 @@ system.time(sqldf('create table dbeel_rivers.rn_rna_model_transport2 as
 # server
 # pg_dump -U postgres -f "dbeel_rivers.rn_rna_model_transport2.sql" --table dbeel_rivers.rn_rna_model_transport2 eda2.3
 # psql -U postgres -c "drop table if exists dbeel_rivers.rn_rna_model_transport2" -h 185.135.126.250 eda2.3
-# psql -U postgres -f "dbeel_rivers.rn_rna_model_transport2.sql" -h 185.135.126.250  eda2.3
+# psql -U postgres -f "dbeel_rivers.rn_rna_model_transport2.sql" -h db.mercure.eaux-et-vilaine.bzh  eda2.3
 @
 
 \section{Final calibration of waterbody productivity}
@@ -12842,7 +12842,7 @@ system.time(sqldf("update portugal.rne set (delta, gamma, density, neel,
 options(sqldf.RPostgreSQL.user = "postgres", 
 		sqldf.RPostgreSQL.password = "gl@ss_eel_1234",
 		sqldf.RPostgreSQL.dbname = "eda2.3",
-		sqldf.RPostgreSQL.host = "185.135.126.250",#  1.100.1.6
+		sqldf.RPostgreSQL.host = "db.mercure.eaux-et-vilaine.bzh",#  1.100.1.6
 		sqldf.RPostgreSQL.port = 5432)
 rios_surf <- new('BaseEdaRiosRiversegments',
 		baseODBC = "baseODBCrios",
