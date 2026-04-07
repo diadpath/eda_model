@@ -328,8 +328,8 @@ hpp <- turb_rios@tablehppdbeel
 within_year <- year>=year(hpp$ob_starting_date) & year < year(hpp$ob_ending_date)
 hpp <- hpp[within_year,]
 if (any(duplicated(hpp$op_id))) stop( "there is an error")
+if(any(duplicated(hpp_turb$turb_id[!is.na(hpp_turb$turb_id)]))) stop("duplicated values in turb_id")
 hpp_turb <- left_join( hpp, turb_rios@tableturbinedbeel, by=c("hpp_id"="turb_hpp_id")) #1192
-
 #hpp_turb[is.na(hpp_turb$idsegmentsource),]
 # No dams badly projected
 
@@ -340,29 +340,36 @@ hpp_turb <- left_join( hpp, turb_rios@tableturbinedbeel, by=c("hpp_id"="turb_hpp
 #		rowSums(hpp_turb[,c("cnsilver150300","cnsilver300450","cnsilver450600","cnsilver600750","cnsilver750")])
 
 # Running turbine mortality function  ------------------------------------------------------------------------------
-
+ 
 # see ticket #144 #150 recalculate proper middle class, the mean of a class is not in the middle #c(375,525,675,825)
 # so the average values have been calculated in the next chunk (size structure). The values corresponding to mixed male and females are
 # 0.285,0.363,0.523,0.666,0.840
 
-
+ # replacing these values are there are duplicated (id comes from view_dbeel_hpp and is repeated when there are several turbines
+#I'm not using turb_id cause there are missing values
 size_table_eel <- hpp_turb[,c("cnsilver150300","cnsilver300450","cnsilver450600","cnsilver600750","cnsilver750")]/
     rowSums(hpp_turb[,c("cnsilver150300","cnsilver300450","cnsilver450600","cnsilver600750","cnsilver750")])
 size_table_eel [is.na(size_table_eel)] <- 0.2 # some segments have no eel, here we can assume any repartition
+size_table_eel$id <- hpp_turb$id
 # size table sat, has two columns, all lines in Loire have zero in column S15, and 1 in column S18
 size_table_sat <-
     data.frame("S15" = rep(1, nrow(hpp_turb)),
         "S18" = rep(1, nrow(hpp_turb)))
-hpp_turb <- hpp_turb %>% inner_join (turb_rios@data%>% select(idsegment, seaidsegment, emu))
+size_table_sat$id <- hpp_turb$id # same order
+hpp_turb <- hpp_turb %>% inner_join (turb_rios@data%>% select(idsegment, seaidsegment, emu)) 
 # size_table_sat est un tableau de la taille de hpp_turb (on passe les proportions 1 et 0)
-size_table_sat[hpp_turb$emu=='FR_Loir',"S15"]<-0
-size_table_sat[hpp_turb$emu=='FR_Bret',"S18"]<-0
+size_table_sat <- size_table_sat |> left_join(hpp_turb|> select(id,emu), by = join_by(id)) 
+size_table_sat[size_table_sat$emu=='FR_Loir',"S15"]<-0
+size_table_sat[size_table_sat$emu=='FR_Bret',"S18"]<-0
+size_table_sat <- size_table_sat |> select(-emu)
+turb_rios@tablehppdbeel <- hpp_turb
 turb_rios <- turbine_mortality (turb_rios,					
     size_table_eel= size_table_eel,
     size_table_sat= size_table_sat,
     middle_class_eel = c(0.285,0.363,0.523,0.666,0.840),
     middle_class_sat = c(0.15,0.18)
 )
+turb_rios@tablemortalityturbine[turb_rios@tablemortalityturbine$id_original=="ROE39720",c("mortality_eel", "mortality_smolt")]
 
 #The following dams are dams considered with VLH 
 #ROE20847:La Nourrière,
