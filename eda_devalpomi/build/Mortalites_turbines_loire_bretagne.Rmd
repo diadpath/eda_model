@@ -1,7 +1,7 @@
 ---
-title: 'Mortality turbines : tests of turbine functions'
-author: "TODO"
-date: "26 novembre 2019"
+title: 'Mortality turbines : test turbine functions and load dataset'
+author: Marion Cédric et Laëtitia
+date: "07/04/2026"
 output: html_document
 ---
 
@@ -116,13 +116,28 @@ if (server == "localhost"){
           eda.password= passwordlocal,
           eda.user= userlocal,
           eda.port= 5432))
-} else {
-  if (!exists("mainpass")) stop("mainpass must be provided, configure R at startup")
-  options(eda.dbname= "eda2.3",
-      eda.host= decrypt_string(hostdistant, mainpass),
-      eda.password= decrypt_string(passworddistant, mainpass),
-      eda.user= decrypt_string(userdistant, mainpass),
-      eda.port= 5432 )
+}else {
+ if (!exists("mainpass")) stop("mainpass must be provided, configure R at startup")
+#this is to test where we are in cedric's server  
+test_internal <- function(host) {
+      status <- system2("ping", args = c(" 10.1.128.16"), stdout = FALSE, stderr = FALSE)
+      return(status == 0)
+    }
+    
+    
+    if (test_internal()){
+      options(eda.dbname= "eda2.3",
+              eda.host=  "10.1.128.16",
+              eda.password= decrypt_string(passworddistant, mainpass),
+              eda.user= decrypt_string(userdistant, mainpass),
+              eda.port= 5432 )
+    } else {
+      options(eda.dbname= "eda2.3",
+              eda.host= decrypt_string(hostdistant, mainpass),
+              eda.password= decrypt_string(passworddistant, mainpass),
+              eda.user= decrypt_string(userdistant, mainpass),
+              eda.port= 5432 )
+    } 
 }
 
 
@@ -230,7 +245,7 @@ load(file=str_c(ddatawd,"turb_rios_sat_sans_interpolation_lb.Rdata"))
 ```
 
 ```{r load_turb, eval=FALSE, echo=TRUE}
-
+# last run 07/04/2026
 
 #**********************************************************#
 #     Downloading init (library & codes necessary)         #
@@ -273,7 +288,8 @@ turb_rios <- new("BaseEdaRiosRiversegmentsDamTurb",
     emu = c("FR_Bret","FR_Loir"),
     prkey="idsegment",
     schema_devalpomi= "devalpomi",
-    table_hydro_segment_quantile="hydro_segment_gt2_quantile")
+    table_hydro_segment_quantile="hydro_segment_gt2_quantile",
+    year = as.integer(2024))
 
 
 turb_rios <- loaddb(turb_rios)
@@ -323,13 +339,15 @@ if (any(duplicated(turb_rios@tablehppdbeel$ob_id))) stop( "there is an error")
 # I have to reproduce what is done in the method to get the size structures
 # the steps are to get the matrix of size for the calculations done in tableturbine so it is an inner join
 # it is done outside the class method
-year <- 2023
+
 hpp <- turb_rios@tablehppdbeel
-within_year <- year>=year(hpp$ob_starting_date) & year < year(hpp$ob_ending_date)
-hpp <- hpp[within_year,]
+
 if (any(duplicated(hpp$op_id))) stop( "there is an error")
-if(any(duplicated(hpp_turb$turb_id[!is.na(hpp_turb$turb_id)]))) stop("duplicated values in turb_id")
-hpp_turb <- left_join( hpp, turb_rios@tableturbinedbeel, by=c("hpp_id"="turb_hpp_id")) #1192
+if (any(duplicated(hpp$hpp_id))) stop( "there is an error")
+
+hpp_turb <- left_join( hpp, turb_rios@tableturbinedbeel, by=c("hpp_id"="turb_hpp_id")) #1109
+hpp_turb$turb_id[is.na(hpp_turb$turb_id)]<- paste0("ob_id_",hpp_turb$ob_id[is.na(hpp_turb$turb_id)]) # when there are no turbines, the ob_id is unique
+if(any(duplicated(hpp_turb$turb_id))) stop("duplicated values in turb_id")
 #hpp_turb[is.na(hpp_turb$idsegmentsource),]
 # No dams badly projected
 
@@ -350,25 +368,28 @@ hpp_turb <- left_join( hpp, turb_rios@tableturbinedbeel, by=c("hpp_id"="turb_hpp
 size_table_eel <- hpp_turb[,c("cnsilver150300","cnsilver300450","cnsilver450600","cnsilver600750","cnsilver750")]/
     rowSums(hpp_turb[,c("cnsilver150300","cnsilver300450","cnsilver450600","cnsilver600750","cnsilver750")])
 size_table_eel [is.na(size_table_eel)] <- 0.2 # some segments have no eel, here we can assume any repartition
-size_table_eel$id <- hpp_turb$id
+size_table_eel$turb_id <- hpp_turb$turb_id
 # size table sat, has two columns, all lines in Loire have zero in column S15, and 1 in column S18
 size_table_sat <-
     data.frame("S15" = rep(1, nrow(hpp_turb)),
         "S18" = rep(1, nrow(hpp_turb)))
-size_table_sat$id <- hpp_turb$id # same order
+size_table_sat$turb_id <- hpp_turb$turb_id 
 hpp_turb <- hpp_turb %>% inner_join (turb_rios@data%>% select(idsegment, seaidsegment, emu)) 
 # size_table_sat est un tableau de la taille de hpp_turb (on passe les proportions 1 et 0)
-size_table_sat <- size_table_sat |> left_join(hpp_turb|> select(id,emu), by = join_by(id)) 
+size_table_sat <-   size_table_sat |> inner_join(hpp_turb|> select(turb_id,emu), by = join_by(turb_id))
+
+
 size_table_sat[size_table_sat$emu=='FR_Loir',"S15"]<-0
 size_table_sat[size_table_sat$emu=='FR_Bret',"S18"]<-0
 size_table_sat <- size_table_sat |> select(-emu)
-turb_rios@tablehppdbeel <- hpp_turb
+#TODO vérifier qu'on lui renvoie toutes les lignes
 turb_rios <- turbine_mortality (turb_rios,					
     size_table_eel= size_table_eel,
     size_table_sat= size_table_sat,
     middle_class_eel = c(0.285,0.363,0.523,0.666,0.840),
     middle_class_sat = c(0.15,0.18)
 )
+# Barrage de Mervent
 turb_rios@tablemortalityturbine[turb_rios@tablemortalityturbine$id_original=="ROE39720",c("mortality_eel", "mortality_smolt")]
 
 #The following dams are dams considered with VLH 
@@ -403,6 +424,8 @@ save(hpp_turb,turb_rios, file=str_c(ddatawd,"turb_rios_lb_chunk_turbine_mortalit
 #load( file=str_c(ddatawd,"turb_rios.Rdata"))
 
 ```
+
+
 ```{r spatial_choice, eval=FALSE, echo=FALSE}
 #select_drain_bret<-turb_rios@data %>% group_by(emu, seaidsegment, basin) %>% 
 #				summarize(n=n()) %>% ungroup() %>% filter(emu=="FR_Bret")%>% arrange(desc(n)) %>% select(seaidsegment) %>% distinct()	#267

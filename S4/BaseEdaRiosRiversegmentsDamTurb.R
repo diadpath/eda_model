@@ -21,6 +21,7 @@
 #' @slot tablemortalityturbine = after the calculation, the table containing mortalities estimated per turbine
 #' @slot schema_devalpomi = schema to load the hydro segment quantile table 
 #' @slot table_hydro_segment_quantile = table to load the hydro segment quantile table
+#' @slot year = year is comprised between ob_starting_date and ob_ending_date, all other records are removed
 
 
 
@@ -33,7 +34,8 @@ setClass(
         tableturbinedbeel = "data.frame",
         tableflow = "data.frame",
         schema_devalpomi="character",
-        table_hydro_segment_quantile="character"
+        table_hydro_segment_quantile="character",
+        year="integer"
     ) ,
     prototype = prototype(),
     contains = "BaseEdaRiosRiversegmentsDam"
@@ -54,6 +56,7 @@ setMethod("initialize", "BaseEdaRiosRiversegmentsDamTurb",
               join_obstruction_rn_downstream = join_obstruction_rn_downstream,
               ...
           )  # ... passes other arguments to BaseEdaRios Initialize method
+      if (is.null(.Object@year))  cat("Note : year is NULL in class arguments, you risk to have duplicated values corresponding to multiple periods, this is not advised for BaseEdaRiosRiversegmentsDamTurb")
       .Object
     })
 #showMethods("initialize")
@@ -224,6 +227,14 @@ setMethod(
         where <- " WHERE TRUE"
       }
       
+      # default and clause for year
+      if (!length(object@year)==0){
+         year <- object@year
+         andyear <-  glue::glue_sql("AND {year}>= extract(YEAR FROM ob_starting_date) AND {year} <  extract(YEAR FROM ob_ending_date)", .con = con)
+         cat(sprintf("Note : in obstruction the periods corresponding to year %s are selected", year, "\n"))
+      } else {
+        andyear <- ""
+      }
       
       if (!length(object@emu)==0){
         emu <- object@emu
@@ -238,7 +249,7 @@ setMethod(
         andbasin <- ""
       }
       
-      query <- paste0(mainquery, where, andemu, andbasin, ";") 
+      query <- paste0(mainquery, where, andyear, andemu, andbasin, ";") 
       
       t1 <- Sys.time()
       object@tablehppdbeel <- dbGetQuery(con, query)
@@ -275,6 +286,13 @@ setMethod(
         where <- " WHERE TRUE"
       }
       
+      # default and clause for year
+      if (!length(object@year)==0){
+        year <- object@year
+        andyear <-  glue::glue_sql("AND {year}>= extract(YEAR FROM ob_starting_date) AND {year} <  extract(YEAR FROM ob_ending_date)", .con = con)
+      } else {
+        andyear <- ""
+      }
       
       if (!length(object@emu)==0){
         emu <- object@emu
@@ -289,7 +307,7 @@ setMethod(
         andbasin <- ""
       }
       
-      query <- paste0(mainquery, where, andemu, andbasin, ";") 
+      query <- paste0(mainquery, where, andyear, andemu, andbasin, ";") 
       
       
       t2 <- Sys.time()
@@ -518,49 +536,40 @@ setMethod(
       
       if (is.null(size_table_eel))
         size_table_eel <-	data.frame(
+          "turb_id" = hpp_turb$turb_id,
             "50" = rep(1 / 3, nrow(hpp_turb)),
             "70" = rep(1 / 3, nrow(hpp_turb)),
             "90" = rep(1 / 3, nrow(hpp_turb))
         )
  
-      if ("id" %in% colnames(size_table_eel)){
-        # bug the elements after rearranging must be in the same order
-        # note the id is the identifier of hpp, with an hpp size is the same
-        hpp_turb <- hpp_turb |> arrange(id)
-        size_table_eel <- size_table_eel |> arrange(id)
-        size_table_eel <- size_table_eel |> select(-id)
+      if (!"turb_id" %in% colnames(size_table_eel)){
+        stop ("turb_id must be in the colnames of size_table_eel")
       }
-      stopifnot(ncol(size_table_eel) == length(middle_class_eel))
       
-      # these must be proportions :
-      stopifnot(all(round(rowSums(size_table_eel)) == 1 |
-                  is.na(round(
-                          rowSums(size_table_eel)
-                      ))))
-      nbna <- sum((is.na(rowSums(size_table_eel))))
-      if (nbna > 0)
-        browser()
+      stopifnot(ncol(size_table_eel) == length(middle_class_eel)+1)
+      
+
+
+      nbna <- sum(is.na(rowSums(size_table_eel[,-match("turb_id",colnames(size_table_eel))])))
+      if (nbna > 0) {
       warning(sprintf("There are %s NA values for size_table_eel", nbna))
+      browser()
+      }
       
       if (is.null(size_table_sat))
         size_table_sat <-
-            data.frame("15" = rep(1 / 2, nrow(hpp_turb)),
+            data.frame(
+              "turb_id" = hpp_turb$turb_id,
+              "15" = rep(1 / 2, nrow(hpp_turb)),
                 "18" = rep(1 / 2, nrow(hpp_turb)))
       
-      if ("id" %in% colnames(size_table_sat)){
-        # bug the elements after rearranging must be in the same order
-        # note the id is the identifier of hpp, with an hpp size is the same
-    
-        size_table_sat <- size_table_sat |> arrange(id)
-        size_table_sat <- size_table_sat |> select(-id)
+      if (!"turb_id" %in% colnames(size_table_sat)){
+        stop ("turb_id must be in the colnames of size_table_sat")
       }
-      stopifnot(ncol(size_table_sat) == length(middle_class_sat))
-      # these must be proportions :
-      stopifnot(all(round(rowSums(size_table_sat)) == 1 |
-                  is.na(round(
-                          rowSums(size_table_sat)
-                      ))))
-      nbna <- sum((is.na(rowSums(size_table_sat))))
+      
+      stopifnot(ncol(size_table_sat) == length(middle_class_sat)+1)
+
+      nbna <- sum(is.na(rowSums(size_table_sat[,-match("turb_id",colnames(size_table_sat))])))
       if (nbna > 0)
         warning(sprintf("There are %s NA values for size_table_sat", nbna))
       #=========================================
@@ -869,7 +878,8 @@ setMethod(
       #==========================================
       
       # the order must be the order of size_table which is arranged by id
-      hpp_turb <- hpp_turb |> arrange(id)
+      hpp_turb <- hpp_turb |> arrange(turb_id)
+      size_table_sat <- size_table_sat|> arrange(turb_id)
       
       hpp_turb$mortality_smolt <- smolt_mortality_allsize(
           size_table = size_table_sat,
@@ -939,6 +949,7 @@ setMethod(
           !is.na(hpp_turb$diameter_mc)
       hpp_turb$q_vit_dia[idxND] <- "ND"
       
+      size_table_eel <- size_table_eel|> arrange(turb_id)
       
       hpp_turb$mortality_eel <- eel_mortality_allsize(
           size_table = size_table_eel,
@@ -2515,6 +2526,7 @@ setMethod(
 
 #' smolt_mortality_size This formula calculates the mortality for one size of salmon
 #'
+
 #' @param size A The fish size in meter : must be unique (not a vector) see smolt_mortality_all_size to use several size
 #' @param Dr Diameter of the turbine in meter
 #' @param nbblade Number of blades of the propeller
@@ -2524,6 +2536,7 @@ setMethod(
 #' @param typ Type of turbine one of "Kaplan","Francis","Pelton","Ichtyocompatible", Pelton mortality 100%, Icthyocompatible 0% mortality
 #' @param formulek = type of formula to apply for Kaplan turbines "Larinier_Travade_2002" or "Bosc_Larinier_2000" , Default: 'Larinier_Travade_2002'
 #' @param formulef = type of formulat to apply for Francis turbines "Larinier_Dartiguelongue_1989" (LD1989) or "Bosc_Larinier_2000" (BL2000) or 'Tomanova_2023_UDL' or 'Tomanova_2023_QHL', Default: 'Larinier_Dartiguelongue_1989'
+#' @param turb_id The identifier of the turbine default 1
 #' @returns A percentage
 #' @author Cédric Briand, Mathilde Labedan, Marion Legrand, Laetitia Legurun, Jules Oliviero, Lea Patau.
 #' @example
@@ -2545,7 +2558,8 @@ setMethod(
 #' }
 #' @rdname formule_smolts_size
 #' @export
-smolt_mortality_size <- function(size,
+smolt_mortality_size <- function(
+    size,
     Dr,
     nbblade,
     H,
@@ -2553,7 +2567,8 @@ smolt_mortality_size <- function(size,
     Q,
     typ = c("Kaplan", "Francis", "Pelton", "Ichtyocompatible"),
     formulek = "Larinier_Travade_2002",
-    formulef = "Larinier_Dartiguelongue_1989")	{
+    formulef = "Larinier_Dartiguelongue_1989",
+    turb_id =1)	{
   typ[is.na(typ)] <- "NA"
   if (!all(typ %in% c("Kaplan", "Francis", "Pelton", "Ichtyocompatible")))
     warning(
@@ -2683,19 +2698,29 @@ smolt_mortality_allsize <-
         middle_class,
         return_type = "vector",
         ...) {
+      
   if (length(return_type) > 1)
     stop("Return type choose one value, vector or matrix")
   if (!return_type %in% c("vector", "matrix"))
     stop("return_type should be one of vector or matrix")
+  if (!all(size_table$turb_id==list(...)$turb_id)) stop("The order of turb_id in size table 
+                                              is not corresponding to turb_id passed to the function ")
+  size_table <- size_table[,-match("turb_id", colnames(size_table))]    
+      if (!all(round(rowSums(size_table))==1|
+          is.na(round(rowSums(size_table))))) stop ("The sum of all rows in size table for salmon should be 1")
+      # apply the  mortality size to each size class center  
   if (ncol(size_table) != length(middle_class))
     stop("the number of column of size_table and the length of middle_class have to match")
   mortality_table <-
       mapply(smolt_mortality_size,
           size = middle_class,
           MoreArgs = list(...))
+  # remove the identifyer used to check
+
+
   if (return_type == "vector") {
     return(as.numeric(round(
-                rowSums(mortality_table * size_table), 2
+                rowSums(mortality_table * size_table ), 2
             )))
   } else {
     return(round(mortality_table, 2))
@@ -2705,7 +2730,7 @@ smolt_mortality_allsize <-
 
 #========================================
 #=========================================
-# Mortalit anguille par type de turbine
+# Mortalite anguille par type de turbine
 #========================================
 #=========================================
 # Il faut recalculer les formules pour les Francis et les Kaplan avec les nouvelles valeurs de dbits
@@ -2731,6 +2756,7 @@ smolt_mortality_allsize <-
 #' @param QND A vector describing whether Q N and D are avalaible. Given data availabilities, different formulas are used
 #' see Gomez and Larinier, 2008
 #' @param typ PARAM_DESCRIPTION, Default: c("Kaplan", "Francis", "Pelton", "Ichtyocompatible")
+#' @param turb_id The identifier of the turbine default 1
 #' @return A vector of mortalities
 #' @examples
 #' \dontrun{
@@ -2748,7 +2774,8 @@ eel_mortality_size <- function(Dr,
     H,
     QND,
     size,
-    typ = c("Kaplan", "Francis", "Pelton", "Ichtyocompatible"))
+    typ = c("Kaplan", "Francis", "Pelton", "Ichtyocompatible"),
+    turb_id =1)
 {
   # --- initial tests -----------------------------------------
   
@@ -2862,6 +2889,11 @@ eel_mortality_allsize <-
     stop("Return type choose one value, vector or matrix")
   if (!return_type %in% c("vector", "matrix"))
     stop("return_type should be one of vector or matrix")
+  if (!all(size_table$turb_id==list(...)$turb_id)) stop("The order of turb_id in size table for eel 
+                                              is not corresponding to turb_id passed to the function ")
+  size_table <- size_table[,-match("turb_id", colnames(size_table))]    
+  if (!all(round(rowSums(size_table))==1|
+           is.na(round(rowSums(size_table))))) stop ("The sum of all rows in size table for eel should be 1")
   if (ncol(size_table) != length(middle_class))
     stop("the number of column of size_table and the length of middle_class have to match")
   # apply the  mortality size to each size class center
