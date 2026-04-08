@@ -496,7 +496,7 @@ turb_lb_eel_inputed <- segment_mortality(turb_rios,
 		seaidsegment = select_drain_lb_cv$idsegment,
 		migrationflow=tmigration_flow[7,],
 		default_mortality = default_mortality)
-save(turb_rios_eel_inputed,file=str_c(ddatawd,"turb_rios_eel_inputed_lb.Rdata")) 
+save(turb_lb_eel_inputed,file=str_c(ddatawd,"turb_lb_eel_inputed.Rdata")) 
 
 ```
 

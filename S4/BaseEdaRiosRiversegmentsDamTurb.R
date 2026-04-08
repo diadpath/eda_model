@@ -496,6 +496,15 @@ setMethod(
 #' method to calculate turbine mortalities
 #' calculates mortality at dam level and at turbine level
 #' @note This function takes as input an object of class BaseEdaRiosRiversegmentsDamTurb. This object
+#' @param .formulek = type of formula to apply for Kaplan turbines 
+#' "Larinier_Travade_2002" or "Bosc_Larinier_2000" , 
+#' Default: 'Larinier_Travade_2002' passed to smolt_mortality_size
+#' @param .formulef = type of formula to apply for Francis turbines 
+#' "Larinier_Dartiguelongue_1989" (LD1989) or "Bosc_Larinier_2000" (BL2000) 
+#' or 'Tomanova_2023_UDL' or 'Tomanova_2023_QHL', 
+#' Default: 'Tomanova_2023_QHL'
+#' passed to smolt_mortality_size
+
 #' @returnType Object of class BaseEda
 #' @return BaseEdaRiosRiversegmentsDamTurb with mortality_eel and mortality_smolt in slot tablemortalitydam
 #' returned as a rate
@@ -514,7 +523,9 @@ setMethod(
         size_table_sat = NULL,
         middle_class_eel = c(0.5, 0.7, 0.9),
         middle_class_sat = c(0.15, 0.18),
-        year = 2023) {
+        year = 2023, 
+        .formulek= "Larinier_Travade_2002",
+        .formulef= "Tomanova_2023_QHL") {
       #=========================================
       # Initialize data from the object
       #========================================
@@ -890,8 +901,8 @@ setMethod(
           H = hpp_turb$turb_hpp_height,
           N = hpp_turb$turb_rotation_speed,
           Q = hpp_turb$q_max_q_equipement,
-          formulek = "Bosc_Larinier_2000",
-          formulef = "Bosc_Larinier_2000",
+          formulek = .formulek,
+          formulef = .formulef,
           return_type = "vector"
       )
 
@@ -1215,7 +1226,7 @@ setMethod(
 #' this function applies mortality for each segment
 #' @param seaidsegment the vector of seaidsegment to work with, e.g. for the Adour seaidsegment=c('FR118671')
 #' @param migrationflow A vector of chosen Qi and their migration rate
-#' @param default_mortality Eeither NULL,  or a named vector of an assumption dam mortality per Qi,
+#' @param default_mortality Either NULL,  or a named vector of an assumption dam mortality per Qi,
 #' @param year The year when we calculate the mortality
 #' @param species Either eel or sat
 #'  run a first time with NULL to get the average assigned under "default_mortality" in the main environment
@@ -2535,7 +2546,7 @@ setMethod(
 #' @param Q Maximum flow of the turbine in m3/s
 #' @param typ Type of turbine one of "Kaplan","Francis","Pelton","Ichtyocompatible", Pelton mortality 100%, Icthyocompatible 0% mortality
 #' @param formulek = type of formula to apply for Kaplan turbines "Larinier_Travade_2002" or "Bosc_Larinier_2000" , Default: 'Larinier_Travade_2002'
-#' @param formulef = type of formulat to apply for Francis turbines "Larinier_Dartiguelongue_1989" (LD1989) or "Bosc_Larinier_2000" (BL2000) or 'Tomanova_2023_UDL' or 'Tomanova_2023_QHL', Default: 'Larinier_Dartiguelongue_1989'
+#' @param formulef = type of formulat to apply for Francis turbines "Larinier_Dartiguelongue_1989" (LD1989) or "Bosc_Larinier_2000" (BL2000) or 'Tomanova_2023_UDL' or 'Tomanova_2023_QHL', Default: 'Tomanova_2023_QHL'
 #' @param turb_id The identifier of the turbine default 1
 #' @returns A percentage
 #' @author Cédric Briand, Mathilde Labedan, Marion Legrand, Laetitia Legurun, Jules Oliviero, Lea Patau.
@@ -2567,7 +2578,7 @@ smolt_mortality_size <- function(
     Q,
     typ = c("Kaplan", "Francis", "Pelton", "Ichtyocompatible"),
     formulek = "Larinier_Travade_2002",
-    formulef = "Larinier_Dartiguelongue_1989",
+    formulef = "Tomanova_2023_QHL",
     turb_id =1)	{
   typ[is.na(typ)] <- "NA"
   if (!all(typ %in% c("Kaplan", "Francis", "Pelton", "Ichtyocompatible")))
