@@ -496,9 +496,9 @@ setMethod(
 #' method to calculate turbine mortalities
 #' calculates mortality at dam level and at turbine level
 #' @note This function takes as input an object of class BaseEdaRiosRiversegmentsDamTurb. This object
-#' @param .formulek = type of formula to apply for Kaplan turbines 
+#' @param .formulek = type of formula to apply for Kaplan turbines for salmon
 #' "Larinier_Travade_2002" or "Bosc_Larinier_2000" , 
-#' Default: 'Larinier_Travade_2002' passed to smolt_mortality_size
+#' Default: 'Larinier_Travade_2002' passed to smolt_mortality_size for salmon
 #' @param .formulef = type of formula to apply for Francis turbines 
 #' "Larinier_Dartiguelongue_1989" (LD1989) or "Bosc_Larinier_2000" (BL2000) 
 #' or 'Tomanova_2023_UDL' or 'Tomanova_2023_QHL', 
@@ -883,8 +883,8 @@ setMethod(
       #========================================
       #==========================================
       # Formula for salmon
-      # 3_1 Bosc_Larinier_2000
-      # 3_2 Larinier_Dartiguelongue_1989 or "Larinier_Travade_2002"
+      # 3_1 default .formulek= "Larinier_Travade_2002"
+      # 3_2 default .formulef "Tomanova_2023_QHL"
       # 3_3 Default for Pelton or VLH
       #==========================================
       
@@ -915,6 +915,8 @@ setMethod(
           !is.na(hpp_turb$diameter_mc) & !is.na(hpp_turb$turb_nb_blades)
       hpp_turb[indexk, "typecalcs"] <-
           update_code(hpp_turb[indexk, "typecalcs"], "3_1")
+      hpp_turb[indexk, "ref_formula_sat"] <- .formulek
+       
       
       # Francis
       indexf <-
@@ -924,6 +926,7 @@ setMethod(
           !is.na(hpp_turb$turb_rotation_speed)
       hpp_turb[indexf, "typecalcs"] <-
           update_code(hpp_turb[indexf, "typecalcs"], "3_2")
+      hpp_turb[indexf, "ref_formula_sat"] <- .formulef
       
       # Other
       indexo <-
@@ -932,6 +935,20 @@ setMethod(
       hpp_turb[indexo, "typecalcs"] <-
           update_code(hpp_turb[indexo, "typecalcs"], "3_3")
       
+      indexop <-
+        hpp_turb$typ_turbine_calcul %in% c("Pelton") &
+        !is.na(hpp_turb$typ_turbine_calcul)
+      hpp_turb[indexop, "ref_formula_sat"] <- "pelton 100%"
+      indexoi <-
+        hpp_turb$typ_turbine_calcul %in% c("Ichtyocompatible") &
+        !is.na(hpp_turb$typ_turbine_calcul)
+      hpp_turb[indexoi, "ref_formula_sat"] <- "Ichtyocompatible 0%"
+      
+      indexow <-
+        hpp_turb$typ_turbine_calcul %in% c("Wheel") &
+        !is.na(hpp_turb$typ_turbine_calcul)
+      hpp_turb[indexow, "ref_formula_sat"] <- "Wheel 0%"
+
       #==========================================
       #==========================================
       # EEL MORTALITIES CALCULATIONS
@@ -982,24 +999,45 @@ setMethod(
       hpp_turb[idxQND &
               indexk, "typecalca"] <-
           update_code(hpp_turb[idxQND & indexk, "typecalca"], "3_4")
+     
       hpp_turb[idxQN &
               indexk, "typecalca"] <-
           update_code(hpp_turb[idxQN & indexk, "typecalca"], "3_5")
       hpp_turb[idxND &
               indexk, "typecalca"] <-
           update_code(hpp_turb[idxND & indexk, "typecalca"], "3_6")
+      
+      hpp_turb[indexk, "ref_formula_ang"] <- "Gomes_Larinier_2008"
+      
       indexf <-
           hpp_turb$typ_turbine_calcul == "Francis" &
           !is.na(hpp_turb$turb_hpp_height) &
           !is.na(hpp_turb$diameter_mc) &
           !is.na(hpp_turb$turb_rotation_speed)
-      indexo <-
-          hpp_turb$typ_turbine_calcul %in% c("Pelton", "Ichtyocompatible") &
-          !is.na(hpp_turb$typ_turbine_calcul)
+      hpp_turb[indexf, "ref_formula_ang"] <- "Bosc_Larinier_2000"
       hpp_turb[indexf, "typecalca"] <-
-          update_code(hpp_turb[indexf, "typecalca"], "3_7")
+        update_code(hpp_turb[indexf, "typecalca"], "3_7")
+      
+      indexo <-
+          hpp_turb$typ_turbine_calcul %in% c("Pelton", "Ichtyocompatible", "Wheel") &
+          !is.na(hpp_turb$typ_turbine_calcul)
       hpp_turb[indexo, "typecalca"] <-
           update_code(hpp_turb[indexo, "typecalca"], "3_8")
+      
+      indexop <-
+        hpp_turb$typ_turbine_calcul %in% c("Pelton") &
+        !is.na(hpp_turb$typ_turbine_calcul)
+      hpp_turb[indexop, "ref_formula_ang"] <- "pelton 100%"
+      
+      indexoi <-
+        hpp_turb$typ_turbine_calcul %in% c("Ichtyocompatible") &
+        !is.na(hpp_turb$typ_turbine_calcul)
+      hpp_turb[indexoi, "ref_formula_ang"] <- "Ichtyocompatible 0%"
+      
+      indexow <-
+        hpp_turb$typ_turbine_calcul %in% c("Wheel") &
+        !is.na(hpp_turb$typ_turbine_calcul)
+      hpp_turb[indexow, "ref_formula_ang"] <- "Wheel 0%"
       
       #==========================================
       #==========================================
@@ -1039,7 +1077,7 @@ setMethod(
           as.numeric(mean_per_type[mean_per_type$typ_turbine_calcul == "Kaplan", "mean_smolt"])
       hpp_turb[index_recalc_sk2, "typecalcs"] <-
           update_code(hpp_turb[index_recalc_sk2, "typecalcs"], "4_1")
-      
+      hpp_turb[index_recalc_sk2, "ref_formula_sat"] <- "Mean Kaplan"
       # eel
       index_recalc_ak2 <-
           is.na(hpp_turb$mortality_eel) &
@@ -1049,7 +1087,7 @@ setMethod(
           as.numeric(mean_per_type[mean_per_type$typ_turbine_calcul == "Kaplan", "mean_eel"])
       hpp_turb[index_recalc_ak2, "typecalca"] <-
           update_code(hpp_turb[index_recalc_ak2, "typecalca"], "4_1")
-      
+      hpp_turb[index_recalc_ak2, "ref_formula_ang"] <- "Mean Kaplan"
       #==========================================
       # Average values francis 4_2
       #==========================================
@@ -1063,7 +1101,7 @@ setMethod(
           as.numeric(mean_global[mean_per_type$typ_turbine_calcul == "Francis", "mean_smolt"])
       hpp_turb[index_recalc_sf2, "typecalcs"] <-
           update_code(hpp_turb[index_recalc_sf2, "typecalcs"], "4_2")
-      
+      hpp_turb[index_recalc_sf2, "ref_formula_sat"] <- "Mean Francis"
       # eel
       index_recalc_af2 <-
           is.na(hpp_turb$mortality_eel) &
@@ -1073,7 +1111,7 @@ setMethod(
           as.numeric(mean_per_type[mean_per_type$typ_turbine_calcul == "Francis", "mean_eel"])
       hpp_turb[index_recalc_af2, "typecalca"] <-
           update_code(hpp_turb[index_recalc_af2, "typecalca"], "4_2")
-      
+      hpp_turb[index_recalc_af2, "ref_formula_ang"] <- "Mean Francis"
       #==========================================
       # Average values All 4_3
       #==========================================
@@ -1087,7 +1125,7 @@ setMethod(
           as.numeric(mean_global$mean_smolt)
       hpp_turb[index_recalc_sa2, "typecalcs"] <-
           update_code(hpp_turb[index_recalc_sa2, "typecalcs"], "4_3")
-      
+      hpp_turb[index_recalc_sa2, "ref_formula_sat"] <- "Mean all turbines"
       # eel
       index_recalc_aa2 <-
           is.na(hpp_turb$mortality_eel) &
@@ -1097,7 +1135,7 @@ setMethod(
           as.numeric(mean_global$mean_eel)
       hpp_turb[index_recalc_aa2, "typecalca"] <-
           update_code(hpp_turb[index_recalc_aa2, "typecalca"], "4_3")
-      
+      hpp_turb[index_recalc_aa2, "ref_formula_ang"] <- "Mean all turbines"
       
       #==========================================
       # Grids 5
@@ -1107,12 +1145,13 @@ setMethod(
       
       indx_grillefine <-
           !is.na(hpp_turb$hpp_bar_rack_space) &
-          hpp_turb$hpp_bar_rack_space <= 20
+          hpp_turb$hpp_bar_rack_space <= 15
       hpp_turb$typecalca[indx_grillefine] <- 5
       hpp_turb$typecalcs[indx_grillefine] <- 5
       hpp_turb[indx_grillefine, "mortality_eel"] <- 0
       hpp_turb[indx_grillefine, "mortality_smolt"] <- 0
-      
+      hpp_turb[indx_grillefine, "ref_formula_ang"] <- "Bar rack space <=15, mortality =0"
+      hpp_turb[indx_grillefine, "ref_formula_sat"] <- "Bar rack space <=15, mortality =0"
       
       #			hpp_turb$typecalca[indx_enservice]<-6
       #			hpp_turb$typecalcs[indx_enservice]<-6
@@ -2576,16 +2615,16 @@ smolt_mortality_size <- function(
     H,
     N,
     Q,
-    typ = c("Kaplan", "Francis", "Pelton", "Ichtyocompatible"),
+    typ = c("Kaplan", "Francis", "Pelton", "Ichtyocompatible", "Wheel"),
     formulek = "Larinier_Travade_2002",
     formulef = "Tomanova_2023_QHL",
     turb_id =1)	{
   typ[is.na(typ)] <- "NA"
-  if (!all(typ %in% c("Kaplan", "Francis", "Pelton", "Ichtyocompatible")))
+  if (!all(typ %in% c("Kaplan", "Francis", "Pelton", "Ichtyocompatible", "Wheel")))
     warning(
         sprintf(
-            "typ %s not processed, should be one of Kaplan, Francis, Pelton, Ichtyocompatible",
-            unique(typ[!typ %in% c("Kaplan", "Francis", "Pelton", "Ichtyocompatible")])
+            "typ %s not processed, should be one of Kaplan, Francis, Pelton, Ichtyocompatible, Wheel",
+            unique(typ[!typ %in% c("Kaplan", "Francis", "Pelton", "Ichtyocompatible", "Wheel")])
         )
     )
   M <- vector()
@@ -2600,6 +2639,7 @@ smolt_mortality_size <- function(
       typ == "Francis" & !is.na(H) & !is.na(Dr) & !is.na(typ) # QHL
   indexp <- typ == "Pelton" & !is.na(typ)
   indexi <- typ == "Ichtyocompatible" & !is.na(typ)
+  indexw <- typ == "Wheel" & !is.na(typ)
   if (length(size) != 1)
     stop ("Size argument must be length one")
   # nothing is done for other
@@ -2661,6 +2701,7 @@ smolt_mortality_size <- function(
   }
   M[indexp] <- 100
   M[indexi] <- 0
+  M[indexw] <- 0
   return(M)
 }
 
@@ -2785,17 +2826,17 @@ eel_mortality_size <- function(Dr,
     H,
     QND,
     size,
-    typ = c("Kaplan", "Francis", "Pelton", "Ichtyocompatible"),
+    typ = c("Kaplan", "Francis", "Pelton", "Ichtyocompatible", "Wheel"),
     turb_id =1)
 {
   # --- initial tests -----------------------------------------
   
   typ[is.na(typ)] <- "NA"
-  if (!all(typ %in% c("Kaplan", "Francis", "Pelton", "Ichtyocompatible")))
+  if (!all(typ %in% c("Kaplan", "Francis", "Pelton", "Ichtyocompatible", "Wheel")))
     warning(
         sprintf(
-            "typ %s not processed, should be one of 'Kaplan', 'Francis', 'Pelton', 'Ichtyocompatible'",
-            unique(typ[!typ %in% c("Kaplan", "Francis", "Pelton", "Ichtyocompatible")])
+            "typ %s not processed, should be one of Kaplan, Francis, Pelton, Ichtyocompatible, Wheel",
+            unique(typ[!typ %in% c("Kaplan", "Francis", "Pelton", "Ichtyocompatible", "Wheel")])
         )
     )
   QND[is.na(QND)] <- "NA"
@@ -2813,7 +2854,7 @@ eel_mortality_size <- function(Dr,
   indexf <- typ == "Francis" & !is.na(typ)
   indexp <- typ == "Pelton" & !is.na(typ)
   indexi <- typ == "Ichtyocompatible" & !is.na(typ)
-  
+  indexw <- typ == "Wheel" & !is.na(typ)
   # --- Kaplan ------------------------------------------------
   idxQND  <-  QND == "QND"
   idxQN  <-  QND == "QN"
@@ -2838,16 +2879,15 @@ eel_mortality_size <- function(Dr,
                         idxND] ^ -0.48 * N[indexk &
                         idxND] ^ 0.6)
   # ---  Francis -----------------------------------------------
-  if (sum(indexf) > 0)
     M[indexf]  <-
         100 * sin((pi / 180) * pmin(90,-17.98 + 45.62 *  H[indexf] ^ 0.181 * Dr[indexf] ^
                     -0.207 * size ^ 0.224)) ^ 2
   # --- Pelton --------------------------------------------------
-  if (sum(indexp) > 0)
     M[indexp] <- 100
   # --- ichtyocompatible ----------------------------------------
-  if (sum(indexi) > 0)
     M[indexi] <- 0
+  # --- Wheel ----------------------------------------  
+    M[indexw] <- 0
   return(M)
 }
 
