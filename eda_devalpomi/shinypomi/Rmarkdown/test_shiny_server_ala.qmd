@@ -146,13 +146,28 @@ if (params$server == "localhost"){
           eda.password= passwordlocal,
           eda.user= userlocal,
           eda.port= 5432)
-} else {
-  if (!exists("mainpass")) stop("mainpass must be provided, configure R at startup")
-  options(eda.dbname= "eda2.3",
-      eda.host= decrypt_string(hostdistant, mainpass),
-      eda.password= decrypt_string(passworddistant, mainpass),
-      eda.user= decrypt_string(userdistant, mainpass),
-      eda.port= 5432 )
+}{
+ if (!exists("mainpass")) stop("mainpass must be provided, configure R at startup")
+#this is to test where we are in cedric's server  
+test_internal <- function(host) {
+      status <- system2("ping", args = c(" 10.1.128.16"), stdout = FALSE, stderr = FALSE)
+      return(status == 0)
+    }
+    
+    
+    if (test_internal()){
+      options(eda.dbname= "eda2.3",
+              eda.host=  "10.1.128.16",
+              eda.password= decrypt_string(passworddistant, mainpass),
+              eda.user= decrypt_string(userdistant, mainpass),
+              eda.port= 5432 )
+    } else {
+      options(eda.dbname= "eda2.3",
+              eda.host= decrypt_string(hostdistant, mainpass),
+              eda.password= decrypt_string(passworddistant, mainpass),
+              eda.user= decrypt_string(userdistant, mainpass),
+              eda.port= 5432 )
+    } 
 } 
 
 con <- dbConnect(Postgres(), 
@@ -162,11 +177,11 @@ con <- dbConnect(Postgres(),
     user= getOption("eda.user"), 
     password= getOption("eda.password"))
 
-lff <- list.files(file.path(eda_model_path,"eda_devalpomi/shinypomi/functions"),pattern="*.R$", full.names=TRUE, 
-                  ignore.case=TRUE)
-nothing <- sapply(lff,source,echo =FALSE,.GlobalEnv)
+#lff <- list.files(file.path(eda_model_path,"eda_devalpomi/shinypomi/functions"),pattern="*.R$", full.names=TRUE, 
+#                  ignore.case=TRUE)
+#nothing <- sapply(lff,source,echo =FALSE,.GlobalEnv)
 # load the package
-devtools::load_all()
+devtools::load_all("..")
 
 ```
 
