@@ -330,10 +330,87 @@ turb_rios <- loaddb(turb_rios)
 save(turb_rios, file=str_c(ddatawd,"turb_rios_lb_chunk_load.Rdata")) # data is in eda_devalmomi
 ```
 
+```{r correct_turb, eval=FALSE, echo=TRUE}
+
+#in this chunk we try to do manual corrections of data
+
+table_lb <- readxl::read_xlsx(path="C:/workspace/pdata/devalpomi/data/tableau_mortalite_LB_2018_10_18.xlsx", sheet= "table_lb")
+hpp <- turb_rios@tablehppdbeel
+hpp_turb <- left_join( hpp, turb_rios@tableturbinedbeel, by=c("hpp_id"="turb_hpp_id")) #1109
+dam_with_turb <- hpp_turb |> filter(!is.na(turb_id)) |> distinct(id_original) |> pull()
+table_lb2 <- table_lb |> filter(!ouv_id %in% dam_with_turb)
+is_turb_data <- !(is.na(table_lb2$turb_puissance) & 
+  is.na(table_lb2$turb_vitesserotation) &
+  is.na(table_lb2$turb_debitarmement) &
+  is.na(table_lb2$turb_diametre) &
+  is.na(table_lb2$turb_debitmaxturbine) &
+  (is.na(table_lb2$typ_turbine_calcul) | table_lb2$typ_turbine_calcul=="autre") |
+  (!is.na(table_lb2$turb_enservice) & table_lb2$turb_enservice=="FALSE"))
+table_lb3 <- table_lb2[is_turb_data,]
+# ouvrages dans la table de Pierre et pas dans notre jeu de données
+hpp_in_pierre <- table_lb3 |>distinct(ouv_id) |> pull()
+hpp_in_new <- turb_rios@tablehppdbeel |> select(id_original)|> pull()
+dam_in_new <- turb_rios@datadam |> select(id_original)|> pull()
+stopifnot(sum(duplicated(hpp_in_new))==0) # there should be no duplicate here
+missing_hpp_in_new <- hpp_in_pierre[!hpp_in_pierre %in% hpp_in_new]
+missing_dam_in_new <- hpp_in_pierre[!hpp_in_pierre %in% dam_in_new]
+# "ROE5344"   Gartempe Moulin neuf => deprecated replaced with ROE5337
+# "ROE14163" Indre Moulin de l'Ile Savary
+# "ROE8728"  Vernouillé sur le Loir
+# "ROE28965" La Seuge Usine hydroélectrique du Luchadou
+# "ROE21573" LaVienne Gouex Villard
+# "ROE16834" La Gartempe Usine du moulin de Chaume
+# "ROE16975" La Gartempe Moulin de Bersac
+# "ROE16979" La Gartempe Moulin de Rancon
+# "ROE16982" La Gartempe Moulin de Roche
+# "ROE16986" La Gartempe Moulin de La prade
+# "ROE6206   La Gartempe Moulin de Galant
+ 
+# removing those dams : we suppose they are deprecated
+table_lb4 <- table_lb3 |> filter(ouv_id %in% hpp_in_new)
+table_lb5 <- table_lb4 |> left_join(hpp |> select(id_original, hpp_id, ob_id), by=join_by(ouv_id==id_original))
+
+# Creating table from old values, and pasting to turbine tables with rbind
+# attention new uuid are generated and they are not in the DB
+
+table_lb6 <- data.frame(turb_id =uuid::UUIDgenerate(n= nrow(table_lb5), output ="string"),
+           turb_hpp_id = table_lb5$hpp_id,
+           turb_turbine_type_no_id =table_lb5$typ_turbine_calcul,
+           turb_in_service =  table_lb5$turb_enservice,
+           turb_max_power =  table_lb5$turb_puissance,
+           turb_min_working_flow =  table_lb5$turb_debitarmement,
+           turb_hpp_height = table_lb5$turb_hauteurchute,
+           turb_diameter = table_lb5$turb_diametre,
+           turb_rotation_speed = table_lb5$turb_vitesserotation,
+           turb_nb_blades = table_lb5$turb_nbpales,
+           turb_max_turbine_flow = table_lb5$turb_debitmaxturbine,
+           turb_description = table_lb5$turb_description      
+)
+
+
+level_key =c("Kaplan"="247",
+           "autre" = "261",
+           "Francis" = "245",
+            "VLH" = "258",
+           "Roue" = "260",
+          "Pelton" = "248")
+table_lb6$turb_turbine_type_no_id <- 
+          recode(table_lb6$turb_turbine_type_no_id, !!!level_key) 
+table_lb6 <- table_lb6 |> mutate(turb_turbine_type_no_id = as.integer(turb_turbine_type_no_id))
+
+turb_rios@tableturbinedbeel <- bind_rows(turb_rios@tableturbinedbeel, table_lb6)
+nrow(turb_rios@tableturbinedbeel) # 424
+
+
+save(turb_rios, file=str_c(ddatawd,"turb_rios_lb_chunk_correct_turb.Rdata")) # data is in eda_devalmomi
+
+```
+
+
 
 
 ```{r turbine_dam_mortality, eval=FALSE, echo=TRUE}
-load( file=str_c(ddatawd,"turb_rios_lb_chunk_load.Rdata")) # turb_rios
+load( file=str_c(ddatawd,"turb_rios_lb_chunk_correct_turb.Rdata")) # turb_rios
 if (any(duplicated(turb_rios@tablehppdbeel$ob_id))) stop( "there is an error")
 
 # I have to reproduce what is done in the method to get the size structures
@@ -382,12 +459,16 @@ size_table_sat <-   size_table_sat |> inner_join(hpp_turb|> select(turb_id,emu),
 size_table_sat[size_table_sat$emu=='FR_Loir',"S15"]<-0
 size_table_sat[size_table_sat$emu=='FR_Bret',"S18"]<-0
 size_table_sat <- size_table_sat |> select(-emu)
-#TODO vérifier qu'on lui renvoie toutes les lignes
+
+turb_rios@tableturbinedbeel$turb_turbine_type_no_id[turb_rios@tableturbinedbeel$turb_turbine_type_no_id%in%] 
+
 turb_rios <- turbine_mortality (turb_rios,					
     size_table_eel= size_table_eel,
     size_table_sat= size_table_sat,
     middle_class_eel = c(0.285,0.363,0.523,0.666,0.840),
-    middle_class_sat = c(0.15,0.18)
+    middle_class_sat = c(0.15,0.18),
+    .formulek= "Larinier_Travade_2002", #salmon formula
+    .formulef= "Tomanova_2023_QHL" #salmon formula
 )
 # Barrage de Mervent
 turb_rios@tablemortalityturbine[turb_rios@tablemortalityturbine$id_original=="ROE39720",c("mortality_eel", "mortality_smolt")]
@@ -452,6 +533,12 @@ save(select_drain_lb_cv,file=str_c(ddatawd,"select_drain_lb_cv.Rdata"))
 
 ```
 
+
+
+
+
+
+
 ```{r segment_mortality_eel, eval=FALSE, echo=FALSE}
 
 ddatawd <- paste0(getwd(),"/..",datawd)
@@ -495,6 +582,7 @@ save(default_mortality,file=str_c(ddatawd,"default_mortality_eel_",paste(unique(
 turb_lb_eel_inputed <- segment_mortality(turb_rios, 
 		seaidsegment = select_drain_lb_cv$idsegment,
 		migrationflow=tmigration_flow[7,],
+		year=2023,
 		default_mortality = default_mortality)
 save(turb_lb_eel_inputed,file=str_c(ddatawd,"turb_lb_eel_inputed.Rdata")) 
 
@@ -543,6 +631,14 @@ turb_rios_sat_sans_interpolation <- segment_mortality(turb_rios,
 save(turb_rios_sat_sans_interpolation,file=str_c(ddatawd,"turb_rios_sat_sans_interpolation_lb.Rdata")) 
 save(default_mortality,file=str_c(ddatawd,"default_mortality_sat","_",paste(unique(turb_rios@data$emu[turb_rios@data$seaidsegment %in% select_drain_lb_cv]),collapse="_"),".Rdata"))
 
+
+turb_lb_sat_inputed <- segment_mortality(turb_rios, 
+		seaidsegment = select_drain_lb_cv$idsegment,
+		migrationflow=smigration_flow,
+		default_mortality = default_mortality,
+		year=2023,
+    species="sat")
+save(turb_lb_sat_inputed,file=str_c(ddatawd,"turb_lb_sat_inputed.Rdata")) 
 
 ```
 
@@ -875,6 +971,178 @@ as_tibble(as.data.frame(mortouvrage_layer%>%
 		kable(caption="Mortalité des anguilles dans les ouvrages")%>%
 		kable_paper(full_width = F)
 		
+
+```
+
+
+
+```{r test_devalpomi_loire_sat, eval=FALSE, echo=TRUE}
+
+#Trying to reproduce excactly the results of Antoine Martelet report.
+# Martelet 2019 - Mise à jour des diagnostics de mortalité pour des anguilles dévalant au droit de centrales
+# hydroélectriques
+
+load(file=str_c(ddatawd,"turb_rios_lb_chunk_turbine_mortality.Rdata")) # this is turb_rios not turb_rios_lb
+
+# Migration equal between Q75 Q90 Q95 Q975 and Q99 as in Martelet report --------
+
+tmigration_flow <- read.table(text="loc q_1004_75 q_1004_90 q_1004_95 q_1004_975 q_1004_99
+				gave	0.2	0.2		0.2	0.2	0.2", header= TRUE)
+
+turb_rios_m <- turb_rios # (turb rios test)
+
+test_dam <- c("Langeac"="ROE9949","Chambon_de_cerzat"="ROE9934", "Vielle_Brioude"="ROE9885", "Barrage de Guerlédan" = "ROE22841")
+
+
+turb_rios_m@tablehppdbeel <- subset(
+		turb_rios_m@tablehppdbeel,
+		turb_rios_m@tablehppdbeel$id_original %in% test_dam)
+# nrow(turb_rios_m@tablehppdbeel) # 3
+turb_rios_m@tablemortalityturbine <- subset(
+		turb_rios_m@tablemortalityturbine,
+		turb_rios_m@tablemortalityturbine$hpp_id %in% turb_rios_m@tablehppdbeel$hpp_id)
+# nrow(turb_rios_m@tablemortalityturbine) # 4
+turb_rios_m@tablemortalitydam <- subset(turb_rios_m@tablemortalitydam,
+		turb_rios_m@tablemortalitydam$op_id_pere %in% turb_rios_m@tablehppdbeel$op_id)
+# nrow(turb_rios_m@tablemortalitydam) # 3
+turb_rios_m@tableturbinedbeel <- subset(
+		turb_rios_m@tableturbinedbeel,
+		turb_rios_m@tableturbinedbeel$turb_hpp_id %in% turb_rios_m@tablehppdbeel$hpp_id)
+# nrow(turb_rios_m@tableturbinedbeel) # 4
+# reserved flow to 0.1 (TODO check if Antoine used that)----------------------
+
+turb_rios_m@tablemortalitydam$prop_preserve <- rep(0.1, nrow(turb_rios_m@tablemortalitydam))
+
+
+res <- turb_rios_m@tablemortalityturbine[,c("id_original","hpp_name")]
+for (i in 1:nrow(turb_rios_m@tablemortalityturbine)){
+res$msat[i] <- smolt_mortality_size(
+  turb_rios_m@tablemortalityturbine$diameter_mc[i], 
+  nbblade=4, 
+  typ="Kaplan", 
+  H=turb_rios_m@tablemortalityturbine$turb_hpp_height[i],
+   N=turb_rios_m@tablemortalityturbine$turb_rotation_speed[i],
+  Q=turb_rios_m@tablemortalityturbine$turb_max_turbine_flow[i],
+  size=0.18,
+  formulek = "Bosc_Larinier_2000") 
+}
+for (i in 1:nrow(turb_rios_m@tablemortalityturbine)){
+res$msat[i] <- smolt_mortality_size(
+  turb_rios_m@tablemortalityturbine$diameter_mc[i], 
+  nbblade=4, 
+  typ="Kaplan", 
+  H=turb_rios_m@tablemortalityturbine$turb_hpp_height[i],
+   N=turb_rios_m@tablemortalityturbine$turb_rotation_speed[i],
+  Q=turb_rios_m@tablemortalityturbine$turb_max_turbine_flow[i],
+  size=0.18,
+  formulek = "Larinier_Travade_2002") 
+}
+for (i in 1:nrow(turb_rios_m@tablemortalityturbine)){
+res$ang[i] <- eel_mortality_size(
+  Dr= turb_rios_m@tablemortalityturbine$diameter_mc[i], 
+  Q=turb_rios_m@tablemortalityturbine$turb_max_turbine_flow[i],
+  N=turb_rios_m@tablemortalityturbine$turb_rotation_speed[i],
+  H=turb_rios_m@tablemortalityturbine$turb_hpp_height[i],
+  QND=turb_rios_m@tablemortalityturbine$q_vit_dia[i],
+  size=0.70,
+  typ=turb_rios_m@tablemortalityturbine$typ_turbine_calcul[i])
+}
+
+
+
+
+# calculate within turbines mortalities with the same assumption than martelet--------
+
+# size 0.5 0.7 0.9 with equal proportions
+# proportions 1/3 1/3 1/3
+
+hpp_turb <- left_join(turb_rios_m@tablehppdbeel, 
+		turb_rios_m@tableturbinedbeel, 
+		by=c("hpp_id"="turb_hpp_id")) #45
+
+
+#  Step 1 calculate mortality in the turbines --------------
+
+# this one is just used to get the right number of lines.....
+turb_rios_m <- turbine_mortality (turb_rios_m,					
+		size_table_eel= matrix(1/3,nrow=nrow(hpp_turb),ncol=3),
+		middle_class_eel = c(0.50,0.70,0.90)	
+)
+
+
+# set the same value of reserved flow as in excel
+turb_rios_m@tablemortalitydam$prop_preserve <- rep(0.1, nrow(turb_rios_m@tablemortalitydam))
+id_casteltarbe <- turb_rios_m@tablehppdbeel$op_id[turb_rios_m@tablehppdbeel$id_original=='ROE44855'] #"f4aa9490-66df-4c54-9bd7-07a6cbcfaf53"
+turb_rios_m@tablehppdbeel[turb_rios_m@tablehppdbeel$id_original=='ROE44855',]
+
+turb_rios_m@tablemortalitydam$prop_preserve[turb_rios_m@tablemortalitydam$op_id_pere==id_casteltarbe] <- 
+		8.1 / turb_rios_m@tablehppdbeel[turb_rios_m@tablehppdbeel$id_original=='ROE44855',"idsegment_q50"] # 0.11
+turb_gave_m <- segment_mortality(turb_rios_m, 
+		seaidsegment = 'FR118671',
+		migrationflow=tmigration_flow[1,])
+turb_gave_m@tablemortalitydam[turb_gave_m@tablemortalitydam$op_id_pere==id_casteltarbe,]
+```
+
+
+
+```{r table_test_a_like, eval=FALSE, echo=FALSE, results='asis'}
+table_hpp <-
+		left_join(
+				turb_gave_m@tablehppdbeel %>% 
+						filter(is.na(op_op_id)) %>%
+						select("op_id", "op_placename", "id_original",  "ob_id",   "po_obstruction_height", 
+								"po_downs_pb", "po_downs_water_depth", "date_last_update", "author_last_update", 
+								"comment_update", "mitigation_measure_no_id", 
+								"hpp_id", "hpp_name", "hpp_main_grid_or_production", "hpp_presence_bypass", 
+								"hpp_total_flow_bypass", "hpp_orient_flow_no_id", "hpp_presence_of_bar_rack", 
+								"hpp_bar_rack_space", "hpp_surface_bar_rack", 
+								"hpp_inclination_bar_rack", "hpp_presence_bypass_trashrack", "hpp_nb_trashrack_bypass",
+								"hpp_turb_max_flow", "hpp_reserved_flow", "hpp_flow_trashrack_bypass", "hpp_max_power",
+								"hpp_orientation_bar_rack", "hpp_id_original", "hpp_source", "googlemapscoods", 
+								"idsegment", "cnfemale300450", "cnfemale450600", "cnfemale600750", "cnfemale750", 
+								"cnmale150300", "cnmale300450", "cnmale450600", "cnsilver150300", "cnsilver300450", 
+								"cnsilver450600", "cnsilver600750", "cnsilver750", "cnsilver", 
+								"code_hydro_station", "station_idsegment", "station_q50", "station_source_flow", "station_surfacebvm2", 
+								"idsegment_q50", "idsegment_source_flow", "idsegment_surfacebvm2"),
+				turb_gave_m@tablemortalitydam %>% select (
+						c("op_id_pere", "mortality_eel", "mortality_smolt",
+								"q_equipment_dam", "prop_preserve",
+								"segment_q_1004_75", "segment_q_1004_90", "segment_q_1004_95", "segment_q_1004_975",
+								"segment_q_1004_99", 
+								"mortality_q_1004_75", 
+								"mortality_q_1004_90", "mortality_q_1004_95", "mortality_q_1004_975","mortality_q_1004_99",
+								"production_upstream", 
+								"net_production_upstream", 
+								"net_survival_q_1004_75", "net_survival_q_1004_90", "net_survival_q_1004_95",
+								"net_survival_q_1004_975", "net_survival_q_1004_99", 
+								"pot_nb_killed_q_1004_75",
+								"pot_nb_killed_q_1004_90", "pot_nb_killed_q_1004_95", "pot_nb_killed_q_1004_975", "pot_nb_killed_q_1004_99",
+								"net_nb_killed", 
+								"potential_nb_killed", 
+								"mort_rate" )),		
+				by=c("op_id"="op_id_pere"))
+
+(nr1 <- nrow(table_hpp)) # 243
+
+table_hpp1 <- table_hpp %>%
+		arrange(idsegment_q50) %>%
+		select ("op_placename", "id_original","mort_rate","net_nb_killed", 
+				"potential_nb_killed") %>%
+		mutate(op_placename=iconv(op_placename, from = "UTF-8", to = "latin1"))%>%
+		filter(!is.na(mort_rate)) 
+
+table_hpp1 %>%
+		kable(caption = "Test") %>%
+		kable_paper(full_width = F)  %>%		
+		column_spec(3, color = "white",
+				background = spec_color(table_hpp1$mort_rate, end = 1)
+		) %>%
+		column_spec(4, color = "white",
+				background = spec_color(table_hpp1$potential_nb_killed, option= "E", end = 1)
+		) %>%
+		column_spec(5, color = "white",
+				background = spec_color(table_hpp1$potential_nb_killed, option= "E", end = 1)
+		)
 
 ```
 
