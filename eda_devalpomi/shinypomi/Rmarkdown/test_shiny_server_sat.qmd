@@ -88,7 +88,7 @@ if(getUsername() == 'marion.legrand') {
   eda_model_path <- "C:/workspace/eda_model"
   montepomi_path <- "C:/workspace/montepomi/"
 }
-ddatawd <- file.path(eda_model_path,"eda_devalpomi/shinypomi/data")
+ddatawd <- file.path(eda_model_path,"eda_devalpomi/shinypomi/shinydata")
 setGeneric("loaddb",def=function(object,...) standardGeneric("loaddb"))
 setGeneric("loaddb2",def=function(object,...) standardGeneric("loaddb2"))
 setGeneric("loadrdata",def=function(object,...) standardGeneric("loadrdata"))
@@ -147,13 +147,29 @@ if (params$server == "localhost"){
           eda.user= userlocal,
           eda.port= 5432)
 } else {
-  if (!exists("mainpass")) stop("mainpass must be provided, configure R at startup")
-  options(eda.dbname= "eda2.3",
-      eda.host= decrypt_string(hostdistant, mainpass),
-      eda.password= decrypt_string(passworddistant, mainpass),
-      eda.user= decrypt_string(userdistant, mainpass),
-      eda.port= 5432 )
+ if (!exists("mainpass")) stop("mainpass must be provided, configure R at startup")
+#this is to test where we are in cedric's server  
+test_internal <- function(host) {
+      status <- system2("ping", args = c(" 10.1.128.16"), stdout = FALSE, stderr = FALSE)
+      return(status == 0)
+    }
+    
+    
+    if (test_internal()){
+      options(eda.dbname= "eda2.3",
+              eda.host=  "10.1.128.16",
+              eda.password= decrypt_string(passworddistant, mainpass),
+              eda.user= decrypt_string(userdistant, mainpass),
+              eda.port= 5432 )
+    } else {
+      options(eda.dbname= "eda2.3",
+              eda.host= decrypt_string(hostdistant, mainpass),
+              eda.password= decrypt_string(passworddistant, mainpass),
+              eda.user= decrypt_string(userdistant, mainpass),
+              eda.port= 5432 )
+    } 
 } 
+ 
 
 con <- dbConnect(Postgres(), 
     dbname="eda2.3", 
@@ -162,9 +178,11 @@ con <- dbConnect(Postgres(),
     user= getOption("eda.user"), 
     password= getOption("eda.password"))
 
-lff <- list.files(file.path(eda_model_path,"eda_devalpomi/shinypomi/functions"),pattern="*.R$", full.names=TRUE, 
-                  ignore.case=TRUE)
-nothing <- sapply(lff,source,echo =FALSE,.GlobalEnv)
+# lff <- list.files(file.path(eda_model_path,"eda_devalpomi/shinypomi/functions"),pattern="*.R$", full.names=TRUE, 
+#                  ignore.case=TRUE)
+# nothing <- sapply(lff,source,echo =FALSE,.GlobalEnv)
+
+devtools::load_all("..")
 
 ```
 
@@ -228,8 +246,8 @@ save(dam_rios_shp, file = file.path(ddatawd,"dam_rios_shp.Rdata"))
 # This will generate the prediction dataset
 #it will also save the calculated dam_rios_2022.Rdata
 # it's intended to be run once
-
-
+load(file = file.path(ddatawd,"dam_rios.Rdata")) 
+load(file = file.path(ddatawd,"dam_rios_shp.Rdata")) 
 dataset <- fn_dataset_model(
     .species=params$species,
     .path = ddatawd,
@@ -423,7 +441,8 @@ system.time(predallzero <- m_predict_dam_effect(
 ))
 
 save(predallzero, predactu, file = file.path(ddatawd,"pred.Rdata"))
-save(datasetallzero, datasetinit,  file = file.path(ddatawd,"dataset.Rdata"))
+#save(datasetallzero, datasetinit,  file = file.path(ddatawd,"dataset.Rdata"))
+save(datasetallzero, datasetinit,  file = file.path(ddatawd,paste0("dataset_",params$species,"_", params$year,".Rdata")))
 save(resinit, file = file.path(ddatawd,"resinit.Rdata")) # resinit contains dataset, dam_rioss, and rrps.
 save(predallzero, file = file.path(ddatawd, paste0("predallzero_", params$species,"_", params$year,".Rdata")))
 ```
@@ -490,7 +509,7 @@ ll <- m_calculate_scenario_zero(resinit,
 resinit <- ll$resinit
 pred <- ll$pred
 stopifnot("predallzero" %in% names(pred))        
-save(pred, file = file.path(ddatawd,paste0("pred_", params$species,"_", params$year,".Rdata")))    dark_mode = "dark")
+save(pred, file = file.path(ddatawd,paste0("pred_", params$species,"_", params$year,".Rdata")))    
 
 m1+m2
 
@@ -500,3 +519,48 @@ m_mapview_dam_river
 
 
 ```
+
+
+```{r}
+#| label: save_predictions_for_rns_devalpomi
+#| echo: FALSE
+#| eval: FALSE
+#| warning: FALSE
+#| message: FALSE
+
+# DO NOT LAUNCH THIS !!!! INTENDED TO BE RUN ONCE, OR IF DATA ARE UPDATED
+# 
+rns <- dbGetQuery(conn = con, "SELECT * FROM france.rns")
+str(rns)
+rns$date <- "2026"
+load( file.path(ddatawd,
+                            paste0("pred_",params$species,"_", params$year,".Rdata")))
+
+replace_values_in_table <- function(source,rns, sourcecolumn, rnscolumn){
+  if (sourcecolumn %in% colnames(rns)) stop(sprintf("The column %s already exists in rns, this will not work, rename it first", sourcecolumn))
+  source_short <- source |> select(idsegment, {{sourcecolumn}}) 
+  rnsnew <- rns |> inner_join(source_short, by= "idsegment")
+  rnsnew[,rnscolumn] <-  rnsnew[,sourcecolumn]
+  rnsnew <- rnsnew |> select(-{{sourcecolumn}})
+  cat(sprintf("replace %s with %s in rns \n", rnscolumn, sourcecolumn))
+  return(rnsnew)
+}
+
+rnsnew <- replace_values_in_table(source = pred$predactu, rns = rns, sourcecolumn = "pred_habitat", rnscolumn = "ratio")
+pred$predactu$serr = pred$predactu$pred_habitat * pred$predactu$wettedsurfacem2 # ratio * surface
+rnsnew <- replace_values_in_table(source = pred$predactu, rns = rnsnew, sourcecolumn = "serr", rnscolumn = "s_err_mod")
+rnsnew <- replace_values_in_table(source = pred$predactu, rns = rnsnew, sourcecolumn = "density", rnscolumn = "preddensactu")
+rnsnew <- replace_values_in_table(source = pred$predactu, rns = rnsnew, sourcecolumn = "pred_n", rnscolumn = "prod_mod_actu")
+#pred$predallzero <- pred$predallzero |> rename(densitypristine = density)
+rnsnew <- replace_values_in_table(source = pred$predallzero, rns = rnsnew, sourcecolumn = "densitypristine", rnscolumn = "preddenspristine")
+rnsnew <- replace_values_in_table(source = pred$predallzero, rns = rnsnew, sourcecolumn = "pred_n", rnscolumn = "prod_mod_pristine")
+sum(rns$ratio, na.rm=T)
+sum(rnsnew$ratio, na.rm=T)
+
+dbWriteTable(con, "rnsnew", rnsnew, overwrite = TRUE)
+
+dbExecute(con, "INSERT INTO france.rns(idsegment,ratio,region,presencesaumon,surfaceerr,intensite_etiage,idbvia,pred,s_err_mod,s_err_obs,date,preddensactu,preddenspristine,preddens,eff_sat,prod_mod_hist,prod_mod_actu,prod_obs,prod_obs_5,prod_obs_95) SELECT idsegment,ratio,region,presencesaumon,surfaceerr,intensite_etiage,idbvia,pred,s_err_mod,s_err_obs,date,preddensactu,preddenspristine,preddens,eff_sat, prod_mod_hist,prod_mod_actu,prod_obs,prod_obs_5,prod_obs_95 FROM rnsnew") # 32328 09/04/2026
+
+```
+
+
