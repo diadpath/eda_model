@@ -1,8 +1,39 @@
-datawd <- "C:/workspace/eda_model/eda_devalpomi/shinydata"
 getUsername <- function(){
 	name <- Sys.info()[["user"]]
 	return(name)
 }
+
+if(getUsername() == 'marion.legrand'){
+  setwd("D:/Documents/Projets git/eda_model/")
+  ddatawd <- "D:/Documents/Projets git/eda_model/eda_devalpomi/data/"
+  shinydatawd <- "D:/Documents/Projets git/eda_model/eda_devalpomi/shinypomi/shinydata/"
+  rel_path <- "D:/Documents/Projets git/eda_model/"
+  imgwd <-  str_c(rel_path,"eda_devalpomi\\build\\figure\\")
+  
+  con <- dbConnect(Postgres(), 
+                   dbname="eda2.3", 
+                   host=decrypt_string(hostserver, mainpass2),
+                   port=5432, 
+                   user= decrypt_string(userserver, mainpass2),
+                   password= decrypt_string(passwordserver, mainpass2))
+  
+} else {
+  
+  setwd("C:/workspace/eda_model/")
+  ddatawd <- "C:/workspace/eda_model/eda_devalpomi/data/"
+  shinydatawd <- "C:/workspace/eda_model/eda_devalpomi/shinypomi/shinydata/"
+  rel_path <- "C:\\workspace\\eda_model\\"
+  imgwd <-  str_c(rel_path,"eda_devalpomi/figure/")
+  
+  con <- dbConnect(RPostgres::Postgres(),
+    dbname = "eda2.3",
+    host = decrypt_string(hostdistant, mainpass),
+    port = 5432,
+    user = decrypt_string(userdistant, mainpass),
+    password = decrypt_string(passworddistant, mainpass))
+  
+}
+
 
 library("sf")
 # library("maptools") deprecated
@@ -70,23 +101,7 @@ source(file.path(rel_path,"S4/BaseEdaRiosRiversegmentsDbeel.R"))
 source(file.path(rel_path,"S4/BaseEdaRiosRiversegmentsDbeelSilver.R"))
 source(file.path(rel_path,"S4/BaseEdaRiosRiversegmentsDamTurb.R"))
 # note BaseEdaRiosRiversegmentsDamTurb utilise ddatawd
-if(getUsername() != 'marion.legrand'){
-	setwd("D:/Documents/Workspace_eclipse/eda_model/")
-	ddatawd <- "D:/Documents/Workspace_eclipse/eda_model/eda_devalpomi/data"
-	datawd <- ddatawd
-	imgwd <-  str_c(rel_path,"eda_devalpomi\\build\\figure\\")
-    rel_path <- "D:/Documents/Workspace_eclipse/eda_model/"
-	
-		
-} else {
-	
-	setwd("C:/workspace/eda_model/")
-	ddatawd <- "C:/workspace/eda_model/eda_devalpomi/shinydata"
-	datawd <- ddatawd
-	imgwd <-  str_c(rel_path,"eda_devalpomi/figure/")
-	rel_path <- "C:\\workspace\\eda_model\\"
-	
-}
+
 # Migration flow --------------------------------------
 #tmigration_flow <- readRDS("C:/workspace/EDA/report2.3/data/migration_flow_temp.Rds")
 #tmigration_flow <- tmigration_flow [tmigration_flow$loc%in%c("Vilaine","Elorn","Touques"),]
@@ -104,28 +119,28 @@ if(getUsername() != 'marion.legrand'){
 # gt6 ne permettra pas de charger, pour utiliser ci dessous il faudra refaire les polygones à l'aide de 
 # /eda_rivers/eda2.3/sql/create_gt6_basins.sql
 
-if( !exists("pois")) pois <- getPass(msg="main password")
-# No run --------------------------------------------------------
-con <- dbConnect(RPostgres::Postgres(),
-    dbname="eda2.3",
-    host=decrypt_string(hostdistant,pois),
-    port=5432,
-    user= decrypt_string(userdistant,pois),
-    password= decrypt_string(passworddistant,pois)
-	)
-# zone for whole area
-gt6_basin <- read_sf(con,query=paste("select id, geom FROM dbeel_rivers.gt6_basin"))
-gt6_basin <- gt6_basin[-c(5,6),]
-# plot(st_voronoi(st_geometry(st_cast(gt6_basin, "POINT")))) marche pas
-zonew <-ms_simplify(zonew,keep=0.01,keep_shapes=TRUE)
+# if( !exists("pois")) pois <- getPass(msg="main password")
+# # No run --------------------------------------------------------
+# con <- dbConnect(RPostgres::Postgres(),
+#     dbname="eda2.3",
+#     host=decrypt_string(hostdistant,pois),
+#     port=5432,
+#     user= decrypt_string(userdistant,pois),
+#     password= decrypt_string(passworddistant,pois)
+# 	)
+# # zone for whole area
+# gt6_basin <- read_sf(con,query=paste("select id, geom FROM dbeel_rivers.gt6_basin"))
+# gt6_basin <- gt6_basin[-c(5,6),]
+# # plot(st_voronoi(st_geometry(st_cast(gt6_basin, "POINT")))) marche pas
+# zonew <-ms_simplify(zonew,keep=0.01,keep_shapes=TRUE)
 
-format(object.size(gt6_basin),units="MB") #7.6
-gt6_basin <- st_transform(st_simplify(gt6_basin), 4326) 
-gt6_basin <- ms_simplify(gt6_basin, keep=0.01,keep_shapes=TRUE) #7.6
-plot(gt6_basin)
-save(gt6_basin, file = file.path("C:/workspace/eda_model/eda_devalpomi/shinypomi/shinydata","gt6_basin.Rdata"))
-#load(file = file.path("C:/workspace/Shiny_results/GT2_data","gt6_basin.Rdata"))
-dbDisconnect(con)
+# format(object.size(gt6_basin),units="MB") #7.6
+# gt6_basin <- st_transform(st_simplify(gt6_basin), 4326) 
+# gt6_basin <- ms_simplify(gt6_basin, keep=0.01,keep_shapes=TRUE) #7.6
+# plot(gt6_basin)
+# save(gt6_basin, file = file.path("C:/workspace/eda_model/eda_devalpomi/shinypomi/shinydata","gt6_basin.Rdata"))
+# #load(file = file.path("C:/workspace/Shiny_results/GT2_data","gt6_basin.Rdata"))
+# dbDisconnect(con)
 
 
 
@@ -148,25 +163,20 @@ dbDisconnect(con)
 
 # prod_obs, prod_mod_hist
 # this is for the migration scenario
-con <- dbConnect(RPostgres::Postgres(),
-    dbname = "eda2.3",
-    host = decrypt_string(hostdistant, mainpass),
-    port = 5432,
-    user = decrypt_string(userdistant, mainpass),
-    password = decrypt_string(passworddistant, mainpass))
+
 other_silver <- dbGetQuery(con, "SELECT rn.idsegment, rn.seaidsegment, pi.name as basin, nsilver, nsilver_pmax_tr, nsilver_wd 
         FROM dbeel_rivers.rne
         JOIN dbeel_rivers.rn ON rn.idsegment=rne.idsegment
         JOIN  eda_gerem.pilot_basins pi ON pi.seaidsegment=rn.seaidsegment;")
 dbDisconnect(con)
 #WHERE seaidsegment in ('PT56183','SP224290','SP128132','FR118671','SP109916','SP118297','PT31034');")
-save(other_silver, file=str_c("C:/workspace/eda_model/eda_devalpomi/shinypomi/shinydata", "othersilver.Rdata"))
+save(other_silver, file=str_c(shinydatawd, "othersilver.Rdata"))
 
 
 # Faire retourner Mortalites_turbines_loire_bretagne !!!
     
-load(file=str_c("C:/workspace/eda_model/eda_devalpomi/shinypomi/shinydata", "othersilver.Rdata"))
-load(file=str_c("C:/workspace/eda_model/eda_devalpomi/shinypomi/shinydata","turb_rios_lb_chunk_turbine_mortality.Rdata")) # this is turb_rios not turb_rios_lb
+load(file=str_c(shinydatawd, "othersilver.Rdata"))
+load(file=str_c(ddatawd,"turb_rios_lb_chunk_turbine_mortality.Rdata")) # this is turb_rios not turb_rios_lb
 turb_rios@tablehppdbeel <- turb_rios@tablehppdbeel[!is.na(turb_rios@tablehppdbeel$idsegment),]
 # turb_rios
 if (any(duplicated(turb_rios@tablehppdbeel$ob_id))) stop( "there is an error")
