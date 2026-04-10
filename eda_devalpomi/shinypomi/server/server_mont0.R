@@ -54,6 +54,7 @@ finished_subasin_load <- reactiveVal(TRUE)
 load_database <- function(serveur_postgres, status) {	
   # Define pool handler by pool on global level
   # Options for setting up the connexion
+  # browser()
   if (serveur_postgres == "localhost"){
     options(eda.dbname= "eda2.3",
             eda.host= "localhost",
@@ -62,11 +63,27 @@ load_database <- function(serveur_postgres, status) {
             eda.port= 5432)
   } else {
     if (!exists("mainpass")) stop("mainpass must be provided, configure R at startup")
-    options(eda.dbname= "eda2.3",
-            eda.host= decrypt_string(hostdistant, mainpass),
-            eda.password= decrypt_string(passworddistant, mainpass),
-            eda.user= decrypt_string(userdistant, mainpass),
-            eda.port= 5432 )
+    # test connexion to server
+    test_internal <- function(host) {
+      status <- system2("ping", args = c(" 10.1.128.16"), stdout = FALSE, stderr = FALSE)
+      return(status == 0)
+    }
+    
+    
+    if (test_internal()){
+      options(eda.dbname= "eda2.3",
+              eda.host=  "10.1.128.16",
+              eda.password= decrypt_string(passworddistant, mainpass),
+              eda.user= decrypt_string(userdistant, mainpass),
+              eda.port= 5432 )
+    } else {
+      options(eda.dbname= "eda2.3",
+              eda.host= decrypt_string(hostdistant, mainpass),
+              eda.password= decrypt_string(passworddistant, mainpass),
+              eda.user= decrypt_string(userdistant, mainpass),
+              eda.port= 5432 )
+    } 
+
   } 
   con <- pool::dbPool(
     drv = RPostgres::Postgres(),
