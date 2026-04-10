@@ -1,0 +1,38 @@
+---
+params:
+  content: "Default content"
+  dark_mode: "dark"
+---
+
+## `r paste0("Scenario",scenario$name)`
+
+<!-- Commentaire, 
+il ne faut pas de noms de chunk 
+Les pred sont passés avec le knit_child(envir= ...)
+-->
+```{r }
+#| echo: FALSE
+#| eval: TRUE
+#| warning: FALSE
+#| message: FALSE
+if(!exists("dark_mode")) stop("This subsection should be run within an environment which contains an object dark_mode")
+if(!exists("scenario")) stop("This subsection should be run within an environment which contains an object scenario")
+if(!exists("rn")) stop("This subsection should be run within an environment which contains an object rn")
+m_mapview_river(
+    predictions= scenario$pred %>%
+        left_join(resinit$dataset |> select(idsegment, presencesaumon), by = join_by(idsegment)) |>
+        filter(presencesaumon != 0),
+    rivermap = rn ,
+    output = case_when(scenario$name== "actuel" ~ "density", 
+                       scenario$name== "pristine" ~ "density",
+                       .default = "delta_density" ),
+    dark_mode = params$dark_mode) 
+
+
+if ("tabscenario" %in% names(scenario)){
+datatable(
+      data = scenario$tabscenario,
+      editable = FALSE    )
+}
+```
+

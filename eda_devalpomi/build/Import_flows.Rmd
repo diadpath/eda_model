@@ -146,7 +146,7 @@ ttt <- ttt0 %>%
 
 
 
-con=dbConnect(PostgreSQL(),
+con=dbConnect(RPostgres::Postgres(),
 		dbname="eda2.3",
 		host="localhost",
 		port=5432,
@@ -219,7 +219,7 @@ save(hydro_stations_gt2, file=str_c(ddatawd,"hydro_stations_gt2.Rdata"))
 ```{r save_data_banque_hydro, echo=TRUE, eval=FALSE}
 
 load(file=str_c(ddatawd,"hydro_stations_gt2.Rdata"))
-con=dbConnect(PostgreSQL(),
+con=dbConnect(RPostgres::Postgres(),
 		dbname="eda2.3",
 		host="localhost",
 		port=5432,
@@ -688,7 +688,7 @@ had forgotted to add the primary key in the daughter table).
 
 ```{r applystationtosegments, eval=FALSE, echo=TRUE}
 
-con=dbConnect(PostgreSQL(),
+con=dbConnect(RPostgres::Postgres(),
 		dbname="eda2.3",
 		host="localhost",
 		port=5432,
@@ -699,7 +699,7 @@ con=dbConnect(PostgreSQL(),
 
 
 fn_fill_basin <- function(idsegment, loc="upstream", schema='spain'){
-	con=dbConnect(PostgreSQL(),
+	con=dbConnect(RPostgres::Postgres(),
 			dbname="eda2.3",
 			host="localhost",
 			port=5432,
@@ -797,7 +797,7 @@ fn_fill_basin <- function(idsegment, loc="upstream", schema='spain'){
 
 
 fn_fill_whole_basin <- function(idsegment,  schema='spain'){
-	con=dbConnect(PostgreSQL(),
+	con=dbConnect(RPostgres::Postgres(),
 			dbname="eda2.3",
 			host="localhost",
 			port=5432,
@@ -1009,7 +1009,7 @@ method to use those
 # Writing quantile flow at the station to postgres --------------------
 
 load(file = str_c(ddatawd, "quantile_flow.Rdata"))
-con=dbConnect(PostgreSQL(),
+con=dbConnect(RPostgres::Postgres(),
 		dbname="eda2.3",
 		host="localhost",
 		port=5432,
@@ -1220,7 +1220,7 @@ The classified flows are calculated from october to April, they should be
 larger than RHT flow but are not. However RHT flows are "natural flow".
 
 ```{r compare_flow, echo=FALSE, fig.height=6, fig.width=9, message=FALSE, warning=FALSE}
-con=dbConnect(PostgreSQL(), 		
+con=dbConnect(RPostgres::Postgres(), 		
 		dbname="eda2.3", 		
 		host="localhost",
 		port=5432, 		
@@ -1257,7 +1257,7 @@ plot(flow_at_station$station_dis_m3_pyr_riveratlas,
 abline(a=0, b=1, col="red")
 ```
 ```{r correct_flow, echo=FALSE, fig.height=6, fig.width=9, message=FALSE, warning=FALSE}
-con=dbConnect(PostgreSQL(), 		
+con=dbConnect(RPostgres::Postgres(), 		
 		dbname="eda2.3", 		
 		host="localhost",
 		port=5432, 		

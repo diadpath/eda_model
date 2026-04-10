@@ -1,0 +1,56 @@
+---
+title: "VS Code Shortcuts"
+format: 
+  revealjs:
+    slide-background: black
+---
+
+<section data-background-color="black">
+
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+
+<div style="background-color:rgb(40, 40, 40); color: white; padding: 20px; border-radius: 10px;">
+<h4 style= "color: rgb(0, 197, 171)">Navigation</h4>
+<ul>
+  <li><b>Headers: </b> <code>Ctrl</code>+<code>Shift</code>+<code>O</code></li>
+  <li><b>Show all commands: </b> <code>Ctrl</code>+<code>Shift</code>+<code>P</code></li>
+  <li><b>Go to file: </b> <code>Ctrl</code>+<code>P</code></li>
+  <li><b>Open settings: </b> <code>Ctrl</code>+<code>,</code></li>
+  <li><b>Start degugging: </b> <code>F5</code></li>
+  <li><b>Switch visual mode: </b><code>Ctrl</code>+<code>Shift</code>+<code>F4</code></li>
+  <li><b>Navigate: </b><code>Ctrl</code>+<code>tab</code> </li> 
+</ul>
+</div>
+
+<div style="background-color: rgb(40, 40, 40); color: white; padding: 20px; border-radius: 10px;">
+<h4 style=" color: pink">File/Code Management</h4>
+<ul>
+  <li><b>Search: </b><code>Ctrl</code>+<code>F</code></li>
+  <li><b>Search in Files: </b><code>Ctrl</code>+<code>Shift</code>+<code>F</code></li>
+  <li><b>Replace in Files: </b><code>Ctrl</code>+<code>Shift</code>+ <code>H</code></li>
+  <li><b>Indent: </b><code>Ctrl</code>+<code>K</code>/<code>Ctrl</code>+<code>F</code></li>
+  <li><b>Word wrap: </b><code>Ctrl</code>+<code>Z</code> </li>
+  <li><b>Comment lines: </b><code>Ctrl</code>+<code>:</code> </li> 
+</ul>
+</div>
+
+<div style="background-color: rgb(40, 40, 40); color: white; padding: 20px; border-radius: 10px;">
+<h4 style="color: aquamarine">Git</h4>
+<ul>
+  <li><b>Open: </b><code>Ctrl</code>+<code>Shift</code>+<code>O</code> </li>
+  <li><b>Graph: </b><code>Ctrl</code>+<code>Shift</code>+<code>P</code></li>
+</ul>
+</div>
+  
+<div style="background-color: rgb(40, 40, 40); color: white; padding: 20px; border-radius: 10px;">
+<h4 style= "color: rgb(52, 232, 252)">Sync</h4>
+<ul>
+  <li><b>Upload: </b><code>Shift</code>+<code>Alt</code>+<code>U</code></li>
+  <li><b>Download: </b> <code>Shift</code>+<code>Alt</code>+<code>D</code></li>
+</ul>
+</div>
+</section>
+
+
+
+

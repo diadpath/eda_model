@@ -84,7 +84,7 @@ setMethod(
     requete@select <- gsub("\\n", " ", requete@select)
     requete@select <- gsub("\\t", "", requete@select)
     #requete@select<-gsub("\\r","",requete@select)
-    requete <- query(requete, base)
+    requete <- stacomirtools::query(requete, base)
     object@tablehppdbeel <- requete@query
     cat(paste("hpp data loaded:", nrow(object@tablehppdbeel), "lines\n"))
     # loading the data for turbines ------------------------------------
@@ -149,7 +149,7 @@ setMethod(
     query <- glue::glue_sql(select, ' ({idsegment*})', .con = con)
     dbDisconnect(con)
     requete@select <- query
-    requete <- query(requete, base)
+    requete <- stacomirtools::query(requete, base)
     flow <- requete@query
     object@tablehppdbeel <-
       left_join(object@tablehppdbeel,
@@ -184,7 +184,7 @@ setMethod(
     turbine <- object@tableturbinedbeel
     hpp <- object@tablehppdbeel
     hpp$op_id_pere <-
-      hpp$op_id # par d�faut l'ouvrage p�re est lui meme
+      hpp$op_id # par dfaut l'ouvrage pre est lui meme
     hpp$op_id_pere[!is.na(hpp$op_op_id)]	<-
       hpp$op_op_id[!is.na(hpp$op_op_id)]
     hpp_turb <-
@@ -386,7 +386,7 @@ setMethod(
     # Missing equiment flow (2_3)
     #==========================================
     # TODO check if we do this
-    #Pour les barrages en auto-consommation on met en d�bit d'�quipement la moyenne des d�bits d'�quipement o� on a les donn�es
+    #Pour les barrages en auto-consommation on met en dbit d'quipement la moyenne des dbits d'quipement o on a les donnes
     # this information is not available in our database
     #			hpp_turb[hpp_turb$autoconso_ou_production==1&is.na(hpp_turb$q_max_q_equipement)&!is.na(hpp_turb$autoconso_ou_production),"typecalca"]<-2
     #			hpp_turb[hpp_turb$autoconso_ou_production==1&is.na(hpp_turb$q_max_q_equipement)&!is.na(hpp_turb$autoconso_ou_production),"typecalcs"]<-2
@@ -841,12 +841,12 @@ setMethod(
         object@data$id_drain[object@data$bv == bv & !is.na(object@data$bv)]
       my_id_drain <- vecteur_id_drain[1]
       requete <- new("RequeteDB")
-      # on a besoin que de la premi�re (toutes sont dans le bassin
+      # on a besoin que de la premire (toutes sont dans le bassin
       requete@sql <-
         str_c('SELECT Rios.sea_riversegment(', my_id_drain, ');')
-      requete <- query(requete, base)
+      requete <- stacomirtools::query(requete, base)
       id_drain_entree <- requete@query[1, 1]
-      # Remplacement des id_drain mer par les id_drains interm�diaires pour les bv amont
+      # Remplacement des id_drain mer par les id_drains intermdiaires pour les bv amont
       if (bv %in% "AdourSaufPau")
         id_drain_entree <- 118514
       if (bv %in% "Dronne")
@@ -891,12 +891,12 @@ setMethod(
 #' zoom=coefficient google to get maps
 #' sortie1=>4 graphes TRUE / FALSE
 #' midpoint= milieu de pred
-#' loct coefficients de positionnement de la l�gende des percentiles, pour sortie3 (effectifs)
-#' d�callage en % par rapport au bas et � la gauche
-#' locnb localisation de la l�gende pour les nb
-#' loctx localisation de la l�gende pour les tx
+#' loct coefficients de positionnement de la lgende des percentiles, pour sortie3 (effectifs)
+#' dcallage en % par rapport au bas et  la gauche
+#' locnb localisation de la lgende pour les nb
+#' loctx localisation de la lgende pour les tx
 #' locsumnb localisation de la somme pour les
-#' # guidetx = "horizontal" si on veut la l�gende horizontale
+#' # guidetx = "horizontal" si on veut la lgende horizontale
 #' @returnType Object of class BaseEdapate
 #' @author Cedric Briand \email{cedric.briand@@lavilaine.com}, Celine Jouanin \email{celine.jouanin@@irstea.fr}
 #' for debug object<-BaseEdaRiosRiversegmentsDamTurb (from main_Rios_result.R)
@@ -910,7 +910,7 @@ setMethod(
                         id_roe,
                         legendlocation = "topright",
                         titlelegend = "Nb ang. (quantiles)",
-                        espece = "anguilles argent�es",
+                        espece = "anguilles argentes",
                         zoom = 8,
                         sortie1 = TRUE,
                         sortie2 = TRUE,
@@ -937,20 +937,20 @@ setMethod(
         layer = bvnom,
         verbose = FALSE
       )
-    # il y a un probl�me avec les noms du SpatialLines
-    # les id du shape sont utilis�s comme identifiants
+    # il y a un problme avec les noms du SpatialLines
+    # les id du shape sont utiliss comme identifiants
     #bv_layer<-spChFIDs(bv_layer, as.character(bv_layer@data$id_drain))
     bv_layer@data$id = 0:(nrow(bv_layer@data) - 1)
     #assign(x=bvnom,value=bv_layer, envir=.GlobalEnv
     # todo CHARGER SHAPE EXPORTE CI DESSUS
-    # jointure des donnes avec les donnes dans BaseEdaRiosRiversegmentsDamTurb@data r�cup�r� depuis main Rios result, premier truc lanc�
-    # on commence par ne garder que les donn�es qui sont dans le shape
+    # jointure des donnes avec les donnes dans BaseEdaRiosRiversegmentsDamTurb@data rcupr depuis main Rios result, premier truc lanc
+    # on commence par ne garder que les donnes qui sont dans le shape
     bv_Rios <-
       object@data[object@data$id_drain %in% bv_layer@data$id_drain, ]
-    # toutes les donn�es du shape ne sont pas dans le Rios, on supprime les quelques lignes
+    # toutes les donnes du shape ne sont pas dans le Rios, on supprime les quelques lignes
     bv_layer <- bv_layer[bv_layer@data$id_drain %in% bv_Rios$id_drain, ]
     
-    # ci dessous j'ai essay� de renommer l'object avec les id_drain, c'est trop long !
+    # ci dessous j'ai essay de renommer l'object avec les id_drain, c'est trop long !
     #			for (i in 1:length(bv_layer@lines)){
     #				cat(str_c(i,"\n"))
     #				bv_layer@lines[[i]]@ID<-as.character(bv_layer@data$id_drain[i])
@@ -1023,7 +1023,7 @@ setMethod(
     if (!is.null(id_roe)) {
       windows()
       plot(bv_layer, col = "grey40")
-      # affiche les segments  � l'amont du barrage par appel de upstream_segments	(trait gros)
+      # affiche les segments   l'amont du barrage par appel de upstream_segments	(trait gros)
       if (!id_roe %in% pate_layer@data$ouv_id)
         stop ("Vous devriez choisir un barrage sur le bon bv")
       barrage_id_drain <-
@@ -1040,7 +1040,7 @@ setMethod(
            col = "black",
            lwd = 1.5,
            add = TRUE)
-      # affiche les densit�s sur le bassin
+      # affiche les densits sur le bassin
       mypalette = colorRampPalette(c("red", "yellow", "green"))
       quant = quantile(x = bv_layer[["pred"]], na.rm = TRUE)
       niveaux = cut(bv_layer[["pred"]], quant, right = FALSE, dig.lab = 1)
@@ -1059,7 +1059,7 @@ setMethod(
       # affiche un nombre sur le plot au dessus du barrage et en aval du bassin
       #plot(pate_layer,add=TRUE,pch=16,cex=0.8)
       #plot(pate_layer,add=TRUE,pch=16,cex=0.5,col="yellow")
-      #2 plots remplac�s par :
+      #2 plots remplacs par :
       plot(
         pate_layer,
         add = TRUE,
@@ -1094,7 +1094,7 @@ setMethod(
         y = mean(bbox(tronconaval)[2, ]),
         label = round(nb_bassin)
       )  #nb ang. arrondi
-      # la l�gende
+      # la lgende
       legend(
         x = legendlocation,
         title = titlelegend,
@@ -1141,11 +1141,11 @@ setMethod(
         espece,
         "\n"
       ))
-      cat(str_c("soit ", 100 * pourc, "% de la production totale estim�e \n"))
+      cat(str_c("soit ", 100 * pourc, "% de la production totale estime \n"))
       cat("-----------------------------------------------------------\n")
     }
     ######################"
-    # graphique des taux de mortalit�
+    # graphique des taux de mortalit
     ######################
     
     if (sortie1) {
@@ -1165,7 +1165,7 @@ setMethod(
         bg = "grey",
         col = "black"
       )
-      #title(iconv(paste("Mortalit�s cumul�es au niveau du bassin (en %) ",bv),"UTF8"))
+      #title(iconv(paste("Mortalits cumules au niveau du bassin (en %) ",bv),"UTF8"))
       title(bv)
       mtext(str_c("Mortality bassin =", 100 * round(
         sum(bv_layer[["nb_mort"]], na.rm = TRUE) / sum(bv_layer[["pred"]], na.rm =
@@ -1191,7 +1191,7 @@ setMethod(
         )
     }
     ######################
-    # graphique des nombre tu�s
+    # graphique des nombre tus
     ######################
     if (sortie2) {
       windows()
@@ -1242,7 +1242,7 @@ setMethod(
         bg = "grey",
         col = "black"
       )
-      #title(iconv(paste("Mortalit�s cumul�es au niveau du bassin (en %) ",bv),"UTF8"))
+      #title(iconv(paste("Mortalits cumules au niveau du bassin (en %) ",bv),"UTF8"))
       title(bv)
       mtext(str_c("Basin mortality = ", round(sum(
         bv_layer[["nb_mort"]], na.rm = TRUE
@@ -1267,7 +1267,7 @@ setMethod(
     }
     
     ####################"
-    # Sorties impression �cran
+    # Sorties impression cran
     #################
     
     
@@ -1279,7 +1279,7 @@ setMethod(
       )
     )
     bv_layer[["taux_mortalite_all"]] <- bv_layer[["taux_mortalite"]]
-    # on met z�ro aux NA on r�duite donc la mortalit� moyenne
+    # on met zro aux NA on rduite donc la mortalit moyenne
     bv_layer[["taux_mortalite_all"]][is.na(bv_layer[["taux_mortalite_all"]])] <-
       0
     cat(
@@ -1359,7 +1359,7 @@ setMethod(
         pate_layer_fort$num[1:10] <- 1:10
         pate_layer_fort$num[pate_layer_fort$nb_mort_potentiel == 0] <- NA
       } else
-        # dans ce cas le nb � �crire est aussi inf�rieur � 10
+        # dans ce cas le nb  crire est aussi infrieur  10
       {
         pate_layer_fort$num <- 1:length(pate_layer_fort$num)
         # puis on met NA au non >0
@@ -1385,16 +1385,16 @@ setMethod(
     }
     if (sortie3) {
       # graphique des nb
-      # il faut transformer le jeu de donn�es en jeu interpr�table par ggplot2
-      # pour point je r�cup�re juste les latitudes et longitudes avec coordinates
+      # il faut transformer le jeu de donnes en jeu interprtable par ggplot2
+      # pour point je rcupre juste les latitudes et longitudes avec coordinates
       pdf(
         file = str_c(imgwd, "map_nb_mort_2_", espece, bv, ".pdf"),
         width = width,
         height = height
       )
-      #png(file=str_c(imgwd,"map_nb_mort_2_",espece,bv,".png"),width=1000,height=1000,res=100) # il faut width/res=8 � 10
+      #png(file=str_c(imgwd,"map_nb_mort_2_",espece,bv,".png"),width=1000,height=1000,res=100) # il faut width/res=8  10
       
-      # d�coupage
+      # dcoupage
       if (is.null(mycut)) {
         mycut <- quantile(bv_layer_fortssna$pred, c(0, 0.2, 0.4, 0.6, 0.8, 1))
         bv_layer_fortssna$quant <- cut(bv_layer_fortssna$pred, mycut)
@@ -1725,7 +1725,7 @@ setMethod(
         geom_path(aes(long, lat, group = group, col = taux_mortalite), data =
                     bv_layer_fort) +
         scale_colour_gradientn(name = expression(tau[zeta]), colours = rich.colors(32)[5:32]) +
-        #scale_colour_gradient2(name=iconv("Taux mortalit� cumul� \n � la d�valaison","UTF8"),low=muted("blue"),mid = "orange",high="red",midpoint = 50)+
+        #scale_colour_gradient2(name=iconv("Taux mortalit cumul \n  la dvalaison","UTF8"),low=muted("blue"),mid = "orange",high="red",midpoint = 50)+
         geom_point(
           aes(long, lat, size = mortalite),
           data = pate_layer_fort,
@@ -1842,7 +1842,7 @@ setMethod(
       as.character(object@traveled_segments)
     for (i in 1:nrow(object@datadam)) {
       vect <-
-        unlist(object@datadam[i, 1]) # donn�es correspondant au premier ouvrage et � la premi�re ligne de dataturb
+        unlist(object@datadam[i, 1]) # donnes correspondant au premier ouvrage et  la premire ligne de dataturb
       object@Riosmortalities[object@traveled_segments %in% vect, i] <-
         object@dataturb$mortalite[i]
     }
@@ -1860,7 +1860,7 @@ setMethod(
       object@data <-
         object@data[-match("survie_finale_par_segment", colnames(object@data))]
     }
-    #			# si il reste � trainer des scories
+    #			# si il reste  trainer des scories
     #			if ("mortalite_cumulee" %in% colnames(object@data)){
     #				object@data<-object@data[-match("mortalite_cumulee",colnames(object@data))]
     #			}
@@ -1876,7 +1876,7 @@ setMethod(
     
     # From this calculation of the the mortality of each dam (in number)
     # On veut savoir le nombre de saumons produit en amont de chaque barrage
-    # les donn�es sur les id_drains amont sont stock�s dans object@datadam
+    # les donnes sur les id_drains amont sont stocks dans object@datadam
     progres <- winProgressBar(
       title = "Productions amont",
       label = paste("progression",
@@ -1903,7 +1903,7 @@ setMethod(
       indices <- indices[ordre]
       
       survies_cumulees_dans_drain <-
-        1 # defaut pour avoir quelque chose � j = 1
+        1 # defaut pour avoir quelque chose  j = 1
       for (j in 1:length(indices)) {
         i = indices[j]
         id_roe <- object@dataturb$id_roe[i]
@@ -1911,7 +1911,7 @@ setMethod(
         survies_cumulees_dans_drain <-
           survies_cumulees_dans_drain * (1 - object@dataturb$mortalite[i])
         
-        #recherche de la mortalit� cumul�e des ouvrages � l'aval
+        #recherche de la mortalit cumule des ouvrages  l'aval
         
         
         requete@sql <-
@@ -1922,8 +1922,8 @@ setMethod(
         requete <- connect(requete)
         parcours_aval <- requete@query[, 1]
         
-        #parcours_aval<-parcours_aval[-length(parcours_aval)]# on ne veut pas du segment lui m�me ... ben si en fait !
-        # le parcours aval comprends l'ouvrage lui m�me puisqu'on l'assigne aux tron�ons amont
+        #parcours_aval<-parcours_aval[-length(parcours_aval)]# on ne veut pas du segment lui mme ... ben si en fait !
+        # le parcours aval comprends l'ouvrage lui mme puisqu'on l'assigne aux tronons amont
         ouvrages_aval <-
           object@dataturb[object@dataturb$id_drain %in% parcours_aval &
                             object@dataturb$id_drain != id_drain, ]
@@ -1949,8 +1949,8 @@ setMethod(
           survieaval <- 1
         
         # on multiplie par la survie dans le drain, cette survie inclue l'ouvrage lui meme
-        # car les segments amont ont appliqu� sa mortalite dans survie_finale_par_segment
-        # et tous les ouvrages en aval de celui ci au sein du m�me drain
+        # car les segments amont ont appliqu sa mortalite dans survie_finale_par_segment
+        # et tous les ouvrages en aval de celui ci au sein du mme drain
         
         #
         
@@ -1959,7 +1959,7 @@ setMethod(
         
         
         
-        # Calcul pour le bassin versant situ� � l'amont de l'ouvrage --------------------
+        # Calcul pour le bassin versant situ  l'amont de l'ouvrage --------------------
         
         indx_id_drains_amont <-
           object@data$id_drain %in% object@datadam[[i]]
@@ -1967,7 +1967,7 @@ setMethod(
         #vecteur des survies en amont
         survie <-
           object@data$survie_finale_par_segment[indx_id_drains_amont]
-        #vecteur des survies augment� des survies aval (0<survieaval<1 donc �a augmente)
+        #vecteur des survies augment des survies aval (0<survieaval<1 donc a augmente)
         survieamont <- survie / survieaval
         object@dataturb[i, "production_potentielle"] <-
           sum(production, na.rm = TRUE)
@@ -2021,7 +2021,7 @@ setMethod(
 #' @param typ Type of turbine one of "Kaplan","Francis","Pelton","Ichtyocompatible", Pelton mortality 100%, Icthyocompatible 0% mortality
 #' @param formulek = type of formula to apply for Kaplan turbines "Larinier_Travade_2002" or "Bosc_Larinier_2000" , Default: 'Larinier_Travade_2002'
 #' @param formulef = type of formulat to apply for Francis turbines "Larinier_Dartiguelongue_1989" or "Bosc_Larinier_2000", Default: 'Larinier_Dartiguelongue_1989'
-#' @author C�dric Briand, Mathilde Labedan
+#' @author Cdric Briand, Mathilde Labedan
 #' @example
 #' #' \dontrun{
 #' if(interactive()){
@@ -2114,7 +2114,7 @@ smolt_mortality_size <- function(size,
 #' otherwise it will return,  Default: c("vector", "matrix")
 #' @param ... Other parameters passed to the smolt_mortality_size function EXCEPT the size
 #' @return Either a matrix with size in column and turbine in line or a vector of mortalities per turbine
-#' @author C�dric Briand, Mathilde Labedan
+#' @author Cdric Briand, Mathilde Labedan
 #' #' @examples
 #' \dontrun{
 #' if(interactive()){
@@ -2167,10 +2167,10 @@ smolt_mortality_allsize <-
 
 #========================================
 #=========================================
-# Mortalit� anguille par type de turbine
+# Mortalit anguille par type de turbine
 #========================================
 #=========================================
-# Il faut recalculer les formules pour les Francis et les Kaplan avec les nouvelles valeurs de d�bits
+# Il faut recalculer les formules pour les Francis et les Kaplan avec les nouvelles valeurs de dbits
 
 
 
@@ -2282,7 +2282,7 @@ eel_mortality_size <- function(Dr,
 #' otherwise it will return,  Default: c("vector", "matrix")
 #' @param ... Other parameters passed to the smolt_mortality_size function EXCEPT the size
 #' @return Either a matrix with size in column and turbine in line or a vector of mortalities per turbine
-#' @author C�dric Briand, Mathilde Labedan
+#' @author Cdric Briand, Mathilde Labedan
 #' #' @examples
 #' \dontrun{
 #' if(interactive()){
@@ -2338,10 +2338,10 @@ eel_mortality_allsize <-
 #' @aliases calculMortaliteOuvrage
 #' @usage calculMortaliteOuvrage(Qmodule,Qequipement,alphai=c(1.5,2.7,3.8,4.8,6.4),	delta=cbind(c(-2.4,8.7877),c(-2.400580,5.767987),c(-4.558, 7)),tau=c(0.13,0.35,0.65))
 #' @param Qmodule valeur ou vecteur de modules (un par ouvrage) see \link{\code{calculRatioDebits}}
-#' @param Qequipement valeur ou vecteur de d�bits d'�quipements (un par ouvrage) see \link{\code{calculRatioDebits}}
+#' @param Qequipement valeur ou vecteur de dbits d'quipements (un par ouvrage) see \link{\code{calculRatioDebits}}
 #' @param alphai vecteurs des rapports entre Qmodule et Q75, Q90, Q95, Q97.5 et Q99
-#' @param delta: matrices des coefficients des r�gressions logistiques par ouvrage- 1�re colonne situation meilleure, 2�me colonne situation mediane et 3�me colonne situation pire
-#' @param tau: vecteurs des mortalit�s turbines (basse, moyenne mediane)
+#' @param delta: matrices des coefficients des rgressions logistiques par ouvrage- 1re colonne situation meilleure, 2me colonne situation mediane et 3me colonne situation pire
+#' @param tau: vecteurs des mortalits turbines (basse, moyenne mediane)
 #' @return a matrix with mortalities of eel at each dam
 #' @author Hilaire Drouineau, Patrick Lambert, Celine Jouanin
 #' @export
@@ -2350,7 +2350,7 @@ calculMortaliteOuvrage = function(Qmodule,
                                   alphai = c(1.5, 2.7, 3.8, 4.8, 6.4),
                                   tau = c(0.13, 0.35, 0.65)) {
   if (length(alphai) == 5) {
-    debitsClasses = Qmodule %o% alphai #une matrice avec une ligne par ouvrage et en colonne les diff�rents d�bits class�s
+    debitsClasses = Qmodule %o% alphai #une matrice avec une ligne par ouvrage et en colonne les diffrents dbits classs
   } else{
     debitsClasses = cbind(
       Qmodule * alphai[, 1],
@@ -2361,7 +2361,7 @@ calculMortaliteOuvrage = function(Qmodule,
     )
   }
   ratioDebits = calculRatioDebits(debitsClasses, Qequipement, Qmodule)
-  propTurb = propPassageTurbine2(ratioDebits) #proportion passant dans les turbines selon les 3 sc�narios
+  propTurb = propPassageTurbine2(ratioDebits) #proportion passant dans les turbines selon les 3 scnarios
   if (length(tau) == 3) {
     return(matrix(rep(tau, length(Qmodule)), length(Qmodule), length(tau), byrow =
                     TRUE)  * propTurb)

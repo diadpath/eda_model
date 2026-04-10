@@ -1700,7 +1700,7 @@ vvv$dams$nbdams$PT <- sprintf("\\num{%s}",(nbdams%>%filter(country=='PT')%>%pull
 # Calculate the number of dam per type
 # -------------------------------------
 
-con=dbConnect(PostgreSQL(),
+con=dbConnect(RPostgres::Postgres(),
 		dbname="eda2.3",
 		host="localhost",
 		port=5432,
@@ -3419,7 +3419,7 @@ load_library("ggimage")
 #my_map=get_stamenmap(bbox = c(left = -12, bottom = 35, right =
 #						10, top = 52), zoom = 6, maptype = c("watercolor"))
 
-con=dbConnect(PostgreSQL(),
+con=dbConnect(RPostgres::Postgres(),
 		dbname="eda2.3",
 		host="localhost",
 		port=5432,
@@ -10446,7 +10446,7 @@ prediction are shown in the \href{https://sudoang.eu/en/task-groups/}{Atlas}.
 load(file= str_c(modelwd,"calibration_dataset_delta_gamma_2020.Rdata"))
 missing <- tdd[is.na(tdd$sector),] 
 missing <- missing[,c("idsegment","transport")]
-con=dbConnect(PostgreSQL(),
+con=dbConnect(RPostgres::Postgres(),
 		dbname="eda2.3",
 		host="localhost",
 		port=5432,
@@ -10877,7 +10877,7 @@ system.time(sqldf('create table dbeel_rivers.rn_rna_model_transport2 as
 # server
 # pg_dump -U postgres -f "dbeel_rivers.rn_rna_model_transport2.sql" --table dbeel_rivers.rn_rna_model_transport2 eda2.3
 # psql -U postgres -c "drop table if exists dbeel_rivers.rn_rna_model_transport2" -h 185.135.126.250 eda2.3
-# psql -U postgres -f "dbeel_rivers.rn_rna_model_transport2.sql" -h 185.135.126.250  eda2.3
+# psql -U postgres -f "dbeel_rivers.rn_rna_model_transport2.sql" -h db.mercure.eaux-et-vilaine.bzh  eda2.3
 @
 
 \section{Final calibration of waterbody productivity}
@@ -11013,7 +11013,7 @@ library(rpostgis)
 library(ggrepel)#pour mieux positionner les labels des stations sur la carte (avec fonction geom_label_repel)
 library(rgdal) # transform data
 #import d'une table postgis dans R via le package rpostgis
-con=dbConnect(PostgreSQL(),
+con=dbConnect(RPostgres::Postgres(),
 		dbname="eda2.3",
 		host="localhost",
 		port=5432,
@@ -11021,7 +11021,7 @@ con=dbConnect(PostgreSQL(),
 		password= passwordlocal)
 sudoang_basins <- read_sf(con,query=paste("select gerem_zone_4 as area_sudo, emu_name_short, country, name_basin, geom FROM eda_gerem.assoc_dbeel_rivers"))
 dbDisconnect(con)
-con=dbConnect(PostgreSQL(),
+con=dbConnect(RPostgres::Postgres(),
 		dbname="eda2.2",
 		host="localhost",
 		port=5432,
@@ -11051,7 +11051,7 @@ latlon$site<-iconv(site$site,"UTF8")
 # Calculation of downstream migration (EDA2.2)
 ########################################
 
-con=dbConnect(PostgreSQL(),
+con=dbConnect(RPostgres::Postgres(),
 		dbname="eda2.2",
 		host="localhost",
 		port=5432,
@@ -11218,7 +11218,7 @@ upstream_production_per_waterbody <- function(idsegment,...){
 	upstream <- rbind(upstream_nb_river, upstream_nb_waterbody)
 	return(upstream)
 }
-con=dbConnect(PostgreSQL(),
+con=dbConnect(RPostgres::Postgres(),
 		dbname="eda2.3",
 		host="localhost",
 		port=5432,
@@ -11269,7 +11269,7 @@ lagoon_production_per_waterbody <- function(w_lag_id,idsegment,...){
 	upstream <- rbind(upstream_nb_river, nb_waterbody)
 	return(upstream)
 }
-con=dbConnect(PostgreSQL(),
+con=dbConnect(RPostgres::Postgres(),
 		dbname="eda2.3",
 		host="localhost",
 		port=5432,
@@ -11281,7 +11281,7 @@ deval3.. <- cbind(deval3 %>% as_tibble() %>%
 						filter(site%in%c("Bages_sigean","Etang de l'Or")),"w_lag_id"=c(6,27)) %>%
 		mutate(upstream=purrr::pmap(.,lagoon_production_per_waterbody)) 
 dbDisconnect(con)
-#con=dbConnect(PostgreSQL(),
+#con=dbConnect(RPostgres::Postgres(),
 #		dbname="eda2.3",
 #		host="localhost",
 #		port=5432,
@@ -12830,7 +12830,7 @@ system.time(sqldf("update portugal.rne set (delta, gamma, density, neel,
 options(sqldf.RPostgreSQL.user = "postgres", 
 		sqldf.RPostgreSQL.password = "gl@ss_eel_1234",
 		sqldf.RPostgreSQL.dbname = "eda2.3",
-		sqldf.RPostgreSQL.host = "185.135.126.250",#  1.100.1.6
+		sqldf.RPostgreSQL.host = "db.mercure.eaux-et-vilaine.bzh",#  1.100.1.6
 		sqldf.RPostgreSQL.port = 5432)
 rios_surf <- new('BaseEdaRiosRiversegments',
 		baseODBC = "baseODBCrios",
@@ -13154,7 +13154,7 @@ library("ggmap")
 library("RPostgreSQL")
 library("mapview")
 library("rmapshaper")
-con=dbConnect(PostgreSQL(),
+con=dbConnect(RPostgres::Postgres(),
 		dbname="eda2.3",
 		host="localhost",
 		port=5432,
@@ -13170,7 +13170,7 @@ format(object.size(zonew),units="MB") #0.6
 plot(zonew$geom)
 save(zonew, file = file.path("C:/workspace/Shiny_results/EDA_data","zonew.Rdata"))
 dbDisconnect(con)
-con=dbConnect(PostgreSQL(),
+con=dbConnect(RPostgres::Postgres(),
 		dbname="wgeel",
 		host="localhost",
 		port=5432,
@@ -13207,7 +13207,7 @@ mapview(emuw)
 save(emuw, file = file.path("C:/workspace/Shiny_results/EDA_data","emuw.Rdata"))
 dbDisconnect(con)
 
-con=dbConnect(PostgreSQL(),
+con=dbConnect(RPostgres::Postgres(),
 		dbname="eda2.3",
 		host="localhost",
 		port=5432,
@@ -13279,7 +13279,7 @@ save(eda_data_long, file = file.path(ddatawd,"eda_data_long.Rdata"))
 rm(modelyear)
 #eda_data_long[grep("PT",eda_data_long$idsegment), "bsilver"]
 #load(file = file.path(ddatawd,"eda_data_long.Rdata"))
-con=dbConnect(PostgreSQL(), 		
+con=dbConnect(RPostgres::Postgres(), 		
 		dbname="eda2.3", 		
 		host="localhost",
 		port=5432, 		
@@ -13911,7 +13911,7 @@ eda_data_long <- cbind(eda_data_long,"density0975"=eda_data_long_list[["density0
 eda_data_long <- cbind(eda_data_long,"sex_ratio"=eda_data_long_list[["sex_ratio"]]$the_var)
 save(eda_data_long, file = file.path(ddatawd,"eda_data_long_nodam.Rdata"))
 #load(file = file.path(ddatawd,"eda_data_long_nodam.Rdata"))
-con=dbConnect(PostgreSQL(), 		
+con=dbConnect(RPostgres::Postgres(), 		
 		dbname="eda2.3", 		
 		host="localhost",
 		port=5432, 		
@@ -14145,7 +14145,7 @@ silver_upstream_nodam <- rename(silver_upstream_nodam, delta_nodam_1985 = delta)
 save(silver_upstream_nodam, file=str_c(ddatawd,"silver_upstream_nodam.Rdata"))
 # load(file=str_c(ddatawd,"silver_upstream_nodam.Rdata"))
 
-con=dbConnect(PostgreSQL(), 		
+con=dbConnect(RPostgres::Postgres(), 		
 		dbname="eda2.3", 		
 		host="localhost",
 		port=5432, 		

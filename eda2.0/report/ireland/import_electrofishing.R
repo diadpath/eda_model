@@ -88,7 +88,7 @@ ireland_2021_stations[duplicated(ireland_2021_stations$E.N),]
 
 pwd <- getPass("password")
 host <-  getPass("host")
-con=dbConnect(PostgreSQL(), 		
+con=dbConnect(RPostgres::Postgres(), 		
 		dbname="eda2.0", 		
 		host=host,
 		port=5432, 		
@@ -141,7 +141,7 @@ options(sqldf.RPostgreSQL.user = user,
 		sqldf.RPostgreSQL.host = host,
 		sqldf.RPostgreSQL.port = 5432)
 
-con=dbConnect(PostgreSQL(), 		
+con=dbConnect(RPostgres::Postgres(), 		
 		dbname="eda2.0", 		
 		host= host,
 		port=5432, 		

@@ -1,0 +1,456 @@
+# Mapping from input id name to updating input function
+input_discrete_vars <- list(
+  selectize_espece = updateSelectInput,
+  # selectize_secteur = updateSelectInput,
+  selectize_migration = updateSelectInput,
+  selectize_repartition = updateSelectInput,
+  selectize_ouvrages_potentiels = updateSelectInput
+)
+
+# Set migration according to selectize espece (already in server mont1)
+# observeEvent(input$selectize_espece, ignoreInit = TRUE, ignoreNULL = FALSE, {
+#   if (input$selectize_espece == "sat")
+#     updateSelectInput(inputId="selectize_migration", selected ="Constant (salmo)")
+#   if (input$selectize_espece == "eel" & input$selectize_migration == "Constant (salmo)")
+#     updateSelectInput(inputId="selectize_migration", selected ="Vilaine")
+# })
+
+# Set up a listener for each discrete that will filter the values to the right list
+# and update the sliders with update_histoslider
+lapply(names(input_discrete_vars), function(var) {
+  # We don't want updates to other variables to then
+  # cause an update to this variable
+  do_update <- reactiveVal(TRUE)
+  # e.g observeEvent(selectize_espece, ...)
+  observeEvent(input[[var]], ignoreInit = TRUE, ignoreNULL = FALSE, {
+    if (var=="selectize_migration" & input$selectize_espece=="sat" & input$selectize_migration != "Constant (salmo)") {
+      #updateSelectInput(session=session, inputId="selectize_migration", selected ="Constant (salmo)")
+      return()
+    }
+    if (var=="selectize_migration" & input$selectize_espece=="eel" & input$selectize_migration == "Constant (salmo)") {
+      # updateSelectInput(session = session, inputId="selectize_migration", selected ="Vilaine")
+      return()
+    }
+    if (!do_update()) return()
+    do_update(FALSE)
+    on.exit(do_update(TRUE), add = TRUE) 
+    rvdam$op_id_pere <- vector()
+    ldeval <- d_filter_select_input(input,ldeval_origin = shiny_deval_list)
+    # restrict dataset d
+    if (is.null(ldeval))return()
+    d <- ldeval$tablemortalitydam[d_filter_index(ldeval$tablemortalitydam, input), ] 
+    
+  })
+})
+
+# reset button 
+
+observeEvent(input$devalpomi_reset, {
+  updateSelectInput(
+    session,
+    inputId = "selectize_espece",
+    choices = CHOICES$espece
+  )
+  #        updateSelectInput(
+  #            inputId = "selectize_secteur",
+  #            choices = CHOICES$secteur
+  #        )
+  updateSelectInput(
+    session,
+    inputId = "selectize_migration",
+    choices = CHOICES$migration
+  )
+  updateSelectInput(
+    session,
+    inputId = "selectize_repartition",
+    choices = CHOICES$repartition
+  )
+  updateSelectInput(
+    session,
+    inputId = "selectize_ouvrages_potentiels",
+    choices = CHOICES$ouvrage_potentiel
+  )
+})
+
+# Load data corresponding to selection
+
+list_deval <- reactive({
+  validate(need(!is.null(input$selectize_espece), message= "wait selectize null"))
+  if (input$selectize_espece=="sat" ) {
+    validate(need(input$selectize_espece=="sat" & input$selectize_migration == "Constant (salmo)", 
+                  message = "wait"))
+  }
+  if (input$selectize_espece=="eel" ) {
+    validate(need(input$selectize_espece=="eel" & input$selectize_migration != "Constant (salmo)", 
+                  message = "wait"))
+  }
+  
+  ldeval <- d_filter_select_input(input,ldeval_origin = shiny_deval_list)
+  # restrict dataset according to histosilders
+  # TODO
+  #ldeval$tablemortalitydam <- ldeval$tablemortalitydam[d_filter_index(ldeval$tablemortalitydam, names(input_numeric_vars)), ]
+  validate(need(!is.null(ldeval), message = "combinaison impossible"))
+  ldeval
+  
+})  
+
+list_deval_layer <- reactive({
+  validate(need(!is.null(input$selectize_espece), message= "wait selectize null"))
+  if (input$selectize_espece=="sat" ) {
+    validate(need(input$selectize_espece=="sat" & input$selectize_migration == "Constant (salmo)", 
+                  message = "wait"))
+  }
+  if (input$selectize_espece=="eel" ) {
+    validate(need(input$selectize_espece=="eel" & (input$selectize_migration == "Vilaine" |
+                                                     input$selectize_migration == "Elorn"  |
+                                                     input$selectize_migration == "Touques") , 
+                  message = "wait"))
+  }
+  ldevallayer <- d_get_mortdam_layer(
+    ldeval_origin = shiny_deval_list,
+    espece. = input$selectize_espece,
+    basin. = "Loire-Bretagne",
+    repartition. = input$selectize_repartition,
+    migration. = input$selectize_migration,
+    model_missing.=input$selectize_ouvrages_potentiels)
+  ldevallayer$mortouvrage_layer <- ldevallayer$mortouvrage_layer[d_filter_index(ldevallayer$mortouvrage_layer, input), ]
+  ldevallayer
+}) 
+
+summary_vals <- reactive({   
+  summarize_devalpomi(list_deval(),species=input$selectize_espece)
+})
+
+output$value_boxes <- renderUI({
+  vals <- summary_vals() # a list
+  box_mortalite_bassin <- value_box(
+    title = "MORTALITE BASSIN",
+    value = format(vals$"Ndagger(sumnbmort)", big.mark = " "), #withMathJax(paste0("$$N\\dagger",format(vals$"Ndagger(sumnbmort)", big.mark = "~"),"$$")),
+    tags$p(paste0(switch(input$selectize_espece,"eel"="Anguilles argentées ","sat"="Smolts "), switch(input$selectize_espece,"eel"="mortes","sat"="morts"))),
+    full_screen = FALSE,
+    showcase = bsicons::bs_icon("sign-intersection-y"),
+    #                showcase = plot_ly(data = list_deval()$data, x=~mort_rate, type="histogram",color = I("white"), span = I(1),
+    #                         alpha = 0.2)%>%
+    #                    config(displayModeBar = F) %>%
+    #                    htmlwidgets::onRender(
+    #                        "function(el) {
+    #                            var ro = new ResizeObserver(function() {
+    #                            var visible = el.offsetHeight > 200;
+    #                            Plotly.relayout(el, {'xaxis.visible': visible});
+    #                            });
+    #                            ro.observe(el);
+    #                            }"
+    #                      ),
+    #theme = "bg-gradient-yellow-teal",
+    fill = TRUE
+  ) %>% 
+    tooltip(bsicons::bs_icon("info-circle", title = "Pourcentage de mortalite du bassin"),
+            "Pourcentage de mortalité du bassin ",
+            withMathJax(sprintf("$$T\\dagger=\\frac{N\\dagger}{N}=%s$$",vals$T_dagger)))
+  
+  
+  box_mortalite_ouvrage <- value_box(
+    title = "TAUX MORTALITE MOYEN",
+    value=sprintf("%.2f", vals$mean_tau),
+    #value=withMathJax(sprintf("$$\\tau~%.0f$$", vals$mean_tau)),
+    tags$p("Au droit des ouvrages"),
+    showcase = bsicons::bs_icon("hypnotize"),
+    fill = TRUE #,
+    #theme = "bg-gradient-teal-blue"         
+  ) %>% 
+    tooltip(bsicons::bs_icon("info-circle", title = "Taux de mortalite moyen"),
+            "Taux de mortalité moyen \n",
+            "Sur les parcours aval :",
+            #withMathJax(sprintf("$$\\text{Parcours aval }\\bar{\\tau_{\\zeta}}~%s$$",vals$mean_tau_zetta)),
+            # withMathJax(sprintf("$$\\bar{\\tau_{\\zeta}}~%s$$",vals$mean_tau_zetta)),
+            sprintf("%s",vals$mean_tau_zetta),
+            "En amont des premiers ouvrages : ",
+            withMathJax(sprintf("$$\\bar{\\tau_{\\zeta_{up}}}~%s $$", vals$mean_tau_zetta_up)))             
+  
+  box_production <- value_box(
+    title="PRODUCTION DU BASSIN",
+    value =format(vals$N, big.mark = " "),
+    tags$p(switch(input$selectize_espece,"eel"="Anguilles argentées ","sat"="Smolts ")),        
+    showcase = bsicons::bs_icon("water"),
+    fill = TRUE #,
+    #theme = "bg-gradient-teal-orange"  
+  ) %>% 
+    tooltip(bsicons::bs_icon("info-circle", title = "Production aval"),
+            sprintf("Avec %.0f%% produits en aval des premiers ouvrages",vals$Ndown))        
+  layout_columns(class = "mb-0", box_mortalite_bassin, box_mortalite_ouvrage, box_production) #
+}) #%>%
+# here list_deval will always be the same, there is no side effect of using summary_vals() so this avoid unnecessary computation
+#bindCache(list_deval(), input$dark_mode)
+
+output$plotlyeelmig <- renderPlotly({
+  req(input$selectize_migration)
+  g <- ggplot(mf, aes(Q, Percentage, fill=loc)) +
+    geom_line(aes(color = loc)) + 
+    geom_point(aes(color=loc)) +
+    geom_col( alpha=0.5, data= subset(mf, loc==input$selectize_migration), show.legend =FALSE)+
+    scale_colour_manual(values=c(I(PRIMARY),I(SECONDARY),I(DANGER),I(WARNING)))+
+    scale_fill_manual(values=c(I(PRIMARY),I(SECONDARY),I(DANGER),I(WARNING))) 
+  if (input$dark_mode=="light") g <- g + theme_light() else g <- g+ dark_theme_gray()
+  plotly_base(g, ggplot=TRUE, dark_mode=input$dark_mode)
+})
+
+
+output$carte_mortalite <- renderLeaflet({
+  validate(need(!is.null(input$selectize_espece), message= "wait selectize null"))
+  if (input$selectize_espece=="eel" ) {
+    validate(need(input$selectize_espece=="eel" & (input$selectize_migration == "Vilaine" |
+                                                     input$selectize_migration == "Elorn"  |
+                                                     input$selectize_migration == "Touques") , 
+                  message = "Les calculs sont effectués d'octobre à avril pour l'anguille, choisir l'un des scénaris Vilaine, Touques ou Elorn"))
+  }
+  if (input$selectize_espece=="sat" ) {
+    validate(need(input$selectize_espece=="sat" & input$selectize_migration == "Constant (salmo)", 
+                  message = "Les calculs sont effectués de mars à mai pour le Saumon, choisir migration  = Constant (salmo)"))
+  }
+  shinybusy::show_modal_spinner(spin="flower", text="loading map")
+  m <- d_mapview(
+    ldeval_layer=list_deval_layer(),
+    dark_mode = input$dark_mode,
+    ouvrages_potentiels=input$selectize_ouvrages_potentiels
+  )
+  shinybusy::remove_modal_spinner() 
+  m@map
+}) #%>%
+# bindCache(list_deval_layer(), input$dark_mode)
+
+# reactive part on leaflet 
+
+## reactive values for dam rvdam
+rvdam <-reactiveValues()
+rvdam$op_id_pere <- vector()
+
+# selecting values in table, will trigger selection of one dam
+
+observeEvent(input$tableau_mortalite_ouvrage_rows_selected, { 	
+  mortouvrage_layer <- list_deval_layer()$mortouvrage_layer
+  
+  mortouvrage_layer <- mortouvrage_layer  %>%	
+    filter(!is.na(mort_rate)) %>%
+    arrange(desc(potential_nb_killed)) 
+  
+  row_selected <- mortouvrage_layer[input$tableau_mortalite_ouvrage_rows_selected,]
+  rvdam$op_id_pere <- row_selected$op_id   
+  #accordion_panel_close(id= "accordion_devalpomi",values="accordion_panel_resume")
+  #accordion_panel_open(id= "accordion_devalpomi", values="accordion_panel_ouvrage")
+},ignoreInit = TRUE) # no bindCache for an observer
+
+
+observe (output$tableau_mortalite_ouvrage <- renderDataTable({
+  validate(need(!is.null(input$selectize_espece), message= "wait selectize null"))
+  if (input$selectize_espece=="eel" ) {
+    validate(need(input$selectize_espece=="eel" & (input$selectize_migration == "Vilaine" |
+                                                     input$selectize_migration == "Elorn"  |
+                                                     input$selectize_migration == "Touques") , 
+                  message = "Migration Salmo impossible pour l'anguille"))
+  }
+  if (input$selectize_espece=="sat" ) {
+    validate(need(input$selectize_espece=="sat" & input$selectize_migration == "Constant (salmo)", 
+                  message = "!"))
+  }
+  
+  shinybusy::show_modal_spinner(spin="flower", text="loading table")
+  if (length(rvdam$op_id_pere)==0){							
+    dt <- fun_tableau_mortalite_ouvrage(ldeval_layer = list_deval_layer(), 
+                                        selected_dam=NULL,
+                                        espece = input$selectize_espece,
+                                        basin = input$selectize_basin,
+                                        repartition = input$selectize_repartition,
+                                        migration = input$selectize_migration,
+                                        model_missing = input$selectize_ouvrages_potentiels)
+  } else {
+    dt <-fun_tableau_mortalite_ouvrage(ldeval_layer=list_deval_layer(), 
+                                       selected_dam=rvdam$op_id_pere,
+                                       espece = input$selectize_espece,
+                                       basin = input$selectize_basin,
+                                       repartition = input$selectize_repartition,
+                                       migration = input$selectize_migration,
+                                       model_missing = input$selectize_ouvrages_potentiels)							
+  }
+  shinybusy::remove_modal_spinner() 
+  return(dt)	
+  
+})			 
+
+) #%>% bindCache(list_deval_layer(), input$dark_mode)
+
+output$plotlyflow <- renderPlotly({   
+  validate(need(length(rvdam$op_id_pere)>0, "click on a dam"))
+  funplotly_flow(input = input,
+                 ldeval = list_deval(),
+                 ldeval_origin=shiny_deval_list,
+                 op_id. = rvdam$op_id_pere,             
+                 dark_mode=input$dark_mode)          
+}) #%>%    bindCache(list_deval(), input$dark_mode, rvdam)
+
+output$plotlyquantileflowmortality <- renderPlotly({
+  validate(need(length(rvdam$op_id_pere)>0, "click on a dam"))
+  funplotly_flowmortality(ldeval = list_deval(), 
+                          op_id.= rvdam$op_id_pere, 
+                          migration. = input$selectize_migration, 
+                          espece. = input$selectize_espece,
+                          dark_mode=input$dark_mode,
+                          mf=mf)
+})# %>%   bindCache(list_deval(), input$dark_mode, rvdam)
+
+
+output$plotlysizeeel <- renderPlotly({
+  validate(need(length(rvdam$op_id_pere)>0, "click on a dam"))
+  validate(need(input$selectize_espece=="eel" , message = "Size constant for Salmon, 0.15 in Britany, 0.18 in the Loire"))
+  
+  funplotly_size(input, 
+                 ldeval_origin = shiny_deval_list,
+                 op_id. = rvdam$op_id_pere,
+                 dark_mode=input$dark_mode,
+                 species = input$selectize_espece)
+  # check because this function returns a ggplot
+}) #%>%  bindCache(input$dark_mode, rvdam) 
+
+output$plotlysexeel <- renderPlotly({
+  validate(need(length(rvdam$op_id_pere)>0, "click on a dam"))
+  validate(need(input$selectize_espece=="eel" , message = "Salmon smolts are juveniles"))
+  funplotly_sexeel(input,
+                   ldeval_origin=shiny_deval_list, 
+                   op_id.=rvdam$op_id_pere,
+                   dark_mode=input$dark_mode)
+  # check because this function returns a ggplot
+}) #%>%   bindCache(input$dark_mode, rvdam) 
+
+
+output$calculationcodetable <-  renderDataTable({
+  dark_mode=input$dark_mode # to trigger change in color
+  DT::datatable(calculation_code_table, rownames=FALSE,
+                extensions = 'AutoFill',
+                style = "bootstrap")
+})
+
+output$turbinetable <- renderDataTable({
+  validate(need(length(rvdam$op_id_pere)>0, "click on a dam"))
+  dark_mode=input$dark_mode # to trigger cha
+  turbinetable(ldeval=list_deval(), selected_dam=rvdam$op_id_pere)
+})   ####%>%bindCache(list_deval())  # Cannot call `bindCache()` on this object because it is marked as not cacheable.
+
+output$stationhydroreference <-  renderUI({
+  validate(need(length(rvdam$op_id_pere)>0, "click on a dam"))
+  tt <- d_getdamorigin(input, ldeval_origin=shiny_deval_list, op_id.=rvdam$op_id_pere)
+  fluidPage(
+    div("Flow extrapolation", style = paste("color:",switch(input$dark_mode, "light"=I(PRIMARY),"dark"="white"),";font-size: 28px;"), align = "center"), 
+    br(),
+    HTML(
+      paste(	
+        "<div style = 'background-color: ",switch(input$dark_mode, "light" = "#e5e5e5","dark"="#1a1a1a"), "; width: 100%; padding: 8px 12px; border-radius: 3px;'>",
+        paste("<p align='left'><li>", "Hydro station reference : <strong>",tt$code_hydro_station,"</strong></li><br>",
+              "<li>","at idsegment<strong>", tt$station_idsegment, "</strong></li><br>",
+              "<li>","The value has been extrapolated to idsegment<strong>", tt$idsegment, "</strong></li><br>",
+              "<li>","using",  tt$idsegment_source_flow ,"as flow source :<strong>",tt$idsegment_q50, "</strong></li><br>",
+              #"Corresponding to a basin surface of ", tt$idsegment_surfacebvm2/10^6, " millions m2 "<br>",
+              "<li>","The station Q50 (October to April) is <strong>",tt$station_q50,"m<sup>3</sup>/s</strong></li><br>",			
+              "<li>","The extrapolated Q50 for the idsegment is <strong>" ,round(tt$segment_q_1004_50,2),"m<sup>3</sup>/s</strong></li></p>",
+              "</div>")
+      )
+    )
+  )
+}) #%>%
+#bindCache(list_deval(), rvdam) 
+
+
+output$htmltrashrack <- renderUI({              
+  validate(need(length(rvdam$op_id_pere)>0, "click on a dam"))								
+  op_id_pere <- rvdam$op_id_pere
+  thishpp <- d_getdamorigin(input, ldeval_origin=shiny_deval_list, op_id.=rvdam$op_id_pere)		
+  downstream_mitigation_measure <- thishpp$mitigation_measure_no_id
+  downstream_mitigation_measure <- dplyr::recode(downstream_mitigation_measure,
+                                                 `282`="water intake", 
+                                                 `283`= "Fish friendly turbine",
+                                                 `284`= "Fish adapted Management")
+  
+  fluidPage(
+    div("Downstream migration information", style = paste("color:",switch(input$dark_mode, "light"=I(PRIMARY),"dark"="white"),";font-size: 28px;"), align = "center"), 
+    br(),
+    fluidRow(
+      HTML(	
+        "<div style = 'background-color: ",switch(input$dark_mode, "light" = "#e5e5e5","dark"="#1a1a1a"), "; width: 100%; padding: 8px 12px; border-radius: 3px;'>",
+        paste(
+          "<p align='left'><li>", "HPP:<strong>", stringi::stri_trans_general(thishpp$hpp_name, "latin-ascii"),"</strong></li><br>",
+          "<li>","Code:<strong>", thishpp$hpp_id_original, "</strong></li><br>",												
+          "<li>","Downstream migration presence bypass:<strong>", thishpp$hpp_presence_bypass, "</strong></li><br>",
+          "<li>","Downstream migration presence bar rack:<strong>",thishpp$hpp_presence_of_bar_rack,  "</strong></li><br>",
+          "<li>","Bar rack space:<strong>",thishpp$hpp_bar_rack_space,  "</strong></li><br>",
+          "<li>","Surface bar rack:<strong>",thishpp$hpp_surface_bar_rack,  "</strong></li><br>",
+          "<li>","Inclination bar rack:<strong>",thishpp$hpp_inclination_bar_rack,  "</strong></li><br>",
+          "<li>","Presence bypass on bar rack:<strong>",thishpp$hpp_presence_bypass_trashrack,  "</strong></li><br>",
+          "<li>","Number of bypass on bar rack:<strong>",thishpp$hpp_nb_trashrack_bypass,"</strong></li><br>",
+          "<li>","Total flow in the bypass:<strong>",thishpp$hpp_total_flow_bypass,"</strong></li><br>")
+      )
+    ),br(),
+    fluidRow(
+      div("Downstream migration", style = "color:", style = paste("color:",switch(input$dark_mode, "light"=I(PRIMARY),"dark"="white"),";font-size: 28px;"), align = "center"), 
+      br(),
+      HTML(	
+        "<div style = 'background-color: ",switch(input$dark_mode, "light" = "#e5e5e5","dark"="#1a1a1a"), "; width: 100%; padding: 8px 12px; border-radius: 3px;'>",
+        paste(
+          "<li>","Water depth downstream:","<strong>", thishpp$po_downs_water_depth, "</strong></li><br>",
+          "<li>","Dam Height:","<strong>", thishpp$po_obstruction_height, "m</strong></li><br>",
+          "<li>","Mitigation measure for downstream migration:","<strong>", downstream_mitigation_measure, "</strong></li><br>",				
+          "</div>")				
+      )
+    )
+  )
+})  #%>%
+#bindCache(list_deval(), rvdam) 
+
+output$htmldam <- renderUI({
+  op_id_pere <- rvdam$op_id_pere
+  thishpp <- d_getdamorigin(input, ldeval_origin = shiny_deval_list, op_id.=op_id_pere)
+  # barrages attachés à cet ouvrage, il peut y en avoir plusieurs
+  #dams <- shiny_deval_list[[input$selectize_espece]][[input$selectize_secteur]][["datadam"]]
+  dams <- shiny_deval_list[[input$selectize_espece]][["Loire-Bretagne"]][["datadam"]]
+  # dam attached to this dam
+  op_list <- op_id_pere
+  l0 <- 0
+  l <-length(op_list)								
+  while (l>l0){
+    l0 <- length(op_list)
+    # we take father dam in dam tables (not only HPP)
+    op_list <- c(op_list,dams$op_id[dams$op_op_id%in%op_list & !is.na(dams$op_op_id)])
+    op_list <- unique(op_list)
+    l <- length(op_list)
+  }
+  ouvrages_fils <- shiny_deval_list[[input$selectize_espece]][["Loire-Bretagne"]][["tablehppdbeel"]] %>% 
+    filter(op_op_id==op_id_pere) 
+  op_list <- op_list[op_list!=op_id_pere]
+  op_list <- op_list[op_list!=ouvrages_fils$op_id]
+  # list loaded from global.R
+  autres_ouvrages <-  shiny_deval_list[[input$selectize_espece]][["Loire-Bretagne"]][["datadam"]] %>%
+    filter(op_id %in% op_list) 
+  Encoding(ouvrages_fils$hpp_name) <- "UTF-8"
+  Encoding(autres_ouvrages$op_placename) <- "UTF-8"
+  Encoding(thishpp$hpp_name)  <- "UTF-8"
+  Encoding(thishpp$op_placename)  <- "UTF-8"
+  Encoding(thishpp$author_last_update) <- "UTF-8"
+  # this has been saved on Cedric Computer so always will be latin1
+  ouvrages_fils$hpp_name <- stringi::stri_trans_general(ouvrages_fils$hpp_name, "latin-ascii")
+  autres_ouvrages$op_placename <- stringi::stri_trans_general(autres_ouvrages$op_placename, "latin-ascii")
+  
+  fluidPage(
+    div("Dam level information", style = "color:", style = paste("color:",I(PRIMARY),";font-size: 32px;"), align = "center"), 
+    br(),
+    HTML(paste(
+      "<div style = 'background-color: ",switch(input$dark_mode, "light" = "#e5e5e5","dark"="#1a1a1a"), "; width: 100%; padding: 8px 12px; border-radius: 3px;'>",
+      "<p align='left'><li> Dam:<strong>",stringi::stri_trans_general(thishpp$op_placename,"latin-ascii"),"</strong></li><br>",
+      "<li>","Code:<strong>", thishpp$id_original, "</strong></li><br>",	
+      "<li>","HPP:<strong>", stringi::stri_trans_general(thishpp$hpp_name, "latin-ascii"),"</strong></li><br>",
+      "<li>","Code:<strong>", thishpp$hpp_id_original, "</strong></li><br>",												
+      "<li>","Joined dams (hpp):<strong>", paste(apply(ouvrages_fils[,c("hpp_name","hpp_id_original")], 1, paste, collapse="-"),collapse=""), "</strong></li><br>",
+      "<li>","Other joined dams:<strong>", paste(apply(autres_ouvrages[,c("op_placename", "id_original")], 1, paste, collapse="-"), collapse=""), "</strong></li><br>",
+      "<li>","Dam height:<strong>", thishpp$po_obstruction_height, "m</strong></li><br>",
+      "<li>","Comment on height:<strong>", paste(stringi::stri_trans_general(thishpp$author_last_update,"latin-ascii")," : ",thishpp$comment_update), "</strong></li><br>",
+      "</div>")
+    )
+  )
+}) #%>%   bindCache(list_deval_layer(), input$dark_mode) 
+

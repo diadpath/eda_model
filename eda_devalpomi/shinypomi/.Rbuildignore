@@ -1,0 +1,9 @@
+^.*\.Rproj$
+^\.Rproj\.user$
+^data-raw$
+^build
+^temp
+^www
+^dev
+^shinydata
+^Rmarkdown
