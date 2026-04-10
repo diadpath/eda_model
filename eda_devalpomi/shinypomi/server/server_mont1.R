@@ -25,12 +25,13 @@ observeEvent(
       rvdam$op_id_pere <- vector()
       ldeval <- d_filter_select_input(input,ldeval_origin = shiny_deval_list)
       # restrict dataset d
-      if (is.null(ldeval))return()
+      if (is.null(ldeval)) return()
       d <- ldeval$tablemortalitydam[d_filter_index(ldeval$tablemortalitydam, input), ] 
     } else if (input$nav == "montepomi"){
       if (is.null(input$selectize_bassin)) {
         # correspond a "tous" car Tous="", au chargement, et c'est en fait NULL
         # first load the dataset corresponding to the whole area.
+        
         path <- file.path(ddatawd,
                           paste0("dataset_", par$species,"_", par$year,".Rdata"))
         if (! file.exists(path)) stop(paste("the dataset", path, "has not been created, creating it now

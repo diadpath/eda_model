@@ -238,10 +238,11 @@ load(str_c(ddatawd,"select_drain_lb_cv.Rdata"))	 #Bretagne+Loire+côtiers vendé
 
 #----- ANGUILLE ----
 load(file=str_c(ddatawd,"turb_rios_eel_sans_interpolation_lb.Rdata")) 
-load(file=str_c(ddatawd,"turb_rios_eel_inputed_lb.Rdata"))  # avec une inputation des mortalites moyennes
+load(file=str_c(ddatawd,"turb_lb_eel_inputed_lb.Rdata"))  # avec une inputation des mortalites moyennes
 
 #----- SAUMON ------
-load(file=str_c(ddatawd,"turb_rios_sat_sans_interpolation_lb.Rdata")) 
+load(file=str_c(ddatawd,"turb_rios_sat_sans_interpolation_lb.Rdata"))
+load(file=str_c(ddatawd,"turb_lb_sat_inputed.Rdata"))
 ```
 
 ```{r load_turb, eval=FALSE, echo=TRUE}
@@ -460,7 +461,6 @@ size_table_sat[size_table_sat$emu=='FR_Loir',"S15"]<-0
 size_table_sat[size_table_sat$emu=='FR_Bret',"S18"]<-0
 size_table_sat <- size_table_sat |> select(-emu)
 
-turb_rios@tableturbinedbeel$turb_turbine_type_no_id[turb_rios@tableturbinedbeel$turb_turbine_type_no_id%in%] 
 
 turb_rios <- turbine_mortality (turb_rios,					
     size_table_eel= size_table_eel,

@@ -143,6 +143,8 @@ setMethod(
         andbasin <- ""
       }
       
+      #anddate <- "AND date = '2026'" # latest run of rns predictions
+      
       query <- paste0(mainquery, where, andemu, andbasin, ";") 
       
       t0 <- Sys.time()
