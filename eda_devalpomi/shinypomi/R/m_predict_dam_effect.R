@@ -72,7 +72,7 @@ m_predict_dam_effect <- function(
   # model habitat ------------------
   if (.species %in% c("sat", "lpm")){
     if (.predict_habitat) {
-      if (.verbose) cat("Running predictions for habitat with epred_draws \n")
+      if (.verbose) cat("Running predictions for habitat with epred_draws, this might take a while ... \n")
       .dataset <- .dataset[.dataset$region != "COTIERS VENDEENS", ]
       .dataset_habitat <- .dataset |>
         select(
