@@ -25,13 +25,16 @@ fn_dataset_model <- function(
   if (!file.exists(file.path(.path, "rna.Rdata")) ||
       !file.exists(file.path(.path, "rn.Rdata")) ||
       .reload) {
+   
     rna <- dbGetQuery(.con, "SELECT idsegment, seaidsegment, issea,
             altitudem, distanceseam, distancesourcem, medianflowm3ps,
             basin, riverwidthm,
             temperature, temperaturejan, temperaturejul, wettedsurfacem2,
             wettedsurfaceotherm2, lengthriverm, emu, slope, name,
             presencesaumon, region, geol_type
-            FROM france.rn_rna_rns WHERE emu in ('FR_Bret','FR_Loir'); ")
+            FROM france.rn_rna_rns WHERE emu in ('FR_Bret','FR_Loir')
+            ; ")
+    rna$presencesaumon[is.na(rna$presencesaumon)] <- 0
     rn <- read_sf(.con, query = "SELECT idsegment, geom from france.rn_rna
        WHERE emu in ('FR_Bret','FR_Loir');")
     save(rna, file = file.path(.path, "rna.Rdata"))
