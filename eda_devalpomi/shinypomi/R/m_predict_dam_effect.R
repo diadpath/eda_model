@@ -18,6 +18,7 @@
 #' @param .predict_habitat Default FALSE faut il reprédire les habitats, note si c'est
 #' FALSE on ne peut plus calculer  sd_n, q25n, q75n car je n'ai plus les tirages de l'habitat
 #' seulement les résultats.
+#' @param .habitat_source Le type d'habitat (utilisée pour Saumon et Lamproies), defaut "all", "1" courant, "2" pristine.
 #' @param .verbose Default TRUE.
 #' @param .initial_pred Default NULL.
 #' @param draws Le nombre de tirages passés à epred_draws lorsque .predict_habitat n'est pas nul.
@@ -28,16 +29,20 @@ m_predict_dam_effect <- function(
     .dataset,
     .path = ddatawd,
     .year = 2022,
-    .species = "sat",
+    .species = c("sat","ala","lpm", "ang"),
     .model_delta = NULL,
     .model_gamma = NULL,
     .model_habitat = NULL,
     .scenario = NULL,
     .predict_habitat = FALSE,
+    .habitat_source = c("all","1","2"),
     .initial_pred = NULL,
     .verbose = TRUE,
     .ndraws = NULL
 ) {
+  .habitat_source <- match.arg(.habitat_source)
+  .species <- match.arg(.species)
+  if (!(.species %in% c("sat","lpm")) & .habitat_source != "all") warning("You are using habitat types 1 or 2 for ala or ang and this will be ignored")
   # model_delta --------------------
   if (.verbose) cat("Model delta \n")
   .dataset$pred_delta <- predict(.model_delta,
@@ -67,7 +72,7 @@ m_predict_dam_effect <- function(
   # model habitat ------------------
   if (.species %in% c("sat", "lpm")){
     if (.predict_habitat) {
-      if (.verbose) ("Running predictions for habitat with epred_draws \n")
+      if (.verbose) cat("Running predictions for habitat with epred_draws \n")
       .dataset <- .dataset[.dataset$region != "COTIERS VENDEENS", ]
       .dataset_habitat <- .dataset |>
         select(
@@ -83,35 +88,22 @@ m_predict_dam_effect <- function(
           region = toupper(as.character(region)),
           region = as.factor(region) 
         ) 
-      
-      #  if (.species == "sat") {
-      #    # TODO voir si necessaire
-      #    newserr1 <- newserr %>% filter(presencesaumon == 1)
-      #  } else {
-      #    stop("TODO")
-      #  }
-      # DEV LATER PRESENCE HISTORIQUE
-      # newserr2 <- newserr %>% filter(presencesaumon == 1 | presencesaumon == 2)
-      # note cannot allow new level on fixed effect allow_new_level = TRUE
+      # these predictions correspond to sqrt(ratio)
       tidy_epred_idsegment <- .model_habitat |>
         epred_draws(
           newdata = .dataset_habitat,
           ndraws = .ndraws
         )
-      #  tidy_epred2 <- .model_habitat %>%
-      #    epred_draws(
-      #      newdata = newserr2)
-      #  if (.scenario == "actuel") {
-      #    tidy_epred_idsegment <- tidy_epred1
-      #  } else {
-      #    tidy_epred_idsegment <- tidy_epred2
-      #  }
+      
+      #browser()
+      
       tidy_epred_idsegment_final <- .dataset |>
-        select(idsegment, cl_idbverr, pred_delta, pred_gamma) |>
-        inner_join(tidy_epred_idsegment, by = c("idsegment", "cl_idbverr")) |>
+        select(idsegment,  pred_delta, pred_gamma, lengthriverm, riverwidthm) |>
+        inner_join(tidy_epred_idsegment, by = c("idsegment")) |>
         mutate(
-          pred_habitat = .epred,
-          n = pred_delta * pred_gamma * pred_habitat * wettedsurfacem2 / 100
+          pred_ratio = .epred^2,
+          pred_habitat = pred_ratio * lengthriverm * riverwidthm, 
+          n = pred_delta * pred_gamma * pred_habitat / 100
         ) |>
         group_by(region, idsegment, cl_idbverr, presencesaumon) |>
         summarize(
@@ -124,7 +116,22 @@ m_predict_dam_effect <- function(
           q75_n = quantile(n, 0.75, na.rm = TRUE)
         ) |>
         mutate(density = pred_delta * pred_gamma /100)
+      
       # we are joining the long dataset (4000 values per idsegment) to the river dataset
+      if (.habitat_source == "all"){
+        if (.verbose) cat("Using all habitats presencesaumon = 0,1,2 THIS IS PROBABLY WRONG ! \n")
+      } else if (.habitat_source == "1"){
+        if (.verbose) cat("Restriction predictions to presencesaumon = 1 \n")
+        # we only predict where 1 (actual salmon habitat)
+        tidy_epred_idsegment_final[tidy_epred_idsegment_final$presencesaumon!=1, "pred_habitat"] <- 0
+        tidy_epred_idsegment_final[tidy_epred_idsegment_final$presencesaumon!=1, "pred_n"] <- 0
+      } else if (.habitat_source == "2"){ 
+        # this is both 1 and 2 (actual + pristine)
+      if (.verbose) cat("Restriction predictions to presencesaumon = 1 and 2 \n")
+        tidy_epred_idsegment_final[tidy_epred_idsegment_final$presencesaumon==0, "pred_habitat"] <- 0
+        tidy_epred_idsegment_final[tidy_epred_idsegment_final$presencesaumon==0, "pred_n"] <- 0
+      }
+      
     } else {
       if (.verbose) cat(sprintf("Getting habitat predictions from .initial_pred \n"))
       # We use an existing prediction
@@ -147,11 +154,14 @@ m_predict_dam_effect <- function(
       tidy_epred_idsegment_final <- .dataset |>
         select(idsegment, cl_idbverr, pred_delta, pred_gamma, lengthriverm, riverwidthm) |>
         mutate(wettedsurfacem2 = lengthriverm*riverwidthm) |>
+        
         inner_join(.initial_pred |> ungroup() |> 
                      select(idsegment, pred_habitat),
                    by = join_by("idsegment")) |>
         mutate(density = pred_delta * pred_gamma/100,
                pred_n = density * pred_habitat * wettedsurfacem2)
+      # we don't need to restring according to .habitat_source as it has been done
+      # already
     }
   }
   if (.species == "ala"){
@@ -166,10 +176,10 @@ m_predict_dam_effect <- function(
         pred_habitat = ifelse(distanceseam < 700000, pred_habitat, 0),
         pred_habitat = ifelse(medianflowm3ps< 730, pred_habitat, 0),
         pred_habitat = ifelse((medianflowm3ps> 5 & emu == 'FR_Bret') |
-                     (medianflowm3ps> 10 & emu == 'FR_Loir'), pred_habitat, 0),
+                                (medianflowm3ps> 10 & emu == 'FR_Loir'), pred_habitat, 0),
         pred_n = pred_delta * pred_habitat,
         density = ifelse(pred_n>0, pred_delta, 0)
-
+        
       ) 
   }
   return(tidy_epred_idsegment_final)

@@ -182,9 +182,12 @@ con <- dbConnect(Postgres(),
 #                  ignore.case=TRUE)
 # nothing <- sapply(lff,source,echo =FALSE,.GlobalEnv)
 
+if (!basename(getwd())=="Rmarkdown") setwd(file.path(eda_model_path, "eda_devalpomi","shinypomi","Rmarkdown"))
 devtools::load_all("..")
 
 ```
+
+
 
 ```{r }
 #| label: copydata
@@ -294,20 +297,56 @@ rm("model_delta_string")
 model_habitat <- readRDS(file.path(ddatawd, "model_beta_bayesmprior3slope3.rds"))
 
 
-pred <- m_predict_dam_effect(
+predtest <- m_predict_dam_effect(
     .dataset = dataset,
     .year = params$year,
     .species = params$species,
     .model_delta = model_delta,
     .model_gamma = model_gamma,
     .model_habitat = model_habitat,
-        .predict_habitat = TRUE,
+    .predict_habitat = TRUE,
+    .habitat_source = "1",
     .initial_pred = NULL
-)
+) |> ungroup()
 
-save(pred, file = file.path(ddatawd,
-                            paste0("pred_",params$species,"_", params$year,".Rdata")))
+save(predtest, file = file.path(ddatawd,
+                            paste0("predtest_",params$species,"_", params$year,".Rdata")))
 ```
+
+
+```{r }
+#| label: diagnostics_prediction
+#| echo: FALSE
+#| eval: FALSE
+#| warning: FALSE
+#| message: FALSE
+load(file = file.path(ddatawd,
+                            paste0("predtest_",params$species,"_", params$year,".Rdata")))
+load(file.path(ddatawd, "rna.Rdata")) # rn
+load(file = file.path(ddatawd,"dam_rios.Rdata")) 
+str(dam_rios@data)
+predtest <-  tidy_epred_idsegment_final 
+nrow(predtest)
+
+
+
+res <- predtest |> group_by(cl_idbverr, presencesaumon) |>
+                                summarize(pred_habitat =sum(pred_habitat , na.rm=TRUE),
+                                          pred_n=sum(pred_n, na.rm=TRUE), 
+                                          average_density= mean(density, na.rm=TRUE))
+
+#  resultat       basin    presence-saumon   devalpomi 2015  montepomi 2026
+#  surface err    ALAGNON      1               339 000 m2   383 420 m2
+#  pred_n         ALAGNON      1               23  183      43 938 
+#  density        ALAGNON      1              0.0816        0.11
+#  surface err    ALLIER      1               1 310 655 m2 1 228 655 m2
+#  pred_n         ALLIER      1               65 308       102 819 
+#  density        ALLIER      1              0.0503         0.0845
+
+
+```
+
+
 
 ```{r }
 #| label: mapprediction
@@ -315,9 +354,9 @@ save(pred, file = file.path(ddatawd,
 #| eval: FALSE
 #| warning: FALSE
 #| message: FALSE
-load(file = file.path(eda_model_path,"eda_devalpomi","data","pred.Rdata"))
+load(file = file.path(ddatawd,
+                            paste0("pred_",params$species,"_", params$year,".Rdata")))
 load(file.path(ddatawd, "rn.Rdata")) # rn
-source(str_c(eda_model_path,"\\eda_devalpomi\\shiny\\functions\\m_mapview.R"))
 m_mapview_river(
     predictions=pred %>% filter(presencesaumon!=0),
     rivermap = rn ,
@@ -552,14 +591,17 @@ rnsnew <- replace_values_in_table(source = pred$predactu, rns = rnsnew, sourceco
 rnsnew <- replace_values_in_table(source = pred$predactu, rns = rnsnew, sourcecolumn = "density", rnscolumn = "preddensactu")
 rnsnew <- replace_values_in_table(source = pred$predactu, rns = rnsnew, sourcecolumn = "pred_n", rnscolumn = "prod_mod_actu")
 #pred$predallzero <- pred$predallzero |> rename(densitypristine = density)
-rnsnew <- replace_values_in_table(source = pred$predallzero, rns = rnsnew, sourcecolumn = "densitypristine", rnscolumn = "preddenspristine")
-rnsnew <- replace_values_in_table(source = pred$predallzero, rns = rnsnew, sourcecolumn = "pred_n", rnscolumn = "prod_mod_pristine")
+rnsnew <- replace_values_in_table(source = pred$predallzero, rns = rnsnew, sourcecolumn = "density", rnscolumn = "preddenspristine")
+rnsnew <- replace_values_in_table(source = pred$predallzero, rns = rnsnew, sourcecolumn = "pred_n", rnscolumn = "prod_mod_hist")
 sum(rns$ratio, na.rm=T)
 sum(rnsnew$ratio, na.rm=T)
 
 dbWriteTable(con, "rnsnew", rnsnew, overwrite = TRUE)
+dbExecute(con, "DELETE FROM france.rns where date = '2026';")
 
-dbExecute(con, "INSERT INTO france.rns(idsegment,ratio,region,presencesaumon,surfaceerr,intensite_etiage,idbvia,pred,s_err_mod,s_err_obs,date,preddensactu,preddenspristine,preddens,eff_sat,prod_mod_hist,prod_mod_actu,prod_obs,prod_obs_5,prod_obs_95) SELECT idsegment,ratio,region,presencesaumon,surfaceerr,intensite_etiage,idbvia,pred,s_err_mod,s_err_obs,date,preddensactu,preddenspristine,preddens,eff_sat, prod_mod_hist,prod_mod_actu,prod_obs,prod_obs_5,prod_obs_95 FROM rnsnew") # 32328 09/04/2026
+# note : parr 0+ to smolt = 0.4 (see devalpomi report)
+dbExecute(con, "INSERT INTO france.rns(idsegment,ratio,region,presencesaumon,surfaceerr,s_err_mod,date,preddensactu,preddenspristine,preddens,prod_mod_actu,prod_mod_hist) 
+          SELECT idsegment,ratio,region,presencesaumon,surfaceerr,s_err_mod,date,preddensactu,preddenspristine,preddens,prod_mod_actu*0.4,prod_mod_hist *0.4 FROM rnsnew") # 32328 09/04/2026
 
 ```
 
