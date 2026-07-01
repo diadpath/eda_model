@@ -47,7 +47,7 @@ setMethod("initialize", "BaseEdaRiosRiversegmentsDamTurb",
         joinschema,
         join_obstruction_rn_downstream,
         ...) {
-      #browser()
+
       .Object <-
           callNextMethod(
               .Object,
@@ -78,8 +78,6 @@ setMethod(
             getOption("eda.user"),
             getOption("eda.password")
         )) {
-      #debug object<-turb_rios
-      #browser()
       
       cat("Calling loaddb2 method from parent class, this will load all data in sudoang \n")
       object <- loaddb2(object) # calls the loaddb2 from parent class
@@ -233,7 +231,7 @@ setMethod(
       if (!length(object@year)==0){
          year <- object@year
          andyear <-  glue::glue_sql("AND {year}>= extract(YEAR FROM ob_starting_date) AND {year} <  extract(YEAR FROM ob_ending_date)", .con = con)
-         cat(sprintf("Note : in obstruction the periods corresponding to year %s are selected", year, "\n"))
+         cat(sprintf("Note : in obstruction the periods corresponding to year %s are selected \n", year))
       } else {
         andyear <- ""
       }
@@ -566,7 +564,7 @@ setMethod(
       nbna <- sum(is.na(rowSums(size_table_eel[,-match("turb_id",colnames(size_table_eel))])))
       if (nbna > 0) {
       warning(sprintf("There are %s NA values for size_table_eel", nbna))
-      browser()
+
       }
       
       if (is.null(size_table_sat))
@@ -892,8 +890,8 @@ setMethod(
       
       # the order must be the order of size_table which is arranged by id
       hpp_turb <- hpp_turb |> arrange(turb_id)
-      size_table_sat <- size_table_sat|> arrange(turb_id)
-      
+      size_table_sat <- size_table_sat |> arrange(turb_id)
+
       hpp_turb$mortality_smolt <- smolt_mortality_allsize(
           size_table = size_table_sat,
           middle_class = middle_class_sat,
@@ -1049,7 +1047,7 @@ setMethod(
       mean_per_type <- hpp_turb %>%
           select(typ_turbine_calcul, mortality_smolt, mortality_eel) %>%
           group_by(typ_turbine_calcul) %>%
-          summarize(
+        dplyr::summarize(
               mean_smolt = mean(mortality_smolt, na.rm = TRUE),
               mean_eel = mean(mortality_eel, na.rm = TRUE),
               sd_smolt = sd(mortality_smolt, na.rm = TRUE),
@@ -1059,7 +1057,7 @@ setMethod(
       mean_global <-
           hpp_turb %>% select(typ_turbine_calcul, mortality_smolt, mortality_eel) %>%
           filter(typ_turbine_calcul != "Ichtyocompatible") %>%
-          summarize(
+        dplyr::summarize(
               mean_smolt = mean(mortality_smolt, na.rm = TRUE),
               mean_eel = mean(mortality_eel, na.rm = TRUE),
               sd_smolt = sd(mortality_smolt, na.rm = TRUE),
@@ -1185,7 +1183,7 @@ setMethod(
           #							})  %>%
           # in some cases grid get attached from ROE because they have an usage hydropower.
           # using na.rm we remove those lines but take that risk not to have the full power if turbines are missing
-          summarize(
+        dplyr::summarize(
               mortality_eel = sum(mortality_eel * q_max_q_equipement, na.rm = TRUE) / sum(q_max_q_equipement, na.rm =
                       TRUE),
               mortality_smolt = sum(mortality_smolt * q_max_q_equipement, na.rm =
@@ -1482,7 +1480,7 @@ setMethod(
               values_to = "mortality"
           ) %>% 
           group_by(idsegmentsource, Qi) %>%
-          summarize(mort_idsegment = 1 - cumprod_survival(mortality),
+        dplyr::summarize(mort_idsegment = 1 - cumprod_survival(mortality),
               .groups = "drop") %>%
           pivot_wider(
               names_from = c("Qi"),
@@ -1548,7 +1546,7 @@ setMethod(
       z <- 0
       zmax = length(unique(ouvrages_pere$idsegment))
       # idsegment. <- 'FR121031'
-      #browser()
+
       for (idsegment. in unique(ouvrages_pere$idsegment)) {
         z = z + 1        
         indices = which(ouvrages_pere$idsegment == idsegment.)
@@ -1584,7 +1582,7 @@ setMethod(
                 values_to = "mortality"
             ) %>%
             group_by(op_id, Qi) %>%
-            summarize(surv_cum_withinidsegment = cumprod_survival(mortality),
+          dplyr::summarize(surv_cum_withinidsegment = cumprod_survival(mortality),
                 .groups = "drop") %>%
             pivot_wider(
                 names_from = c("Qi"),
@@ -1642,7 +1640,7 @@ setMethod(
                   values_to = "mortality"
               ) %>%
               group_by(Qi) %>%
-              summarize(surv_cum_downsteam_idsegment = cumprod_survival(mortality),
+            dplyr::summarize(surv_cum_downsteam_idsegment = cumprod_survival(mortality),
                   .groups = "drop") %>%
               pivot_wider(
                   names_from = c("Qi"),
@@ -1705,7 +1703,7 @@ setMethod(
         
         # net_survival_upstream = survival upstream / survival segment
         # net_production_upstream = net_survival * nsilver
-        #browser()
+
         
         for (d in nrow(ouvrages_segment)) {
           op_id. <- ouvrages_segment$op_id[d]
@@ -1997,7 +1995,6 @@ setMethod(
         write_png=TRUE,
         reload=FALSE) {
       load_library("glue")
-      load_library("ggmap")
       load_library("ggimage")
       load_library("ggrepel")
       
@@ -2039,7 +2036,7 @@ setMethod(
         load(file = str_c(ddatawd, "bv_layer_", bv, ".Rdata"))
       }
       
-      stopifnot(nrow(bv_layer) == nrow(object@data))
+      if (!(nrow(bv_layer) == nrow(object@data))) warning("nrow(bv_layer) !=nrow(object@data")
       
       
       bv_layer <- inner_join(bv_layer, object@data, by = "idsegment")
@@ -2094,15 +2091,15 @@ setMethod(
       
       # background------------------
       
-      if (!file.exists(str_c(ddatawd, "fond", bv, ".Rdata"))|reload) {
-        # zoom is a parameter of the method. Will first load the data and then use Rdata
-        fond <-
-            get_map(location = bb,               
-                zoom = zoom,
-                source="stamen")
-        save(fond, file = str_c(ddatawd, "fond", bv, ".Rdata"))
-      } else
-        load(file = str_c(ddatawd, "fond", bv, ".Rdata"))
+      # if (!file.exists(str_c(ddatawd, "fond", bv, ".Rdata"))|reload) {
+      #   # zoom is a parameter of the method. Will first load the data and then use Rdata
+      # 
+      #   fond <-  get_tiles(x= bv_layer,   
+      #           zoom = zoom,
+      #           crop=TRUE)
+      #   save(fond, file = str_c(ddatawd, "fond", bv, ".Rdata"))
+      # } else
+      #   load(file = str_c(ddatawd, "fond", bv, ".Rdata"))
       
       
       # image ---------------------------------------
@@ -2220,8 +2217,7 @@ setMethod(
       # 2 mortality rates --------------------------------------------
       
       if ("rate" %in% output) {
-        g <-
-            ggmap(fond, darken = c(0.4, "black")) +
+        g <-ggplot() +
             geom_sf(
                 data = bv_layer,
                 aes(colour = mort_rate),
@@ -2435,7 +2431,7 @@ setMethod(
           nameslev <- ""
         }
         
-        g <- ggmap(fond, darken = c(0.6, "black"))	+
+        g <- ggplot()	+
             geom_sf(
                 col = "white",
                 data = bv_layer,
@@ -2461,7 +2457,7 @@ setMethod(
             ) +
             geom_sf(
                 data = mortouvrage_layer[mortouvrage_layer$mode == "unknown", ],
-                col = "paleturquoise",
+                col = "i",
                 alpha = 0.7,
                 inherit.aes = FALSE
             ) +
@@ -2470,14 +2466,16 @@ setMethod(
                 data = mortouvrage_layer[mortouvrage_layer$mode == "inputed", ],
                 col = "lightpink",
                 alpha = 0.7,
-                inherit.aes = FALSE
+                inherit.aes = FALSE,
+                show.legend = FALSE
             ) +
             geom_sf(
                 aes(size = net_nb_killed),
                 data = mortouvrage_layer[mortouvrage_layer$mode == "inputed", ],
                 col = "maroon",
                 alpha = 0.8,
-                inherit.aes = FALSE
+                inherit.aes = FALSE,
+                show.legend = FALSE
             ) +
             geom_sf(
                 aes(size = potential_nb_killed),
@@ -2527,8 +2525,11 @@ setMethod(
                 axis.text = element_blank(),
                 axis.ticks = element_blank(),
                 plot.margin = unit(c(0, 0, -1, -1), 'lines'),
-                panel.background = element_blank(),
+                plot.background = element_rect(fill = "#333333", colour = NA),
+                panel.background = element_rect(fill = "#333333", colour = NA),
                 legend.key = element_rect(colour = NA, fill = 'grey20'),
+                legend.background = element_rect(fill = "#333333"),
+                legend.box.background = element_rect(fill = "#333333", colour = NA),
                 legend.position = locnb,
                 legend.text = element_text(size = 10, colour = 'white'),
                 legend.title = element_text(
@@ -2537,8 +2538,7 @@ setMethod(
                     hjust = 0,
                     colour = 'white'
                 ),
-                legend.box = 'horizontal',
-                legend.background = element_rect(colour = NA, fill = '#333333')
+                legend.box = 'horizontal'
             )
         if (printlogo){
           g <- g + 

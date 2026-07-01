@@ -13,7 +13,8 @@ eda_devalpomi/shinypomi/shinydata/
 eda_devalpomi/shinypomi/data/
 eda_devalpomi/shinypomi/man/
 *.pdf
-*_files/*
+**/*_files/
+~$*.xlsx
 eda_devalpomi/shinypomi/temp/test/test_internet_dt.R
 .lintr
 eda2.3/report/report2.3/montepomi.code-workspace
@@ -24,3 +25,8 @@ eda2.3/report/report2.3/montepomi.code-workspace
 eda_devalpomi/shinypomi/Rmarkdown/test_shiny_server_ala_files/
 *.orig
 *.zip
+.positai
+
+
+
+
