@@ -12,6 +12,7 @@
 eda_devalpomi/shinypomi/shinydata/
 eda_devalpomi/shinypomi/data/
 eda_devalpomi/shinypomi/man/
+eda_devalpomi/build/shp
 *.pdf
 **/*_files/
 ~$*.xlsx
@@ -26,6 +27,7 @@ eda_devalpomi/shinypomi/Rmarkdown/test_shiny_server_ala_files/
 *.orig
 *.zip
 .positai
+
 
 
 
