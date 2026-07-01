@@ -2,8 +2,9 @@
 title: 'Mortality turbines : test turbine functions and load dataset'
 author: Cédric Briand
 date: "07/04/2026"
-output:
-  html_document:
+format:
+ html:
+    self-contained: true
     code-fold: true
     code-summary: "R code"
 bibliography: devalpomi.bib

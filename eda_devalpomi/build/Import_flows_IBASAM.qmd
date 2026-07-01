@@ -2,8 +2,8 @@
 title: "Importing of flow data for IBASAM"
 author: "Cédric Briand, Mathilde Benezech"
 date: "29/06/2022"
-output:
-  html_document:
+format:
+ html:
     self-contained: true
     code-fold: true
     code-summary: "R code"
@@ -216,6 +216,7 @@ dir.create("shp")
 # z <- get_zenodo(doi= "10.5281/zenodo.18155125")
 #names(z$files)
 # download the reference files containing the structure for eel and salmon
+# UNCOMMENT THE FILES 
 download_zenodo(doi= "10.5281/zenodo.18155125",
                 path = "shp",
                 files = c("h_biscayiberian.zip"))
