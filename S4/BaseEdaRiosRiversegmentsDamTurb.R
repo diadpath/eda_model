@@ -2457,7 +2457,7 @@ setMethod(
             ) +
             geom_sf(
                 data = mortouvrage_layer[mortouvrage_layer$mode == "unknown", ],
-                col = "i",
+                col = "paleturquoise",
                 alpha = 0.7,
                 inherit.aes = FALSE
             ) +

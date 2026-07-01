@@ -544,7 +544,14 @@ save(turb_ibasam_sat_inputed,file=str_c(ddatawd,"turb_ibasam_sat_inputed.Rdata")
 ```
 
 Below the interpolation means that when it cannot be calculated because of missing values, the mortality is interpolated with average mortality. The interplation is done per dam type (Kaplan, Francis, Unknown) using the average mortality for Kaplan, Francis and all dams in the basin. 
+
 The potential mortality is the mortality happening at a dam if all dams above had a mortality of zero. To better explain this, a dam could have a zero mortality (in number of eel or smolt) if all fishes are killed by the dam located upstream and there was no production in the segments between the dam and those upstream impactful dams. But if the dams above were removed, then potentially its mortality could increase.
+
+The graphs are empty for salmon because we need a layer of the number of smolt produced per basin, they need to be included in the france.rns (france river network for salmon) in the databas (see rns.xlsx in the onedrive ibasam for the format.)
+
+
+
+
 
 ```{r}
 #| label: fig-maps
@@ -558,10 +565,10 @@ The potential mortality is the mortality happening at a dam if all dams above ha
 #| fig-subcap:
 #|    - "Mortality rates for silver eel in the Nivelle and Adour basins for the calculation without interpolation for missing values, source can be ROE or ICE (ROE dams have to be checked, they might just be marked as `hydropower usage` and got included in the hpp  because of that. Tau(zetta) is mortality rate at the segment level, Tau(bar) is the mortality at the hpp."
 #|    - "Number of silver eel dead (per segment)  in the Nivelle and adour basins for the calculation without interpolation along with the source of data, ROE/ICE, basin mortality is the estimated number of eel dead in the basin."  
-#|    - "Mortality rate at dams. Top = number of smolt killed and mortality rate at the basin level. nj = number of silver eel produced per hydrosegment. $N_{\\ddagger}${style=\"colour = paleturquoise;\"}= Potential mortality, $N_{\\dagger}${style=\"colour = Deepblue;\"} = Current mortality, $N[\"\\u2022\"]{style=\"colour = skyblue;\"} = calculated mortality, $N[\"\\u2022\"]{style=\"colour = maroon;\"} = Imputed mortality, $N[\"\\u2022\"]{style=\"colour = chartreuse;\"} = calculated mortality, $N[\"\\u2022\"]{style=\"colour = paleturquoise;\"} = mortality unknown. The number in circles indicate the rank of dams in term of mortality in the basin"
+#|    - "Mortality rate at dams. Top = number of smolt killed and mortality rate at the basin level. nj = number of silver eel produced per hydrosegment. $N_{\\ddagger}${style=\"colour = paleturquoise;\"}= Potential mortality, $N_{\\dagger}${style=\"colour = Deepblue;\"} = Current mortality, $N[\"\\u2022\"]${style=\"colour = skyblue;\"} = calculated mortality, $N[\"\\u2022\"]${style=\"colour = maroon;\"} = Imputed mortality, $N[\"\\u2022\"]${style=\"colour = chartreuse;\"} = calculated mortality, $N[\"\\u2022\"]${style=\"colour = paleturquoise;\"} = mortality unknown. The number in circles indicate the rank of dams in term of mortality in the basin"
 #|    - "Mortality rates for smolts in the Nivelle and Adour basins for the calculation without interpolation for missing values, source can be ROE or ICE (ROE dams have to be checked, they might just be marked as `hydropower usage` and got included in the hpp  because of that. Tau(zetta) is mortality rate at the segment level, Tau(bar) is the mortality at the hpp."
-#|    - "Number of silver eel dead (per segment)  in the Nivelle and adour basins for the calculation without interpolation along with the source of data, ROE/ICE, basin mortality is the estimated number of eel dead in the basin."  
-#|    - "Mortality rate at dams. Top = number of smolt killed and mortality rate at the basin level. nj = number of silver eel produced per hydrosegment. $N_{\\ddagger}${style=\"colour = paleturquoise;\"}= Potential mortality, $N_{\\dagger}${style=\"colour = Deepblue;\"} = Current mortality, $N[\"\\u2022\"]{style=\"colour = skyblue;\"} = calculated mortality, $N[\"\\u2022\"]{style=\"colour = maroon;\"} = Imputed mortality, $N[\"\\u2022\"]{style=\"colour = chartreuse;\"} = calculated mortality, $N[\"\\u2022\"]{style=\"colour = paleturquoise;\"} = mortality unknown. The number in circles indicate the rank of dams in term of mortality in the basin"
+#|    - "Number of silver smolt dead (per segment)  in the Nivelle and adour basins for the calculation without interpolation along with the source of data, ROE/ICE, basin mortality is the estimated number of smolt dead in the basin."  
+#|    - "Mortality rate at dams. Top = number of smolt killed and mortality rate at the basin level. nj = number of smolt produced per hydrosegment. $N_{\\ddagger}${style=\"colour = paleturquoise;\"}= Potential mortality, $N_{\\dagger}${style=\"colour = Deepblue;\"} = Current mortality, $N[\"\\u2022\"]${style=\"colour = skyblue;\"} = calculated mortality, $N[\"\\u2022\"]${style=\"colour = maroon;\"} = Imputed mortality, $N[\"\\u2022\"]${style=\"colour = chartreuse;\"} = calculated mortality, $N[\"\\u2022\"]${style=\"colour = paleturquoise;\"} = mortality unknown. The number in circles indicate the rank of dams in term of mortality in the basin"
 
 # use quick load instead
 # load(file=str_c(ddatawd,"turb_rios_eel_sans_interpolation_ibasam.Rdata")) 
