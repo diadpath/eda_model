@@ -29,7 +29,7 @@
 #' @param   .reload Boolean defaut FALSE, faut il recharger les dam_rios et rrp à partir de l'environnement actuel.
 #' @return Une liste avec dataset, le dataset prédict, dam_rioss (dam_rios subset) le jeu de données ouvrage **réduit au bassin sélectionné** et rrps (rrp subset) le jeu de données de prédiction 
 #'des hauteurs d'ouvrages **réduit au bassin sélectionné** 
-#'@seealso [fn_dataset_model()] pour générer le jeu de données sur tous les bassins et  [fn_dataset_format()] utilisé par les deux fonctions pour générer les variables nécessaires au modèle de prédiction
+#'@seealso [fn_dataset_model()] pour générer le jeu de données sur tous les bassins et  [fn_dataset_model_format()] utilisé par les deux fonctions pour générer les variables nécessaires au modèle de prédiction
 # params$sous_bassin = "FR212340"
 # params$sous_bassin = "FR219530" # Allier
 # .sub_basin <- c("FR232538", "FR226479")

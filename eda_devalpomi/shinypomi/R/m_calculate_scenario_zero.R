@@ -1,4 +1,5 @@
-#' Cette fonction permet de predire l'effet des ouvrages pour la situation actuelle et la situation pristine (sans ouvrage). En pratique elle reproduit le code de génération du jeu de données et de prédiction de l'effet des barrages, testé dans `test_shiny_server.R` dans les chunk `generate datasets` et `prediction` . 
+#' Prediction de l'effet des ouvrages pour la situation actuelle et la situation pristine (sans ouvrage)
+#' @description  En pratique la fonction reproduit le code de génération du jeu de données et de prédiction de l'effet des barrages, testé dans `test_shiny_server.R` dans les chunk `generate datasets` et `prediction` . 
 #' Elle est lancée dans `shiny_server_mont1.R.`
 #' Elle lance différents processus calculés par les fonctions `fn_dataset_model_basin_scenario` et `m_predict_dam_effect`. 
 #' Les données des modèles delta et gamma sont chargées à partir des chaines passées en dur dans la fonction et d'un switch sur param$species pour récupérer le code de l'espèce.
@@ -6,13 +7,16 @@
 #' avec .tab_scenario = NULL dans model_scenario pour calculer la situation actuelle.
 #' Il est  ensuite passé avec un .tab_scenario qui correspond à faire passer à zéro tous les po_obstruction_height.
 #' Ces deux jeux de données sont utilisés pour faire les prédiction, et deux jeux de données predallzero et predactu sont créés.
-#' @note Note, ces éléments permettent plus tart de calculer les éléments suivants : 
-#'`density_actu <> (pred$predactu$density)
-#' pred_n_actu <> (pred$predactu$pred_n)
-#' delta_pred_n  <>  predallzero$pred_n - predactu$pred_n
-#' delta_density  <>   predallzero$density - predactu$density
-#' pred_n  <> predallzero$pred_n,
-#'#'density  <> predallzero$density`
+#' @note 
+#' Ces éléments permettent plus tard de calculer les éléments suivants : 
+#' 
+#' - density_actu <> (pred$predactu$density)
+#' - pred_n_actu <> (pred$predactu$pred_n)
+#' - delta_pred_n  <>  predallzero$pred_n - predactu$pred_n
+#' - delta_density  <>   predallzero$density - predactu$density
+#' - pred_n  <> predallzero$pred_n
+#' - density  <> predallzero$density
+#' 
 #' @param dam_rios Le jeu de données des ouvrages et des segments de classe dam_rios
 #' @param predlist Une prediction avec resinit et pred contenant au moins `predactu` et `predallzero`provenant d'une prédiction 
 #' précedente et passée pour éviter les recalculs

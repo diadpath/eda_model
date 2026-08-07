@@ -11,10 +11,15 @@
 #' a table with columns nb_mort, mort_rate, nsilver. The layer values allow to plot map.
 #' @note THIS FUNCTION REQUIRES TO LOAD PACKAGE sf
 #'  
-#' @example  
-#' ldeval_origin=shiny_deval_list; espece. = "eel";basin.="Bretagne"; repartition.="Current";	migration.="Vilaine";	model_missing.="FALSE"
-
-#' 
+#' @examples 
+#' d_get_mortdam_layer <- function(
+#'    ldeval_origin=shiny_deval_list,
+#'    espece.="eel",
+#'    basin.="Loire-Bretagne",
+#'    repartition.="Current",
+#'    migration.="Vilaine",
+#'    model_missing.="FALSE") 
+#' #ldeval_origin=shiny_deval_list; espece. = "eel";basin.="Bretagne"; repartition.="Current";	migration.="Vilaine";	model_missing.="FALSE"
 d_get_mortdam_layer <- function(
     ldeval_origin,
     espece.="eel",

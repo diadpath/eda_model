@@ -11,7 +11,8 @@
 #' @param predlist Un jeu de données généré par `m_calculate_scenario_zero` sur le meme bassin 
 #' @param params Une liste pouvant provenir dans shiny de la variable reactive param()
 #' et contenant les éléments species, sous_bassin, year, var (e.g. `c("cs_height_10_pco30" "cs_height_14_p")`
-#' et dam_rios (dam_rios_p_sp) [NOTE TODO CELUI LA JE DOIS VERIFIER A QUOI IL SERT]
+#' et dam_rios (dam_rios_p_sp ou dam_rios_p_ang - les calculs sont liés à la franchissabilité
+#' des passes qui est pour l'instant différente entre anguilles et autres poissons.
 #' @param status. Une valeur réactive (ReactiveValues) contenant les élements con, 
 #' une connection de classe pool et connectOK un booleen correspondant à l'évaluation
 #' de dbGetInfo(con)$valid

@@ -1,10 +1,18 @@
-
-
-# This function can be launched from fn_dataset_model or
-# fn_dataset_model_basin_scenario, where a subselection of basin is made,
-# and a scenario is launched.
-# NOTE : basin null when this function is launched from fn_dataset_model_basin_scenario
-# As it joins dam_rios.@data which is already diminished
+#' Core function to build the dataset for rn_dataset_model and fn_dataset_model_basin_scenario
+#' @description
+#' This function can be launched from fn_dataset_model or
+#' fn_dataset_model_basin_scenario, where a subselection of basin is made,
+#' and a scenario is launched.
+#' @param rna. The rna dataset (attributes of the river network)
+#' @param basin. The basin used to create a subselection of data, must be null when
+#' launched from fn_dataset_model_basin_scenario 
+#' @param year. The year to calculate the cumulated value
+#' @param species. The species
+#' @param var. Defaut NULL, la variable ou les variables d'ouvrages sélectionnées pour effectuer le calcul de cumul d'ouvrages avec la fonction `cumulated_dam_impact2`.
+#' @returns A data.frame of rivers with columns ready for prediction.
+#' @note : 
+#' Basin is null when this function is launched from fn_dataset_model_basin_scenario
+#'  As it joins dam_rios.@data which is already diminished
 fn_dataset_model_format <- function(rna.,
                                     basin. = NULL,
                                     dam_rios.,
