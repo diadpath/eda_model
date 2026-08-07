@@ -64,24 +64,26 @@ load_database <- function(serveur_postgres, status) {
   } else {
     if (!exists("mainpass")) stop("mainpass must be provided, configure R at startup")
     # test connexion to server
-    test_internal <- function(host) {
-      status <- system2("ping", args = c(" 10.1.128.16"), stdout = FALSE, stderr = FALSE)
+    test_host <- function(host) {
+      status <- system2("ping", args = host, stdout = FALSE, stderr = FALSE)
       return(status == 0)
     }
     
     
-    if (test_internal()){
+    if (test_host("10.1.128.16")){
       options(eda.dbname= "eda2.3",
               eda.host=  "10.1.128.16",
               eda.password= decrypt_string(passworddistant, mainpass),
               eda.user= decrypt_string(userdistant, mainpass),
               eda.port= 5432 )
     } else {
+      warning("No ping to internal server")
       options(eda.dbname= "eda2.3",
               eda.host= decrypt_string(hostdistant, mainpass),
               eda.password= decrypt_string(passworddistant, mainpass),
               eda.user= decrypt_string(userdistant, mainpass),
               eda.port= 5432 )
+      if (!test_host(decrypt_string(hostdistant, mainpass))) warning("No ping to external server")
     } 
 
   } 
@@ -114,7 +116,7 @@ load_database <- function(serveur_postgres, status) {
 
 load_database(serveur_postgres, status)
 
-output$dbconnexion <- renderText({
+output$text_output_dbconnexion <- renderText({
   if (status$connectOK) {
     return("Connecté")
   } else {

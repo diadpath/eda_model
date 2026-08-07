@@ -71,7 +71,7 @@ sidebar_acc <- accordion(
       title = "Connexion",
       value = "acc_connect",
       icon = fontawesome::fa("network-wired"),
-      textOutput(outputId = "dbconnexion" ) 
+      textOutput(outputId = "text_output_dbconnexion" ) 
     ),
     id = "sidebar_acc",
     open = c("Espece","Bassin","Connexion")
