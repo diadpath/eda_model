@@ -24,13 +24,15 @@ Evaluation du rapport pour espece `r params$species`, year = `r params$year`, so
 #| eval: FALSE
 
 # this is only necessary in eclipse, Rstudio or vscodium should download params
-params <- list(server="distant",
-species="ala",
-year=2022,
-sous_bassin= c("FR232538", "FR226479"), #"FR209549"
-var=c("cs_height_08_co30"),
-dam_rios = "dam_rios_p_sp")
-arzal_op_id = "74f87af5-3c23-4254-afbc-2854f1727791"
+params <- list(
+  server = "distant",
+  species = "ala",
+  year = 2022,
+  sous_bassin = c("FR232538", "FR226479"), # "FR209549"
+  var = c("cs_height_08_co30"),
+  dam_rios = "dam_rios_p_sp"
+)
+arzal_op_id <- "74f87af5-3c23-4254-afbc-2854f1727791"
 ```
 
 ```{r}
@@ -41,16 +43,18 @@ arzal_op_id = "74f87af5-3c23-4254-afbc-2854f1727791"
 #| results: 'hide'
 
 
-getUsername <- function(){
+getUsername <- function() {
   name <- Sys.info()[["user"]]
   return(name)
 }
 
-load_library=function(necessary) {
-  if(!all(necessary %in% installed.packages()[, 'Package']))
-    install.packages(necessary[!necessary %in% installed.packages()[, 'Package']], dep = T)
-  for(i in 1:length(necessary))
+load_library <- function(necessary) {
+  if (!all(necessary %in% installed.packages()[, "Package"])) {
+    install.packages(necessary[!necessary %in% installed.packages()[, "Package"]], dep = T)
+  }
+  for (i in 1:length(necessary)) {
     library(necessary[i], character.only = TRUE)
+  }
 }
 load_library("knitr")
 load_library("tidyverse")
@@ -81,50 +85,50 @@ load_library("plotly")
 load_library("shiny")
 load_library("shinybusy")
 
-if(getUsername() == 'marion.legrand') {
+if (getUsername() == "marion.legrand") {
   eda_model_path <- "D:/Documents/Workspace_eclipse/eda_model/"
   montepomi_path <- "D:/Documents/Workspace_eclipse/montepomi/"
-}   else {
+} else {
   eda_model_path <- "C:/workspace/eda_model"
   montepomi_path <- "C:/workspace/montepomi/"
 }
-ddatawd <- file.path(eda_model_path,"eda_devalpomi/shinypomi/shinydata")
-setGeneric("loaddb",def=function(object,...) standardGeneric("loaddb"))
-setGeneric("loaddb2",def=function(object,...) standardGeneric("loaddb2"))
-setGeneric("loadrdata",def=function(object,...) standardGeneric("loadrdata"))
-setGeneric("import_column",def=function(object,...) standardGeneric("import_column"))
-setGeneric("import_columns",def=function(object,...) standardGeneric("import_columns"))
-setGeneric("pretty_table",def=function(object,...) standardGeneric("pretty_table"))
-setGeneric("insert_into",def=function(object,...) standardGeneric("insert_into"))
-setGeneric("display",def=function(object,...) standardGeneric("display"))
-setGeneric("cumulated_dam_impact",def=function(object,...) standardGeneric("cumulated_dam_impact"))
-setGeneric("cumulated_dam_impact2",def=function(object,...) standardGeneric("cumulated_dam_impact2"))
-setGeneric("distance_sea",def=function(object,...) standardGeneric("distance_sea"))
-setGeneric("distance_sea_fromnodes",def=function(object,...) standardGeneric("distance_sea_fromnodes"))
-setGeneric("distance_source",def=function(object,...) standardGeneric("distance_source"))
-setGeneric("pass_joined_column",def=function(object,...) standardGeneric("pass_joined_column"))
-setGeneric("loaddb_all",def=function(object,...) standardGeneric("loaddb_all"))
-setGeneric("loaddb_width",def=function(object,...) standardGeneric("loaddb_width"))
-setGeneric("upstream_area",def=function(object,...) standardGeneric("upstream_area"))
-setGeneric("upstream_segments",def=function(object,...) standardGeneric("upstream_segments"))
-setGeneric("stream_order",def=function(object,...) standardGeneric("stream_order"))
-setGeneric("bassin_area",def=function(object,...) standardGeneric("bassin_area"))
-setGeneric("viewvector",def=function(object,...) standardGeneric("viewvector"))
-setGeneric("calculatedensities",def=function(object,...) standardGeneric("calculatedensities"))
-setGeneric("distance_upstream_between_stations",def=function(object,...) standardGeneric("distance_upstream_between_stations"))
-setGeneric("map",def=function(object,...) standardGeneric("map"))
-setGeneric("loadshp",def=function(object,...) standardGeneric("loadshp"))
-setGeneric("decale",def=function(object,...) standardGeneric("decale"))
-setGeneric("exportshape",def=function(object,...) standardGeneric("exportshape"))
-setGeneric("segment_mortality",def=function(object,...) standardGeneric("segment_mortality"))
-setGeneric("result_for_a_drain",def=function(object,...) standardGeneric("result_for_a_drain"))
-setGeneric("turbine_mortality",def=function(object,...) standardGeneric("turbine_mortality"))
-setGeneric("save_to_maria",def=function(object,...) standardGeneric("save_to_maria"))
-setGeneric("silvering_stages",def=function(object,...) standardGeneric("silvering_stages"))
-setGeneric("plot_categorical",def=function(object,...) standardGeneric("plot_categorical"))
-setGeneric("loaddbflow",def=function(object,...) standardGeneric("loaddbflow"))
 
+ddatawd <- file.path(eda_model_path, "eda_devalpomi/shinypomi/shinydata")
 
+setGeneric("loaddb", def = function(object, ...) standardGeneric("loaddb"))
+setGeneric("loaddb2", def = function(object, ...) standardGeneric("loaddb2"))
+setGeneric("loadrdata", def = function(object, ...) standardGeneric("loadrdata"))
+setGeneric("import_column", def = function(object, ...) standardGeneric("import_column"))
+setGeneric("import_columns", def = function(object, ...) standardGeneric("import_columns"))
+setGeneric("pretty_table", def = function(object, ...) standardGeneric("pretty_table"))
+setGeneric("insert_into", def = function(object, ...) standardGeneric("insert_into"))
+setGeneric("display", def = function(object, ...) standardGeneric("display"))
+setGeneric("cumulated_dam_impact", def = function(object, ...) standardGeneric("cumulated_dam_impact"))
+setGeneric("cumulated_dam_impact2", def = function(object, ...) standardGeneric("cumulated_dam_impact2"))
+setGeneric("distance_sea", def = function(object, ...) standardGeneric("distance_sea"))
+setGeneric("distance_sea_fromnodes", def = function(object, ...) standardGeneric("distance_sea_fromnodes"))
+setGeneric("distance_source", def = function(object, ...) standardGeneric("distance_source"))
+setGeneric("pass_joined_column", def = function(object, ...) standardGeneric("pass_joined_column"))
+setGeneric("loaddb_all", def = function(object, ...) standardGeneric("loaddb_all"))
+setGeneric("loaddb_width", def = function(object, ...) standardGeneric("loaddb_width"))
+setGeneric("upstream_area", def = function(object, ...) standardGeneric("upstream_area"))
+setGeneric("upstream_segments", def = function(object, ...) standardGeneric("upstream_segments"))
+setGeneric("stream_order", def = function(object, ...) standardGeneric("stream_order"))
+setGeneric("bassin_area", def = function(object, ...) standardGeneric("bassin_area"))
+setGeneric("viewvector", def = function(object, ...) standardGeneric("viewvector"))
+setGeneric("calculatedensities", def = function(object, ...) standardGeneric("calculatedensities"))
+setGeneric("distance_upstream_between_stations", def = function(object, ...) standardGeneric("distance_upstream_between_stations"))
+setGeneric("map", def = function(object, ...) standardGeneric("map"))
+setGeneric("loadshp", def = function(object, ...) standardGeneric("loadshp"))
+setGeneric("decale", def = function(object, ...) standardGeneric("decale"))
+setGeneric("exportshape", def = function(object, ...) standardGeneric("exportshape"))
+setGeneric("segment_mortality", def = function(object, ...) standardGeneric("segment_mortality"))
+setGeneric("result_for_a_drain", def = function(object, ...) standardGeneric("result_for_a_drain"))
+setGeneric("turbine_mortality", def = function(object, ...) standardGeneric("turbine_mortality"))
+setGeneric("save_to_maria", def = function(object, ...) standardGeneric("save_to_maria"))
+setGeneric("silvering_stages", def = function(object, ...) standardGeneric("silvering_stages"))
+setGeneric("plot_categorical", def = function(object, ...) standardGeneric("plot_categorical"))
+setGeneric("loaddbflow", def = function(object, ...) standardGeneric("loaddbflow"))
 #connection functions for sql (but look at glue_sql for replacement now)
 source(file.path(eda_model_path,"S4/BaseEda.R"))
 source(file.path(eda_model_path,"eda2.4/R/fn_sql_0.r"))
@@ -140,42 +144,49 @@ source(file.path(eda_model_path,"S4/BaseEdaRiosRiversegmentsDamTurb.R"))
 # this one will be necessary in shiny repos so we keep it here ...
 
 
-if (params$server == "localhost"){
-  options(eda.dbname= "eda2.3",
-          eda.host= "localhost",
-          eda.password= passwordlocal,
-          eda.user= userlocal,
-          eda.port= 5432)
-}{
- if (!exists("mainpass")) stop("mainpass must be provided, configure R at startup")
+if (params$server == "localhost") {
+  options(
+    eda.dbname = "eda2.3",
+    eda.host = "localhost",
+    eda.password = passwordlocal,
+    eda.user = userlocal,
+    eda.port = 5432
+  )
+}
+
+if (!exists("mainpass")) stop("mainpass must be provided, configure R at startup")
 #this is to test where we are in cedric's server  
-test_internal <- function(host) {
+test_internal <- function() {
       status <- system2("ping", args = c(" 10.1.128.16"), stdout = FALSE, stderr = FALSE)
       return(status == 0)
     }
     
-    
-    if (test_internal()){
-      options(eda.dbname= "eda2.3",
-              eda.host=  "10.1.128.16",
-              eda.password= decrypt_string(passworddistant, mainpass),
-              eda.user= decrypt_string(userdistant, mainpass),
-              eda.port= 5432 )
-    } else {
-      options(eda.dbname= "eda2.3",
-              eda.host= decrypt_string(hostdistant, mainpass),
-              eda.password= decrypt_string(passworddistant, mainpass),
-              eda.user= decrypt_string(userdistant, mainpass),
-              eda.port= 5432 )
-    } 
-} 
+if (test_internal()) {
+  options(
+    eda.dbname = "eda2.3",
+    eda.host = "10.1.128.16",
+    eda.password = decrypt_string(passworddistant, mainpass),
+    eda.user = decrypt_string(userdistant, mainpass),
+    eda.port = 5432
+  )
+} else {
+  options(
+    eda.dbname = "eda2.3",
+    eda.host = decrypt_string(hostdistant, mainpass),
+    eda.password = decrypt_string(passworddistant, mainpass),
+    eda.user = decrypt_string(userdistant, mainpass),
+    eda.port = 5432
+  )
+}
 
-con <- dbConnect(Postgres(), 
-    dbname="eda2.3", 
-    host=getOption("eda.host"),
-    port=getOption("eda.port"), 
-    user= getOption("eda.user"), 
-    password= getOption("eda.password"))
+
+con <- dbConnect(Postgres(),
+  dbname = "eda2.3",
+  host = getOption("eda.host"),
+  port = getOption("eda.port"),
+  user = getOption("eda.user"),
+  password = getOption("eda.password")
+)
 
 #lff <- list.files(file.path(eda_model_path,"eda_devalpomi/shinypomi/functions"),pattern="*.R$", full.names=TRUE, 
 #                  ignore.case=TRUE)
@@ -208,30 +219,35 @@ path1 <- file.path(eda_model_path,"eda2.3","report","montepomi","data")
 path2 <- file.path(montepomi_path,"data")
 path3 <- file.path(montepomi_path,"model")
 #path4 <- file.path(eda_model_path,"eda_devalpomi","data")
-fncopy <- function(file, path,...) { file.copy(from=file.path(path,file),
-      to=file.path(ddatawd,file), copy.date = TRUE, ...)}
-mapply(FUN=fncopy,files1, MoreArgs = list(path = path1, overwrite = TRUE))
-mapply(FUN=fncopy,files2, MoreArgs = list(path = path2, overwrite = TRUE))
-mapply(FUN=fncopy,files3, MoreArgs = list(path = path3, overwrite = TRUE))
-#mapply(FUN=fncopy,files4, MoreArgs = list(path = path4, overwrite = TRUE))
+fncopy <- function(file, path, ...) {
+  file.copy(
+    from = file.path(path, file),
+    to = file.path(ddatawd, file), copy.date = TRUE, ...
+  )
+}
+mapply(FUN = fncopy, files1, MoreArgs = list(path = path1, overwrite = TRUE))
+mapply(FUN = fncopy, files2, MoreArgs = list(path = path2, overwrite = TRUE))
+mapply(FUN = fncopy, files3, MoreArgs = list(path = path3, overwrite = TRUE))
+# mapply(FUN=fncopy,files4, MoreArgs = list(path = path4, overwrite = TRUE))
 
-#load(file=file.path(ddatawd,"rrp.Rdata")) # gg glm model
-load(file=file.path(ddatawd,paste0(params$dam_rios,".Rdata")))
+# load(file=file.path(ddatawd,"rrp.Rdata")) # gg glm model
+load(file = file.path(ddatawd, paste0(params$dam_rios, ".Rdata")))
 #load(file=file.path(ddatawd,"bv_hydro.Rdata"))
 dam_rios <- get(params$dam_rios)
 # pour verifier la source des donne©es
-if (dam_rios@datadam[dam_rios@datadam$op_placename=="Barrage d'Arzal"& !is.na(dam_rios@datadam$op_placename),"op_id"][1]!=params$arzal_op_id) stop("wrong dataset")
-dam_rios@data <- dam_rios@data %>% 
-  filter(year==params$year) %>%
+if (dam_rios@datadam[dam_rios@datadam$op_placename == "Barrage d'Arzal" & !is.na(dam_rios@datadam$op_placename), "op_id"][1] != params$arzal_op_id) stop("wrong dataset")
+dam_rios@data <- dam_rios@data %>%
+  filter(year == params$year) %>%
   select(-starts_with("cs_height"))
-save(dam_rios, file=ifelse(params$species=="eel", 
-  file.path(ddatawd,"dam_rios_ang.Rdata"), 
-  file.path(ddatawd,"dam_rios.Rdata")))
+save(dam_rios, file = ifelse(params$species == "eel",
+  file.path(ddatawd, "dam_rios_ang.Rdata"),
+  file.path(ddatawd, "dam_rios.Rdata")
+))
 dam_rios_shp <- loadshp(dam_rios)
 # pour verifier la source des donnees
-if (!params$arzal_op_id%in%dam_rios_shp@shpdam$op_id) stop("wrong dataset")
-if (!params$arzal_op_id%in%dam_rios_shp@datadam$op_id) stop("wrong dataset")
-save(dam_rios_shp, file = file.path(ddatawd,"dam_rios_shp.Rdata"))
+if (!params$arzal_op_id %in% dam_rios_shp@shpdam$op_id) stop("wrong dataset")
+if (!params$arzal_op_id %in% dam_rios_shp@datadam$op_id) stop("wrong dataset")
+save(dam_rios_shp, file = file.path(ddatawd, "dam_rios_shp.Rdata"))
 ```
 
 ```{r }
@@ -248,14 +264,14 @@ save(dam_rios_shp, file = file.path(ddatawd,"dam_rios_shp.Rdata"))
 
 
 dataset <- fn_dataset_model(
-    .species=params$species,
-    .path = ddatawd,
-    .con = con,
-    .year = params$year,
-    .dam_rios = "dam_rios",
-    .rrp = "rrp",
-    .reload = TRUE,
-    .var = params$var  
+  .species = params$species,
+  .path = ddatawd,
+  .con = con,
+  .year = params$year,
+  .dam_rios = "dam_rios",
+  .rrp = "rrp",
+  .reload = TRUE,
+  .var = params$var
 )
 #str(dataset)
 save(dataset, file = file.path(ddatawd,
@@ -263,7 +279,7 @@ save(dataset, file = file.path(ddatawd,
 ```
 
 ```{r }
-#| label: prediction
+#| label: test_prediction
 #| echo: TRUE
 #| eval: TRUE
 #| warning: FALSE
@@ -310,8 +326,8 @@ pred <- m_predict_dam_effect(
     .initial_pred = NULL
 )
 
-save(pred, file = file.path(ddatawd,
-                            paste0("pred_",params$species,"_", params$year,".Rdata")))
+save(predtest, file = file.path(ddatawd,
+                            paste0("predtest_",params$species,"_", params$year,".Rdata")))
 ```
 
 ```{r }
@@ -326,25 +342,29 @@ load(file.path(ddatawd, "rn.Rdata")) # rn
 source(str_c(eda_model_path,"\\eda_devalpomi\\shinypomi\\R\\m_mapview_dam.R"))
 source(str_c(eda_model_path,"\\eda_devalpomi\\shinypomi\\R\\m_mapview_river.R"))
 m_mapview_river(
-    predictions=pred,
-    rivermap = rn ,
-    output = "pred_habitat",
-    dark_mode = "dark") 
+  predictions = pred,
+  rivermap = rn,
+  output = "pred_habitat",
+  dark_mode = "dark"
+)
 m_mapview_river(
-    predictions=pred ,
-    rivermap = rn ,
-    output = "pred_n",
-    dark_mode = "dark") 
+  predictions = pred,
+  rivermap = rn,
+  output = "pred_n",
+  dark_mode = "dark"
+)
 m_mapview_river(
-    predictions=pred ,
-    rivermap = rn ,
-    output = "pred_delta",
-    dark_mode = "dark") 
+  predictions = pred,
+  rivermap = rn,
+  output = "pred_delta",
+  dark_mode = "dark"
+)
 m_mapview_river(
-    predictions=pred ,
-    rivermap = rn ,
-    output = "density",
-    dark_mode = "dark") 
+  predictions = pred,
+  rivermap = rn,
+  output = "density",
+  dark_mode = "dark"
+)
 ```
 
 Attention ici les densités sont juste delta avec une valeur ramenée à zéro quand les habitats ne sont pas favorables.
@@ -394,30 +414,29 @@ resinit <- fn_dataset_model_basin_scenario(
  datasetinit <- resinit$dataset
  damriosinit <- resinit$dam_rioss
  rrpsinit <- resinit$rrps
-stopifnot("hpred"%in% colnames(rrpsinit))
-stopifnot(sum(duplicated(damriosinit@datadam$id_original))==0)
+stopifnot("hpred" %in% colnames(rrpsinit))
+stopifnot(sum(duplicated(damriosinit@datadam$id_original)) == 0)
 
 # this will get rid of duplicated values over time
 # dummy_table currnenty puts height to zero and does not touch the pass
 dummy_table <- damriosinit@datadam |>
- select(id_original, ob_id, po_obstruction_height) |>
-      left_join(damriosinit@dbeel_view_pass)
+  select(id_original, ob_id, po_obstruction_height) |>
+  left_join(damriosinit@dbeel_view_pass)
 # note the selection of the species in dbeel view pass has been done
-# 
+#
 dummy_table$po_obstruction_height <- 0
-stopifnot(sum(duplicated(dummy_table$id_original))==0)
+stopifnot(sum(duplicated(dummy_table$id_original)) == 0)
 
 resallzero <- fn_dataset_model_basin_scenario(
   .species = "ala",
   .sub_basin = params$sous_bassin,
   .tab_scenario = dummy_table,
-   .var = params$var
+  .var = params$var
 )
 datasetallzero <- resallzero$dataset
 
 
-stopifnot(sum(datasetallzero$cs_height_08_co30-datasetinit$cs_height_08_co30)!=0)
-
+stopifnot(sum(datasetallzero$cs_height_08_co30 - datasetinit$cs_height_08_co30) != 0)
 system.time(predactu <- m_predict_dam_effect(
     .dataset = datasetinit,
     .year = params$year,
@@ -454,7 +473,7 @@ save(predallzero, file = file.path(ddatawd, paste0("predallzero_", params$specie
 #| warning: FALSE
 #| message: FALSE
 
-# This is the prediction at the scale of the Loire bretagne using the shiny function
+# This is the prediction at the scale of Loire bretagne using the shiny function
 
 model_delta_string <- switch(params$species,
     "sat" = "msat_lb_glm_deltafinal.Rdata",
@@ -466,17 +485,17 @@ load(file.path(ddatawd, model_delta_string))
 model_delta <- get(gsub(".Rdata", "", model_delta_string))
 rm("model_delta_string")
 load(file = file.path(ddatawd,"dam_rios.Rdata"))
-load(file=file.path(ddatawd,"rrp.Rdata")) # predictions
-load(file = file.path(ddatawd,paste0("resinit_",params$species,"_", params$year,".Rdata")))
-ll <- m_calculate_scenario_zero(resinit, 
-                                predlist=list(),  
-                                params, 
-                                status=list(con = con)
-                                )
+load(file = file.path(ddatawd, "rrp.Rdata")) # predictions
+load(file = file.path(ddatawd, paste0("resinit_", params$species, "_", params$year, ".Rdata")))
+ll <- m_calculate_scenario_zero(resinit,
+  predlist = list(),
+  params,
+  status = list(con = con)
+)
 resinit <- ll$resinit
 pred <- ll$pred
-stopifnot("predallzero" %in% names(pred))        
-save(pred, file = file.path(ddatawd,paste0("pred_", params$species,"_", params$year,".Rdata")))
+stopifnot("predallzero" %in% names(pred))
+save(pred, file = file.path(ddatawd, paste0("pred_", params$species, "_", params$year, ".Rdata")))
 ```
 
 ```{r }
@@ -486,25 +505,29 @@ save(pred, file = file.path(ddatawd,paste0("pred_", params$species,"_", params$y
 #| warning: FALSE
 #| message: FALSE
 load(file.path(ddatawd, "rn.Rdata")) # rn
-load(file=file.path(ddatawd,"dam_rios_shp.Rdata"))
-plafond <- function(x, digits){ceiling(x*10^digits)/10^digits}
+load(file = file.path(ddatawd, "dam_rios_shp.Rdata"))
+plafond <- function(x, digits) {
+  ceiling(x * 10^digits) / 10^digits
+}
 # Utilisé pour garder les cartes à la même échelle
-load(file = file.path(ddatawd,paste0("pred_", params$species,"_", params$year,".Rdata")))
+load(file = file.path(ddatawd, paste0("pred_", params$species, "_", params$year, ".Rdata")))
 # A list with predallzero, predactu,  coming from chunk prediction_with_tablenewdata
 # Saving for shiny ....
 m_mapview_river(
-    predictions=pred$predactu ,
-    rivermap = rn ,
-    output = c("pred_habitat"),
-    dark_mode = "dark") 
-    
-m_mapview_river(
-    predictions=pred$predactu ,
-    rivermap = rn ,
-    output = c("pred_n"),
-    dark_mode = "dark") 
+  predictions = pred$predactu,
+  rivermap = rn,
+  output = c("pred_habitat"),
+  dark_mode = "dark"
+)
 
-max_density=max(pred$predactu$density) #1
+m_mapview_river(
+  predictions = pred$predactu,
+  rivermap = rn,
+  output = c("pred_n"),
+  dark_mode = "dark"
+)
+
+max_density <- max(pred$predactu$density) # 1
 
 #indiquer que c'est des densites pour 100 m
 m_mapview_river(
