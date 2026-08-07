@@ -594,7 +594,7 @@ m_eel <- map(turb_rios_eel_sans_interpolation,
              locsumtx = c(0.6, 0.90),
              res=200,
              write_png=FALSE,
-             reload=FALSE)
+             reload=TRUE)
 print(m_eel$rate)
 print(m_eel$nb)
 
@@ -610,7 +610,7 @@ m_eel_hpp <- map(turb_rios_eel_sans_interpolation,
 		write_png=FALSE,
         reload=FALSE)
 print(m_eel_hpp$hpp_mort)
-save(mortouvrage_layer,file=str_c(ddatawd,"mortouvrage_layer_eel_",paste(unique(turb_rios@data$emu[turb_rios@data$seaidsegment %in% select_drain_ibasam$idsegment]),collapse="_"),".Rdata"))
+
 # mortouvrage_layer_eel_FR_Adou.Rdata
 m_eel_inputed <- map(turb_ibasam_eel_inputed, 
 		bv="ibasam", 
@@ -633,9 +633,9 @@ m_test_eel_inputed <- map(turb_ibasam_eel_inputed,
 		locnb=c(0.25,0.1),
 		locsumnb=c(0.8,0.95),    
 		write_png=FALSE,
-    reload=FALSE)
+    reload=TRUE)
 m_test_eel_inputed$hpp_mort
-
+save(mortouvrage_layer,file=str_c(ddatawd,"mortouvrage_layer_eel_",paste(unique(turb_rios@data$emu[turb_rios@data$seaidsegment %in% select_drain_ibasam$idsegment]),collapse="_"),".Rdata"))
 #---- SALMON SMOLT ----#
 #
 m_sat <- map(turb_rios_sat_sans_interpolation, 
@@ -678,7 +678,7 @@ m_sat_hpp <- map(turb_rios_sat_sans_interpolation,
 		locsumnb=c(0.8,0.95),    
 		res=200,
 		write_png = FALSE,
-    reload = TRUE)
+    reload = FALSE)
 
 print(m_sat_hpp$hpp_mort)
 # on peut voir les détails des calculs ici :
@@ -784,69 +784,69 @@ header<-c("Bassin"=1,
 
 
 tot_nb <- left_join(turb_rios@tablemortalityturbine,
-				  turb_rios@data |> select(emu,idsegment),by="idsegment") |> 
-		  group_by(emu,typ_turbine_calcul) |> summarise(n=n())
+                    turb_rios@data |> select(emu,idsegment),by="idsegment") |> 
+  group_by(emu,typ_turbine_calcul) |> summarise(n=n())
 
 nb_typ |> inner_join(tot_nb,by=c("emu","typ_turbine_calcul")) |>
-		mutate(emu=if_else(emu == "FR_Bret","Bretagne","Loire")) |>		
-		kable(caption = "Détails des calculs des mortalités par bassin et type de turbine") |>
-		add_header_above(header) |>
-		kable_paper(full_width = F)  
+  mutate(emu=if_else(emu == "FR_Bret","Bretagne","Loire")) |>		
+  kable(caption = "Détails des calculs des mortalités par bassin et type de turbine") |>
+  add_header_above(header) |>
+  kable_paper(full_width = F)  
 
 #--------- Table with mortality rate, nb killed by emu and dam -------------
 (nr <- nrow(turb_rios_eel_sans_interpolation@tablehppdbeel)) # 379
 table_hpp_eel_ss_interpol <-
-		left_join(
-				turb_rios_eel_sans_interpolation@tablehppdbeel |> 
-						filter(is.na(op_op_id)) |>
-						select("op_id", "op_placename", "id_original",  "ob_id",   "po_obstruction_height", 
-								"po_downs_pb", "po_downs_water_depth", "date_last_update", "author_last_update", 
-								"comment_update", "mitigation_measure_no_id", 
-								"hpp_id", "hpp_name", "hpp_main_grid_or_production", "hpp_presence_bypass", 
-								"hpp_total_flow_bypass", "hpp_orient_flow_no_id", "hpp_presence_of_bar_rack", 
-								"hpp_bar_rack_space", "hpp_surface_bar_rack", 
-								"hpp_inclination_bar_rack", "hpp_presence_bypass_trashrack", "hpp_nb_trashrack_bypass",
-								"hpp_turb_max_flow", "hpp_reserved_flow", "hpp_flow_trashrack_bypass", "hpp_max_power",
-								"hpp_orientation_bar_rack", "hpp_id_original", "hpp_source", "googlemapscoods", 
-								"idsegment", "cnfemale300450", "cnfemale450600", "cnfemale600750", "cnfemale750", 
-								"cnmale150300", "cnmale300450", "cnmale450600", "cnsilver150300", "cnsilver300450", 
-								"cnsilver450600", "cnsilver600750", "cnsilver750", "cnsilver", 
-								"code_hydro_station", "station_idsegment", "station_q50", "station_source_flow", "station_surfacebvm2", 
-								"idsegment_q50", "idsegment_source_flow", "idsegment_surfacebvm2"),
-				turb_rios_eel_sans_interpolation@tablemortalitydam |> select (
-						c("op_id_pere", "mortality_eel", "mortality_smolt",
-								"q_equipment_dam", "prop_preserve",
-								"segment_q_1004_10", "segment_q_1004_20", "segment_q_1004_30", "segment_q_1004_40", "segment_q_1004_50",
-								"segment_q_1004_60", "segment_q_1004_70", "segment_q_1004_80", "segment_q_1004_90", "segment_q_1004_95",
-								"segment_q_1004_99", 
-								"mortality_q_1004_10", "mortality_q_1004_20", "mortality_q_1004_30", "mortality_q_1004_40",
-								"mortality_q_1004_50", "mortality_q_1004_60", "mortality_q_1004_70", "mortality_q_1004_80",
-								"mortality_q_1004_90", "mortality_q_1004_95", "mortality_q_1004_99",
-								"production_upstream", 
-								"net_production_upstream", 
-								"net_survival_q_1004_10", "net_survival_q_1004_20", "net_survival_q_1004_30", "net_survival_q_1004_40", 
-								"net_survival_q_1004_50", "net_survival_q_1004_60", "net_survival_q_1004_70", "net_survival_q_1004_80",
-								"net_survival_q_1004_90", "net_survival_q_1004_95", "net_survival_q_1004_99", 
-#								"pot_nb_killed_q_1004_10", "pot_nb_killed_q_1004_20", "pot_nb_killed_q_1004_30", "pot_nb_killed_q_1004_40",
-#								"pot_nb_killed_q_1004_50", "pot_nb_killed_q_1004_60", "pot_nb_killed_q_1004_70", "pot_nb_killed_q_1004_80",
-#								"pot_nb_killed_q_1004_90", "pot_nb_killed_q_1004_95", "pot_nb_killed_q_1004_99",
-								"net_nb_killed", 
-								"potential_nb_killed", 
-								"mort_rate" )),		
-				by=c("op_id"="op_id_pere"))|>
-		inner_join(turb_rios_eel_sans_interpolation@data |>
-						select(c("emu","idsegment")),by="idsegment")
+  left_join(
+    turb_rios_eel_sans_interpolation@tablehppdbeel |> 
+      filter(is.na(op_op_id)) |>
+      select("op_id", "op_placename", "id_original",  "ob_id",   "po_obstruction_height", 
+             "po_downs_pb", "po_downs_water_depth", "date_last_update", "author_last_update", 
+             "comment_update", "mitigation_measure_no_id", 
+             "hpp_id", "hpp_name", "hpp_main_grid_or_production", "hpp_presence_bypass", 
+             "hpp_total_flow_bypass", "hpp_orient_flow_no_id", "hpp_presence_of_bar_rack", 
+             "hpp_bar_rack_space", "hpp_surface_bar_rack", 
+             "hpp_inclination_bar_rack", "hpp_presence_bypass_trashrack", "hpp_nb_trashrack_bypass",
+             "hpp_turb_max_flow", "hpp_reserved_flow", "hpp_flow_trashrack_bypass", "hpp_max_power",
+             "hpp_orientation_bar_rack", "hpp_id_original", "hpp_source", "googlemapscoods", 
+             "idsegment", "cnfemale300450", "cnfemale450600", "cnfemale600750", "cnfemale750", 
+             "cnmale150300", "cnmale300450", "cnmale450600", "cnsilver150300", "cnsilver300450", 
+             "cnsilver450600", "cnsilver600750", "cnsilver750", "cnsilver", 
+             "code_hydro_station", "station_idsegment", "station_q50", "station_source_flow", "station_surfacebvm2", 
+             "idsegment_q50", "idsegment_source_flow", "idsegment_surfacebvm2"),
+    turb_rios_eel_sans_interpolation@tablemortalitydam |> select (
+      c("op_id_pere", "mortality_eel", "mortality_smolt",
+        "q_equipment_dam", "prop_preserve",
+        "segment_q_1004_10", "segment_q_1004_20", "segment_q_1004_30", "segment_q_1004_40", "segment_q_1004_50",
+        "segment_q_1004_60", "segment_q_1004_70", "segment_q_1004_80", "segment_q_1004_90", "segment_q_1004_95",
+        "segment_q_1004_99", 
+        "mortality_q_1004_10", "mortality_q_1004_20", "mortality_q_1004_30", "mortality_q_1004_40",
+        "mortality_q_1004_50", "mortality_q_1004_60", "mortality_q_1004_70", "mortality_q_1004_80",
+        "mortality_q_1004_90", "mortality_q_1004_95", "mortality_q_1004_99",
+        "production_upstream", 
+        "net_production_upstream", 
+        "net_survival_q_1004_10", "net_survival_q_1004_20", "net_survival_q_1004_30", "net_survival_q_1004_40", 
+        "net_survival_q_1004_50", "net_survival_q_1004_60", "net_survival_q_1004_70", "net_survival_q_1004_80",
+        "net_survival_q_1004_90", "net_survival_q_1004_95", "net_survival_q_1004_99", 
+        #								"pot_nb_killed_q_1004_10", "pot_nb_killed_q_1004_20", "pot_nb_killed_q_1004_30", "pot_nb_killed_q_1004_40",
+        #								"pot_nb_killed_q_1004_50", "pot_nb_killed_q_1004_60", "pot_nb_killed_q_1004_70", "pot_nb_killed_q_1004_80",
+        #								"pot_nb_killed_q_1004_90", "pot_nb_killed_q_1004_95", "pot_nb_killed_q_1004_99",
+        "net_nb_killed", 
+        "potential_nb_killed", 
+        "mort_rate" )),		
+    by=c("op_id"="op_id_pere"))|>
+  inner_join(turb_rios_eel_sans_interpolation@data |>
+               select(c("emu","idsegment")),by="idsegment")
 
 (nr1 <- nrow(table_hpp_eel_ss_interpol)) # 275
 
 table_hpp_eel_ss_interpol1 <- table_hpp_eel_ss_interpol |>
-		arrange(emu,desc(net_nb_killed)) |> #avant Cédric avait mis idsegment_q50 (mais pas sûre de comprendre l'intérêt de trier sur cette colonne)
-		mutate(emu=ifelse(emu=="FR_Bret","Bretagne","Loire"))|>
-		select ("emu","op_placename","id_original","mort_rate","net_nb_killed", 
-				"potential_nb_killed") |>
-		filter(!is.na(mort_rate)) |>
-		rename("Bassin"="emu","Nom de l'ouvrage"="op_placename","Code ROE"="id_original",
-				"Tx mortalité"="mort_rate","Nb tués net"="net_nb_killed","Nb tués potentiel"="potential_nb_killed")
+  arrange(emu,desc(net_nb_killed)) |> #avant Cédric avait mis idsegment_q50 (mais pas sûre de comprendre l'intérêt de trier sur cette colonne)
+  mutate(emu=ifelse(emu=="FR_Bret","Bretagne","Loire"))|>
+  select ("emu","op_placename","id_original","mort_rate","net_nb_killed", 
+          "potential_nb_killed") |>
+  filter(!is.na(mort_rate)) |>
+  rename("Bassin"="emu","Nom de l'ouvrage"="op_placename","Code ROE"="id_original",
+         "Tx mortalité"="mort_rate","Nb tués net"="net_nb_killed","Nb tués potentiel"="potential_nb_killed")
 
 
 #La couleur de fond jaune de veridis ne permet pas de lire un texte blanc.
@@ -855,41 +855,44 @@ text_color1<-ifelse(startsWith(spec_color(table_hpp_eel_ss_interpol1$"Tx mortali
 text_color2<-ifelse(startsWith(spec_color(table_hpp_eel_ss_interpol1$"Nb tués potentiel", option= "E", end = 1),'#FF'),"black","white")
 
 table_hpp_eel_ss_interpol1 |>
-		kable(caption = "Mortalité des anguilles dans les ouvrages hydroélectriques du bassin Loire-Bretagne - sans interpolation") |>
-		kable_paper(full_width = F)  |>		
-		column_spec(4, color = text_color1,
-				background = spec_color(table_hpp_eel_ss_interpol1$"Tx mortalité", end = 1)
-		) |>
-		column_spec(5, color = text_color2,
-				background = spec_color(table_hpp_eel_ss_interpol1$"Nb tués potentiel", option= "E", end = 1)
-		) |>
-		column_spec(6, color = text_color2,
-				background = spec_color(table_hpp_eel_ss_interpol1$"Nb tués potentiel", option= "E", end = 1)
-		)
+  kable(caption = "Mortalité des anguilles dans les ouvrages hydroélectriques du bassin Loire-Bretagne - sans interpolation") |>
+  kable_paper(full_width = F)  |>		
+  column_spec(4, color = text_color1,
+              background = spec_color(table_hpp_eel_ss_interpol1$"Tx mortalité", end = 1)
+  ) |>
+  column_spec(5, color = text_color2,
+              background = spec_color(table_hpp_eel_ss_interpol1$"Nb tués potentiel", option= "E", end = 1)
+  ) |>
+  column_spec(6, color = text_color2,
+              background = spec_color(table_hpp_eel_ss_interpol1$"Nb tués potentiel", option= "E", end = 1)
+  )
 
 #--------- Table with 10 more impacting dams (see map hpp_mort) -------------
 
 #----------- EEL ------------
 #This dataset is created in chunk map when running map for 'hpp_mort'
-load(file = str_c(ddatawd,"mortouvrage_layer_eel_",paste(unique(turb_rios@data$emu[turb_rios@data$seaidsegment %in% select_drain_ibasam$idsegment]),collapse="_"),".Rdata"))
+load(file=str_c(ddatawd,"mortouvrage_layer_eel_",paste(unique(turb_rios@data$emu[turb_rios@data$seaidsegment %in% select_drain_ibasam$idsegment]),collapse="_"),".Rdata"))
+
+
 as_tibble(as.data.frame(mortouvrage_layer |>
-		left_join(turb_rios@data|>select("emu","idsegment"),by="idsegment")) |>
-				select(-the_geom) |>
-				select(c("num","op_placename","id_original","production_upstream",
-								"mort_rate","mortality_q_1004_90","mortality_q_1004_10","potential_nb_killed","net_nb_killed","emu"))) |>
-		mutate(emu=if_else(emu=="FR_Adour","Adour","OTher"),
-				mort_rate=round(mort_rate*100,1),
-				mortality_q_1004_90=round(mortality_q_1004_90*100,1),
-				mortality_q_1004_10=round(mortality_q_1004_10*100,1),
-				production_upstream=format(production_upstream, scientific = FALSE, digits = 1),
-				potential_nb_killed=round(potential_nb_killed,0),
-				net_nb_killed=round(net_nb_killed,0)) |>
-		rename("Num"="num","Nom de l'ouvrage"="op_placename","ROE"="id_original","Nb"="production_upstream","Mortalité(%)"=mort_rate,
-				"Mortalité_Q90(%)"=mortality_q_1004_90,"Mortalité_Q10(%)"=mortality_q_1004_10,"Mortalité potentielle"=potential_nb_killed,
-				"Mortalité réelle"=net_nb_killed,"Bassin"="emu")|>
-		kable(caption="Mortalité des anguilles dans les ouvrages")|>
-		kable_paper(full_width = F)
-		
+                          left_join(turb_rios@data |> select("emu","idsegment"),by="idsegment")) |>
+            select(-the_geom) |>
+            select(c("num","op_placename","id_original","production_upstream",
+                     "mort_rate","mortality_q_1004_90","mortality_q_1004_10","potential_nb_killed",
+                     "net_nb_killed","emu"))) |>
+  mutate(emu=if_else(emu=="FR_Adour","Adour","OTher"),
+         mort_rate=round(mort_rate*100,1),
+         mortality_q_1004_90=round(mortality_q_1004_90*100,1),
+         mortality_q_1004_10=round(mortality_q_1004_10*100,1),
+         production_upstream=format(production_upstream, scientific = FALSE, digits = 1),
+         potential_nb_killed=round(potential_nb_killed,0),
+         net_nb_killed=round(net_nb_killed,0)) |>
+  rename("Num"="num","Nom de l'ouvrage"="op_placename","ROE"="id_original","Nb"="production_upstream","Mortalité(%)"=mort_rate,
+         "Mortalité_Q90(%)"=mortality_q_1004_90,"Mortalité_Q10(%)"=mortality_q_1004_10,"Mortalité potentielle"=potential_nb_killed,
+         "Mortalité réelle"=net_nb_killed,"Bassin"="emu")|>
+  kable(caption="Mortalité des anguilles dans les ouvrages")|>
+  kable_paper(full_width = F)
+
 
 ```
 
