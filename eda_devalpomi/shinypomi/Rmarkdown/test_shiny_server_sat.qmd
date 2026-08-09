@@ -153,7 +153,7 @@ if (params$server == "localhost") {
 } else {
   if (!exists("mainpass")) stop("mainpass must be provided, configure R at startup")
   # this is to test where we are in cedric's server
-  test_internal <- function(host) {
+  test_internal <- function() {
     status <- system2("ping", args = c(" 10.1.128.16"), stdout = FALSE, stderr = FALSE)
     return(status == 0)
   }
@@ -281,7 +281,7 @@ save(dataset, file = file.path(
 ```
 
 ```{r }
-#| label: test prediction
+#| label: test_prediction
 #| echo: FALSE
 #| eval: FALSE
 #| warning: FALSE
@@ -347,6 +347,7 @@ res <- predtest |>
     pred_n = sum(pred_n, na.rm = TRUE),
     average_density = mean(density, na.rm = TRUE)
   )
+res |> filter(presencesaumon == 1)
 
 #  resultat       basin    presence-saumon   devalpomi 2015  montepomi 2026
 #  surface err    ALAGNON      1               339 000 m2   383 420 m2
@@ -523,7 +524,8 @@ load(file = file.path(ddatawd, paste0("resinit_", params$species, "_", params$ye
 ll <- m_calculate_scenario_zero(resinit,
   predlist = list(),
   params,
-  status = list(con = con)
+  status = list(con = con),
+  habitat_source = "1"
 )
 resinit <- ll$resinit
 pred <- ll$pred
@@ -552,20 +554,18 @@ rm("model_delta_string")
 load(file = file.path(ddatawd, "dam_rios.Rdata"))
 load(file = file.path(ddatawd, "rrp.Rdata")) # predictions
 load(file = file.path(ddatawd, paste0("resinit_", params$species, "_", params$year, ".Rdata")))
+# using predlist = list() will cause the function to run all calculations
 ll <- m_calculate_scenario_zero(resinit,
   predlist = list(),
   params,
-  status = list(con = con)
+  status = list(con = con),
+  habitat_source = "1"
 )
 resinit <- ll$resinit
 pred <- ll$pred
 stopifnot("predallzero" %in% names(pred))
 save(pred, file = file.path(ddatawd, paste0("pred_", params$species, "_", params$year, ".Rdata")))
 
-m1 + m2
-
-
-m_mapview_dam_river
 
 
 ```
@@ -588,7 +588,7 @@ load( file.path(ddatawd,
 replace_values_in_table <- function(source,rns, sourcecolumn, rnscolumn){
   if (sourcecolumn %in% colnames(rns)) stop(sprintf("The column %s already exists in rns, this will not work, rename it first", sourcecolumn))
   source_short <- source |> select(idsegment, {{sourcecolumn}}) 
-  rnsnew <- rns |> inner_join(source_short, by= "idsegment")
+  rnsnew <- rns |> inner_join(source_short, by = "idsegment")
   rnsnew[,rnscolumn] <-  rnsnew[,sourcecolumn]
   rnsnew <- rnsnew |> select(-{{sourcecolumn}})
   cat(sprintf("replace %s with %s in rns \n", rnscolumn, sourcecolumn))
@@ -603,8 +603,8 @@ rnsnew <- replace_values_in_table(source = pred$predactu, rns = rnsnew, sourceco
 #pred$predallzero <- pred$predallzero |> rename(densitypristine = density)
 rnsnew <- replace_values_in_table(source = pred$predallzero, rns = rnsnew, sourcecolumn = "density", rnscolumn = "preddenspristine")
 rnsnew <- replace_values_in_table(source = pred$predallzero, rns = rnsnew, sourcecolumn = "pred_n", rnscolumn = "prod_mod_hist")
-sum(rns$ratio, na.rm=T)
-sum(rnsnew$ratio, na.rm=T)
+sum(rns$ratio, na.rm = T)
+sum(rnsnew$ratio, na.rm = T)
 
 dbWriteTable(con, "rnsnew", rnsnew, overwrite = TRUE)
 dbExecute(con, "DELETE FROM france.rns where date = '2026';")

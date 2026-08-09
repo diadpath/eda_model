@@ -26,6 +26,10 @@
 #' @param status Une valeur réactive (ReactiveValues) contenant les élements con, 
 #' une connection de classe pool et connectOK un booleen correspondant à l'évaluation
 #' de dbGetInfo(con)$valid
+#' @param habitat_source la source de l'habitat, defaut 1 (current habitat). Valeurs possibles
+#' `"1","2","all"` "2" selectionne l'habitat historique (pristine) 2 et l'habitat 1 (en cours). "All" prend tout, y
+#' compris les zones 0, c'est OK pour l'anguille mais probablement pas pour les autres
+#' espèces.
 #' @returns La fonction retourne une liste avec les éléments `resinit` un jeu de 
 #' données retourné par `fn_dataset_model_basin_scenario` et 
 #' `pred` lui même une liste contenant deux éléments, predallzero
@@ -34,7 +38,8 @@
 m_calculate_scenario_zero <- function(dam_rios,
                                       predlist,
                                       params,
-                                      status){
+                                      status,
+                                      habitat_source = "1"){
   model_gamma_string <- switch(params$species,
                                "sat" = "msat_lb_glm_gammafinal.Rdata",
                                "eel" = "TODO",
@@ -103,6 +108,7 @@ m_calculate_scenario_zero <- function(dam_rios,
       .model_gamma = model_gamma,
       .model_habitat = model_habitat,
       .predict_habitat = TRUE,
+      .habitat_source = habitat_source,
       .initial_pred =  NULL)
   } else {
     predallzero <- m_predict_dam_effect(
@@ -113,6 +119,7 @@ m_calculate_scenario_zero <- function(dam_rios,
       .model_gamma = model_gamma,
       .model_habitat = model_habitat,
       .predict_habitat =  FALSE,
+      .habitat_source = habitat_source,
       .initial_pred = predlist$pred$predallzero)  
   }
   
@@ -124,6 +131,7 @@ m_calculate_scenario_zero <- function(dam_rios,
     .model_gamma = model_gamma,
     .model_habitat = model_habitat,
     .predict_habitat = FALSE,
+    .habitat_source = habitat_source,
     .initial_pred = predallzero
   )
 
