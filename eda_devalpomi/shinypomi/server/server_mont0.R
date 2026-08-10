@@ -18,7 +18,7 @@ params <- reactive({
     var = case_when(input$selectize_espece =="sat" ~ c("cs_height_10_pco30","cs_height_14_p"),
                     input$selectize_espece =="eel" ~ "TODO",
                     input$selectize_espece =="ala" ~ "cs_height_08_co30",
-                    input$selectize_espece =="ala" ~ "TODO"),
+                    input$selectize_espece =="lpm" ~ "TODO"),
     dam_rios = ifelse(input$selectize_espece =="eel", "dam_rios_p_ang","dam_rios_p_sp"))
 })
 

@@ -13,33 +13,35 @@ observeEvent(
   eventExpr = input$selectize_espece, 
   ignoreInit = FALSE, 
   ignoreNULL = TRUE, 
-  handlerExpr ={
+  handlerExpr = {
     par <- isolate(params())
     cat("run input$selectize_espece \n")
     validate(need(status$connectOK, "Pas de connexion"))
-    if (input$selectize_espece == "sat")
-      updateSelectInput(inputId="selectize_migration", selected ="Constant (salmo)")
-    if (input$selectize_espece == "eel" & input$selectize_migration == "Constant (salmo)")
-      updateSelectInput(inputId="selectize_migration", selected ="Vilaine")
+    if (input$selectize_espece == "sat") {
+      updateSelectInput(inputId = "selectize_migration", selected = "Constant (salmo)")
+    }
+    if (input$selectize_espece == "eel" & input$selectize_migration == "Constant (salmo)") {
+      updateSelectInput(inputId = "selectize_migration", selected = "Vilaine")
+    }
     if (input$nav == "devalpomi") {
       rvdam$op_id_pere <- vector()
       ldeval <- d_filter_select_input(input,ldeval_origin = shiny_deval_list)
       # restrict dataset d
       if (is.null(ldeval)) return()
       d <- ldeval$tablemortalitydam[d_filter_index(ldeval$tablemortalitydam, input), ] 
-    } else if (input$nav == "montepomi"){
+    } else if (input$nav == "montepomi") {
       if (is.null(input$selectize_bassin)) {
         # correspond a "tous" car Tous="", au chargement, et c'est en fait NULL
         # first load the dataset corresponding to the whole area.
     
         path <- file.path(ddatawd,
                           paste0("dataset_", par$species,"_", par$year,".Rdata"))
-        if (! file.exists(path)) stop(paste("the dataset", path, "has not been created, creating it now
-                                        need to run the test_shiny_server.Rmd with appropriate params"))
+        if (! file.exists(path)) stop(paste("the dataset", path, "has not been created, creating it now need to run the test_shiny_server.Rmd with appropriate params"))
         load(path)
         # dataset est le jeu de données des valeurs par segment hydrographique.
         # Il contient les cumuls de hauteurs sélectionnés dans les modèles.
         # Il est généré par test_shiny_server_sp.qmd
+        
         resinit$dataset <- dataset
         resinit$dam_rioss <- dam_rios
         # dam_rios est un object de classe BaseEdaRiosRiversegmentsDam avec l'ensemble
@@ -72,7 +74,7 @@ observeEvent(
         notify_info(sprintf("Calcul cumuls ouvrage pour : %s", par$sous_bassin))
         ll <- m_calculate_scenario_zero(dam_rios, 
                                         predreact(),
-                                        isolate(params()), 
+                                        par, 
                                         status)
         # uses fn_dataset_model_basin_scenario to restrict to the subbasin
         predreact(ll)
@@ -82,7 +84,7 @@ observeEvent(
       # layer_data corresponds to subbasin or whole basin
       layer_data <- m_create_layer_data(.result_per_dam = result_per_dam,
                                         .dam_rios_shp = dam_rios_shp,
-                                        .params = isolate(params()),
+                                        .params = par,
                                         predreact())
       dam_layer(layer_data$dam_layer)
       dam_data(layer_data$dam_data)
@@ -92,19 +94,21 @@ observeEvent(
         m <- m_mapview_dam(
           layer. = dam_layer(),
           dark_mode = input$dark_mode,
-          dam_mode ="individual_dam_effect")
+          dam_mode = "individual_dam_effect"
+        )
         m@map
       })
       
       output$tableau_ouvrage_rank <- renderDT({
-        validate(need(length(reactiveValuesToList(resinit))>0, message= "waiting for initialisation"))
-        validate(need(nrow(dam_layer())>0, message= "waiting for initialisation"))
+        validate(need(length(reactiveValuesToList(resinit)) > 0, message = "waiting for initialisation"))
+        validate(need(nrow(dam_layer()) > 0, message = "waiting for initialisation"))
         # If the initiation has not been done, resinit is still just a list...
-        fun_tableau_ouvrage_rank(layer_data$resinitwithsize, 
-                                 selected_dam=NULL, 
-                                 params.=params())
+     
+        fun_tableau_ouvrage_rank(layer_data$resinitwithpop_gain,
+          selected_dam = NULL,
+          params. = par
+        )
       })
-      
       
       vals <- m_calculate_values_for_box(predactu = predreact()$pred$predactu, 
                                          predscenario = predreact()$pred$predallzero,
@@ -119,6 +123,7 @@ observeEvent(
                                            density = vals$mean_density_scenario, # this is prisine
                                            pred_n = vals$Njuv_scenario  # this is prisine
                          )))
+      
       output$value_boxes_montepomi <- renderUI({
         box_density <- value_box(
           title = "GAIN DE DENSITE",
@@ -168,7 +173,7 @@ observeEvent(
 # Setting up a listener for secteur
 # The montepomi code is identical to espece...
 observeEvent(eventExpr = input$selectize_bassin, ignoreInit = TRUE, ignoreNULL = FALSE, 
-             handlerExpr ={
+             handlerExpr = {
                par <- isolate(params())
                cat("run input$selectize_secteur \n")
                validate(need(status$connectOK, "Pas de connexion"))
@@ -181,7 +186,7 @@ observeEvent(eventExpr = input$selectize_bassin, ignoreInit = TRUE, ignoreNULL =
                  # first load the dataset corresponding to the whole area.
                  path <- file.path(ddatawd,
                                    paste0("dataset_", par$species,"_", par$year,".Rdata"))
-                 if (! file.exists(path)) stop(paste("the dataset", path, "has not been created, creating it now
+                 if (!file.exists(path)) stop(paste("the dataset", path, "has not been created, creating it now
                                         need to run the test_shiny_server.Rmd with appropriate params"))
                  load(path)
                  resinit$dataset <- dataset
@@ -190,31 +195,30 @@ observeEvent(eventExpr = input$selectize_bassin, ignoreInit = TRUE, ignoreNULL =
                  # et contenant des predictions pour tous les barrages a zero et dans la situation actuelle
                  #  voir test_shiny_server
                  # the files contains predactu and predzero
-                 path <- file.path(ddatawd,
-                                   paste0("pred_", par$species,"_", par$year,".Rdata"))
+                 path <- file.path(ddatawd, paste0("pred_", par$species,"_", par$year,".Rdata"))
                  
-                 if (! file.exists(path)) stop(paste("the dataset", path, "has not been created, creating it now
+                 if (!file.exists(path)) stop(paste("the dataset", path, "has not been created, creating it now
                                         need to run the test_shiny_server.Rmd with appropriate params"))
                  load(path)
                  # Assigning reactiveVal
-                 predreact(list("resinit" = resinit, "pred" = pred, "basin"= par$sous_bassin))
-                 
+                 predreact(list("resinit" = resinit, "pred" = pred, "basin" = par$sous_bassin))
                } else { # selection d'un bassin
                  finished_subasin_load(FALSE)
                  show_spinner()
                  # running with current dams
                  notify_info(sprintf("Calcul cumuls ouvrage pour : %s", params()$sous_bassin))
-                 ll <-m_calculate_scenario_zero(dam_rios, 
+                 ll <- m_calculate_scenario_zero(dam_rios, 
                                                 predreact(),  
-                                                isolate(params()),
+                                                par,
                                                 status)
                  predreact(ll)
                  finished_subasin_load(TRUE)
                  hide_spinner()
                } # end else 
+               
                layer_data <- m_create_layer_data(.result_per_dam = result_per_dam, 
                                                  .dam_rios_shp = dam_rios_shp, 
-                                                 .params = isolate(params()),
+                                                 .params = par,
                                                  predreact())
                dam_layer(layer_data$dam_layer)
                dam_data(layer_data$dam_data)
@@ -224,32 +228,38 @@ observeEvent(eventExpr = input$selectize_bassin, ignoreInit = TRUE, ignoreNULL =
                  m <- m_mapview_dam(
                    layer. = dam_layer(),
                    dark_mode = input$dark_mode,
-                   dam_mode ="individual_dam_effect")
+                   dam_mode = "individual_dam_effect")
                  m@map
                }
                )
                
                output$tableau_ouvrage_rank <- renderDT({
                  # If the initiation has not been done, resinit is still just a list...
-                 fun_tableau_ouvrage_rank(layer_data$resinitwithsize,
-                                          selected_dam=NULL, 
-                                          params.=params())
+                 fun_tableau_ouvrage_rank(layer_data$resinitwithpop_gain,
+                   selected_dam = NULL,
+                   params. = params()
+                 )
                })
                
 
                vals <- m_calculate_values_for_box(predactu = predreact()$pred$predactu, 
                                                   predscenario = predreact()$pred$predallzero,
                                                   dam_layer = dam_layer())
-               list_scenario(list(scenario_0 = list(name = "actuel",
-                                                    pred = predreact()$pred$predactu, 
-                                                    density = vals$mean_density_actu, 
-                                                    pred_n = vals$Njuv_actu),
-                                  #pristine is the first scenario tested in server_mont_1
-                                  scenario_1 = list(name= "pristine",
-                                                    pred = predreact()$pred$predallzero,
-                                                    density = vals$mean_density_scenario, # this is prisine
-                                                    pred_n = vals$Njuv_scenario  # this is prisine
-                                  )))
+               list_scenario(list(
+                 scenario_0 = list(
+                   name = "actuel",
+                   pred = predreact()$pred$predactu,
+                   density = vals$mean_density_actu,
+                   pred_n = vals$Njuv_actu
+                 ),
+                 # pristine is the first scenario tested in server_mont_1
+                 scenario_1 = list(
+                   name = "pristine",
+                   pred = predreact()$pred$predallzero,
+                   density = vals$mean_density_scenario, # this is prisine
+                   pred_n = vals$Njuv_scenario # this is prisine
+                 )
+               ))
                
                output$value_boxes_montepomi <- renderUI({
                  box_density <- value_box(

@@ -12,10 +12,10 @@ fun_tableau_ouvrage_rank <- function(resinit, selected_dam =NULL, params.){
       by = join_by(ob_id)
     ) 
   table_dam <- table_dam  |>	
-    arrange(desc(size)) |>
+    arrange(desc(pop_gain)) |>
     select(id_original,
            op_placename,
-           size, 
+           pop_gain, 
            rank_dist,
            perc_flow, 
            rank,
@@ -32,7 +32,7 @@ fun_tableau_ouvrage_rank <- function(resinit, selected_dam =NULL, params.){
            commentaire_maj_h_chute) |>	
     rename("Ouvrage"="op_placename",
            "Code ROE" ="id_original",
-           "Production Juv"= "size",
+           "Production Juv"= "pop_gain",
            "hauteur" ="po_obstruction_height", 
            "Hauteur pred."="hpred")	
     DT::datatable(

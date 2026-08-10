@@ -4,9 +4,9 @@
 #'  contain the whole area or be reduced to a sub-basin
 #' @param dam_rios_shp. A dam rios object with the shpdam slot filled.
 #' @param param. The list of parameters
-#' @param size boolean
+#' @param pop_gain boolean, is the pop_gain from dam removal to be included in layer ?
 
-m_create_dam_layer <- function(dam_rios_sub.,  dam_rios_shp., params., size = FALSE) {
+m_create_dam_layer <- function(dam_rios_sub.,  dam_rios_shp., params., pop_gain = FALSE) {
   
   layer <- dam_rios_shp.@shpdam |>
     st_transform(crs = 4326) |>
@@ -23,7 +23,7 @@ m_create_dam_layer <- function(dam_rios_sub.,  dam_rios_shp., params., size = FA
       by = join_by(ob_id)
     ) 
   layer$id <- seq_len(nrow(layer))
-  if (size){
+  if (pop_gain){
     layer <- layer |>
       select(
         id,
@@ -35,7 +35,7 @@ m_create_dam_layer <- function(dam_rios_sub.,  dam_rios_shp., params., size = FA
         po_presence_pass,
         googlemapscoods,
         source_h_chute,
-        size)
+        pop_gain)
   }  else {
     layer <- layer |>
       select(

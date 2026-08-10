@@ -8,7 +8,7 @@ format:
 editor: visual
 params:
   server: "distant"  #localhost
-  species: "sat" 
+  species: "ala" 
   year: 2022
   var: 
   - "cs_height_10_pco30"
@@ -146,28 +146,48 @@ source(file.path(eda_model_path,"S4/BaseEdaRiosRiversegmentsDbeel.R"))
 source(file.path(eda_model_path,"S4/BaseEdaRiosRiversegmentsDbeelSilver.R"))
 source(file.path(eda_model_path,"S4/BaseEdaRiosRiversegmentsDamTurb.R"))
 # this one will be necessary in shiny repos so we keep it here ...
-if (params$server == "localhost"){
-  options(eda.dbname= "eda2.3",
-          eda.host= "localhost",
-          eda.password= passwordlocal,
-          eda.user= userlocal,
-          eda.port= 5432)
+if (params$server == "localhost") {
+  options(
+    eda.dbname = "eda2.3",
+    eda.host = "localhost",
+    eda.password = passwordlocal,
+    eda.user = userlocal,
+    eda.port = 5432
+  )
 } else {
   if (!exists("mainpass")) stop("mainpass must be provided, configure R at startup")
-  options(eda.dbname= "eda2.3",
-      eda.host= decrypt_string(hostdistant, mainpass),
-      eda.password= decrypt_string(passworddistant, mainpass),
-      eda.user= decrypt_string(userdistant, mainpass),
-      eda.port= 5432 )
-} 
+  # this is to test where we are in cedric's server
+  test_internal <- function() {
+    status <- system2("ping", args = c(" 10.1.128.16"), stdout = FALSE, stderr = FALSE)
+    return(status == 0)
+  }
 
-con <- dbConnect(Postgres(), 
-    dbname="eda2.3", 
-    host=getOption("eda.host"),
-    port=getOption("eda.port"), 
-    user= getOption("eda.user"), 
-    password= getOption("eda.password"))
 
+  if (test_internal()) {
+    options(
+      eda.dbname = "eda2.3",
+      eda.host = "10.1.128.16",
+      eda.password = decrypt_string(passworddistant, mainpass),
+      eda.user = decrypt_string(userdistant, mainpass),
+      eda.port = 5432
+    )
+  } else {
+    options(
+      eda.dbname = "eda2.3",
+      eda.host = decrypt_string(hostdistant, mainpass),
+      eda.password = decrypt_string(passworddistant, mainpass),
+      eda.user = decrypt_string(userdistant, mainpass),
+      eda.port = 5432
+    )
+  }
+}
+con <- dbConnect(Postgres(),
+  dbname = "eda2.3",
+  host = getOption("eda.host"),
+  port = getOption("eda.port"),
+  user = getOption("eda.user"),
+  password = getOption("eda.password")
+)
 
 lff <- list.files(file.path(eda_model_path,"eda_devalpomi/shinypomi/R"),pattern="*.R$", full.names=TRUE, 
                   ignore.case=TRUE)
@@ -515,12 +535,12 @@ dam_riosr <- resinit$dam_rioss
   
 dam_riosr@datadam <-  left_join(resinit$dam_rioss@datadam,
           result_per_dam |> select(ob_id,rank_dist,perc_flow,rank, delta),
-          join_by(ob_id)) |> rename(size = delta)
+          join_by(ob_id)) |> rename(pop_gain = delta)
 
 dam_layer <- m_create_dam_layer(
     dam_rios_sub. = dam_riosr,
     dam_rios_shp. = dam_rios_shp,
-    size = TRUE)
+    pop_gain = TRUE)
 
 m2 <- m_mapview_dam(
     layer. = dam_layer,
