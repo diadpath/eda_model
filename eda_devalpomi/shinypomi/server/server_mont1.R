@@ -82,7 +82,7 @@ observeEvent(
         hide_spinner()
       } # end else 
       # layer_data corresponds to subbasin or whole basin
-      layer_data <- m_create_layer_data(.result_per_dam = result_per_dam,
+      layer_data <- m_create_layer_data(.result_per_dam = result_per_dam[[par$species]],
                                         .dam_rios_shp = dam_rios_shp,
                                         .params = par,
                                         predreact())
@@ -216,7 +216,7 @@ observeEvent(eventExpr = input$selectize_bassin, ignoreInit = TRUE, ignoreNULL =
                  hide_spinner()
                } # end else 
                
-               layer_data <- m_create_layer_data(.result_per_dam = result_per_dam, 
+               layer_data <- m_create_layer_data(.result_per_dam = result_per_dam[[par$species]], 
                                                  .dam_rios_shp = dam_rios_shp, 
                                                  .params = par,
                                                  predreact())

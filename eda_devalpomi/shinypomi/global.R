@@ -263,7 +263,9 @@ calculation_code_table <- structure(list(`type calculation` = c("Full", "Supleme
 
 load(file = file.path(ddatawd, "dam_rios.Rdata"))
 load(file = file.path(ddatawd,"dam_rios_shp.Rdata")) # TODO check if can be simplified
-load(file = file.path(ddatawd, "result_per_dam.Rdata")) # for rank 1 2 3 individual effect of the most important dams
+#this one is generated in individual_dam_effect.qmd
+load(file = file.path(ddatawd, "result_per_dam_sp.Rdata")) # for rank 1 2 3 individual effect of the most important dams
+# TODO other species
 load(file.path(ddatawd, "rn.Rdata")) # rn
 load(file = file.path(ddatawd, "rrp.Rdata")) # predictions of height
 # There is just one model habitat
