@@ -461,7 +461,8 @@ system.time(predallzero <- m_predict_dam_effect(
 
 save(predallzero, predactu, file = file.path(ddatawd,
                           paste0("pred_", params$species,"_", params$year,".Rdata")))
-save(datasetallzero, datasetinit,  file = file.path(ddatawd,paste0("dataset_",params$species,"_", params$year,".Rdata")))
+save(datasetallzero, file = file.path(ddatawd, paste0("datasetallzero_", params$species, "_", params$year, ".Rdata")))
+save(datasetinit, file = file.path(ddatawd, paste0("datasetinit_", params$species, "_", params$year, ".Rdata")))
 save(resinit, file = file.path(ddatawd,paste0("resinit_",params$species,"_", params$year,".Rdata"))) # resinit contains dataset, dam_rioss, and rrps.
 save(predallzero, file = file.path(ddatawd, paste0("predallzero_", params$species,"_", params$year,".Rdata")))
 ```

@@ -1,6 +1,6 @@
 #' this function will plot the dams, intended to be used in conjunction
 #' with other pviews
-#' @note if radius = TRUE then layer must have a column size
+#' @note if radius = TRUE then layer must have a column pop_gain
 #' @param layer. The layer of dams produced by `m_create_layer_data`
 #' @param dark_mode "light" or "dark"
 #' @param dam_mode  One of "scenario" (provide a table with modified dams),  "individual_dam_effect", "cluster"
@@ -16,9 +16,9 @@
     if (!is.null(tab_scenario) & dam_mode == "individual_dam_effect") stop("provide a tab_scenario (selected_dam()) if dam_mode = scenario")
     radius <- dam_mode == "individual_dam_effect"
     layer <- layer.
-    if (radius & !"size" %in% colnames(layer)) {
-      stop("With radius set to TRUE, layer must have a column named size")
-      layer$size <- NA # for getcolor to always work below
+    if (radius & !"pop_gain" %in% colnames(layer)) {
+      stop("With radius set to TRUE, layer must have a column named pop_gain")
+      layer$pop_gain <- NA # for getcolor to always work below
     }
     getlabel <- function(layer, .radius) {
       if (! .radius){
@@ -56,7 +56,7 @@
             layer$hpred,
             layer$source_h_chute,
             layer$po_presence_pass,
-            layer$size
+            layer$pop_gain
           )) |>
           pull(label)
         }
@@ -64,20 +64,20 @@
     getcolor <- function(layer, .radius) {
       if (.radius){
       mapply(
-        FUN = function(pres, h, size) {
+        FUN = function(pres, h, pop_gain) {
           if (h == 0) {
-            ifelse (is.na(size), "blue","cyan")
+            ifelse (is.na(pop_gain), "blue","cyan")
           } else if (pres & !is.na(pres)) {
-            ifelse (is.na(size), "darkgreen","limegreen")
+            ifelse (is.na(pop_gain), "darkgreen","limegreen")
           } else if (!pres & !is.na(pres)) {
-            ifelse (is.na(size),"red","orange")
+            ifelse (is.na(pop_gain),"red","orange")
           } else {
-            ifelse (is.na(size),"grey","black")
+            ifelse (is.na(pop_gain),"grey","black")
           }
         },
         layer$po_presence_pass,
         layer$hpred,
-        layer$size
+        layer$pop_gain
       )
     } else {
       mapply(
@@ -103,8 +103,8 @@
     
     if (dam_mode == "individual_dam_effect"){
  
-      layer$size = 1+log(layer$size+1) #  range 1-13
-      layer$size[is.na(layer$size)] <- 0.01
+      layer$pop_gain = 1+log(layer$pop_gain+1) #  range 1-13
+      layer$pop_gain[is.na(layer$pop_gain)] <- 0.01
     leaflet_map <- leaflet::leaflet() |>
       leaflet::addProviderTiles(switch(dark_mode,
                                        "dark" = leaflet::providers$CartoDB.DarkMatter,
@@ -115,7 +115,7 @@
         data = layer,
         popup = ~label,
         color = ~color,
-        radius = ~size,
+        radius = ~pop_gain,
         layerId = ~id
       ) |>
       leaflet::addLegend(

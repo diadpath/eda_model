@@ -8,11 +8,10 @@ format:
 editor: visual
 params:
   server: "distant"  #localhost
-  species: "sat" 
+  species: "ala" #sat
   year: 2022
   var: 
-  - "cs_height_10_pco30"
-  - "cs_height_14_p"
+  - "cs_height_08_co30" # ala # sat "cs_height_10_pco30"  # sat "cs_height_14_p"
   dam_rios: dam_rios_p_sp # dam_rios_p_ang
   perc_flow: 0.4
   max_rank_dist: 100
@@ -31,7 +30,7 @@ $$\Delta N_{bv, d_i} = Nact_{juv}(bv)-N_{juv}(bv,d_i)=f(bv) - f(bv,d_i=0)$$ The 
 #| echo: FALSE
 #| eval: FALSE
 
-# this is only necessary in eclipse, Rstudio or vscodium should down
+# this is only necessary in eclipse, Rstudio or vscodium should down these are for sat
 params <- list(server="distant",
 species="sat",
 year=2022,
@@ -96,7 +95,7 @@ if(getUsername() == 'marion.legrand') {
   eda_model_path <- "C:/workspace/eda_model"
   montepomi_path <- "C:/workspace/montepomi/"
 }
-ddatawd <- file.path(eda_model_path,"eda_devalpomi/shinypomi/data")
+ddatawd <- file.path(eda_model_path,"eda_devalpomi/shinypomi/shinydata")
 setGeneric("loaddb",def=function(object,...) standardGeneric("loaddb"))
 setGeneric("loaddb2",def=function(object,...) standardGeneric("loaddb2"))
 setGeneric("loadrdata",def=function(object,...) standardGeneric("loadrdata"))
@@ -146,28 +145,48 @@ source(file.path(eda_model_path,"S4/BaseEdaRiosRiversegmentsDbeel.R"))
 source(file.path(eda_model_path,"S4/BaseEdaRiosRiversegmentsDbeelSilver.R"))
 source(file.path(eda_model_path,"S4/BaseEdaRiosRiversegmentsDamTurb.R"))
 # this one will be necessary in shiny repos so we keep it here ...
-if (params$server == "localhost"){
-  options(eda.dbname= "eda2.3",
-          eda.host= "localhost",
-          eda.password= passwordlocal,
-          eda.user= userlocal,
-          eda.port= 5432)
+if (params$server == "localhost") {
+  options(
+    eda.dbname = "eda2.3",
+    eda.host = "localhost",
+    eda.password = passwordlocal,
+    eda.user = userlocal,
+    eda.port = 5432
+  )
 } else {
   if (!exists("mainpass")) stop("mainpass must be provided, configure R at startup")
-  options(eda.dbname= "eda2.3",
-      eda.host= decrypt_string(hostdistant, mainpass),
-      eda.password= decrypt_string(passworddistant, mainpass),
-      eda.user= decrypt_string(userdistant, mainpass),
-      eda.port= 5432 )
-} 
+  # this is to test where we are in cedric's server
+  test_internal <- function() {
+    status <- system2("ping", args = c(" 10.1.128.16"), stdout = FALSE, stderr = FALSE)
+    return(status == 0)
+  }
 
-con <- dbConnect(Postgres(), 
-    dbname="eda2.3", 
-    host=getOption("eda.host"),
-    port=getOption("eda.port"), 
-    user= getOption("eda.user"), 
-    password= getOption("eda.password"))
 
+  if (test_internal()) {
+    options(
+      eda.dbname = "eda2.3",
+      eda.host = "10.1.128.16",
+      eda.password = decrypt_string(passworddistant, mainpass),
+      eda.user = decrypt_string(userdistant, mainpass),
+      eda.port = 5432
+    )
+  } else {
+    options(
+      eda.dbname = "eda2.3",
+      eda.host = decrypt_string(hostdistant, mainpass),
+      eda.password = decrypt_string(passworddistant, mainpass),
+      eda.user = decrypt_string(userdistant, mainpass),
+      eda.port = 5432
+    )
+  }
+}
+con <- dbConnect(Postgres(),
+  dbname = "eda2.3",
+  host = getOption("eda.host"),
+  port = getOption("eda.port"),
+  user = getOption("eda.user"),
+  password = getOption("eda.password")
+)
 
 lff <- list.files(file.path(eda_model_path,"eda_devalpomi/shinypomi/R"),pattern="*.R$", full.names=TRUE, 
                   ignore.case=TRUE)
@@ -187,6 +206,7 @@ The dam ranking is done on all dams, and the rank according to the distance to t
 #| message: FALSE
 #| results: 'hide'
 
+# this only needs to be run once 
 
 load(file.path(ddatawd, "rna.Rdata"))
 load(file.path(ddatawd, "rn.Rdata"))
@@ -233,9 +253,9 @@ ranked_final$perc_flow[is.na(ranked_final$perc_flow)] <- 1
 
 # Dam effect
 
-Ranked_final is all the dams where the min_rank over the distanceseaouvragem, which accounts for the distance to the sea an the position of the dam in the segment. In the dataset, the percentage of flow is calculated. For the calculations data are grouped by seaidsegment.
+Ranked_final is all the dams corresponding to the min_rank over the distanceseaouvragem. Distanceseaouvragem accounts for the distance to the sea an the position of the dam in the segment. In the dataset, the percentage of flow is calculated. For the calculations data are grouped by seaidsegment.
 
-Only dams where rank \> 10 or flow \> 50 % of the flow of the basin are selected. The calculation starts with the actual situation. Then all dams of rank 1 are removed (height set to zero), same for all dams of rank 2 ... The calculation stops when the total gain of dam removal (in juvenile production) is less than 1 % of the total production of the basin.
+Only dams where rank \< 10 or flow \> 50 % of the flow of the basin are selected. The calculation starts with the actual situation. Then all dams of rank 1 are removed (height set to zero), same for all dams of rank 2 ... The calculation stops when the total gain of dam removal (in juvenile production) is less than 1 % of the total production of the basin.
 
 In practice, only the basins where there is at least one dam (with rank ==1) are selected.
 
@@ -243,11 +263,11 @@ In practice, only the basins where there is at least one dam (with rank ==1) are
 
 `ll_res[["rank0"]][["dams_rios"]]` is the initial dataset.
 
-We start generate the dataset with `fn_dataset_model_basin_scenario` and then calculate the juvenile prediction using `m_predict_dam_effect`. The first time, there is no dataset passed to .tab_scenario, the table which passes dam with new heights (here zero).
+We start generating the dataset with `fn_dataset_model_basin_scenario` and then calculate the juvenile prediction using `m_predict_dam_effect`. The first time, there is no dataset passed to .tab_scenario. .tab_scenario is the table which passes dam with new heights (here zero).
 
 Then we load all dams of rank1, all dams of rank2, in turn we set them to zero. A table called `table_zeroed` is created to do.
 
-In each basin, we calculate `prod_basin = sum(pred_n)` the juvenile production, we then compare it tothe production of the basin `prod_basin` when all dams are normal stored in `ll_res[["rank0"]][["pred_basin"]]`. This is the delta.
+In each basin, we calculate `prod_basin = sum(pred_n)` the juvenile production, we then compare it to the production of the basin `prod_basin` when all dams are in their current condition, stored in `ll_res[["rank0"]][["pred_basin"]]`. This is the delta.
 
 `ll_res[["rankì"]][["result_per_dam"]]` has columns `rank, prod_basin, prod_basin0, and delta`
 
@@ -277,10 +297,11 @@ model_gamma_string <- switch(
   "ala" = NULL,
   "lpm" = NULL
 )
-load(file.path(ddatawd, model_gamma_string))
+if (!is.null(model_gamma_string)) {
+  load(file.path(ddatawd, model_gamma_string))
 model_gamma <- get(gsub(".Rdata", "", model_gamma_string))
 rm("model_gamma_string")
-# TODO remove msat_lb_glm_gammafinal
+}
 model_delta_string <- switch(
   params$species,
   "sat" = "msat_lb_glm_deltafinal.Rdata",
@@ -295,18 +316,29 @@ model_habitat <- readRDS(file.path(ddatawd, "model_beta_bayesmprior3slope3.rds")
 
 # generate a  dataset for init values  -----------------
 
+selected_basins <- ranked_select[ranked_select$rank == 1, 
+                                 "seaidsegment",
+                                 drop = TRUE]
 
-
-
-selected_basins <- ranked_select[ranked_select$rank == 1, "seaidsegment", drop =
-                                   TRUE]
+# this one is loaded with load(file = file.path(ddatawd, paste0("dataset_", params$species,"_", params$year,".Rdata")))
+# dataset <- fn_dataset_model(
+#   .species = params$species,
+#   .path = ddatawd,
+#   .con = con,
+#   .year = params$year,
+#   .dam_rios = "dam_rios",
+#   .rrp = "rrp",
+#   .reload = TRUE,
+#   .var = params$var
+# )
 resinit <- fn_dataset_model_basin_scenario(
-  .sub_basin = selected_basins,
-  .tab_scenario = NULL,
-  .var = params$var,
-  .dam_rios = dam_rios,
-  .rrp = rrp
-)
+   .species = params$species,
+   .sub_basin = NULL,
+   .tab_scenario = NULL,
+   .var = params$var,
+   .dam_rios = dam_rios,
+   .rrp = rrp
+ )
 
 datasetinit <- resinit$dataset
 damriosinit <- resinit$dam_rioss
@@ -322,7 +354,7 @@ system.time(
     .predict_habitat = TRUE,
     .initial_pred = NULL
   )
-)
+) # ala 0.03
 
 # calculate dataset for each rank on all basins.
 # res0 containts predactu and dam_riosss
@@ -376,6 +408,7 @@ for (i in 1:max(ranked_select$rank)) {
   stopifnot(sum(duplicated(table_zeroed$id_original)) == 0)
   
   res_zeroed_rank <- fn_dataset_model_basin_scenario(
+    .species = params$species,
     .sub_basin = selected_basins,
     .tab_scenario = table_zeroed,
     .var = params$var,
@@ -390,17 +423,21 @@ for (i in 1:max(ranked_select$rank)) {
   # On sauve la liste
   ll_res[[paste0("rank", i)]][["dataset"]] <-  res_zeroed_rank$dataset
   
-  
+  var_zero <- paste0(params$var[1],"_zero")
+  # a bit tricky below I only use the first params$var as 
+  # for salmon only the first variable lowers the height when there is a pass
+  # TODO check for lpm and ang
+  # should be cs_height_10_pco30_zero for salmon
    segments_with_lower_dams <- res_zeroed_rank$dataset |> 
-        select(idsegment,cs_height_10_pco30)|>
-        rename  (cs_height_10_pco30_zero=cs_height_10_pco30) |>
-        left_join(datasetinit |> select(idsegment, cs_height_10_pco30)) |>
-        mutate(deltahcum = cs_height_10_pco30 - cs_height_10_pco30_zero) |>
-        filter(deltahcum !=0)
+        select(idsegment, !!!params$var[1]) |>
+        rename(!!var_zero := all_of(params$var[1])) |>
+        left_join(datasetinit |> select(idsegment, !!!params$var[1])) |>
+        mutate(deltahcum := .data[[params$var[1]]] - .data[[!!var_zero]]) |>
+        filter(deltahcum != 0)
    
    cat(sprintf("%s segments avec hauteur cum diminuée, hauteur enlevée %s m\n", nrow(segments_with_lower_dams),round(sum(segments_with_lower_dams$deltahcum))))
                                                        
-   
+  # ala 3152 segments avec hauteur cum diminuée, hauteur enlevée 7344 m 
    
   
   # Prediciton, sur un dataset qui peut etre reduit a quelques bassins
@@ -456,7 +493,7 @@ for (i in 1:max(ranked_select$rank)) {
 
   pourcent_gain = sum(ll_res[[paste0("rank", i)]][["result_per_dam"]][["delta"]])/ 
     sum(ll_res[[paste0("rank", i)]][["result_per_dam"]][["prod_basin0"]]) *100
-  cat(sprintf("Le pourcentage de gain est %s \n", pourcent_gain))  
+  cat(sprintf("Le pourcentage de gain est %.3f \n", pourcent_gain))  
   #if (pourcent_gain_prev == pourcent_gain) break
   pourcent_gain_prev <- pourcent_gain
   #if (pourcent_gain < 0.01) break
@@ -465,35 +502,22 @@ for (i in 1:max(ranked_select$rank)) {
  
   gc()
 }
-save(ll_res, file = file.path(ddatawd, "list_rank_pred.Rdata"))
+save(ll_res, file = file.path(ddatawd, paste0("list_rank_pred_",params$species,".Rdata")))
 
  #The two last dams are not the Loire
  #rna\[rna\$idsegment %in% ll_res\[\["rank38"\]\]\[\["delta"\]\]\$seaidsegment,\]\$name
- "le gouet de sa source a la mer \[J15\]"
- "le leguer de sa source ala mer & cotiers du leguer au rau du coat tredrez (c) \[J22\]"
+ #"le gouet de sa source a la mer \[J15\]"
+ #"le leguer de sa source ala mer & cotiers du leguer au rau du coat tredrez (c) \[J22\]"
 
 #rna\[rna\$idsegment %in% ll_res\[\["rank20"\]\]\[\["delta"\]\]\$seaidsegment,c("name", "seaidsegment")\]
 #rna\[rna\$idsegment %in% "FR225995",c("name", "seaidsegment")\]
 ```
 
-
-
-
 Using the list produced in the previous dataset, we join all dams with their effect The list is structured as `ll_res$ranki$dataset` - The basin production `ll_res$ranki$delta`
 
-        
-Je comprends pas pourquoi delta est négatif.
-FR200226
-cs_height_10_pco30 11.230582
-FR200090    1.483707e+04    1.826522e+04    -3.428150e+03
-> sum(ll_res$rank80$dataset$cs_height_10_pco30)
+Je comprends pas pourquoi delta est négatif. FR200226 cs_height_10_pco30 11.230582 FR200090 1.483707e+04 1.826522e+04 -3.428150e+03 \> sum(ll_res$rank80$dataset$cs_height_10_pco30)
 [1] 1698670
-> sum(ll_res$rank0$dataset$cs_height_10_pco30)
-[1] 0
-> sum(ll_res$rank0$dams_rios@data$cs_height_10_pco30)
-[1] 1772812
-
-
+> sum(ll_res$rank0$dataset$cs_height_10_pco30) \[1\] 0 \> sum(ll_res$rank0$dams_rios\@data\$cs_height_10_pco30) \[1\] 1772812
 
 ```{r}
 #| label: summary_indiv_dam_effect
@@ -503,27 +527,35 @@ FR200090    1.483707e+04    1.826522e+04    -3.428150e+03
 #| message: FALSE
 #| results: 'hide'
 
-load(file = file.path(ddatawd, "list_rank_pred.Rdata")) # named ll_res
+load(file = file.path(ddatawd, paste0("list_rank_pred_",params$species,".Rdata"))) # named ll_res
 load(file=file.path(ddatawd,"dam_rios_shp.Rdata"))
 # We bind all rows from the result_per_dam sub elements
 result_per_dam <- bind_rows(sapply(ll_res, function(X) X$result_per_dam)) %>%
   arrange(desc(delta))
-save(result_per_dam, file= file.path(ddatawd, "result_per_dam.Rdata"))
-result_per_dam$delta[result_per_dam$delta <0 ]
+save(result_per_dam, file= file.path(ddatawd, paste0("result_per_dam_",params$species,".Rdata")))
+result_per_dam$delta[result_per_dam$delta <0 ] # numeric(0)
 # results for dam_rios
 dam_riosr <- resinit$dam_rioss
   
 dam_riosr@datadam <-  left_join(resinit$dam_rioss@datadam,
           result_per_dam |> select(ob_id,rank_dist,perc_flow,rank, delta),
-          join_by(ob_id)) |> rename(size = delta)
+          join_by(ob_id)) |> rename(pop_gain = delta)
 
 dam_layer <- m_create_dam_layer(
     dam_rios_sub. = dam_riosr,
     dam_rios_shp. = dam_rios_shp,
-    size = TRUE)
+    pop_gain = TRUE,
+    params.= params)
 
 m2 <- m_mapview_dam(
     layer. = dam_layer,
-    dark_mode = "dark")
+    dark_mode = "dark",
+    dam_mode = "individual_dam_effect")
 m2
 ```
+
+\`\`\`{r} #\| label: all_species #\| eval: TRUE #\| echo: TRUE #\| warning: FALSE #\| message: FALSE #\| results: 'hide'
+
+# once I have a run with all species create a big list
+
+load(file = file.path(ddatawd, "result_per_dam_sat.Rdata")) \# for rank 1 2 3 individual effect of the most important dams result_per_dam_sp \<- list("sat"= result_per_dam) load(file = file.path(ddatawd, "result_per_dam_ala.Rdata")) \# for rank 1 2 3 individual effect of the most important dams result_per_dam_sp\[\["ala"\]\] \<- result_per_dam save(result_per_dam_sp, file= file.path(ddatawd, paste0("result_per_dam_sp.Rdata")))
