@@ -18,7 +18,7 @@ params <- reactive({
     var = case_when(input$selectize_espece =="sat" ~ c("cs_height_10_pco30","cs_height_14_p"),
                     input$selectize_espece =="eel" ~ "TODO",
                     input$selectize_espece =="ala" ~ "cs_height_08_co30",
-                    input$selectize_espece =="ala" ~ "TODO"),
+                    input$selectize_espece =="lpm" ~ "TODO"),
     dam_rios = ifelse(input$selectize_espece =="eel", "dam_rios_p_ang","dam_rios_p_sp"))
 })
 
@@ -77,13 +77,13 @@ load_database <- function(serveur_postgres, status) {
               eda.user= decrypt_string(userdistant, mainpass),
               eda.port= 5432 )
     } else {
-      warning("No ping to internal server")
-      options(eda.dbname= "eda2.3",
-              eda.host= decrypt_string(hostdistant, mainpass),
-              eda.password= decrypt_string(passworddistant, mainpass),
-              eda.user= decrypt_string(userdistant, mainpass),
-              eda.port= 5432 )
-      if (!test_host(decrypt_string(hostdistant, mainpass))) warning("No ping to external server")
+      stop("No ping to internal server")
+      # options(eda.dbname= "eda2.3",
+      #         eda.host= decrypt_string(hostdistant, mainpass),
+      #         eda.password= decrypt_string(passworddistant, mainpass),
+      #         eda.user= decrypt_string(userdistant, mainpass),
+      #         eda.port= 5432 )
+      # if (!test_host(decrypt_string(hostdistant, mainpass))) warning("No ping to external server")
     } 
 
   } 
