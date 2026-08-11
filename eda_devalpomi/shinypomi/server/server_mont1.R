@@ -36,7 +36,7 @@ observeEvent(
     
         path <- file.path(ddatawd,
                           paste0("dataset_", par$species,"_", par$year,".Rdata"))
-        if (! file.exists(path)) stop(paste("the dataset", path, "has not been created, creating it now need to run the test_shiny_server.Rmd with appropriate params"))
+        if (!file.exists(path)) stop(paste("the dataset", path, "has not been created, creating it now need to run the test_shiny_server.Rmd with appropriate params"))
         load(path)
         # dataset est le jeu de données des valeurs par segment hydrographique.
         # Il contient les cumuls de hauteurs sélectionnés dans les modèles.
@@ -82,13 +82,13 @@ observeEvent(
         hide_spinner()
       } # end else 
       # layer_data corresponds to subbasin or whole basin
-      layer_data <- m_create_layer_data(.result_per_dam = result_per_dam[[par$species]],
+      layer_data <- m_create_layer_data(.result_per_dam = result_per_dam_sp[[par$species]],
                                         .dam_rios_shp = dam_rios_shp,
                                         .params = par,
                                         predreact())
       dam_layer(layer_data$dam_layer)
       dam_data(layer_data$dam_data)
-
+        
       
       output$carte_ouvrage_actu <- renderLeaflet({
         m <- m_mapview_dam(
@@ -216,7 +216,7 @@ observeEvent(eventExpr = input$selectize_bassin, ignoreInit = TRUE, ignoreNULL =
                  hide_spinner()
                } # end else 
                
-               layer_data <- m_create_layer_data(.result_per_dam = result_per_dam[[par$species]], 
+               layer_data <- m_create_layer_data(.result_per_dam = result_per_dam_sp[[par$species]], 
                                                  .dam_rios_shp = dam_rios_shp, 
                                                  .params = par,
                                                  predreact())

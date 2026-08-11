@@ -75,7 +75,7 @@ observeEvent(input$bouton_gen_rapport_mont3, {
     predreact(predscenario) # replace the reactive dataset with the current scenario
     
     layer_data <- m_create_layer_data(
-      .result_per_dam = result_per_dam[[par$species]],
+      .result_per_dam = result_per_dam_sp[[par$species]],
       .dam_rios_shp = dam_rios_shp,
       .params = isolate(params()),
       pred = predscenario

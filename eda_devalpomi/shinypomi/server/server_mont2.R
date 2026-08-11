@@ -369,7 +369,7 @@ observeEvent(input$button_mont2_calcul, {
   #  Layer data is calculated with resinit so dam_layer will be created using resinit
   predreact(predscenario) # replace the reactive dataset with the current scenario
   layer_data <- m_create_layer_data(
-    .result_per_dam = result_per_dam[[par$species]],
+    .result_per_dam = result_per_dam_sp[[par$species]],
     .dam_rios_shp = dam_rios_shp,
     .params = isolate(params()),
     pred = predscenario
