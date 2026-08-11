@@ -2068,15 +2068,15 @@ setMethod(
 	  } else {
 		  load(file = str_c(ddatawd, "hpp_layer.Rdata"))
 	  }
-		
-	 if (!file.exists(str_c(ddatawd, "mortouvrage_layer.Rdata"))|reload) {
-		  mortouvrage_layer <-
+	 if (!file.exists(str_c(ddatawd, paste0("mortouvrage_layer_",species, ".Rdata")))|reload) {
+		  mortouvrage_layer <<-
 				  inner_join(hpp_layer,
-						  object@tablemortalitydam,
+						  select(object@tablemortalitydam,
+						         -any_of(names(hpp_layer)[!names(hpp_layer)%in% c("op_id" = "op_id_pere")])),
 						  by = c("op_id" = "op_id_pere"))
-	  save(mortouvrage_layer, file = str_c(ddatawd, "mortouvrage_layer.Rdata"))
+	  save(mortouvrage_layer, file = str_c(ddatawd, paste0("mortouvrage_layer_",species, ".Rdata")))
 	} else {
-	  load(file = str_c(ddatawd, "mortouvrage_layer.Rdata"))
+	  load(file = str_c(ddatawd, paste0("mortouvrage_layer_",species, ".Rdata")))
 	}
      
       if (any(duplicated(hpp_layer$op_id))) stop("duplicated op_id in hpp_layer")
@@ -2391,9 +2391,10 @@ setMethod(
 		
 		assign("mortouvrage_layer", mortouvrage_layer, envir = .GlobalEnv)
 		cat(
-				"Assigning dam mortality to the main environment, type `mortouvrage_layer` to get it \n"
+				"Assigning dam mortality to the main environment, type `mortouvrage_layer` and saving it to get it  \n"
 		)
-		
+		# save again with num column (for tables)
+		save(mortouvrage_layer, file = str_c(ddatawd, paste0("mortouvrage_layer_",species, ".Rdata")))
         #bv_layer$mort_rate <- 100 * bv_layer$mort_rate
         #				mortouvrage_layer$num2 <- 1:nrow(mortouvrage_layer)
         #				mortouvrage_layer$num2[!is.na(mortouvrage_layer$potential_nb_killed)&mortouvrage_layer$potential_nb_killed==0] <- NA
@@ -2457,7 +2458,7 @@ setMethod(
             ) +
             geom_sf(
                 data = mortouvrage_layer[mortouvrage_layer$mode == "unknown", ],
-                col = "i",
+                col = "paleturquoise",
                 alpha = 0.7,
                 inherit.aes = FALSE
             ) +

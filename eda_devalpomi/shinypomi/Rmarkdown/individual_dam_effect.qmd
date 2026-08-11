@@ -79,13 +79,13 @@ load_library("brms")             # Bayesian modeling through Stan
 load_library("tidybayes")        # Manipulate Stan objects in a tidy way
 load_library("broom")            # Convert model objects to data frames
 load_library("broom.mixed")      # Convert brms model objects to data frames
-load_library("cmdstanr")
+load_library("cmdstanr") # install.packages("cmdstanr", repos = c('https://stan-dev.r-universe.dev', getOption("repos")))
 load_library("posterior")
 load_library("bayesplot")
 load_library("mapview")
 load_library("glue")
 # packages for statistical models
-# install.packages("cmdstanr", repos = c('https://stan-dev.r-universe.dev', getOption("repos")))
+# 
 
 
 if(getUsername() == 'marion.legrand') {

@@ -29,7 +29,7 @@ library(histoslider)
 library(rlang)
 
 library(ggplot2)
-library(ggdark) # devtools::install_github("nsgrantham/ggdark")
+library(ggdark) # pak::pak("nsgrantham/ggdark")
 
 library(stringi) # stri_trans_general 
 library(stringr)
@@ -38,7 +38,7 @@ library(DBI)
 library(RPostgres)
 library(glue)
 # Bayesian preditions
-library(cmdstanr)
+library(cmdstanr) # C:\Users\cedric.briand\AppData\Local\R\win-library\
 library(brms)             # Bayesian modeling through Stan
 library(tidybayes)        # Manipulate Stan objects in a tidy way
 # Markdown report

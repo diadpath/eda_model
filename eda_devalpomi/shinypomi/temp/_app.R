@@ -8,7 +8,7 @@ library(plotly)
 #library(chiflights22)
 library(histoslider)
 library(rlang)
-library(ggdark) # devtools::install_github("nsgrantham/ggdark")
+library(ggdark) # pak::pak("nsgrantham/ggdark")
 source("global.R")
 SLIDER_HEIGHT <- 150
 options(shiny.fullstacktrace = TRUE)
