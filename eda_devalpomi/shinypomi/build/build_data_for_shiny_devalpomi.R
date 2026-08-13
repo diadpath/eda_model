@@ -2,7 +2,9 @@ getUsername <- function(){
 	name <- Sys.info()[["user"]]
 	return(name)
 }
-
+library("stringr")
+library("RPostgres")
+library("DBI")
 if(getUsername() == 'marion.legrand'){
   setwd("D:/Documents/Projets git/eda_model/")
   ddatawd <- "D:/Documents/Projets git/eda_model/eda_devalpomi/data/"
@@ -27,7 +29,7 @@ if(getUsername() == 'marion.legrand'){
   
   con <- dbConnect(RPostgres::Postgres(),
     dbname = "eda2.3",
-    host = decrypt_string(hostdistant, mainpass),
+    host = decrypt_string(hostmercureinternal, mainpass),
     port = 5432,
     user = decrypt_string(userdistant, mainpass),
     password = decrypt_string(passworddistant, mainpass))
@@ -42,7 +44,7 @@ library("RPostgres")
 library("mapview")
 library("rmapshaper")
 library("glue")
-library("stringr")
+
 library("getPass")
 library("dplyr")
 library("lubridate")
@@ -323,6 +325,8 @@ for (species. in c("eel","sat")){
           
           if (any(is.na(indexns))) stop("Missing values in new_silver")
           turb_rios0@data$nsilver[indexns] <-  new_silver %>%  pull(nsilver_pmax_tr)
+        } else if (species. == "sat"){
+          
         }	else {
           # TODO do nothing how do we deal with transport scenarios in sat
         }

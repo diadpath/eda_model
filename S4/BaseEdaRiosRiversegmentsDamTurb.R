@@ -603,7 +603,8 @@ setMethod(
       # 2_4 Calculation of turbine diameter (From Rotation speed and Q)
       # 2_5 Calculation of turbine diameter (From Q)
       # 2_6 Dam_height (not present in HPP table => collected at dam level)
-      # 2_7 Diameter francis
+      # 2_7 Rotation speed Francis
+      # 2_8 Diameter Francis
       # 3= Formula used
       # 3_1 Bosc_Larinier_2000
       # 3_2 Larinier_Dartiguelongue_1989 or "Larinier_Travade_2002"
@@ -2059,9 +2060,9 @@ setMethod(
       
 	  if (!file.exists(str_c(ddatawd, "hpp_layer.Rdata"))|reload) {
       query <-
-          glue_sql ("SELECT ob_id,the_geom FROM ",object@joinschema,".view_dbeel_hpp ", .con = con)
+          glue_sql ("SELECT ob_id,st_transform(the_geom, 4326) as the_geom FROM ",object@joinschema,".view_dbeel_hpp ", .con = con)
 		  hpp_layer <- read_sf(con, query = query)
-		  hpp_layer <- st_transform(hpp_layer, 4326)
+		  #hpp_layer <- st_transform(hpp_layer, 4326)
 		  hpp_layer <-
 				  inner_join(hpp_layer, object@tablehppdbeel, by = "ob_id")
 		  save(hpp_layer, file = str_c(ddatawd, "hpp_layer.Rdata"))
@@ -2217,7 +2218,7 @@ setMethod(
       # 2 mortality rates --------------------------------------------
       
       if ("rate" %in% output) {
-        g <-ggplot() +
+        g <- ggplot() +
             geom_sf(
                 data = bv_layer,
                 aes(colour = mort_rate),

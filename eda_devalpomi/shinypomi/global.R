@@ -29,7 +29,7 @@ library(histoslider)
 library(rlang)
 
 library(ggplot2)
-library(ggdark) # pak::pak("nsgrantham/ggdark")
+library(ggdark) # pak::pak("nsgrantham/ggdark") devtools::install_github("nsgrantham/ggdark")
 
 library(stringi) # stri_trans_general 
 library(stringr)
