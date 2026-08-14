@@ -163,7 +163,7 @@ ggplot(mf, aes(Q, Percentage, fill = loc)) +
 #sum(duplicated(other_sat$idsegment))
 #table(other_sat1$idsegment %in% other_sat2$idsegment) # all true
 #table(other_sat2$idsegment %in% other_sat1$idsegment) # FALSE 32022 ??? charente ?
-#other_sat <- inner_join(other_sat2, other_sat1 %>% select(-seaidsegment), by="idsegment") %>% 
+#other_sat <- inner_join(other_sat2, other_sat1 |> select(-seaidsegment), by="idsegment") |> 
 #    select(idsegment, seaidsegment, idbvia, prod_obs, prod_mod_hist, basin)
 
 # prod_obs, prod_mod_hist
@@ -246,7 +246,7 @@ save(basins, file = str_c("C:/workspace/eda_model/eda_devalpomi/shinypomi/shinyd
 #
 #DELETE FROM eda_gerem.pilot_basins WHERE seaidsegment IN 
 #(SELECT seaidsegment FROM wrongidsegment);")
-# basins %>% group_by(name)%>%tally()
+# basins |> group_by(name)|>tally()
 # A tibble: 11 x 2
 #name               n
 #<chr>          <int>
@@ -270,8 +270,8 @@ save(basins, file = str_c("C:/workspace/eda_model/eda_devalpomi/shinypomi/shinyd
 
 
 load(file = str_c("C:/workspace/eda_model/eda_devalpomi/shinypomi/shinydata", "basins.Rdata"))
-load(file=str_c("C:/workspace/eda_model/eda_devalpomi/shinypomi/shinydata", "othersilver.Rdata"))
-load(file=str_c("C:/workspace/eda_model/eda_devalpomi/data/","turb_rios_lb_chunk_turbine_mortality.Rdata")) # this is turb_rios not turb_rios_lb
+load(file = str_c("C:/workspace/eda_model/eda_devalpomi/shinypomi/shinydata", "othersilver.Rdata"))
+load(file = str_c("C:/workspace/eda_model/eda_devalpomi/data/","turb_rios_lb_chunk_turbine_mortality.Rdata")) # this is turb_rios not turb_rios_lb
 turb_rios@tablehppdbeel <- turb_rios@tablehppdbeel[!is.na(turb_rios@tablehppdbeel$idsegment),]
 current_nsilver <- turb_rios@data$nsilver 
 prod_mod_actu <-  turb_rios@data$prod_mod_actu 	
@@ -301,7 +301,7 @@ first_run <- TRUE #
 
 for (species. in c("eel","sat")) {
   shiny_deval_list[[species.]] <- list()
-  cat("species :",species.,"\n")
+  cat("species :", species., "\n")
   for (basin. in c("Loire-Bretagne")) { #  ...,"Loire-Vendée","Bretagne","Loire-Bretagne")
     first_run_species_basin <- TRUE
     seaidsegment. <- subset(basins, name == basin.)$seaidsegment
@@ -325,30 +325,31 @@ for (species. in c("eel","sat")) {
       cat("......repartition :",repartition.,"\n")
       shiny_deval_list[[species.]][[basin.]][[repartition.]] <- list()
       if (repartition. == "Current") {
-        if (species. == "eel"){
+        if (species. == "eel") {
         # do nothing			 
         } else {
         # do nothing will use prod_mod_actu in the method		
         }
       } else if (repartition. == "Transport") {
-        if (species. == "eel"){
-          new_silver <- other_silver %>% filter(basin == basin.) %>% inner_join(turb_rios0@data %>% select(idsegment))
+        if (species. == "eel") {
+          new_silver <- other_silver |> filter(basin == basin.) |> inner_join(turb_rios0@data |> select(idsegment))
           indexns = match(new_silver$idsegment, turb_rios0@data$idsegment)
           
           if (any(is.na(indexns))) stop("Missing values in new_silver")
-          turb_rios0@data$nsilver[indexns] <-  new_silver %>%  pull(nsilver_pmax_tr)
+          turb_rios0@data$nsilver[indexns] <-  new_silver |>  pull(nsilver_pmax_tr)
         } else if (species. == "sat") {
-          
-        }	else {
-          # TODO do nothing how do we deal with transport scenarios in sat
+
+          # TODO check how do we deal with transport scenarios in sat
         }
       } else if (repartition. == "Pristine") {
-        if (species. == "eel"){
+        if (species. == "eel") {
           # This will replace "nsilver" column by pristine "nsilver_wd" estimates
-          new_nilver <- other_silver %>% filter(basin==basin.) %>% inner_join(turb_rios0@data%>%select(idsegment))
+          new_nilver <- other_silver |> 
+            filter(basin == basin.) |> 
+            inner_join(turb_rios0@data |> select(idsegment))
           indexns = match(new_nilver$idsegment, turb_rios0@data$idsegment)
           if (any(is.na(indexns))) stop("Missing values in new_silver")
-          turb_rios0@data$nsilver[indexns] <- new_silver	%>% pull(nsilver_wd)
+          turb_rios0@data$nsilver[indexns] <- new_silver	|> pull(nsilver_wd)
         } else {
           turb_rios0@data$prod_mod_actu <- turb_rios0@data$prod_mod_hist
         }
@@ -357,19 +358,19 @@ for (species. in c("eel","sat")) {
       }
       if (species. == "eel") migration.. <- c("Vilaine","Elorn","Touques") else
         migration.. <- "Constant (salmo)"
-      for (migration. in migration..){	
+      for (migration. in migration..) {	
         cat(".........migration :",migration.,"\n")
         shiny_deval_list[[species.]][[basin.]][[repartition.]][[migration.]] <- list()
-        for (model_missing. in c(FALSE, TRUE)){
+        for (model_missing. in c(FALSE, TRUE)) {
           cat("............model missing :",model_missing.,"\n")
           # this will test missing values for basins, using default...
           # TODO check how to collect default values for all basins
           shiny_deval_list[[species.]][[basin.]][[repartition.]][[migration.]][[as.character(model_missing.)]] <- list()
-          if (model_missing.==FALSE){
-            default_mortality.=NULL
+          if (model_missing. == FALSE) {
+            default_mortality. = NULL
           } else {
             # on applique les mortalités par défaut de Loire bretagne
-            load(file=str_c(datawd,"default_mortality_",species.,"_FR_Loir_FR_Bret",".Rdata"))
+            load(file = str_c(datawd,"default_mortality_",species.,"_FR_Loir_FR_Bret",".Rdata"))
             default_mortality. <- default_mortality
             # les mortalités par défaut en LB sont supérieures à celles de l'Adour (eel)
 #          mortality_q_1004_10 mortality_q_1004_20 mortality_q_1004_30 mortality_q_1004_40 
@@ -460,7 +461,8 @@ for (species. in c("eel", "sat")) {
     shiny_deval_list[[species.]][[basin.]][["bv_layer"]] <- bv_layer
   }
 }
-save(shiny_deval_list, file = str_c("C:/workspace/eda_model/eda_devalpomi/shinypomi/shinydata", "shiny_deval_list.Rdata"))
+save(shiny_deval_list, 
+     file = str_c("C:/workspace/eda_model/eda_devalpomi/shinypomi/shinydata", "shiny_deval_list.Rdata"))
 
 # correcting : for some reasons I still have too much segments in Loire Bretagne
 index <- shiny_deval_list$eel$`Loire-Bretagne`$bv_layer$idsegment %in% shiny_deval_list$eel$`Loire-Bretagne`$Current$Vilaine$`FALSE`$data$idsegment
@@ -468,5 +470,6 @@ shiny_deval_list$eel$`Loire-Bretagne`$bv_layer <- shiny_deval_list$eel$`Loire-Br
 index <- shiny_deval_list$sat$`Loire-Bretagne`$bv_layer$idsegment %in% shiny_deval_list$sat$`Loire-Bretagne`$Current$"Constant (salmo)"$`FALSE`$data$idsegment
 shiny_deval_list$sat$`Loire-Bretagne`$bv_layer <- shiny_deval_list$sat$`Loire-Bretagne`$bv_layer[index, ]
 
-save(shiny_deval_list, file = str_c("C:/workspace/eda_model/eda_devalpomi/shinypomi/shinydata", "shiny_deval_list.Rdata"))
+save(shiny_deval_list, 
+     file = str_c("C:/workspace/eda_model/eda_devalpomi/shinypomi/shinydata", "shiny_deval_list.Rdata"))
 
