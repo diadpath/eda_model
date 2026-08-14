@@ -801,7 +801,7 @@ m_sat_test <- map(turb_rios_sat_sans_interpolation,
 #     slice(1:10)          
 m_sat_hpp <- map(turb_lb_sat_inputed,
   bv = "lb",
-  output = c("hpp_mort"),
+  output = c("hpp_mort", "rate"),
   label = "inputed",
   seaidsegment = select_drain_lb_cv$idsegment,
   species = "sat",
@@ -810,7 +810,7 @@ m_sat_hpp <- map(turb_lb_sat_inputed,
   locsumnb = c(0.8, 0.95),
   res = 200,
   write_png = TRUE,
-  reload = TRUE
+  reload = FALSE
 )
 
 
