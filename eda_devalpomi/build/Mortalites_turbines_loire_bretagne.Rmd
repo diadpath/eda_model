@@ -238,12 +238,12 @@ load(str_c(ddatawd,"select_drain_loire_cv.Rdata"))	#loire-côtiers vendéens
 load(str_c(ddatawd,"select_drain_lb_cv.Rdata"))	 #Bretagne+Loire+côtiers vendéens
 
 #----- ANGUILLE ----
-load(file=str_c(ddatawd,"turb_rios_eel_sans_interpolation_lb.Rdata")) 
-load(file=str_c(ddatawd,"turb_lb_eel_inputed.Rdata"))  # avec une inputation des mortalites moyennes
+load(file = str_c(ddatawd, "turb_rios_eel_sans_interpolation_lb.Rdata"))
+load(file = str_c(ddatawd, "turb_lb_eel_inputed.Rdata")) # avec une inputation des mortalites moyennes
 
 #----- SAUMON ------
-load(file=str_c(ddatawd,"turb_rios_sat_sans_interpolation_lb.Rdata"))
-load(file=str_c(ddatawd,"turb_lb_sat_inputed.Rdata"))
+load(file = str_c(ddatawd, "turb_rios_sat_sans_interpolation_lb.Rdata"))
+load(file = str_c(ddatawd, "turb_lb_sat_inputed.Rdata"))
 ```
 
 ```{r load_turb, eval=FALSE, echo=TRUE}
@@ -501,7 +501,7 @@ turb_rios@tablemortalityturbine[turb_rios@tablemortalityturbine$id_original=="RO
 #		ROE20731:La Maignannerie,
 #		ROE20732:L'Ame
 ddatawd <- paste0(getwd(),"/..",datawd)
-save(hpp_turb,turb_rios, file=str_c(ddatawd,"turb_rios_lb_chunk_turbine_mortality.Rdata")) # data is in eda_devalmomi
+save(hpp_turb,turb_rios, file=str_c(ddatawd, "turb_rios_lb_chunk_turbine_mortality.Rdata")) # data is in eda_devalmomi
 #load( file=str_c(ddatawd,"turb_rios.Rdata"))
 
 ```
@@ -596,8 +596,16 @@ turb_rios@tablehppdbeel <- turb_rios@tablehppdbeel[!is.na(turb_rios@tablehppdbee
 # Actually q_1004_10 is the first class of flow, and corresponds
 # to eel having migrated between 0 and Q10
 
-smigration_flow<-data.frame("loc"= "any", "q_0305_10"=1/9, "q_0305_20"=1/9, "q_0305_30"=1/9, "q_0305_40"=1/9, 
-		"q_0305_50"=1/9, "q_0305_60"=1/9, "q_0305_70"=1/9, "q_0305_80"=1/9, "q_0305_90"=1/9)
+smigration_flow <- data.frame("loc"= "any",
+                              "q_0305_10"=1/9, 
+                              "q_0305_20"=1/9, 
+                              "q_0305_30"=1/9,
+                              "q_0305_40"=1/9,
+                              "q_0305_50"=1/9,
+                              "q_0305_60"=1/9,
+                              "q_0305_70"=1/9,
+                              "q_0305_80"=1/9,
+                              "q_0305_90"=1/9)
 # In France reserved flow are 10% of the module
 turb_rios@tablemortalitydam$prop_preserve <- rep(0.1, nrow(turb_rios@tablemortalitydam))
 
@@ -615,9 +623,17 @@ save(select_drain_bret,file=str_c(ddatawd,"select_drain_bret.Rdata"))
 select_drain_loire_cv<-turb_rios@data[turb_rios@data$issea=="TRUE",] |> group_by(emu, idsegment, basin) |> 
 		summarize(n=n()) |> ungroup() |> filter(emu=="FR_Loir")|> arrange(desc(n)) |> select(idsegment) |> distinct()	#51	
 save(select_drain_loire_cv,file=str_c(ddatawd,"select_drain_loire_cv.Rdata"))		
+
 #Loire+Bretagne+Côtiers vendéens		
-select_drain_lb_cv<-turb_rios@data[turb_rios@data$issea=="TRUE",] |> group_by(emu, idsegment, basin) |> 
-		summarize(n=n()) |> ungroup() |> filter(emu=="FR_Loir"|emu=="FR_Bret")|> arrange(desc(n)) |> select(idsegment) |> distinct()	#316	
+select_drain_lb_cv <- 
+  turb_rios@data[turb_rios@data$issea=="TRUE",] |>
+  group_by(emu, idsegment, basin) |> 
+		summarize(n=n()) |> 
+  ungroup() |>
+  filter(emu=="FR_Loir"|emu=="FR_Bret")|> 
+  arrange(desc(n)) |> 
+  select(idsegment) |>
+  distinct()	#316	
 save(select_drain_lb_cv,file=str_c(ddatawd,"select_drain_lb_cv.Rdata"))		
 
 
@@ -628,8 +644,14 @@ turb_rios_sat_sans_interpolation <- segment_mortality(turb_rios,
     year=2023,
     species="sat")
 
-save(turb_rios_sat_sans_interpolation,file=str_c(ddatawd,"turb_rios_sat_sans_interpolation_lb.Rdata")) 
-save(default_mortality,file=str_c(ddatawd,"default_mortality_sat","_",paste(unique(turb_rios@data$emu[turb_rios@data$seaidsegment %in% select_drain_lb_cv]),collapse="_"),".Rdata"))
+save(turb_rios_sat_sans_interpolation,
+     file=str_c(ddatawd,"turb_rios_sat_sans_interpolation_lb.Rdata")) 
+save(default_mortality,
+     file=str_c(ddatawd,
+                "default_mortality_sat",
+                "_",
+                paste(
+                  unique(turb_rios@data$emu[turb_rios@data$seaidsegment %in% select_drain_lb_cv]),collapse="_"),".Rdata"))
 
 
 turb_lb_sat_inputed <- segment_mortality(turb_rios, 
@@ -638,9 +660,13 @@ turb_lb_sat_inputed <- segment_mortality(turb_rios,
 		default_mortality = default_mortality,
 		year=2023,
     species="sat")
-save(turb_lb_sat_inputed,file=str_c(ddatawd,"turb_lb_sat_inputed.Rdata")) 
+
+save(turb_lb_sat_inputed, file=str_c(ddatawd,"turb_lb_sat_inputed.Rdata")) 
 
 ```
+
+# Maps
+
 
 ```{r maps, eval = FALSE}
 # use quick load instead
@@ -663,72 +689,101 @@ m_eel <- map(turb_rios_eel_sans_interpolation,
   species = "eel",
   locsumtx = c(0.6, 0.90),
   res = 200,
-  write_png = FALSE,
+  write_png = TRUE,
   reload = TRUE
 )
-print(m_eel$rate) # This takes ages
-print(m_eel$nb)
+#print(m_eel$rate) # This takes ages
+#print(m_eel$nb)
 
 m_eel_hpp <- map(turb_rios_eel_sans_interpolation, 
-		bv="lb", 
-		output =c("hpp_mort"), 
+		bv = "lb", 
+		output = c("hpp_mort"), 
 		seaidsegment = select_drain_lb_cv$idsegment,
 		species = "eel",
 		mycut = c(0,1,5,10,100,1000,35000),
 		locnb = c(0.17,0.25),
 		locsumnb = c(0.8,0.95),    
-		res=200,
-		write_png=FALSE,
-        reload=FALSE)
-print(m_eel_hpp$hpp_mort)
-save(mortouvrage_layer,file=str_c(ddatawd,"mortouvrage_layer_eel_",paste(unique(turb_rios@data$emu[turb_rios@data$seaidsegment %in% select_drain_lb_cv$idsegment]),collapse="_"),".Rdata"))
+		res = 200,
+		write_png = TRUE,
+    reload = FALSE)
+#print(m_eel_hpp$hpp_mort)
+save(mortouvrage_layer,
+  file = str_c(
+    ddatawd,
+    "mortouvrage_layer_eel_",
+    paste(
+      unique(turb_rios@data$emu[
+        turb_rios@data$seaidsegment %in% select_drain_lb_cv$idsegment
+      ]),
+      collapse = "_"
+    ),
+    ".Rdata"
+  )
+)
 
-m_eel_inputed <- map(turb_lb_eel_inputed, 
-		bv="lb", 
-		output =c("rate", "nb"), 
-		seaidsegment =select_drain_lb_cv$idsegment,
-		species="eel",
-		locsumtx = c(0.6, 0.90),
-		res=200,
-		write_png=FALSE,
-    reload=FALSE)
-print(m_eel$rate)
-print(m_eel$nb)
+m_eel_inputed <- map(turb_lb_eel_inputed,
+  bv = "lb",
+  output = c("rate", "nb"),
+  label = "inputed",
+  seaidsegment = select_drain_lb_cv$idsegment,
+  species = "eel",
+  locsumtx = c(0.6, 0.90),
+  res = 200,
+  write_png = TRUE,
+  reload = TRUE
+)
+#print(m_eel$rate)
+#print(m_eel$nb)
 
-m_test_eel_inputed <- map(turb_lb_eel_inputed, 
-		bv="lb", 
-		output =c("hpp_mort"), 
-		seaidsegment = select_drain_lb_cv$idsegment,
-		species= "eel",
-		mycut= c(0,1,5,10,100,1000,35000),
-		locnb=c(0.25,0.1),
-		locsumnb=c(0.8,0.95),    
-		write_png=FALSE,
-    reload=FALSE)
-m_test_eel_inputed$hpp_mort
+m_eel_inputed <- map(turb_lb_eel_inputed,
+  bv = "lb",
+  output = c("hpp_mort"),
+  label = "inputed",
+  seaidsegment = select_drain_lb_cv$idsegment,
+  species = "eel",
+  mycut = c(0, 1, 5, 10, 100, 1000, 35000),
+  locnb = c(0.17,0.30),
+  locsumnb = c(0.8, 0.95),
+  write_png = TRUE,
+  reload = FALSE
+)
+#m_test_eel_inputed$hpp_mort
 
 #---- SAUMON ----#
-m_sat <- map(turb_rios_sat_sans_interpolation, 
-	bv="lb", 
-    output =c("rate","nb"), 
-    seaidsegment = select_drain_lb_cv$idsegment,
-    species="sat",
-    printlogo = FALSE,
-	locsumtx = c(0.6, 0.90),
-	res=200,
-	write_png=FALSE,
-  reload=FALSE)
-print(m_sat$rate) 
-print(m_sat$nb) 
+## Use quick load instead
+#load(file = str_c(ddatawd,"turb_rios_sat_sans_interpolation_lb.Rdata")) 
+#load(file = str_c(ddatawd,"turb_lb_sat_inputed.Rdata")) 
+m_sat <- map(turb_rios_sat_sans_interpolation,
+  bv = "lb",
+  output = c("rate",  "hpp_mort"),
+  label = "",
+  seaidsegment = select_drain_lb_cv$idsegment,
+  species = "sat",
+  mycut = c(0, 1, 5, 10, 100, 1000, 20000),
+  printlogo = FALSE,
+  locsumtx = c(0.6, 0.90),
+  locnb = c(0.17,0.30),
+	locsumnb = c(0.8,0.95),   
+  res = 200,
+  write_png = TRUE,
+  reload = TRUE
+)
+#print(m_sat$rate) 
+#print(m_sat$nb) 
 # Print small png to save time -------------------
-m_sat_test <- map(turb_rios_sat_sans_interpolation, 
-    bv="loire", 
-    output =c("rate"), 
-    seaidsegment = "FR214925",
-    species="sat",
-    res=50,
-    write_png=TRUE,
-    reload=FALSE)
+
+m_sat_test <- map(turb_rios_sat_sans_interpolation,
+  bv = "loire",
+  output = c("rate"),
+  label = "",
+  seaidsegment = "FR214925",
+  species = "sat",
+  locnb = c(0.17,0.30),
+	locsumnb = c(0.8,0.95),  
+  res = 50,
+  write_png = TRUE,
+  reload = FALSE
+)
 ## print full scale map ---------------------
 #m2 <- map(turb_rios_sat_sans_interpolation, bv="loire", 
 #    output =c("rate"), 
@@ -737,49 +792,176 @@ m_sat_test <- map(turb_rios_sat_sans_interpolation,
 #    res=300,
 #    write_png=TRUE)
 
-m_sat_hpp <- map(turb_rios_sat_sans_interpolation, 
-		bv="lb", 
-		output =c("hpp_mort"), 
-		seaidsegment = select_drain_lb_cv$idsegment,
-		species= "sat",
-		mycut= c(0,1,5,10,100,1000,35000),
-		locnb=c(0.17,0.25),
-		locsumnb=c(0.8,0.95),    
-		res=200,
-		write_png=FALSE,
-        reload=FALSE)
-x11()
-print(m_sat_hpp$hpp_mort)
+#x11()
+#print(m_sat_hpp$hpp_mort)
 # on peut voir les détails des calculs ici :
-mortouvrage_layer |> 
-    arrange(num) |>
-    select(op_placename,ob_id,hpp_id,net_nb_killed,potential_nb_killed)|>
-    slice(1:10)          
+# mortouvrage_layer |> 
+#     arrange(num) |>
+#     select(op_placename,ob_id,hpp_id,net_nb_killed,potential_nb_killed)|>
+#     slice(1:10)          
+m_sat_hpp <- map(turb_lb_sat_inputed,
+  bv = "lb",
+  output = c("hpp_mort"),
+  label = "inputed",
+  seaidsegment = select_drain_lb_cv$idsegment,
+  species = "sat",
+  mycut = c(0, 1, 5, 10, 100, 1000, 35000),
+  locnb = c(0.17, 0.25),
+  locsumnb = c(0.8, 0.95),
+  res = 200,
+  write_png = TRUE,
+  reload = TRUE
+)
+
 
 #---- Test ---#
 # Test for hpp_mort -----------------
-m_sat_test_eel <- map(turb_rios_eel_sans_interpolation, 
-    bv="loire", 
-    output =c("hpp_mort"), 
-    seaidsegment = "FR214925",
-    species= "eel",
-    mycut= c(0,1,5,10,100,1000,35000), 
-    write_png=FALSE)
-m_sat_test_eel$hpp_mort
-
-# Using locnb, locsumnb and mycut -----------------
-m_sat_test_eel <- map(turb_rios_eel_sans_interpolation, 
-    bv="loire", 
-    output =c("hpp_mort"), 
-    seaidsegment = "FR214925",
-    species= "eel",
-    mycut= c(0,1,5,10,100,1000,35000),
-    locnb=c(0.25,0.1),
-    locsumnb=c(0.8,0.95),    
-    write_png=FALSE)
-m_sat_test_eel$hpp_mort
+# marche pas complètement mais pas très grave
+# m_sat_test_eel <- map(turb_rios_eel_sans_interpolation, 
+#     bv = "loire", 
+#     output =c("hpp_mort"), 
+#     seaidsegment = "FR214925",
+#     species = "eel",
+#     mycut = c(0,1,5,10,100,1000,35000), 
+#     write_png = FALSE)
+# m_sat_test_eel$hpp_mort
+# 
+# # Using locnb, locsumnb and mycut -----------------
+# m_sat_test_eel <- map(turb_rios_eel_sans_interpolation, 
+#     bv="loire", 
+#     output =c("hpp_mort"), 
+#     seaidsegment = "FR214925",
+#     species= "eel",
+#     mycut= c(0,1,5,10,100,1000,35000),
+#     locnb=c(0.25,0.1),
+#     locsumnb=c(0.8,0.95),    
+#     write_png=FALSE)
+# m_sat_test_eel$hpp_mort
 
 ```
+
+## Eel maps
+
+<!-- I have run each of the graph which take ages, and here I'm just pasting the image -->
+
+The first output do not account for ROE dams or dams where the information is insufficient
+to calculate the mortality.
+
+
+```{r tx_mort_eel_no_input}
+#| echo: FALSE
+#| fig.cap: "Mortality rate per segment eel - no imputation"
+#| out.width: '100%'
+#| fig.align: 'center'
+knitr::include_graphics("figure/map_tx_mort_lb_eel.png")
+```
+
+This figure shows the actual number of eel dead per segment, it is not
+very usefull.
+
+```{r nb_mort_eel_no_input}
+#| echo: FALSE
+#| fig.cap: "Mortality number for eel per segment - no imputation"
+#| out.width: '100%'
+#| fig.align: 'center'
+#| 
+knitr::include_graphics("figure/map_nb_mort_lb_eel.png")
+```
+
+
+```{r hpp_mort_eel_no_input}
+#| echo: FALSE
+#| fig.cap: "Mortality rate, details per hydropower dam, eel, no imputation"
+#| out.width: '100%'
+#| fig.align: 'center'
+#| 
+knitr::include_graphics("figure/map_hpp_mortlb_eel.png")
+```
+
+<!-- ![](figure/map_hpp_mortlb_eel.png) -->
+
+```{r tx_mort_eel_inputed}
+#| echo: FALSE
+#| fig.cap: "Mortality rate per segment eel - imputed"
+#| out.width: '100%'
+#| fig.align: 'center'
+knitr::include_graphics("figure/map_tx_mort_lbinputed_eel.png")
+```
+
+This figure shows the actual number of eel dead per segment, it is not
+very useful.
+
+```{r nb_mort_eel_inputed}
+#| echo: FALSE
+#| fig.cap: "Mortality number for eel per segment - inputed"
+#| out.width: '100%'
+#| fig.align: 'center'
+#| 
+knitr::include_graphics("figure/map_nb_mort_lbinputed_eel.png")
+```
+
+
+```{r hpp_mort_eel_inputed}
+#| echo: FALSE
+#| fig.cap: "Mortality rate, details per hydropower dam, eel, imputed"
+#| out.width: '100%'
+#| fig.align: 'center'
+#| 
+knitr::include_graphics("figure/map_hpp_mortlbinputed_eel.png")
+```
+
+
+
+## Salmon maps
+
+<!-- I have run each of the graph which take ages, and here I'm just pasting the image -->
+
+
+
+```{r tx_mort_sat_no_input}
+#| echo: FALSE
+#| fig.cap: "Mortality rate per segment sat - no imputation"
+#| out.width: '100%'
+#| fig.align: 'center'
+knitr::include_graphics("figure/map_tx_mort_lb_sat.png")
+```
+
+This figure shows the actual number of smolt dead per segment, it is not
+very usefull.
+
+
+```{r hpp_mort_sat_no_input}
+#| echo: FALSE
+#| fig.cap: "Mortality rate, details per hydropower dam, sat, no imputation"
+#| out.width: '100%'
+#| fig.align: 'center'
+#| 
+knitr::include_graphics("figure/map_hpp_mortlb_sat.png")
+```
+
+<!-- ![](figure/map_hpp_mortlb_sat.png) -->
+
+```{r tx_mort_sat_inputed}
+#| echo: FALSE
+#| fig.cap: "Mortality rate per segment sat - imputed"
+#| out.width: '100%'
+#| fig.align: 'center'
+knitr::include_graphics("figure/map_tx_mort_lbinputed_sat.png")
+```
+
+This figure shows the actual number of sat dead per segment, it is not
+very useful.
+
+
+```{r hpp_mort_sat_inputed}
+#| echo: FALSE
+#| fig.cap: "Mortality rate, details per hydropower dam, sat, imputed"
+#| out.width: '100%'
+#| fig.align: 'center'
+#| 
+knitr::include_graphics("figure/map_hpp_mortlbinputed_sat.png")
+```
+
 
 # Table summaries
 

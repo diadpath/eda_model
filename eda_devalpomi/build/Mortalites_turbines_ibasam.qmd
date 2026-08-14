@@ -551,7 +551,8 @@ The graphs are empty for salmon because we need a layer of the number of smolt p
 
 
 
-
+<!-- Cedric 14/08: I reprogrammed the saving of Rdata corresponding to the layers of the map
+be sure to use reload = TRUE at least once for each species -->
 
 ```{r}
 #| label: fig-maps

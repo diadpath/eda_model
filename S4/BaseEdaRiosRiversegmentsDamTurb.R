@@ -40,6 +40,7 @@ setClass(
     prototype = prototype(),
     contains = "BaseEdaRiosRiversegmentsDam"
 )
+# INITIALIZE METHOD -------------------------------------
 
 setMethod("initialize", "BaseEdaRiosRiversegmentsDamTurb",
     function(.Object,
@@ -60,6 +61,8 @@ setMethod("initialize", "BaseEdaRiosRiversegmentsDamTurb",
       .Object
     })
 #showMethods("initialize")
+
+# LOADB METHOD -------------------------------------
 #' load method for BaseEdaRiosRiversegmentsDamTurb
 #' loads the data to the tablehppdbeel and tableturbinedbeel
 #' @note the table
@@ -526,9 +529,9 @@ setMethod(
         year = 2023, 
         .formulek= "Larinier_Travade_2002",
         .formulef= "Tomanova_2023_QHL") {
-      #=========================================
+      #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
       # Initialize data from the object
-      #========================================
+      #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
       
       hpp <- object@tablehppdbeel
       within_year <- year>=year(hpp$ob_starting_date) & year < year(hpp$ob_ending_date)
@@ -583,9 +586,9 @@ setMethod(
       nbna <- sum(is.na(rowSums(size_table_sat[,-match("turb_id",colnames(size_table_sat))])))
       if (nbna > 0)
         warning(sprintf("There are %s NA values for size_table_sat", nbna))
-      #=========================================
+      #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
       # Missing data treatment (initialisation and treatment function)
-      #========================================
+      #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
       
       hpp_turb$typecalca <- NA
       hpp_turb$typecalcs <- NA
@@ -651,9 +654,9 @@ setMethod(
       }
       
       
-      #==========================================
+      #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
       # Number of turbine per HPP
-      #==========================================
+      #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
       
       tab_nb_turbines <- as.data.frame(table(hpp_turb$op_id_pere))
       colnames(tab_nb_turbines) <-
@@ -672,9 +675,9 @@ setMethod(
           )
       rm(tab_nb_turbines)
       
-      #==========================================
+      #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
       # Change types to only five types from types in dbeel
-      #==========================================
+      #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
       
       level_key <- c(
           "242" = "Kaplan",
@@ -735,9 +738,9 @@ setMethod(
             ))
         hpp_turb$typ_turbine_calcul[test] <- "Ichtyocompatible"
       }
-      #==========================================
+      #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
       # flow (2_1)
-      #==========================================
+      #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
       # The flow in the turbine, correspond the the maximum flow in the turbine
       # but may correspond to equipment flow divided by the number of turbines, when information is missing
       
@@ -757,9 +760,9 @@ setMethod(
           update_code(hpp_turb$typecalcs[test_not], "2_1")
       
       
-      #==========================================
+      #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
       # Number of blades (2_2)
-      #==========================================
+      #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
       # Turbines Kaplan for blade if missing values then 4 blades
       
       test_missing_blades_kaplan <-
@@ -773,9 +776,9 @@ setMethod(
                   is.na(hpp_turb$turb_nb_blades)), "turb_nb_blades"] <-
           4
       
-      #==========================================
+      #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
       # Missing equiment flow (2_3)
-      #==========================================
+      #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
       # TODO check if we do this
       #Pour les barrages en auto-consommation on met en dbit d'quipement la moyenne des dbits d'quipement o on a les donnes
       # this information is not available in our database
@@ -796,13 +799,13 @@ setMethod(
       #								,"module"])  /hpp_turb[hpp_turb$autoconso_ou_production==2&is.na
       #									(hpp_turb$q_max_q_equipement)&!is.na(hpp_turb$autoconso_ou_production),"nb_turbine_entree"]
       
-      #==================================================================================================
+      #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
       # Turbine diameter recalculation (2_4) (2_5)
       #
       # The diameter of turbines wheel has been calculated with two formulas (Gomes et Larinier, 2008)
       # without flow we are sure to get NA for mortality
       # diameter_mc = diameter measured or calculated
-      #************************************************************************************************
+      #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
       hpp_turb$diameter_mc <- hpp_turb$turb_diameter
       test1 <- is.na(hpp_turb$turb_diameter) &
           hpp_turb$typ_turbine_calcul == "Kaplan" &
@@ -826,9 +829,9 @@ setMethod(
       hpp_turb[test2, "typecalca"] <-
           update_code(hpp_turb[test2, "typecalca"], "2_5")
       # hpp_turb$typecalca
-      #==========================================
+      #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
       # Dam_height (2_6)
-      #==========================================
+      #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
       #***********************************************************************************************
       # If the height is not given in turbine table, we collect from dam level
       #************************************************************************************************
@@ -843,9 +846,9 @@ setMethod(
       hpp_turb[test_missing_height, "typecalca"] <-
           update_code(hpp_turb[test_missing_height, "typecalca"], "2_6")
       
-      #==========================================
+      #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
       # Rotation speed Francis (2_7)
-      #==========================================
+      #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
       
       # Source devalpomi, recalculating rotation speed from dam's height
       testrotation <-
@@ -860,9 +863,9 @@ setMethod(
           update_code(hpp_turb[testrotation, "typecalca"], "2_7")
       
       
-      #==========================================
+      #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
       # diameter Francis (2_8)
-      #==========================================
+      #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
       
       testdiam <-
           is.na(hpp_turb$diameter_mc) &
@@ -877,17 +880,17 @@ setMethod(
       
       
       
-      #========================================
-      #========================================
+      #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+      #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
       # SALMON MORTALITIES
-      #========================================
-      #========================================
-      #==========================================
+      #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+      #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+      #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
       # Formula for salmon
       # 3_1 default .formulek= "Larinier_Travade_2002"
       # 3_2 default .formulef "Tomanova_2023_QHL"
       # 3_3 Default for Pelton or VLH
-      #==========================================
+      #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
       
       # the order must be the order of size_table which is arranged by id
       hpp_turb <- hpp_turb |> arrange(turb_id)
@@ -950,14 +953,14 @@ setMethod(
         !is.na(hpp_turb$typ_turbine_calcul)
       hpp_turb[indexow, "ref_formula_sat"] <- "Wheel 0%"
 
-      #==========================================
-      #==========================================
+      #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+      #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
       # EEL MORTALITIES CALCULATIONS
-      #==========================================
-      #==========================================
-      #==========================================
+      #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+      #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+      #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
       # Eel mortalities Gomes and larinier 2008 QND=3_4 QN=3_5  ND=3_6 francis=3_7 other turbines=3_8
-      #==========================================
+      #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
       
       hpp_turb$q_vit_dia <- NA
       idxQND <-
@@ -1040,11 +1043,11 @@ setMethod(
         !is.na(hpp_turb$typ_turbine_calcul)
       hpp_turb[indexow, "ref_formula_ang"] <- "Wheel 0%"
       
-      #==========================================
-      #==========================================
+      #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+      #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
       # Replacing missing with average values
-      #==========================================
-      #==========================================
+      #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+      #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
       mean_per_type <- hpp_turb %>%
           select(typ_turbine_calcul, mortality_smolt, mortality_eel) %>%
           group_by(typ_turbine_calcul) %>%
@@ -1066,9 +1069,9 @@ setMethod(
               .groups = "drop"
           )
       
-      #==========================================
+      #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
       # Average values kaplan 4_1
-      #==========================================
+      #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
       # smolt
       index_recalc_sk2 <-
           is.na(hpp_turb$mortality_smolt) &
@@ -1089,9 +1092,9 @@ setMethod(
       hpp_turb[index_recalc_ak2, "typecalca"] <-
           update_code(hpp_turb[index_recalc_ak2, "typecalca"], "4_1")
       hpp_turb[index_recalc_ak2, "ref_formula_ang"] <- "Mean Kaplan"
-      #==========================================
+      #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
       # Average values francis 4_2
-      #==========================================
+      #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
       
       # smolt
       index_recalc_sf2 <-
@@ -1113,9 +1116,9 @@ setMethod(
       hpp_turb[index_recalc_af2, "typecalca"] <-
           update_code(hpp_turb[index_recalc_af2, "typecalca"], "4_2")
       hpp_turb[index_recalc_af2, "ref_formula_ang"] <- "Mean Francis"
-      #==========================================
+      #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
       # Average values All 4_3
-      #==========================================
+      #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
       
       # smolt
       index_recalc_sa2 <-
@@ -1138,9 +1141,9 @@ setMethod(
           update_code(hpp_turb[index_recalc_aa2, "typecalca"], "4_3")
       hpp_turb[index_recalc_aa2, "ref_formula_ang"] <- "Mean all turbines"
       
-      #==========================================
+      #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
       # Grids 5
-      #==========================================
+      #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
       
       
       
@@ -1161,9 +1164,9 @@ setMethod(
       
       object@tablemortalityturbine <- hpp_turb
       
-      #==========================================
+      #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
       # Treatment per dam
-      #==========================================
+      #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
       # mortality corresponds to the weighted sum of  mortality according to the flow
       #TODO find a way to point to the HPP not the dam
       #todo FIND A WAY TO DEAL WITH CROSS REFERENCE
@@ -1261,7 +1264,7 @@ setMethod(
 
 
 
-
+# SEGMENT_MORTALITY METHOD ---------------------------------------------------------------------------------------
 
 #' this function applies mortality for each segment
 #' @param seaidsegment the vector of seaidsegment to work with, e.g. for the Adour seaidsegment=c('FR118671')
@@ -1289,7 +1292,7 @@ setMethod(
         default_mortality = NULL,
         year = 2023,
         species="eel") {
-      # 1 reducing class flow to those chosen in migration flow ------------------
+      # 1 - Reducing class flow to those chosen in migration flow ------------------
       # *******************************************************************************
       if (species == "eel") {
         Qcol <-
@@ -1323,7 +1326,7 @@ setMethod(
           )
       }
       
-      # 2 - reducing the data set to within the basin  -----------------------------
+      # 2 - Reducing the data set to within the basin  -----------------------------
       # *******************************************************************************
       
       cat("reducing to seaidsegment",
@@ -1679,7 +1682,7 @@ setMethod(
                 as.vector(survival_downstream),
                 `*`)
         
-        # Calculation for the basin upstream from the dam --------------------
+        # 6 - Calculation for the basin upstream from the dam --------------------
         
         # this is the survival in upstream segments multiplied by the number of silver of each segment
         # the multiplication is applied rowwise, one line per segment
@@ -1724,7 +1727,7 @@ setMethod(
       
       close(progres)
       
-      # 6 Tidy up, calculate summary variables for the whole table ---------------------------------------
+      # 7 - Tidy up, calculate summary variables for the whole table --------------------------------------
       # **************************************************************************************************
       mat_net_nb_killed <-
           object@tablemortalitydam %>% select(starts_with("net_survival")) %>%
@@ -1939,7 +1942,7 @@ setMethod(
     }
 )
 
-
+# MAP METHOD ------------------------------------------------------
 
 #' map method for BaseEdaRiosRiversegmentsDamTurb
 #' @param object An object of class BaseEdaRiosRiversegmentsDamTurb
@@ -1999,8 +2002,8 @@ setMethod(
       load_library("ggimage")
       load_library("ggrepel")
       
-      
-      # get maps and merge with data -----------------
+      # 1 - Initialize dataset and prepare for graph
+      # 1.1 - get maps and merge with data -----------------
       
       if (!all(output %in% c("hpp", "rate", "nb",  "hpp_mort")))
         stop(
@@ -2058,31 +2061,31 @@ setMethod(
         sum(bv_layer$prod_mod_actu[is.na(bv_layer$nb_mort)], na.rm = TRUE)
       }
       
-	  if (!file.exists(str_c(ddatawd, "hpp_layer.Rdata"))|reload) {
+	  if (!file.exists(str_c(ddatawd, "hpp_layer_",bv,".Rdata"))|reload) {
       query <-
           glue_sql ("SELECT ob_id,st_transform(the_geom, 4326) as the_geom FROM ",object@joinschema,".view_dbeel_hpp ", .con = con)
 		  hpp_layer <- read_sf(con, query = query)
 		  #hpp_layer <- st_transform(hpp_layer, 4326)
 		  hpp_layer <-
 				  inner_join(hpp_layer, object@tablehppdbeel, by = "ob_id")
-		  save(hpp_layer, file = str_c(ddatawd, "hpp_layer.Rdata"))
+		  save(hpp_layer, file = str_c(ddatawd, "hpp_layer_",bv,".Rdata"))
 	  } else {
-		  load(file = str_c(ddatawd, "hpp_layer.Rdata"))
+		  load(file = str_c(ddatawd, "hpp_layer_",bv,".Rdata"))
 	  }
-	 if (!file.exists(str_c(ddatawd, paste0("mortouvrage_layer_",species, ".Rdata")))|reload) {
+	 if (!file.exists(str_c(ddatawd, paste0("mortouvrage_layer_",bv,"_",label,"_",species,".Rdata"))) | reload) {
 		  mortouvrage_layer <<-
 				  inner_join(hpp_layer,
 						  select(object@tablemortalitydam,
-						         -any_of(names(hpp_layer)[!names(hpp_layer)%in% c("op_id" = "op_id_pere")])),
+						         -any_of(names(hpp_layer)[!names(hpp_layer) %in% c("op_id" = "op_id_pere")])),
 						  by = c("op_id" = "op_id_pere"))
-	  save(mortouvrage_layer, file = str_c(ddatawd, paste0("mortouvrage_layer_",species, ".Rdata")))
+	  save(mortouvrage_layer, file = str_c(ddatawd, paste0("mortouvrage_layer_",bv,"_",label,"_",species,".Rdata")))
 	} else {
-	  load(file = str_c(ddatawd, paste0("mortouvrage_layer_",species, ".Rdata")))
+	  load(file = str_c(ddatawd, paste0("mortouvrage_layer_",bv,"_",label,"_",species,".Rdata")))
 	}
      
       if (any(duplicated(hpp_layer$op_id))) stop("duplicated op_id in hpp_layer")
       if (any(duplicated(mortouvrage_layer$op_id))) stop("duplicated op_id in mortouvrage_layer")
-      #bounding box -----------------------------
+      # 1.2 - Bounding box -----------------------------
       
       bb <- st_bbox(bv_layer)
       names(bb) <- c("left", "bottom", "right", "top")
@@ -2090,7 +2093,7 @@ setMethod(
       rangex <- bb[3] - bb[1]
       rangey <- bb[4] - bb[2]
       
-      # background------------------
+      # 1.3 - Background -------------------------------
       
       # if (!file.exists(str_c(ddatawd, "fond", bv, ".Rdata"))|reload) {
       #   # zoom is a parameter of the method. Will first load the data and then use Rdata
@@ -2103,7 +2106,7 @@ setMethod(
       #   load(file = str_c(ddatawd, "fond", bv, ".Rdata"))
       
       
-      # image ---------------------------------------
+      # 1.4 - Image ---------------------------------------
       if (printlogo){
         dfimage <-
             tibble(
@@ -2112,11 +2115,13 @@ setMethod(
                 image = pathlogo
             )
       }
-      # initialize return -------------------------
+      # 1.5 - initialize return -------------------------
       ret <- list()
       cat("data loaded \n")
       
-      # 1- hpp graph ------------------------------------
+      # 2 - Output per output type
+      
+      # 2.1 - hpp graph ------------------------------------
       
       
       if ("hpp" %in% output) {
@@ -2200,7 +2205,7 @@ setMethod(
         if (write_png){ 
           cat("write png \n")
           png(
-              file = str_c(imgwd, "map_hpp_", damc$hpp_id_original, bv, label,"_",species, ".png"),
+              filename = str_c(imgwd, "map_hpp_", damc$hpp_id_original, bv, label,"_",species, ".png"),
               width = width,
               height = height,
               units = "in",
@@ -2211,11 +2216,11 @@ setMethod(
           cat(
               "image",
               str_c(imgwd, "map_hpp_", damc$hpp_id_original, bv, label,"_",species, ".png"),
-              "created"
+              "created \n"
           )
         }
       }
-      # 2 mortality rates --------------------------------------------
+      # 2.2 Mortality rates --------------------------------------------
       
       if ("rate" %in% output) {
         g <- ggplot() +
@@ -2303,7 +2308,7 @@ setMethod(
         if (write_png){ 
           cat("writing png \n")
           png(
-              file = str_c(imgwd, "map_tx_mort_", bv, label,"_",species, ".png"),
+              filename = str_c(imgwd, "map_tx_mort_", bv, label,"_",species, ".png"),
               width = width,
               height = height,
               units = "in",
@@ -2313,13 +2318,13 @@ setMethod(
           dev.off()
           cat("image",
               str_c(imgwd, "map_tx_mort_", bv, label,"_",species, ".png"),
-              "created")
+              "created \n")
         }
         ret[["rate"]] <- g
       }
       
       
-      # 3 number killed :  --------------------------------------------------
+      # 2.3 Number killed :  --------------------------------------------------
       
       if ("nb" %in% output) {
         g <- ggplot(bv_layer) +
@@ -2344,7 +2349,7 @@ setMethod(
         if (write_png){   
           cat("writing png \n")
           png(
-              file = str_c(imgwd, "map_nb_mort_", bv, label,"_",species, ".png"),
+              filename = str_c(imgwd, "map_nb_mort_", bv, label,"_",species, ".png"),
               width = width,
               height = height,
               units = "in",
@@ -2359,7 +2364,7 @@ setMethod(
         ret[["nb"]] <- g
       }
       
-      # 4 number killed per dam:  --------------------------------------------------
+      # 2.4 Number killed per dam:  --------------------------------------------------
       
       
       if ("hpp_mort" %in% output) {
@@ -2549,10 +2554,10 @@ setMethod(
                   size = 0.2) 
           
         }
-        if (write_png){
+        if (write_png) {
           cat("writing png \n")
           png(
-              file = str_c(imgwd, "map_hpp_mort", bv, label,"_",species, ".png"),
+              filename = str_c(imgwd, "map_hpp_mort", bv, label,"_",species, ".png"),
               width = width,
               height = height,
               units = "in",
@@ -2562,7 +2567,7 @@ setMethod(
           dev.off()
           cat("image",
               str_c(imgwd, "map_hpp_mort", bv, label,"_",species, ".png"),
-              "created\n")
+              "created \n")
         }
         ret[["hpp_mort"]] <- g
         
@@ -2575,12 +2580,11 @@ setMethod(
 
 
 
-
+# SMOLT_MORTALITY_SIZE FUNCITON --------------------
 
 
 #' smolt_mortality_size This formula calculates the mortality for one size of salmon
 #'
-
 #' @param size A The fish size in meter : must be unique (not a vector) see smolt_mortality_all_size to use several size
 #' @param Dr Diameter of the turbine in meter
 #' @param nbblade Number of blades of the propeller
@@ -2709,7 +2713,7 @@ smolt_mortality_size <- function(
   return(M)
 }
 
-
+# SMOLT_MORTALITY_ALLSIZE FUNCTION -------------
 
 #'  smolt mortalities for a matrix of size class and abundance, Applies the smolt_mortality_size to a matrix of size
 #'
@@ -2784,15 +2788,15 @@ smolt_mortality_allsize <-
 }
 
 
-#========================================
-#=========================================
+#%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+#%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 # Mortalite anguille par type de turbine
-#========================================
-#=========================================
+#%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+#%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 # Il faut recalculer les formules pour les Francis et les Kaplan avec les nouvelles valeurs de dbits
 
 
-
+# EEL_MORTALITY_SIZE FUNCTION -----------------------------------------------------------------------------------
 
 #TODO comment the function for eel
 
@@ -2833,7 +2837,7 @@ eel_mortality_size <- function(Dr,
     typ = c("Kaplan", "Francis", "Pelton", "Ichtyocompatible", "Wheel"),
     turb_id =1)
 {
-  # --- initial tests -----------------------------------------
+  # --- 1- Initial tests -----------------------------------------
   
   typ[is.na(typ)] <- "NA"
   if (!all(typ %in% c("Kaplan", "Francis", "Pelton", "Ichtyocompatible", "Wheel")))
@@ -2852,14 +2856,14 @@ eel_mortality_size <- function(Dr,
   }
   if (size > 1)
     warning("Size >1 : size should be provided in meter")
-  # --- Check types -----------------------------------------
+  # 2- Check types -----------------------------------------
   M <- rep(NA, length(typ))
   indexk <- typ == "Kaplan" & !is.na(typ)
   indexf <- typ == "Francis" & !is.na(typ)
   indexp <- typ == "Pelton" & !is.na(typ)
   indexi <- typ == "Ichtyocompatible" & !is.na(typ)
   indexw <- typ == "Wheel" & !is.na(typ)
-  # --- Kaplan ------------------------------------------------
+  # 2.1 - Kaplan ------------------------------------------------
   idxQND  <-  QND == "QND"
   idxQN  <-  QND == "QN"
   idxND  <-  QND == "ND"
@@ -2882,19 +2886,20 @@ eel_mortality_size <- function(Dr,
         pmin(100, 4.67 * size ^ 1.53 * Dr[indexk &
                         idxND] ^ -0.48 * N[indexk &
                         idxND] ^ 0.6)
-  # ---  Francis -----------------------------------------------
+  # 2.2 - Francis -----------------------------------------------
     M[indexf]  <-
         100 * sin((pi / 180) * pmin(90,-17.98 + 45.62 *  H[indexf] ^ 0.181 * Dr[indexf] ^
                     -0.207 * size ^ 0.224)) ^ 2
-  # --- Pelton --------------------------------------------------
+  # 2.3 - Pelton --------------------------------------------------
     M[indexp] <- 100
-  # --- ichtyocompatible ----------------------------------------
+  # 2.4 - ichtyocompatible ----------------------------------------
     M[indexi] <- 0
-  # --- Wheel ----------------------------------------  
+  # 2.5 - Wheel ----------------------------------------  
     M[indexw] <- 0
   return(M)
 }
 
+# EEL_MORTALITY_ALLSIZE FUNCTION -----------------------------------------------
 
 #'  eel mortalities for a matrix of size class and abundance, Applies the eel_mortality_size to a matrix of size
 #'
@@ -2963,7 +2968,7 @@ eel_mortality_allsize <-
   }
 }
 
-
+# PROP_TURB FUNCTION -----------------------------------------------------------
 
 #' prop_turb
 #' @description	Returns a matrix with the ratio of flow passing through the turbines (One line = a dam, One column a percentage of flow passing in the turbines)
