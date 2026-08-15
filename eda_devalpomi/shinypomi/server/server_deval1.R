@@ -102,12 +102,14 @@ list_deval_layer <- reactive({
     validate(need(input$selectize_espece == "sat" & input$selectize_migration == "Constant (salmo)", 
                   message = "wait"))
   }
-  if (input$selectize_espece=="eel" ) {
-    validate(need(input$selectize_espece=="eel" & (input$selectize_migration == "Vilaine" |
-                                                     input$selectize_migration == "Elorn"  |
-                                                     input$selectize_migration == "Touques" |
-                                                     input$selectize_migration == "Loire") , 
-                  message = "wait"))
+  if (input$selectize_espece == "eel") {
+    validate(need(
+      input$selectize_espece == "eel" & (input$selectize_migration == "Vilaine" |
+        input$selectize_migration == "Elorn" |
+        input$selectize_migration == "Touques" |
+        input$selectize_migration == "Loire"),
+      message = "wait"
+    ))
   }
   ldevallayer <- d_get_mortdam_layer(
     ldeval_origin = shiny_deval_list,
@@ -115,13 +117,13 @@ list_deval_layer <- reactive({
     basin. = "Loire-Bretagne",
     repartition. = input$selectize_repartition,
     migration. = input$selectize_migration,
-    model_missing.=input$selectize_ouvrages_potentiels)
+    model_missing. = input$selectize_ouvrages_potentiels)
   ldevallayer$mortouvrage_layer <- ldevallayer$mortouvrage_layer[d_filter_index(ldevallayer$mortouvrage_layer, input), ]
   ldevallayer
 }) 
 
 summary_vals <- reactive({   
-  summarize_devalpomi(list_deval(),species=input$selectize_espece)
+  summarize_devalpomi(list_deval(), species = input$selectize_espece)
 })
 
 output$value_boxes <- renderUI({
@@ -129,7 +131,12 @@ output$value_boxes <- renderUI({
   box_mortalite_bassin <- value_box(
     title = "MORTALITE BASSIN",
     value = format(vals$"Ndagger(sumnbmort)", big.mark = " "), #withMathJax(paste0("$$N\\dagger",format(vals$"Ndagger(sumnbmort)", big.mark = "~"),"$$")),
-    tags$p(paste0(switch(input$selectize_espece,"eel"="Anguilles argentées ","sat"="Smolts "), switch(input$selectize_espece,"eel"="mortes","sat"="morts"))),
+    tags$p(paste0(switch(input$selectize_espece,
+                         "eel" = "Anguilles argentées ",
+                         "sat" = "Smolts "), 
+                  switch(input$selectize_espece,
+                         "eel" = "mortes",
+                         "sat" = "morts"))),
     full_screen = FALSE,
     showcase = bsicons::bs_icon("sign-intersection-y"),
     #                showcase = plot_ly(data = list_deval()$data, x=~mort_rate, type="histogram",color = I("white"), span = I(1),
@@ -172,9 +179,9 @@ output$value_boxes <- renderUI({
       withMathJax(sprintf("$$\\bar{\\tau_{\\zeta_{up}}}~%s $$", vals$mean_tau_zetta_up))
     )
   box_production <- value_box(
-    title="PRODUCTION DU BASSIN",
-    value =format(vals$N, big.mark = " "),
-    tags$p(switch(input$selectize_espece,"eel"="Anguilles argentées ","sat"="Smolts ")),        
+    title = "PRODUCTION DU BASSIN",
+    value = format(vals$N, big.mark = " "),
+    tags$p(switch(input$selectize_espece,"eel" = "Anguilles argentées ","sat" = "Smolts ")),        
     showcase = bsicons::bs_icon("water"),
     fill = TRUE #,
     #theme = "bg-gradient-teal-orange"  
@@ -193,7 +200,29 @@ output$plotlyeelmig <- renderPlotly({
     geom_col(alpha = 0.5, data = subset(mf, loc == input$selectize_migration), show.legend = FALSE) +
     scale_colour_manual(values = c(I(PRIMARY), I(SECONDARY), I(DANGER), I(WARNING))) +
     scale_fill_manual(values = c(I(PRIMARY), I(SECONDARY), I(DANGER), I(WARNING)))
-  if (input$dark_mode == "light") g <- g + theme_light() else g <- g + dark_theme_gray()
+  if (input$dark_mode == "light") {
+    g <- g + theme_light()
+    } else {
+     g <-  g +
+        theme_dark() +
+        theme(
+          plot.background = element_rect(fill = "black", colour = NA),
+          panel.background = element_rect(fill = "black", colour = NA),
+          panel.grid = element_line(colour = "grey30"),
+          
+          text = element_text(colour = "white"),
+          axis.text = element_text(colour = "white"),
+          axis.title = element_text(colour = "white"),
+          
+          legend.text = element_text(colour = "white"),
+          legend.title = element_text(colour = "white"),
+          
+          legend.background = element_rect(fill = "black", colour = NA),
+          legend.box.background = element_rect(fill = "black", colour = NA),
+          legend.key = element_rect(fill = "black", colour = NA)
+        )
+    #   dark_theme_gray() incompatibility with ggplot 2 see #49
+    }
   plotly_base(g, ggplot = TRUE, dark_mode = input$dark_mode)
 })
 
