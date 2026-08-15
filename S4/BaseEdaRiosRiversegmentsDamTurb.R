@@ -131,7 +131,7 @@ setMethod(
       }
       
       
-      if (!length(object@emu)==0){
+      if (!length(object@emu) == 0){
         emu <- object@emu
         andemu <- glue::glue_sql(" AND emu in ({emu*})", .con = con)
       } else {
