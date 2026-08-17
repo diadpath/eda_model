@@ -405,6 +405,20 @@ nrow(turb_rios@tableturbinedbeel) # 424
 
 save(turb_rios, file=str_c(ddatawd,"turb_rios_lb_chunk_correct_turb.Rdata")) # data is in eda_devalmomi
 
+
+# issue #50 Châtellreault
+load(file=str_c(ddatawd,"turb_rios_lb_chunk_correct_turb.Rdata"))
+# which dam
+turb_rios@datadam[grepl("chatellerault",tolower(turb_rios@datadam$op_placename)),] # ROE19881
+turb_rios@tablehppdbeel[turb_rios@tablehppdbeel$id_original == "ROE19881","hpp_id"]
+# le débit nominal est de 25 m3/s (OK)
+turb_rios@tableturbinedbeel[turb_rios@tableturbinedbeel$turb_hpp_id == turb_rios@tablehppdbeel[turb_rios@tablehppdbeel$id_original == "ROE19881","hpp_id"],"turb_max_turbine_flow"] 
+#  25 25 25 25
+#  Il n'y a pas de diamètre de roue
+turb_rios@tableturbinedbeel[turb_rios@tableturbinedbeel$turb_hpp_id == turb_rios@tablehppdbeel[turb_rios@tablehppdbeel$id_original == "ROE19881","hpp_id"],"turb_diameter"] <- 2.8
+# Il n'y a pas de vitesse de rotation 
+turb_rios@tableturbinedbeel[turb_rios@tableturbinedbeel$turb_hpp_id == turb_rios@tablehppdbeel[turb_rios@tablehppdbeel$id_original == "ROE19881","hpp_id"],"turb_rotation_speed"] <- 100
+save(turb_rios, file=str_c(ddatawd,"turb_rios_lb_chunk_correct_turb.Rdata"))
 ```
 
 
