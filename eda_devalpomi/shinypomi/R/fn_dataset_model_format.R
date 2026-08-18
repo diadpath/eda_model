@@ -53,7 +53,7 @@ fn_dataset_model_format <- function(rna.,
   dataset$cl_emu <- as.factor(dataset$emu)
   dataset$cl_idbverr <- as.factor(dataset$idbverr)
   dataset$cl_geol_type <- as.factor(dataset$geol_type)
-  if (species. == "ang") {
+  if (species. == "eel") {
     dataset$ef_fishingmethod <- as.factor("com")
     dataset$ef_wetted_area <- 600
   }

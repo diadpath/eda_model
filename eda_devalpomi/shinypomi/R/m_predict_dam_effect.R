@@ -1,4 +1,6 @@
-#' Prédiction de l'effet des ouvrages en combinant les modèles delta
+#' Fonction de prédiction de l'effet des ouvrages 
+#' 
+#' Prédiction de l'effet des ouvrage en combinant les modèles delta
 #'   (`.model_delta`), gamma (`.model_gamma`) et les predictions de surface
 #' d'habitat (`.model_habitat`) . Si `.predict_habitat` est FALSE, alors 
 #' il faut passer un dataset the predictions existante dans `.initial_pred`
@@ -30,7 +32,7 @@ m_predict_dam_effect <- function(
     .dataset,
     .path = ddatawd,
     .year = 2022,
-    .species = c("sat","ala","lpm", "ang"),
+    .species = c("sat","ala","lpm", "eel"),
     .model_delta = NULL,
     .model_gamma = NULL,
     .model_habitat = NULL,
