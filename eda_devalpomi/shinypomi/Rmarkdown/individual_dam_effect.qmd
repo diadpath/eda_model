@@ -23,7 +23,7 @@ $$N_{juv}(bv,d_i)=f(bv,d_i=0)$$
 
 Where $N_{juv}$ is the number of juveniles produced, d is the dam, bv is the basin. $d_i= d_1,d_2,d_3, ... d_n$ the height of dams used in the model. d1 is the first dam when coming from the sea, d2 is the second.... Alternatively we set d to 0, starting from $d_1, d_2 ...$ and we do it in each basin. For instance $d_1= d_1=0, d_2,d_3 ..., d_n$ The actual production is calculated using the current height of dams in the basins. $$Nact_{juv}(bv)=f(bv)$$ The effect of one dam on the production is evaluated as
 
-$$\Delta N_{bv, d_i} = Nact_{juv}(bv)-N_{juv}(bv,d_i)=f(bv) - f(bv,d_i=0)$$ The individual effect of dams is then ranked by $\Delta N_{bv, d_i}$ to outline the most impacting dams in the current situation. This calculation does not account for the effect of multiple dams, for instance an axis may be blocked by several dams and their collective removal could have a large effect on the production. We do not account here for these complex scenario requiring the "removal" of several dams.
+$$Delta N_{bv, d_i} = Nact_{juv}(bv)-N_{juv}(bv,d_i)=f(bv) - f(bv,d_i=0)$$ The individual effect of dams is then ranked by $Delta N_{bv, d_i}$ to outline the most impacting dams in the current situation. This calculation does not account for the effect of multiple dams, for instance an axis may be blocked by several dams and their collective removal could have a large effect on the production. We do not account here for these complex scenario requiring the "removal" of several dams.
 
 ```{r }
 #| label: qmdhelper 
@@ -554,8 +554,15 @@ m2 <- m_mapview_dam(
 m2
 ```
 
-\`\`\`{r} #\| label: all_species #\| eval: TRUE #\| echo: TRUE #\| warning: FALSE #\| message: FALSE #\| results: 'hide'
+```{r} 
+#| label: all_species 
+#| eval: TRUE 
+#| echo: TRUE 
+#| warning: FALSE 
+#| message: FALSE
+#| results: 'hide'
 
 # once I have a run with all species create a big list
 
-load(file = file.path(ddatawd, "result_per_dam_sat.Rdata")) \# for rank 1 2 3 individual effect of the most important dams result_per_dam_sp \<- list("sat"= result_per_dam) load(file = file.path(ddatawd, "result_per_dam_ala.Rdata")) \# for rank 1 2 3 individual effect of the most important dams result_per_dam_sp\[\["ala"\]\] \<- result_per_dam save(result_per_dam_sp, file= file.path(ddatawd, paste0("result_per_dam_sp.Rdata")))
+load(file = file.path(ddatawd, "result_per_dam_sat.Rdata")) # for rank 1 2 3 individual effect of the most important dams result_per_dam_sp <- list("sat"= result_per_dam) load(file = file.path(ddatawd, "result_per_dam_ala.Rdata")) # for rank 1 2 3 individual effect of the most important dams result_per_dam_sp[["ala"]] <- result_per_dam save(result_per_dam_sp, file= file.path(ddatawd, paste0("result_per_dam_sp.Rdata")))
+```
