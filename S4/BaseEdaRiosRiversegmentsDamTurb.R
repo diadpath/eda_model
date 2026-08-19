@@ -40,6 +40,7 @@ setClass(
     prototype = prototype(),
     contains = "BaseEdaRiosRiversegmentsDam"
 )
+
 # INITIALIZE METHOD -------------------------------------
 
 setMethod("initialize", "BaseEdaRiosRiversegmentsDamTurb",
@@ -494,7 +495,7 @@ setMethod(
 )
 
 
-
+# TURBINE MORTALITY METHOD --------------------------------------------------------
 
 #' method to calculate turbine mortalities
 #' calculates mortality at dam level and at turbine level
@@ -530,7 +531,7 @@ setMethod(
         .formulek= "Larinier_Travade_2002",
         .formulef= "Tomanova_2023_QHL") {
       #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-      # Initialize data from the object
+      # Initialize data from the object ----------
       #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
       
       hpp <- object@tablehppdbeel
@@ -587,7 +588,7 @@ setMethod(
       if (nbna > 0)
         warning(sprintf("There are %s NA values for size_table_sat", nbna))
       #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-      # Missing data treatment (initialisation and treatment function)
+      # Missing data treatment (initialisation and treatment function) ---------
       #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
       
       hpp_turb$typecalca <- NA
@@ -655,7 +656,7 @@ setMethod(
       
       
       #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-      # Number of turbine per HPP
+      # Number of turbine per HPP -------
       #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
       
       tab_nb_turbines <- as.data.frame(table(hpp_turb$op_id_pere))
@@ -676,7 +677,7 @@ setMethod(
       rm(tab_nb_turbines)
       
       #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-      # Change types to only five types from types in dbeel
+      # Change types to only five types from types in dbeel -----------
       #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
       
       level_key <- c(
@@ -739,7 +740,7 @@ setMethod(
         hpp_turb$typ_turbine_calcul[test] <- "Ichtyocompatible"
       }
       #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-      # flow (2_1)
+      # flow (2_1) -----------
       #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
       # The flow in the turbine, correspond the the maximum flow in the turbine
       # but may correspond to equipment flow divided by the number of turbines, when information is missing
@@ -761,7 +762,7 @@ setMethod(
       
       
       #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-      # Number of blades (2_2)
+      # Number of blades (2_2) --------------
       #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
       # Turbines Kaplan for blade if missing values then 4 blades
       
@@ -777,7 +778,7 @@ setMethod(
           4
       
       #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-      # Missing equiment flow (2_3)
+      # Missing equiment flow (2_3) ---------
       #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
       # TODO check if we do this
       #Pour les barrages en auto-consommation on met en dbit d'quipement la moyenne des dbits d'quipement o on a les donnes
@@ -800,7 +801,7 @@ setMethod(
       #									(hpp_turb$q_max_q_equipement)&!is.na(hpp_turb$autoconso_ou_production),"nb_turbine_entree"]
       
       #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-      # Turbine diameter recalculation (2_4) (2_5)
+      # Turbine diameter recalculation (2_4) (2_5) ------------
       #
       # The diameter of turbines wheel has been calculated with two formulas (Gomes et Larinier, 2008)
       # without flow we are sure to get NA for mortality
@@ -830,7 +831,7 @@ setMethod(
           update_code(hpp_turb[test2, "typecalca"], "2_5")
       # hpp_turb$typecalca
       #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-      # Dam_height (2_6)
+      # Dam_height (2_6) ----------------
       #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
       #***********************************************************************************************
       # If the height is not given in turbine table, we collect from dam level
@@ -847,7 +848,7 @@ setMethod(
           update_code(hpp_turb[test_missing_height, "typecalca"], "2_6")
       
       #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-      # Rotation speed Francis (2_7)
+      # Rotation speed Francis (2_7) --------------
       #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
       
       # Source devalpomi, recalculating rotation speed from dam's height
@@ -864,7 +865,7 @@ setMethod(
       
       
       #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-      # diameter Francis (2_8)
+      # diameter Francis (2_8) -----------
       #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
       
       testdiam <-
@@ -882,14 +883,14 @@ setMethod(
       
       #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
       #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-      # SALMON MORTALITIES
+      # SALMON MORTALITIES -----------
       #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
       #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
       #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-      # Formula for salmon
-      # 3_1 default .formulek= "Larinier_Travade_2002"
-      # 3_2 default .formulef "Tomanova_2023_QHL"
-      # 3_3 Default for Pelton or VLH
+      # Formula for salmon ------------
+      # 3_1 default .formulek= "Larinier_Travade_2002" ------
+      # 3_2 default .formulef "Tomanova_2023_QHL" ------
+      # 3_3 Default for Pelton or VLH ---------
       #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
       
       # the order must be the order of size_table which is arranged by id
@@ -955,11 +956,11 @@ setMethod(
 
       #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
       #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-      # EEL MORTALITIES CALCULATIONS
+      # EEL MORTALITIES CALCULATIONS -----------
       #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
       #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
       #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-      # Eel mortalities Gomes and larinier 2008 QND=3_4 QN=3_5  ND=3_6 francis=3_7 other turbines=3_8
+      # Eel mortalities Gomes and larinier 2008 QND=3_4 QN=3_5  ND=3_6 francis=3_7 other turbines=3_8 -----
       #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
       
       hpp_turb$q_vit_dia <- NA
@@ -1045,7 +1046,7 @@ setMethod(
       
       #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
       #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-      # Replacing missing with average values
+      # Replacing missing with average values --------
       #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
       #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
       mean_per_type <- hpp_turb %>%
@@ -1070,7 +1071,7 @@ setMethod(
           )
       
       #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-      # Average values kaplan 4_1
+      # Average values kaplan 4_1 ------
       #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
       # smolt
       index_recalc_sk2 <-
@@ -1093,7 +1094,7 @@ setMethod(
           update_code(hpp_turb[index_recalc_ak2, "typecalca"], "4_1")
       hpp_turb[index_recalc_ak2, "ref_formula_ang"] <- "Mean Kaplan"
       #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-      # Average values francis 4_2
+      # Average values francis 4_2 -------
       #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
       
       # smolt
@@ -1117,7 +1118,7 @@ setMethod(
           update_code(hpp_turb[index_recalc_af2, "typecalca"], "4_2")
       hpp_turb[index_recalc_af2, "ref_formula_ang"] <- "Mean Francis"
       #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-      # Average values All 4_3
+      # Average values All 4_3 -------------
       #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
       
       # smolt
@@ -1142,7 +1143,7 @@ setMethod(
       hpp_turb[index_recalc_aa2, "ref_formula_ang"] <- "Mean all turbines"
       
       #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-      # Grids 5
+      # Grids 5 ---------------------
       #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
       
       
@@ -1165,7 +1166,7 @@ setMethod(
       object@tablemortalityturbine <- hpp_turb
       
       #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-      # Treatment per dam
+      # Treatment per dam -------------
       #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
       # mortality corresponds to the weighted sum of  mortality according to the flow
       #TODO find a way to point to the HPP not the dam
