@@ -48,7 +48,7 @@ fn_dataset_model <- function(
   if (!file.exists(file.path(.path, "basin.Rdata")) | .reload) {
     basin <- dbGetQuery(
       .con,
-      "SELECT seaidsegment,name_basin
+      "SELECT seaidsegment, name_basin, dist_from_gibraltar_km
             FROM eda_gerem.assoc_dbeel_rivers"
     )
     save(basin, file = file.path(.path, "basin.Rdata"))

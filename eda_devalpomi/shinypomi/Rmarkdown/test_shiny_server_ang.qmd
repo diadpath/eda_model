@@ -207,7 +207,7 @@ devtools::load_all("..")
 # This will move files between folders
 files1 <- c("rrp.Rdata", paste0(params$dam_rios, ".Rdata"))
 files2 <- c(
-  "mang_lb_glm_deltafinal.RData",
+  "mang_lb_glm_deltafinal.Rdata",
   "mang_lb_glm_gammafinal.Rdata"
 )
 #files3 <- "model_beta_bayesmprior3slope3.rds"
@@ -285,7 +285,7 @@ save(dataset, file = file.path(
 #| message: FALSE
 #| results: 'hide'
 load(file = file.path(ddatawd,
-                               paste0("dataset_", params$species,"_", params$year,".Rdata")))
+                      paste0("dataset_", params$species,"_", params$year,".Rdata")))
 model_gamma_string <- switch(params$species,
     "sat" = "msat_lb_glm_gammafinal.Rdata",
     "eel" = "mang_lb_glm_gammafinal.Rdata",
@@ -299,14 +299,15 @@ rm("model_gamma_string")
 model_delta_string <- switch(params$species,
     "sat" = "msat_lb_glm_deltafinal.Rdata",
     "ala" = "mala_lb_glm_deltafinal.Rdata",
-    "eel" = "mang_lb_glm_deltafinal.RData",
+    "eel" = "mang_lb_glm_deltafinal.Rdata",
     "lpm" = "mlpm_lb_glm_deltafinal.Rdata"
 )
 load(file.path(ddatawd, model_delta_string))
 model_delta <- get(gsub(".Rdata", "", model_delta_string))
 rm("model_delta_string")
-model_habitat <- readRDS(file.path(ddatawd, "model_beta_bayesmprior3slope3.rds"))
-
+if (species != "eel") {
+  model_habitat <- readRDS(file.path(ddatawd, "model_beta_bayesmprior3slope3.rds"))
+}
 
 predtest <- m_predict_dam_effect(
     .dataset = dataset,
@@ -316,7 +317,7 @@ predtest <- m_predict_dam_effect(
     .model_gamma = model_gamma,
     .model_habitat = model_habitat,
     .predict_habitat = TRUE,
-    .habitat_source = "1",
+    .habitat_source = "all",
     .initial_pred = NULL
 ) |> ungroup()
 

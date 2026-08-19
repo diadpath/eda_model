@@ -54,12 +54,12 @@ fn_dataset_model_format <- function(rna.,
   dataset$cl_idbverr <- as.factor(dataset$idbverr)
   dataset$cl_geol_type <- as.factor(dataset$geol_type)
   if (species. == "eel") {
-    dataset$ef_fishingmethod <- as.factor("com")
+    dataset$cl_ef_fishingmethod <- as.factor("com")
+
     dataset$ef_wetted_area <- 600
   }
-  # FIX BUG
-
-  dataset$wettedsurfacem2 = abs(dataset$wettedsurfacem2)  # there is one instance, FR212001 where I have a negative surface ?
+  # FIX BUG there is one instance, FR212001 where I have a negative surface ?
+  dataset$wettedsurfacem2 = abs(dataset$wettedsurfacem2)  
   nas <- dataset %>% purrr::map_dbl(.f = ~ sum(is.na(.)))
   cat("Column with na\n")
   print(nas[nas > 0])
