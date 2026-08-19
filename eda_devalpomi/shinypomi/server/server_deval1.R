@@ -233,7 +233,7 @@ output$carte_mortalite <- renderLeaflet({
       input$selectize_espece == "eel" & (input$selectize_migration == "Vilaine" |
         input$selectize_migration == "Elorn" |
         input$selectize_migration == "Touques"),
-      message = "Les calculs sont effectués d'octobre à avril pour l'anguille, choisir l'un des scénaris Vilaine, Touques ou Elorn"
+      message = "Les calculs sont effectués d'octobre à avril pour l'anguille, choisir l'un des scénaris Vilaine, Touques, Loire ou Elorn"
     ))
   }
   if (input$selectize_espece == "sat") {
