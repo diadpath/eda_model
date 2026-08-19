@@ -610,9 +610,9 @@ setMethod(
       # 2_7 Rotation speed Francis
       # 2_8 Diameter Francis
       # 3= Formula used
-      # 3_1 Bosc_Larinier_2000
-      # 3_2 Larinier_Dartiguelongue_1989 or "Larinier_Travade_2002"
-      # 3_3 Default for Pelton or VLH
+      # 3_1 applied formula calculation according to .formulek (kaplan) (default is "Larinier_Travade_2002") check  hpp_turb[, "ref_formula_sat"]
+      # 3_2 applied formula calculation according to .formulef (francis (default is"Tomanova_2023_QHL")  check  hpp_turb[, "ref_formula_sat"]
+      # 3_3 Default for Pelton or VLH 
       # 3_4 =  QND  Eel mortalities Gomes and larinier 2008
       # 3_5 =  QN  Eel mortalities Gomes and larinier 2008
       # 3_7 =  ND  Eel mortalities Gomes and larinier 2008
@@ -914,6 +914,8 @@ setMethod(
       
       hpp_turb$typecalcs[is.na(hpp_turb$typecalcs) &
               !is.na(hpp_turb$mortality_smolt)] <- 1
+      
+      
       # Kaplan
       indexk <-
           hpp_turb$typ_turbine_calcul == "Kaplan" &
