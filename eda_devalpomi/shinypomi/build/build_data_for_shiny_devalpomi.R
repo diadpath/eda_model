@@ -313,7 +313,11 @@ for (species. in c("eel", "sat")) {
     bv_layer <- rmapshaper::ms_simplify(bv_layer, keep = 0.01)
     # saveRDS(bv_layer, file= file.path("C:/workspace/Shiny_results/GT2_data",str_c(basin.,".rds")))
     shiny_deval_list[[species.]][[basin.]][["bv_layer"]] <- bv_layer
-    for (repartition. in c("Current", "Transport","Pristine")) {
+    
+    repartition.. <- c("Current", "Transport","Pristine")
+    if (species. == "sat") repartition.. <- c("Current", "Pristine")
+    
+    for (repartition. in repartition..) {
       cat("......repartition :",repartition.,"\n")
       shiny_deval_list[[species.]][[basin.]][[repartition.]] <- list()
       if (repartition. == "Current") {
@@ -332,7 +336,7 @@ for (species. in c("eel", "sat")) {
         } else if (species. == "sat") {
           # using prod_mod_obs loaded by loaddb
           # the data have been saved to rns using the test_shiny_server_sat.qmd
-          turb_rios0@data$prod_mod_actu <- turb_rios0@data$prod_obs
+          turb_rios0@data$prod_mod_actu <- turb_rios0@data$prod_mod_hist
         }
       } else if (repartition. == "Pristine") {
         if (species. == "eel") {
