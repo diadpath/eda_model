@@ -111,38 +111,44 @@ source(file.path(rel_path,"S4/BaseEdaRiosRiversegmentsDbeelSilver.R"))
 source(file.path(rel_path,"S4/BaseEdaRiosRiversegmentsDamTurb.R"))
 
 #Marion n'a pas accès au serveur de Cédric pour le moment et travaille avec une copie de la base eda
- if(getUsername() == 'marion.legrand'){
-   options(eda.dbname= "eda2.3",
-        eda.host= decrypt_string(hostserver, mainpass2),
-        eda.password= decrypt_string(passwordserver, mainpass2),
-        eda.user= decrypt_string(userserver, mainpass2),
-        eda.port= 5432 )
+ if (getUsername() == 'marion.legrand') {
+   options(
+     eda.dbname = "eda2.3",
+     eda.host = decrypt_string(hostserver, mainpass2),
+     eda.password = decrypt_string(passwordserver, mainpass2),
+     eda.user = decrypt_string(userserver, mainpass2),
+     eda.port = 5432
+   )
  } else {
  if (!exists("mainpass")) stop("mainpass must be provided, configure R at startup")
 #this is to test where we are in cedric's server  
-test_internal <- function(host) {
+test_internal <- function() {
       status <- system2("ping", args = c(" 10.1.128.16"), stdout = FALSE, stderr = FALSE)
       return(status == 0)
     }
     
     
-    if (test_internal()){
-      options(eda.dbname= "eda2.3",
-              eda.host=  "10.1.128.16",
-              eda.password= decrypt_string(passworddistant, mainpass),
-              eda.user= decrypt_string(userdistant, mainpass),
-              eda.port= 5432 )
+    if (test_internal()) {
+      options(
+        eda.dbname = "eda2.3",
+        eda.host = "10.1.128.16",
+        eda.password = decrypt_string(passworddistant, mainpass),
+        eda.user = decrypt_string(userdistant, mainpass),
+        eda.port = 5432
+      )
     } else {
-      options(eda.dbname= "eda2.3",
-              eda.host= decrypt_string(hostdistant, mainpass),
-              eda.password= decrypt_string(passworddistant, mainpass),
-              eda.user= decrypt_string(userdistant, mainpass),
-              eda.port= 5432 )
+      options(
+        eda.dbname = "eda2.3",
+        eda.host = decrypt_string(hostdistant, mainpass),
+        eda.password = decrypt_string(passworddistant, mainpass),
+        eda.user = decrypt_string(userdistant, mainpass),
+        eda.port = 5432
+      )
     } 
 }
 
 
-if(getUsername() != 'marion.legrand'){
+if(getUsername() != 'marion.legrand') {
 datawd <- "/data/"
 ddatawd <- paste0(getwd(),"/..",datawd)
 imgwd <-  str_c(rel_path,"eda_devalpomi\\build\\figure\\")
@@ -225,7 +231,7 @@ The first table, containing all segments downstream from all
   end, it produces very simple tables with the mortality calculated at the
   turbine level or at the dam level.
   
- 
+## Quick load
 
 ```{r quick_load, eval=TRUE, echo=FALSE}
 #Si le script a déjà tourné et que vous souhaitez juste sortir des résultats (cartes/tableaux)
@@ -245,6 +251,10 @@ load(file = str_c(ddatawd, "turb_lb_eel_inputed.Rdata")) # avec une inputation d
 load(file = str_c(ddatawd, "turb_rios_sat_sans_interpolation_lb.Rdata"))
 load(file = str_c(ddatawd, "turb_lb_sat_inputed.Rdata"))
 ```
+
+  
+## Load data from database
+
 
 ```{r load_turb, eval=FALSE, echo=TRUE}
 # last run 07/04/2026
@@ -330,6 +340,8 @@ turb_rios <- loaddb(turb_rios)
 # the path to the sea is the same as the idsegmentsource.
 save(turb_rios, file=str_c(ddatawd,"turb_rios_lb_chunk_load.Rdata")) # data is in eda_devalmomi
 ```
+
+## Correct turbine data manually
 
 ```{r correct_turb, eval=FALSE, echo=TRUE}
 
@@ -422,7 +434,7 @@ turb_rios@tableturbinedbeel[turb_rios@tableturbinedbeel$turb_hpp_id == turb_rios
 save(turb_rios, file=str_c(ddatawd,"turb_rios_lb_chunk_correct_turb.Rdata"))
 ```
 
-
+## Turbine & dam mortality
 
 
 ```{r turbine_dam_mortality, eval=FALSE, echo=TRUE}
@@ -520,6 +532,9 @@ save(hpp_turb,turb_rios, file=str_c(ddatawd, "turb_rios_lb_chunk_turbine_mortali
 
 ```
 
+# Calculating basin level mortalities
+
+## Selecting the spatial extent
 
 ```{r spatial_choice, eval=FALSE, echo=FALSE}
 #select_drain_bret<-turb_rios@data |> group_by(emu, seaidsegment, basin) |> 
@@ -547,10 +562,7 @@ save(select_drain_lb_cv,file=str_c(ddatawd,"select_drain_lb_cv.Rdata"))
 
 ```
 
-
-
-
-
+## Mortality calculation at the segment level for eel
 
 
 ```{r segment_mortality_eel, eval=FALSE, echo=FALSE}
@@ -601,6 +613,9 @@ turb_lb_eel_inputed <- segment_mortality(turb_rios,
 save(turb_lb_eel_inputed,file=str_c(ddatawd,"turb_lb_eel_inputed.Rdata")) 
 
 ```
+
+## Mortality calculation at the segment level for sat
+
 
 ```{r segment_mortality_sat, eval=FALSE, echo=FALSE}
 ddatawd <- paste0(getwd(),"/..",datawd)
