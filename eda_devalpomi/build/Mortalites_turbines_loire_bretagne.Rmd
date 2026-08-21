@@ -719,7 +719,7 @@ m_eel_hpp <- map(turb_rios_eel_sans_interpolation,
 		locsumnb = c(0.8,0.95),    
 		res = 200,
 		write_png = TRUE,
-    reload = FALSE)
+    reload = TRUE)
 #print(m_eel_hpp$hpp_mort)
 save(mortouvrage_layer,
   file = str_c(
@@ -1025,12 +1025,12 @@ list_table_sat$hyp |>
 
 list_table_eel$hypQ |>
   kable(caption = "Détails des hypothèses pour le calcul de débit Pour l'anguille. Celui peut affecter la répartition entre les differentes turbines à
-        l'échelle de l'ouvrage, lorsque la moyenne des ouvrages Francis, Kaplan ou inconnu (tous) est appliquée, le recalcul du débit des
+        l'échelle de l'ouvrage, lorsque la moyenne des turbines Francis, Kaplan ou inconnu (tous) est appliquée, le recalcul du débit des
         turbines n'a pas d'influence") |>
   kable_paper(full_width = F)
 
 list_table_sat$hypQ |>
-  kable(caption = "Détails des hypothèses pour le calcul de débit Pour les saumons. Celui peut affecter la répartition entre les differentes turbines à l'échelle de l'ouvrage, lorsque la moyenne des ouvrages Francis, Kaplan ou inconnu (tous) est appliquée, le recalcul du débit des
+  kable(caption = "Détails des hypothèses pour le calcul de débit Pour les saumons. Celui peut affecter la répartition entre les differentes turbines à l'échelle de l'ouvrage, lorsque la moyenne des turbines Francis, Kaplan ou inconnu (tous) est appliquée, le recalcul du débit des
         turbines n'a pas d'influence") |>
   kable_paper(full_width = F)
 
