@@ -91,6 +91,9 @@ setMethod(
       user = getOption("eda.user"),
       password = getOption("eda.password")
     )
+    
+    if (is.null(object@year))  cat("Note : year is NULL in class arguments, you risk to have duplicated values corresponding to multiple periods, this is not advised for BaseEdaRiosRiversegmentsDamTurb")
+    
     # loading predictions silver and smolt -----------------------------------
     # adding predictions there so as not to mess up with dataload method in EDA_build
     mainquery <- "
@@ -276,14 +279,15 @@ setMethod(
         "SELECT dbeel_turbine.* FROM ",object@joinschema,".dbeel_turbine",
         " JOIN ", object@joinschema,".view_dbeel_hpp ON dbeel_turbine.turb_hpp_id = hpp_id",
         " JOIN ", object@joinschema, ".", "join_obstruction_rn jo ON jo.op_id = view_dbeel_hpp.op_id",
-        " JOIN ", object@schema, ".", "rn_rna ON jo.idsegment = rn_rna.idsegment")
+        " JOIN ", object@schema, ".", "rn_rna ON jo.idsegment = rn_rna.idsegment", .con = con)
     
     if (any(object@zonegeo != 'all')) {
       level_key <- c("France" = "FR",
                      "Spain" = "SP",
                      "Portugal" = "PT")
       zone <- dplyr::recode(object@zonegeo,!!!level_key)
-      where <-             glue::glue_sql(" WHERE rn_rna.country in ({zone*})", .con = con)
+      where <-             glue::glue_sql(" WHERE rn_rna.country in ({zone*})",
+                                          .con = con)
       
     } else if (object@zonegeo == 'all') {
       where <- " WHERE TRUE"
@@ -292,20 +296,23 @@ setMethod(
     # default and clause for year
     if (!length(object@year) == 0) {
       year <- object@year
-      andyear <-  glue::glue_sql("AND {year}>= extract(YEAR FROM ob_starting_date) AND {year} <  extract(YEAR FROM ob_ending_date)", .con = con)
+      andyear <-  glue::glue_sql("AND {year}>= extract(YEAR FROM ob_starting_date) AND {year} <  extract(YEAR FROM ob_ending_date)", 
+                                 .con = con)
     } else {
       andyear <- ""
     }
     
     if (!length(object@emu) == 0) {
       emu <- object@emu
-      andemu <- glue::glue_sql(" AND emu in ({emu*})", .con = con)
+      andemu <- glue::glue_sql(" AND emu in ({emu*})", 
+                               .con = con)
     } else {
       andemu <- ""
     }
     if (!length(object@basin) ==0) {
       basin <- object@basin
-      andbasin <- glue::glue_sql(" AND basin in ({basin*})", .con = con)
+      andbasin <- glue::glue_sql(" AND basin in ({basin*})", 
+                                 .con = con)
     } else {
       andbasin <- ""
     }

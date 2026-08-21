@@ -300,39 +300,41 @@ turb_rios <- new("BaseEdaRiosRiversegmentsDamTurb",
     emu = c("FR_Bret","FR_Loir"),
     prkey="idsegment",
     schema_devalpomi= "devalpomi",
-    table_hydro_segment_quantile="hydro_segment_gt2_quantile")
+    table_hydro_segment_quantile="hydro_segment_gt2_quantile",
+    year= as.integer(2023))
 
 
 turb_rios <- loaddb(turb_rios)
 
-#Calling loaddb2 method from parent class, this will load all data in sudoang 
-#Calling loadb2 method for zonegeo :France, emu:FR_Bret,FR_Loir, basin:, class  BaseEdaRiosRiversegmentsDam
-#Attention use loaddb() with cumulated_dam_impact (the version using routing from downstream) and loaddb2() with cumulated_dam_impact2  (the version using the join_obstruction_rn_downstream big big table)
-#montepomi.join_obstruction_rn_downstream   loaded 1784364 lines
-#time for query on downstream path (mins) = 5.17  
-#dam data loaded (@datadam): 27232 lines 
-#time for query on dams (mins) = 0.55  
-#Method loaddb BaseEdaRios 
-#time for query on rn rna @data (mins) 2.7 
-#riversegment data loaded (@data): 34196 lines 
-#data from the riversegments loaded: 34196 lines 
-#time for query on rivers (mins) = 2.67  
-#Final join_downstream_obstruction_rn size 1784364 
-#time for query on pass (mins) = 1.93  
-#number of rows for dbeel_view_pass :167524 
-#time for query on score (mins) = 0.17  
-#number of rows for dbeel_view_score :8583 
-#time for query on additional predictions (secs) = 47.79  
-#object@data updated: 34196 lines
-#time for query on hpp (secs) = 3.48  
-#hpp data loaded: 1092 lines
-#turbine data loaded: 356 lines
-#time for query on turbines (secs) = 0.27  
-#upstream_productions_loaded: 34196 lines
-#time for query on upstream productions (mins) = 0.32  
-#merging back upstream productions with dams 
-#devalpomi hydro_segment_gt2_quantile  hydro stations segment table stored in @tableflow : 34187 lines
-#time for query on flow data (mins) = 0.63  
+# Calling loaddb2 method from parent class, this will load all data in sudoang 
+# Calling loadb2 method for zonegeo :France, emu:FR_Bret,FR_Loir, basin:, class  BaseEdaRiosRiversegmentsDam
+# Attention use loaddb() with cumulated_dam_impact (the version using routing from downstream) and loaddb2() with cumulated_dam_impact2  (the version using the join_obstruction_rn_downstream big big table)
+# montepomi.join_obstruction_rn_downstream   loaded 1807425 lines
+# time for query on downstream path (mins) = 0.37  
+# dam data loaded (@datadam): 28770 lines 
+# time for query on dams (mins) = 0.04  
+# Method loaddb BaseEdaRios 
+# time for query on rn rna @data (mins) 0.1 
+# riversegment data loaded (@data): 34196 lines 
+# data from the riversegments loaded: 34196 lines 
+# time for query on rivers (mins) = 0.12  
+# Final join_downstream_obstruction_rn size 1807425 
+# time for query on pass (mins) = 0.06  
+# number of rows for dbeel_view_pass :86355 
+# time for query on score (mins) = 0.01  
+# number of rows for dbeel_view_score :12074 
+# time for query on additional predictions (secs) = 23.35  
+# object@data updated: 34196 lines
+# Note : in obstruction the periods corresponding to year 2023 are selected 
+# time for query on hpp (secs) = 1.93  
+# hpp data loaded: 1016 lines
+# turbine data loaded: 268 lines
+# time for query on turbines (secs) = 0.04  
+# upstream_productions_loaded: 34196 lines
+# time for query on upstream productions (mins) = 0.02  
+# merging back upstream productions with dams 
+# devalpomi hydro_segment_gt2_quantile  hydro stations segment table stored in @tableflow : 34187 lines
+# time for query on flow data (mins) = 0.03  
 
 # extract a simple table joining dams and segments, it exists in dam_rn_dwn which is the table of all dams downstream from a riversegment
 # including the riversegment itself.
@@ -363,6 +365,7 @@ table_lb3 <- table_lb2[is_turb_data,]
 # ouvrages dans la table de Pierre et pas dans notre jeu de données
 hpp_in_pierre <- table_lb3 |>distinct(ouv_id) |> pull()
 hpp_in_new <- turb_rios@tablehppdbeel |> select(id_original)|> pull()
+
 dam_in_new <- turb_rios@datadam |> select(id_original)|> pull()
 stopifnot(sum(duplicated(hpp_in_new))==0) # there should be no duplicate here
 missing_hpp_in_new <- hpp_in_pierre[!hpp_in_pierre %in% hpp_in_new]
