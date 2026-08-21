@@ -20,7 +20,7 @@ getUsername <- function(){
 
 if (!grepl("montepomi", getwd())) {
   if(getUsername() == 'marion.legrand'){
-    setwd("D:\\Documents\\Projets git\\eda_model\\eda_devalpomi\\build\\")
+    setwd("D:\\Documents\\Workspace_eclipse\\eda_model\\eda_devalpomi\\build\\")
   } else {
     setwd("C:\\workspace\\eda_model\\eda_devalpomi\\build\\")
   } 
@@ -111,15 +111,13 @@ source(file.path(rel_path,"S4/BaseEdaRiosRiversegmentsDbeelSilver.R"))
 source(file.path(rel_path,"S4/BaseEdaRiosRiversegmentsDamTurb.R"))
 
 #Marion n'a pas accès au serveur de Cédric pour le moment et travaille avec une copie de la base eda
- if (getUsername() == 'marion.legrand') {
-   options(
-     eda.dbname = "eda2.3",
-     eda.host = decrypt_string(hostserver, mainpass2),
-     eda.password = decrypt_string(passwordserver, mainpass2),
-     eda.user = decrypt_string(userserver, mainpass2),
-     eda.port = 5432
-   )
- } else {
+if (server == "localhost"){
+  options(list(eda.dbname= "eda2.3",
+          eda.host= "localhost",
+          eda.password= passwordlocal,
+          eda.user= userlocal,
+          eda.port= 5432))
+}else {
  if (!exists("mainpass")) stop("mainpass must be provided, configure R at startup")
 #this is to test where we are in cedric's server  
 test_internal <- function() {
@@ -154,7 +152,7 @@ ddatawd <- paste0(getwd(),"/..",datawd)
 imgwd <-  str_c(rel_path,"eda_devalpomi\\build\\figure\\")
 } else {
 	datawd <- "/data/"
-	ddatawd <- paste0(getwd(),"/..",datawd)
+	ddatawd <- ddatawd <- str_c("D:/Documents/Workspace_eclipse/pdata/devalpomi",datawd)
 	imgwd <-  str_c(rel_path,"eda_devalpomi/figure/")
 }
 ```
