@@ -1486,7 +1486,7 @@ setMethod(
           ncol = ncol(mortality)
         )
       mortality$mode <- "calculated"
-      mortality$mode[na_index] <- "imputed"
+      mortality$mode[na_index] <- "inputted"
     }
     
     object@tablemortalitydam <-
@@ -1978,10 +1978,11 @@ setMethod(
 #' map method for BaseEdaRiosRiversegmentsDamTurb
 #' @param object An object of class BaseEdaRiosRiversegmentsDamTurb
 #' @param species eel or sat
-#' @param bv The basin. By default='lb'
+#' @param bv The basin. By default='lb' used to create the name of the images, or to save the layers 
+#' hpp_layer, bv_layer, mortouvrage_layer in ddatawd.
 #' @param seaidsegment The seaidsegment of the basin, default NULL, the function will then use
 #' all seaidsegment in the object.
-#' @param label additional label to create different figures for inputed / full e.g. the name of the basin.
+#' @param label additional label to create different when saving the data (mortouvrage_layer) or saving the images
 #' @param ouv_id if output = hpp one identifier of dam
 #' @param zoom Coefficient google to get maps
 #' @param output One or several of  c("hpp", "segment", "nb",  "hpp_mort")
@@ -2001,7 +2002,7 @@ setMethod(
 #' @retun A list of gggplot according to choice
 #' @author Cedric Briand \email{cedric.briand@@eaux-et-vilaine.bzh}}
 #'
-#' object<-turb_loire_inputed; seaidsegment <- "FR214925" ;bv="loire";
+#' object<-turb_rios; seaidsegment <- "FR214925" ;bv="loire";
 #' ouv_id = '03a1fe52-6615-4409-b9aa-7f954612e3be'; ouv_id ='ROE38115'
 #' zoom=8;				loclogo=c(0.15,0.9);
 #' locnb=c(0.8,0.6);locsumnb=c(0.6,0.90);locsumtx=c(0.8,0.90);
@@ -2033,9 +2034,10 @@ setMethod(
     load_library("ggimage")
     load_library("ggrepel")
     
-    # 1 - Initialize dataset and prepare for graph
+    # 1 - Initialize dataset return list and prepare for graph
     # 1.1 - get maps and merge with data -----------------
     output <- match.arg(output, several.ok = TRUE)
+    
     if (!all(output %in% c("hpp", "rate", "nb",  "hpp_mort")))
       stop(
         paste0(
@@ -2045,6 +2047,8 @@ setMethod(
         )
       )
     
+    ret <- list()
+
     
     con <- DBI::dbConnect(
       drv = RPostgres::Postgres(),
@@ -2123,12 +2127,13 @@ setMethod(
                                            "_", 
                                            species,
                                            ".Rdata"))) | reload) {
-      mortouvrage_layer <<-
+      mortouvrage_layer <-
         inner_join(hpp_layer,
                    select(object@tablemortalitydam,
                           -any_of(names(hpp_layer)[!names(hpp_layer) %in% c("op_id" = "op_id_pere")])),
                    by = c("op_id" = "op_id_pere"))
-      save(mortouvrage_layer, file = str_c(ddatawd, paste0("mortouvrage_layer_",bv,"_",label,"_",species,".Rdata")))
+      save(mortouvrage_layer, 
+           file = str_c(ddatawd, paste0("mortouvrage_layer_",bv,"_",label,"_",species,".Rdata")))
     } else {
       load(file = str_c(ddatawd, paste0("mortouvrage_layer_",bv,"_",label,"_",species,".Rdata")))
     }
@@ -2165,15 +2170,14 @@ setMethod(
           image = pathlogo
         )
     }
-    # 1.5 - initialize return -------------------------
-    ret <- list()
+
     cat("data loaded \n")
     
     # 2 - Output per output type
     
     # 2.1 - hpp graph ------------------------------------
     
-    
+browser()
     if ("hpp" %in% output) {
       if (is.null(ouv_id))
         stop("please select one dam \n")
@@ -2233,7 +2237,7 @@ setMethod(
           nudge_x = rangex / 10,
           nudge_y = rangey / 10
         ) +            
-        theme_nothing()+
+        theme_nothing() +
         theme(
           axis.line = element_blank(),
           axis.text = element_blank(),
@@ -2243,7 +2247,7 @@ setMethod(
         ggtitle(paste(damc$hpp_name, damc$hpp_id_original)) +
         xlab('') +
         ylab('')
-      if (printlogo){
+      if (printlogo) {
         g <- g + 
           geom_image(aes(x = x, y = y, image = image),
                      data = dfimage,
@@ -2255,7 +2259,7 @@ setMethod(
       if (write_png){ 
         cat("write png \n")
         png(
-          filename = str_c(imgwd, "map_hpp_", damc$hpp_id_original, bv, label,"_",species, ".png"),
+          filename = str_c(imgwd, "map_hpp_", damc$hpp_id_original, bv, "_", label,"_",species, ".png"),
           width = width,
           height = height,
           units = "in",
@@ -2265,12 +2269,12 @@ setMethod(
         dev.off()
         cat(
           "image",
-          str_c(imgwd, "map_hpp_", damc$hpp_id_original, bv, label,"_",species, ".png"),
+          str_c(imgwd, "map_hpp_", damc$hpp_id_original, bv, "_", label,"_",species, ".png"),
           "created \n"
         )
       }
     }
-    # 2.2 Mortality rates --------------------------------------------
+    # 2.2 Mortality rates graph --------------------------------------------
     
     if ("rate" %in% output) {
       g <- ggplot() +
@@ -2358,7 +2362,7 @@ setMethod(
       if (write_png){ 
         cat("writing png \n")
         png(
-          filename = str_c(imgwd, "map_tx_mort_", bv, label,"_",species, ".png"),
+          filename = str_c(imgwd, "map_tx_mort_", bv, "_", label,"_",species, ".png"),
           width = width,
           height = height,
           units = "in",
@@ -2367,16 +2371,18 @@ setMethod(
         print(g)
         dev.off()
         cat("image",
-            str_c(imgwd, "map_tx_mort_", bv, label,"_",species, ".png"),
+            str_c(imgwd, "map_tx_mort_", bv, "_", label,"_",species, ".png"),
             "created \n")
       }
       ret[["rate"]] <- g
     }
     
     
-    # 2.3 Number killed :  --------------------------------------------------
+    # 2.3 Number killed graph :  --------------------------------------------------
     
     if ("nb" %in% output) {
+      
+    
       g <- ggplot(bv_layer) +
         geom_sf(col = "grey", alpha = 0.5) +
         geom_sf(aes(colour = nb_mort), alpha = 0.6) +
@@ -2399,7 +2405,7 @@ setMethod(
       if (write_png){   
         cat("writing png \n")
         png(
-          filename = str_c(imgwd, "map_nb_mort_", bv, label,"_",species, ".png"),
+          filename = str_c(imgwd, "map_nb_mort_", bv, "_", label,"_",species, ".png"),
           width = width,
           height = height,
           units = "in",
@@ -2416,7 +2422,7 @@ setMethod(
     
     # 2.4 Number killed per dam:  --------------------------------------------------
     
-    
+
     if ("hpp_mort" %in% output) {
       
       #mortouvrage_layer$potential_nb_killed[is.na(mortouvrage_layer$potential_nb_killed)] <- 0
@@ -2445,12 +2451,12 @@ setMethod(
           NA
       }
       
-      assign("mortouvrage_layer", mortouvrage_layer, envir = .GlobalEnv)
-      cat(
-        "Assigning dam mortality to the main environment, type `mortouvrage_layer` and saving it to get it  \n"
-      )
+      #assign("mortouvrage_layer", mortouvrage_layer, envir = .GlobalEnv)
+      #cat(
+      #  "Assigning dam mortality to the main environment, type `mortouvrage_layer` and saving it to get it  \n"
+      #)
       # save again with num column (for tables)
-      save(mortouvrage_layer, file = str_c(ddatawd, paste0("mortouvrage_layer_",species, ".Rdata")))
+      #save(mortouvrage_layer, file = str_c(ddatawd, paste0("mortouvrage_layer_",species, label, ".Rdata")))
       #bv_layer$mort_rate <- 100 * bv_layer$mort_rate
       #				mortouvrage_layer$num2 <- 1:nrow(mortouvrage_layer)
       #				mortouvrage_layer$num2[!is.na(mortouvrage_layer$potential_nb_killed)&mortouvrage_layer$potential_nb_killed==0] <- NA
@@ -2475,7 +2481,7 @@ setMethod(
         
         if (any(duplicated(mycut))) stop(sprintf("Values for quantile(bv_layer[,nvar], c(0, 0.2, 0.4, 0.6, 0.8, 1) %s are repeated, where nvar = nsilver or prod_mod_actu, please 
                         provide manual values for my cut", paste(mycut,collapse=",")))
-        bv_layer$quant <-cut(bv_layer[[nvar]],  mycut)
+        bv_layer$quant <- cut(bv_layer[[nvar]],  mycut)
         levels(bv_layer$quant) <-
           c("0-20", "20-40", "40-60", "60-80", "80-100")
         lev <- format(mycut, scientific = TRUE, digits = 2)
@@ -2520,7 +2526,7 @@ setMethod(
         ) +
         geom_sf(
           aes(size = potential_nb_killed),
-          data = mortouvrage_layer[mortouvrage_layer$mode == "inputed", ],
+          data = mortouvrage_layer[mortouvrage_layer$mode == "inputted", ],
           col = "lightpink",
           alpha = 0.7,
           inherit.aes = FALSE,
@@ -2528,7 +2534,7 @@ setMethod(
         ) +
         geom_sf(
           aes(size = net_nb_killed),
-          data = mortouvrage_layer[mortouvrage_layer$mode == "inputed", ],
+          data = mortouvrage_layer[mortouvrage_layer$mode == "inputted", ],
           col = "maroon",
           alpha = 0.8,
           inherit.aes = FALSE,
