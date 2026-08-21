@@ -216,7 +216,7 @@ setMethod(
                   FROM ",object@joinschema,".view_dbeel_hpp 
                   JOIN dbeel.data_provider ON view_dbeel_hpp.ob_dp_id = data_provider.dp_id",
                      " JOIN ", object@joinschema, ".", "join_obstruction_rn jo ON jo.op_id = view_dbeel_hpp.op_id",
-                     " JOIN ", object@schema, ".", "rn_rna ON jo.idsegment = rn_rna.idsegment")
+                     " JOIN ", object@schema, ".", "rn_rna ON jo.idsegment = rn_rna.idsegment", .con = con)
     mainquery <- gsub("\\n", " ",	mainquery)
     mainquery <- gsub("\\t", "",	mainquery)
     if (any(object@zonegeo != 'all')) {
@@ -231,7 +231,7 @@ setMethod(
     }
     
     # default and clause for year
-    if (!length(object@year)==0){
+    if (!length(object@year) == 0) {
       year <- object@year
       andyear <-  glue::glue_sql("AND {year}>= extract(YEAR FROM ob_starting_date) AND {year} <  extract(YEAR FROM ob_ending_date)", .con = con)
       cat(sprintf("Note : in obstruction the periods corresponding to year %s are selected \n", year))
@@ -239,13 +239,13 @@ setMethod(
       andyear <- ""
     }
     
-    if (!length(object@emu)==0){
+    if (!length(object@emu) == 0) {
       emu <- object@emu
       andemu <- glue::glue_sql(" AND emu in ({emu*})", .con = con)
     } else {
       andemu <- ""
     }
-    if (!length(object@basin)==0){
+    if (!length(object@basin) == 0) {
       basin <- object@basin
       andbasin <- glue::glue_sql(" AND basin in ({basin*})", .con = con)
     } else {
@@ -290,20 +290,20 @@ setMethod(
     }
     
     # default and clause for year
-    if (!length(object@year)==0){
+    if (!length(object@year) == 0) {
       year <- object@year
       andyear <-  glue::glue_sql("AND {year}>= extract(YEAR FROM ob_starting_date) AND {year} <  extract(YEAR FROM ob_ending_date)", .con = con)
     } else {
       andyear <- ""
     }
     
-    if (!length(object@emu)==0){
+    if (!length(object@emu) == 0) {
       emu <- object@emu
       andemu <- glue::glue_sql(" AND emu in ({emu*})", .con = con)
     } else {
       andemu <- ""
     }
-    if (!length(object@basin)==0){
+    if (!length(object@basin) ==0) {
       basin <- object@basin
       andbasin <- glue::glue_sql(" AND basin in ({basin*})", .con = con)
     } else {
@@ -359,13 +359,13 @@ setMethod(
     }
     
     
-    if (!length(object@emu)==0){
+    if (!length(object@emu) == 0) {
       emu <- object@emu
       andemu <- glue::glue_sql(" AND emu in ({emu*})", .con = con)
     } else {
       andemu <- ""
     }
-    if (!length(object@basin)==0){
+    if (!length(object@basin) == 0) {
       basin <- object@basin
       andbasin <- glue::glue_sql(" AND basin in ({basin*})", .con = con)
     } else {
@@ -469,7 +469,7 @@ setMethod(
     
     object@tablehppdbeel <-
       left_join(object@tablehppdbeel, upstream_productions_dam, by = "op_id")
-    if(length(intersect(object@tablehppdbeel$op_id, upstream_productions_dam$op_id))==0)  stop(
+    if (length(intersect(object@tablehppdbeel$op_id, upstream_productions_dam$op_id)) == 0) stop(
       "not the same op_id between tablehppdbeel and upstream_production_dam,
                 check that you are pointing to the right ressource in join_obstruction_rn_downstream and
                 check that you have re-run view_dbeel_hpp and the ressource in join_obstruction_rn_downstream")
@@ -2175,7 +2175,7 @@ setMethod(
     
     # 2 - Output per output type
     
-    # 2.1 - hpp graph ------------------------------------
+    # 2.1 - Detailed hydropower graph (hpp) ------------------------------------
     
 browser()
     if ("hpp" %in% output) {
@@ -2274,7 +2274,7 @@ browser()
         )
       }
     }
-    # 2.2 Mortality rates graph --------------------------------------------
+    # 2.2 Mortality rates graph (rates) --------------------------------------------
     
     if ("rate" %in% output) {
       g <- ggplot() +
@@ -2378,7 +2378,7 @@ browser()
     }
     
     
-    # 2.3 Number killed graph :  --------------------------------------------------
+    # 2.3 Number killed graph (nb) :  --------------------------------------------------
     
     if ("nb" %in% output) {
       
@@ -2420,7 +2420,7 @@ browser()
       ret[["nb"]] <- g
     }
     
-    # 2.4 Number killed per dam:  --------------------------------------------------
+    # 2.4 Number killed per dam (hpp_mort):  --------------------------------------------------
     
 
     if ("hpp_mort" %in% output) {

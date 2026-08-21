@@ -675,6 +675,7 @@ turb_rios_sat_without_input <- segment_mortality(turb_rios,
 
 save(turb_rios_sat_without_input,
      file=str_c(ddatawd,"turb_rios_sat_without_input_lb.Rdata")) 
+
 save(default_mortality,
      file=str_c(ddatawd,
                 "default_mortality_sat",
