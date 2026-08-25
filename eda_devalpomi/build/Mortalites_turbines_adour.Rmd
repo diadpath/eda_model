@@ -1316,7 +1316,7 @@ default_mortality <- c(
 		mortality_q_1004_95 = 0.05,
 		mortality_q_1004_99 = 0.04)
 
-turb_adour_inputed <- segment_mortality(turb_rios, 
+turb_adour_inputted <- segment_mortality(turb_rios, 
 		seaidsegment = 'FR118671',
 		migrationflow=tmigration_flow[7,],
 		default_mortality = default_mortality)           
@@ -1332,7 +1332,7 @@ m3 <- map(turb_adour,
 		ouv_id='c7705883-4826-4efd-b5fb-ec2a6e78ccbc',
 		seaidsegment = "FR118671")
 print(m1$hpp)
-m2 <- map(turb_adour_inputed, bv="Adour_inputed", 
+m2 <- map(turb_adour_inputted, bv="Adour_inputted", 
 		output =c("rate", "nb",  "hpp_mort"), 
 		seaidsegment = "FR118671")
 print(m2$rate)
