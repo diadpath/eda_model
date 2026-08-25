@@ -1996,13 +1996,14 @@ setMethod(
 #' @param loclogo the location (in coordinates 0 1 ) of the logo default c(0.15, 0.9) (used if printlogo =TRUE)
 #' @param pathlogo the path to the logo file (used if printlogo =TRUE)
 #' @param locnb  c(0.8, 0.6) legend postion for hhp_mort
-#' @param locsumnb = c(0.6, 0.90) location of the text showing sum of nb killet
-#' @param locsumtx = c(0.6, 0.90) location of the text for the basin level mortality rate
-#' @param mycut = a vector to cut the productions (smolt, silver eel) by, will be calculated if NULL, but if too many zero you will get a stop
+#' @param locsumnb c(0.6, 0.90) location of the text showing sum of nb killet
+#' @param locsumtx c(0.6, 0.90) location of the text for the basin level mortality rate
+#' @param mycut A vector to cut the productions (smolt, silver eel) by, will be calculated if NULL, but if too many zero you will get a stop
 #' asking to provide manual values
-#' @param width = 7 width of the device in inches
-#' @param height = 7, height of the device in inches
-#' @param res = 300, resolution of the device in inches
+#' @param width Default 7 width of the device in inches
+#' @param height Default7, height of the device in inches
+#' @param res Default 300, resolution of the device in inches
+#' @param  tolerance = Default NA, the tolerance passsed to postgres simplify to simplify the geometry.
 #' @param write_png= TRUE Use FALSE if you don't write a png  
 #' @param reload = FALSE use true to load the shpfiles again
 #' @retun A list of gggplot according to choice
@@ -2034,6 +2035,7 @@ setMethod(
                         width = 7,
                         height = 7,
                         res = 300,
+                        tolerance = NA,
                         write_png = TRUE,
                         reload = FALSE) {
     load_library("glue")
@@ -2067,18 +2069,19 @@ setMethod(
     
     if (!file.exists(str_c(ddatawd, "bv_layer_", bv, ".Rdata")) | reload) {
       if (is.null(seaidsegment)) {
-        seaidsegment = unique(object@data$seaidsegment)
-        query <-
-          glue_sql(
-            "SELECT idsegment, geom FROM dbeel_rivers.rn_rna
-					WHERE seaidsegment IN ('", paste(seaidsegment, collapse = "','"), "')",
-            .con = con
-          )
+        query <- seaidsegment = unique(object@data$seaidsegment)
+      }
+      if (is.na(tolerance)) {
+        query <- glue_sql(
+          "SELECT idsegment, geom FROM dbeel_rivers.rn_rna
+					WHERE seaidsegment IN ({seaidsegment*})",
+          .con = con
+        )
       } else {
         query <-
           glue_sql(
-            "SELECT idsegment, geom FROM dbeel_rivers.rn_rna
-					WHERE seaidsegment IN ('", paste(seaidsegment, collapse = "','"), "')",
+            "SELECT idsegment, st_simplify(geom, {tolerance}) as geom FROM dbeel_rivers.rn_rna
+					WHERE seaidsegment IN ({seaidsegment*})",
             .con = con
           )
       }
@@ -2183,7 +2186,7 @@ setMethod(
     
     # 2.1 - Detailed hydropower graph (hpp) ------------------------------------
     
-browser()
+
     if ("hpp" %in% output) {
       if (is.null(ouv_id))
         stop("please select one dam \n")
@@ -2282,21 +2285,31 @@ browser()
     }
     # 2.2 Mortality rates graph (rates) --------------------------------------------
     
+    # to quickly adjust the graph (not a parm)
+    number_of_classes <- 5
+    breaks <- classInt::classIntervals(
+      bv_layer$mort_rate[!is.na(bv_layer$mort_rate)],
+      n = number_of_classes,
+      style = "pretty"
+    )
+    
+    namesbreaks <- levels(breaks)
+    
+    bv_layer$fmort_rate <- cut(
+      bv_layer$mort_rate,
+      breaks = breaks$brks,
+      include.lowest = TRUE
+    )
+   
+    namebreaks <- c(namesbreaks, "NA")
     if ("rate" %in% output) {
       g <- ggplot() +
         geom_sf(
           data = bv_layer,
-          aes(colour = mort_rate),
+          aes(colour = fmort_rate),
           alpha = 0.6,
           inherit.aes = FALSE,
           lwd = 1.5
-        ) +
-        geom_sf(
-          data = bv_layer[is.na(bv_layer$mort_rate),],
-          alpha = 0.3,
-          col = "grey80",
-          inherit.aes = FALSE,
-          lwd = 0.8
         ) +
         
         geom_sf(
@@ -2309,7 +2322,9 @@ browser()
           pch = 21,
           inherit.aes = FALSE
         ) +
-        scale_colour_gradientn(name = expression(tau[zeta]), colours = gplots::rich.colors(32)[5:32]) +
+        scale_colour_manual(name = expression(tau[zeta]),
+                            values = gplots::rich.colors(number_of_classes),
+                            na.value = "grey80") +
         scale_fill_manual("source", values = c("ICE" = "cyan", "ROE" = "white")) +
         scale_size_continuous(name = expression(bar(tau)), range = c(1.5, 6)) +
         scale_shape_manual("mode", values = c(21, 24)) +
@@ -2322,9 +2337,7 @@ browser()
                   100 * round(
                     sum(bv_layer$"nb_mort", na.rm = TRUE) / ifelse(species=="eel",
                                                                    sum(bv_layer$nsilver, na.rm = TRUE),
-                                                                   sum(bv_layer$prod_mod_actu, na.rm = TRUE)),
-                    3
-                  ),
+                                                                   sum(bv_layer$prod_mod_actu, na.rm = TRUE)),3),
                   "%"),
           color = "white",
           size = 4
@@ -2345,7 +2358,7 @@ browser()
         annotate(
           "text",
           col = "white",
-          x = bb[1]+2.5 + locsumtx[1] * rangex,
+          x = bb[1] + 2.5 + locsumtx[1] * rangex,
           y = bb[2] + (locsumtx[2] - 0.03) * rangey,
           label = str_c("Dam~mort~rate~bar(bar(tau))==",
                         round(
@@ -2387,14 +2400,35 @@ browser()
     # 2.3 Number killed graph (nb) :  --------------------------------------------------
     
     if ("nb" %in% output) {
+  
+      number_of_classes <- 5
+      breaks <- classInt::classIntervals(
+        bv_layer$nb_mort[!is.na(bv_layer$nb_mort)],
+        n = number_of_classes,
+        style = "kmeans"
+      )
       
+      namesbreaks <- levels(breaks)
+      
+      bv_layer$fnb_mort <- cut(
+        bv_layer$nb_mort,
+        breaks = breaks$brks,
+        include.lowest = TRUE
+      )
     
       g <- ggplot(bv_layer) +
-        geom_sf(col = "grey", alpha = 0.5) +
-        geom_sf(aes(colour = nb_mort), alpha = 0.6) +
-        geom_sf(data = hpp_layer, aes(fill = hpp_source), pch = 21) +
-        scale_colour_gradientn(colours = c("lawngreen", "yellow2", "chocolate", "red2")) +
-        scale_fill_manual("source", values = c("ICE" = "red", "ROE" = "black")) +
+        geom_sf(aes(colour = fnb_mort), 
+                alpha = 0.6,
+                inherit.aes = FALSE,
+                lwd = 1.5) +
+        geom_sf(data = hpp_layer, 
+                aes(fill = hpp_source),
+                pch = 21,
+                inherit.aes = FALSE) +
+        scale_colour_manual(name = "Number of dead fish",
+                             values = c("#3B4CC0", "#6DAEDB", "#ffe900", "#FDAE61", "#B40426"),
+                            na.value = "grey80") +
+        scale_fill_manual("source", values = c("ICE" = "cyan", "ROE" = "white")) +
         theme_nothing()+
         xlab('') +
         ylab('') +

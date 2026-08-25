@@ -36,7 +36,7 @@
 #    migration.,
 #    model_missing.)
 
-m_map <- function(
+d_map <- function(
     ldeval_layer,
     dark_mode = "light"
 ){

@@ -713,20 +713,22 @@ save(turb_lb_sat_inputted, file=str_c(ddatawd,"turb_lb_sat_inputted.Rdata"))
 #---- ANGUILLE ----#
 
 # par securité relancer reload = TRUE lorsque les calculs ont été refaits.
+system.time(
 m_eel <- map(turb_rios_eel_without_input,
   bv = "lb",
   label <- "without_input",
-  output = c("rate", "nb"),
+  output = c( "nb"),
   seaidsegment = select_drain_lb_cv$idsegment,
   species = "eel",
   locsumtx = c(0.6, 0.90),
   res = 200,
+  tolerance = NA,
   write_png = TRUE,
   reload = TRUE
-)
+))
 #print(m_eel$rate) # This takes ages
 #print(m_eel$nb)
-
+system.time(
 m_eel_hpp <- map(turb_rios_eel_without_input, 
 		bv = "lb", 
 		output = c("hpp_mort"), 
@@ -739,6 +741,7 @@ m_eel_hpp <- map(turb_rios_eel_without_input,
 		res = 200,
 		write_png = TRUE,
     reload = TRUE)
+)
 #print(m_eel_hpp$hpp_mort)
 
 m_eel_inputted <- map(turb_lb_eel_inputted,
