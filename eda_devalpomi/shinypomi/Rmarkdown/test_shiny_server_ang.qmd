@@ -305,7 +305,7 @@ model_delta_string <- switch(params$species,
 load(file.path(ddatawd, model_delta_string))
 model_delta <- get(gsub(".Rdata", "", model_delta_string))
 rm("model_delta_string")
-if (species != "eel") {
+if (params$species != "eel") {
   model_habitat <- readRDS(file.path(ddatawd, "model_beta_bayesmprior3slope3.rds"))
 }
 

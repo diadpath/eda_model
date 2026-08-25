@@ -40,7 +40,7 @@ fn_dataset_model_format <- function(rna.,
       fun_bv()
   }
   
-  if (species. == 'ala'){
+  if (species. == 'ala') {
     dataset$idbverr[(dataset$emu %in% "FR_Loir" & dataset$idbverr != "ALLIER" )| is.na(dataset$idbverr)] <- "Loire"
     dataset$idbverr[dataset$idbverr == "ALLIER" & !is.na(dataset$idbverr)] <- "Allier"
     dataset$idbverr[dataset$emu %in% "FR_Bret"] <- "Bretagne"
@@ -53,9 +53,11 @@ fn_dataset_model_format <- function(rna.,
   dataset$cl_emu <- as.factor(dataset$emu)
   dataset$cl_idbverr <- as.factor(dataset$idbverr)
   dataset$cl_geol_type <- as.factor(dataset$geol_type)
+  
   if (species. == "eel") {
-    dataset$cl_ef_fishingmethod <- as.factor("com")
-
+    dataset$cl_ef_fishingmethod <- as.factor("Whole")
+    dataset$distanceseakm. <- dataset$distanceseam / 1000
+    dataset$distanceseakm.[dataset$distanceseakm. > 500] <- 500
     dataset$ef_wetted_area <- 600
   }
   # FIX BUG there is one instance, FR212001 where I have a negative surface ?
@@ -71,6 +73,7 @@ fn_dataset_model_format <- function(rna.,
   dataset$lQ <- dataset$lmedianflowm3ps
   dataset$l_slope <- log(dataset$slope + 1)
   dataset$sqrtslope <- sqrt(dataset$slope) # TODO CHANGE MODEL
+
   
   cat(sprintf("dataset has %s lines \n", nrow(dataset)))
   dataset$lriverwidth[dataset$riverwidth == 0] <-

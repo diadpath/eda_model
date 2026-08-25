@@ -53,7 +53,7 @@ m_predict_dam_effect <- function(
                                  newdata = .dataset
   )
   # model_gamma --------------------
-  if (.species == "sat") {
+  if (.species %in% c("sat", "eel")) {
     if (.verbose) cat("Model gamma \n")
     existing_basins <- .model_gamma$xlevels$cl_idbverr
     new_basins <- unique(as.character(.dataset$cl_idbverr))
@@ -98,7 +98,7 @@ m_predict_dam_effect <- function(
       
 #        this operation take 77 s for Loire Bretagne (without ungroup below it takes 122)
       
-      tidy_epred_idsegment_final <- .dataset |>
+      predictions_final <- .dataset |>
         # presence_saumon is passed by tidy_epred_idsegment
         select(any_of(c("idsegment",  "pred_delta", "pred_gamma", "lengthriverm", "riverwidthm", "presencesaumon"))) |>
         inner_join(tidy_epred_idsegment |> ungroup() |> select(c("idsegment" , "region", "cl_idbverr", ".epred")),
@@ -127,13 +127,13 @@ m_predict_dam_effect <- function(
       } else if (.habitat_source == "1") {
         if (.verbose) cat("Restriction predictions to presencesaumon = 1 \n")
         # we only predict where 1 (actual salmon habitat)
-        tidy_epred_idsegment_final[tidy_epred_idsegment_final$presencesaumon != 1, "pred_habitat"] <- 0
-        tidy_epred_idsegment_final[tidy_epred_idsegment_final$presencesaumon != 1, "pred_n"] <- 0
+        predictions_final[predictions_final$presencesaumon != 1, "pred_habitat"] <- 0
+        predictions_final[predictions_final$presencesaumon != 1, "pred_n"] <- 0
       } else if (.habitat_source == "2") {
         # this is both 1 and 2 (actual + pristine)
       if (.verbose) cat("Restriction predictions to presencesaumon = 1 and 2 \n")
-        tidy_epred_idsegment_final[tidy_epred_idsegment_final$presencesaumon == 0, "pred_habitat"] <- 0
-        tidy_epred_idsegment_final[tidy_epred_idsegment_final$presencesaumon == 0, "pred_n"] <- 0
+        predictions_final[predictions_final$presencesaumon == 0, "pred_habitat"] <- 0
+        predictions_final[predictions_final$presencesaumon == 0, "pred_n"] <- 0
       }
       
     } else {
@@ -159,7 +159,7 @@ m_predict_dam_effect <- function(
       }
       # re-running the calculations using new values of gamma and delta
       # Note in that case I can no longer calculate sd_n, q25n, q75n
-      tidy_epred_idsegment_final <- .dataset |>
+      predictions_final <- .dataset |>
         select(idsegment, cl_idbverr, pred_delta, pred_gamma, lengthriverm, riverwidthm) |>
         # mutate(wettedsurfacem2 = lengthriverm*riverwidthm) |>  
         inner_join(.initial_pred |>  
@@ -176,7 +176,7 @@ m_predict_dam_effect <- function(
     #Distance max 700 km
     #min medianflow 10 m3/s sur la Loire et 5 m3/s en Bretagne
     # max medianflow 730 m3/s
-    tidy_epred_idsegment_final <- .dataset |>
+    predictions_final <- .dataset |>
       select(idsegment, pred_delta, wettedsurfacem2, wettedsurfaceotherm2, distanceseam, medianflowm3ps,emu) |>
       mutate(
         pred_habitat =  wettedsurfacem2 + wettedsurfaceotherm2 ,
@@ -188,6 +188,14 @@ m_predict_dam_effect <- function(
         density = ifelse(pred_n > 0, pred_delta, 0)
         
       ) 
+  } else if (.species == "eel") {
+    predictions_final <- .dataset |>
+      select(idsegment, pred_delta, wettedsurfacem2, wettedsurfaceotherm2) |>
+      mutate(
+        pred_habitat =  wettedsurfacem2 + wettedsurfaceotherm2 ,
+        density = pred_delta * pred_gamma, # this is density per m2
+        pred_n = pred_delta * pred_gamma * pred_habitat
+      ) 
   }
-  return(tidy_epred_idsegment_final)
+  return(predictions_final)
 }
