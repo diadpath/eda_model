@@ -6,7 +6,7 @@ fun_tableau_mortalite_ouvrage <- function(ldeval_layer, selected_dam=NULL, espec
   table_hpp <- ldeval_layer$mortouvrage_layer %>% st_drop_geometry()
   mortalitytable <- table_hpp  %>%	
       filter(!is.na(mort_rate)) %>%
-      mutate(mode=recode(mode,calculated = "calcul", imputed = "moyenne", .default = NA_character_)) %>%
+      mutate(mode=recode(mode,calculated = "calcul", inputted = "moyenne", .default = NA_character_)) %>%
       arrange(desc(potential_nb_killed)) %>%
       select ("num","op_placename", "id_original","mort_rate","net_nb_killed", 
           "potential_nb_killed","mode") %>%

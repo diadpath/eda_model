@@ -91,6 +91,9 @@ setMethod(
       user = getOption("eda.user"),
       password = getOption("eda.password")
     )
+    
+    if (is.null(object@year))  cat("Note : year is NULL in class arguments, you risk to have duplicated values corresponding to multiple periods, this is not advised for BaseEdaRiosRiversegmentsDamTurb")
+    
     # loading predictions silver and smolt -----------------------------------
     # adding predictions there so as not to mess up with dataload method in EDA_build
     mainquery <- "
@@ -216,7 +219,7 @@ setMethod(
                   FROM ",object@joinschema,".view_dbeel_hpp 
                   JOIN dbeel.data_provider ON view_dbeel_hpp.ob_dp_id = data_provider.dp_id",
                      " JOIN ", object@joinschema, ".", "join_obstruction_rn jo ON jo.op_id = view_dbeel_hpp.op_id",
-                     " JOIN ", object@schema, ".", "rn_rna ON jo.idsegment = rn_rna.idsegment")
+                     " JOIN ", object@schema, ".", "rn_rna ON jo.idsegment = rn_rna.idsegment", .con = con)
     mainquery <- gsub("\\n", " ",	mainquery)
     mainquery <- gsub("\\t", "",	mainquery)
     if (any(object@zonegeo != 'all')) {
@@ -231,7 +234,7 @@ setMethod(
     }
     
     # default and clause for year
-    if (!length(object@year)==0){
+    if (!length(object@year) == 0) {
       year <- object@year
       andyear <-  glue::glue_sql("AND {year}>= extract(YEAR FROM ob_starting_date) AND {year} <  extract(YEAR FROM ob_ending_date)", .con = con)
       cat(sprintf("Note : in obstruction the periods corresponding to year %s are selected \n", year))
@@ -239,13 +242,13 @@ setMethod(
       andyear <- ""
     }
     
-    if (!length(object@emu)==0){
+    if (!length(object@emu) == 0) {
       emu <- object@emu
       andemu <- glue::glue_sql(" AND emu in ({emu*})", .con = con)
     } else {
       andemu <- ""
     }
-    if (!length(object@basin)==0){
+    if (!length(object@basin) == 0) {
       basin <- object@basin
       andbasin <- glue::glue_sql(" AND basin in ({basin*})", .con = con)
     } else {
@@ -276,36 +279,40 @@ setMethod(
         "SELECT dbeel_turbine.* FROM ",object@joinschema,".dbeel_turbine",
         " JOIN ", object@joinschema,".view_dbeel_hpp ON dbeel_turbine.turb_hpp_id = hpp_id",
         " JOIN ", object@joinschema, ".", "join_obstruction_rn jo ON jo.op_id = view_dbeel_hpp.op_id",
-        " JOIN ", object@schema, ".", "rn_rna ON jo.idsegment = rn_rna.idsegment")
+        " JOIN ", object@schema, ".", "rn_rna ON jo.idsegment = rn_rna.idsegment", .con = con)
     
     if (any(object@zonegeo != 'all')) {
       level_key <- c("France" = "FR",
                      "Spain" = "SP",
                      "Portugal" = "PT")
       zone <- dplyr::recode(object@zonegeo,!!!level_key)
-      where <-             glue::glue_sql(" WHERE rn_rna.country in ({zone*})", .con = con)
+      where <-             glue::glue_sql(" WHERE rn_rna.country in ({zone*})",
+                                          .con = con)
       
     } else if (object@zonegeo == 'all') {
       where <- " WHERE TRUE"
     }
     
     # default and clause for year
-    if (!length(object@year)==0){
+    if (!length(object@year) == 0) {
       year <- object@year
-      andyear <-  glue::glue_sql("AND {year}>= extract(YEAR FROM ob_starting_date) AND {year} <  extract(YEAR FROM ob_ending_date)", .con = con)
+      andyear <-  glue::glue_sql("AND {year}>= extract(YEAR FROM ob_starting_date) AND {year} <  extract(YEAR FROM ob_ending_date)", 
+                                 .con = con)
     } else {
       andyear <- ""
     }
     
-    if (!length(object@emu)==0){
+    if (!length(object@emu) == 0) {
       emu <- object@emu
-      andemu <- glue::glue_sql(" AND emu in ({emu*})", .con = con)
+      andemu <- glue::glue_sql(" AND emu in ({emu*})", 
+                               .con = con)
     } else {
       andemu <- ""
     }
-    if (!length(object@basin)==0){
+    if (!length(object@basin) ==0) {
       basin <- object@basin
-      andbasin <- glue::glue_sql(" AND basin in ({basin*})", .con = con)
+      andbasin <- glue::glue_sql(" AND basin in ({basin*})", 
+                                 .con = con)
     } else {
       andbasin <- ""
     }
@@ -359,13 +366,13 @@ setMethod(
     }
     
     
-    if (!length(object@emu)==0){
+    if (!length(object@emu) == 0) {
       emu <- object@emu
       andemu <- glue::glue_sql(" AND emu in ({emu*})", .con = con)
     } else {
       andemu <- ""
     }
-    if (!length(object@basin)==0){
+    if (!length(object@basin) == 0) {
       basin <- object@basin
       andbasin <- glue::glue_sql(" AND basin in ({basin*})", .con = con)
     } else {
@@ -469,7 +476,7 @@ setMethod(
     
     object@tablehppdbeel <-
       left_join(object@tablehppdbeel, upstream_productions_dam, by = "op_id")
-    if(length(intersect(object@tablehppdbeel$op_id, upstream_productions_dam$op_id))==0)  stop(
+    if (length(intersect(object@tablehppdbeel$op_id, upstream_productions_dam$op_id)) == 0) stop(
       "not the same op_id between tablehppdbeel and upstream_production_dam,
                 check that you are pointing to the right ressource in join_obstruction_rn_downstream and
                 check that you have re-run view_dbeel_hpp and the ressource in join_obstruction_rn_downstream")
@@ -911,7 +918,6 @@ setMethod(
     #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
     #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
     #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-    # Formula for salmon ------------
     # C(a) 3_1 default .formulek= "Larinier_Travade_2002" ------
     # C(a) 3_2 default .formulef "Tomanova_2023_QHL" ------
     # C(a) 3_3 Default for Pelton or VLH ---------
@@ -1486,7 +1492,7 @@ setMethod(
           ncol = ncol(mortality)
         )
       mortality$mode <- "calculated"
-      mortality$mode[na_index] <- "imputed"
+      mortality$mode[na_index] <- "inputted"
     }
     
     object@tablemortalitydam <-
@@ -1978,10 +1984,11 @@ setMethod(
 #' map method for BaseEdaRiosRiversegmentsDamTurb
 #' @param object An object of class BaseEdaRiosRiversegmentsDamTurb
 #' @param species eel or sat
-#' @param bv The basin. By default='lb'
+#' @param bv The basin. By default='lb' used to create the name of the images, or to save the layers 
+#' hpp_layer, bv_layer, mortouvrage_layer in ddatawd.
 #' @param seaidsegment The seaidsegment of the basin, default NULL, the function will then use
 #' all seaidsegment in the object.
-#' @param label additional label to create different figures for inputed / full e.g. the name of the basin.
+#' @param label additional label to create different when saving the data (mortouvrage_layer) or saving the images
 #' @param ouv_id if output = hpp one identifier of dam
 #' @param zoom Coefficient google to get maps
 #' @param output One or several of  c("hpp", "segment", "nb",  "hpp_mort")
@@ -1989,19 +1996,20 @@ setMethod(
 #' @param loclogo the location (in coordinates 0 1 ) of the logo default c(0.15, 0.9) (used if printlogo =TRUE)
 #' @param pathlogo the path to the logo file (used if printlogo =TRUE)
 #' @param locnb  c(0.8, 0.6) legend postion for hhp_mort
-#' @param locsumnb = c(0.6, 0.90) location of the text showing sum of nb killet
-#' @param locsumtx = c(0.6, 0.90) location of the text for the basin level mortality rate
-#' @param mycut = a vector to cut the productions (smolt, silver eel) by, will be calculated if NULL, but if too many zero you will get a stop
+#' @param locsumnb c(0.6, 0.90) location of the text showing sum of nb killet
+#' @param locsumtx c(0.6, 0.90) location of the text for the basin level mortality rate
+#' @param mycut A vector to cut the productions (smolt, silver eel) by, will be calculated if NULL, but if too many zero you will get a stop
 #' asking to provide manual values
-#' @param width = 7 width of the device in inches
-#' @param height = 7, height of the device in inches
-#' @param res = 300, resolution of the device in inches
+#' @param width Default 7 width of the device in inches
+#' @param height Default7, height of the device in inches
+#' @param res Default 300, resolution of the device in inches
+#' @param  tolerance = Default NA, the tolerance passsed to postgres simplify to simplify the geometry.
 #' @param write_png= TRUE Use FALSE if you don't write a png  
 #' @param reload = FALSE use true to load the shpfiles again
 #' @retun A list of gggplot according to choice
 #' @author Cedric Briand \email{cedric.briand@@eaux-et-vilaine.bzh}}
 #'
-#' object<-turb_loire_inputed; seaidsegment <- "FR214925" ;bv="loire";
+#' object<-turb_rios; seaidsegment <- "FR214925" ;bv="loire";
 #' ouv_id = '03a1fe52-6615-4409-b9aa-7f954612e3be'; ouv_id ='ROE38115'
 #' zoom=8;				loclogo=c(0.15,0.9);
 #' locnb=c(0.8,0.6);locsumnb=c(0.6,0.90);locsumtx=c(0.8,0.90);
@@ -2027,15 +2035,17 @@ setMethod(
                         width = 7,
                         height = 7,
                         res = 300,
+                        tolerance = NA,
                         write_png = TRUE,
                         reload = FALSE) {
     load_library("glue")
     load_library("ggimage")
     load_library("ggrepel")
     
-    # 1 - Initialize dataset and prepare for graph
+    # 1 - Initialize dataset return list and prepare for graph
     # 1.1 - get maps and merge with data -----------------
     output <- match.arg(output, several.ok = TRUE)
+    
     if (!all(output %in% c("hpp", "rate", "nb",  "hpp_mort")))
       stop(
         paste0(
@@ -2045,6 +2055,8 @@ setMethod(
         )
       )
     
+    ret <- list()
+
     
     con <- DBI::dbConnect(
       drv = RPostgres::Postgres(),
@@ -2057,18 +2069,19 @@ setMethod(
     
     if (!file.exists(str_c(ddatawd, "bv_layer_", bv, ".Rdata")) | reload) {
       if (is.null(seaidsegment)) {
-        seaidsegment = unique(object@data$seaidsegment)
-        query <-
-          glue_sql(
-            "SELECT idsegment, geom FROM dbeel_rivers.rn_rna
-					WHERE seaidsegment IN ('", paste(seaidsegment, collapse = "','"), "')",
-            .con = con
-          )
+        query <- seaidsegment = unique(object@data$seaidsegment)
+      }
+      if (is.na(tolerance)) {
+        query <- glue_sql(
+          "SELECT idsegment, geom FROM dbeel_rivers.rn_rna
+					WHERE seaidsegment IN ({seaidsegment*})",
+          .con = con
+        )
       } else {
         query <-
           glue_sql(
-            "SELECT idsegment, geom FROM dbeel_rivers.rn_rna
-					WHERE seaidsegment IN ('", paste(seaidsegment, collapse = "','"), "')",
+            "SELECT idsegment, st_simplify(geom, {tolerance}) as geom FROM dbeel_rivers.rn_rna
+					WHERE seaidsegment IN ({seaidsegment*})",
             .con = con
           )
       }
@@ -2123,12 +2136,13 @@ setMethod(
                                            "_", 
                                            species,
                                            ".Rdata"))) | reload) {
-      mortouvrage_layer <<-
+      mortouvrage_layer <-
         inner_join(hpp_layer,
                    select(object@tablemortalitydam,
                           -any_of(names(hpp_layer)[!names(hpp_layer) %in% c("op_id" = "op_id_pere")])),
                    by = c("op_id" = "op_id_pere"))
-      save(mortouvrage_layer, file = str_c(ddatawd, paste0("mortouvrage_layer_",bv,"_",label,"_",species,".Rdata")))
+      save(mortouvrage_layer, 
+           file = str_c(ddatawd, paste0("mortouvrage_layer_",bv,"_",label,"_",species,".Rdata")))
     } else {
       load(file = str_c(ddatawd, paste0("mortouvrage_layer_",bv,"_",label,"_",species,".Rdata")))
     }
@@ -2165,15 +2179,14 @@ setMethod(
           image = pathlogo
         )
     }
-    # 1.5 - initialize return -------------------------
-    ret <- list()
+
     cat("data loaded \n")
     
     # 2 - Output per output type
     
-    # 2.1 - hpp graph ------------------------------------
+    # 2.1 - Detailed hydropower graph (hpp) ------------------------------------
     
-    
+
     if ("hpp" %in% output) {
       if (is.null(ouv_id))
         stop("please select one dam \n")
@@ -2233,7 +2246,7 @@ setMethod(
           nudge_x = rangex / 10,
           nudge_y = rangey / 10
         ) +            
-        theme_nothing()+
+        theme_nothing() +
         theme(
           axis.line = element_blank(),
           axis.text = element_blank(),
@@ -2243,7 +2256,7 @@ setMethod(
         ggtitle(paste(damc$hpp_name, damc$hpp_id_original)) +
         xlab('') +
         ylab('')
-      if (printlogo){
+      if (printlogo) {
         g <- g + 
           geom_image(aes(x = x, y = y, image = image),
                      data = dfimage,
@@ -2255,7 +2268,7 @@ setMethod(
       if (write_png){ 
         cat("write png \n")
         png(
-          filename = str_c(imgwd, "map_hpp_", damc$hpp_id_original, bv, label,"_",species, ".png"),
+          filename = str_c(imgwd, "map_hpp_", damc$hpp_id_original, bv, "_", label,"_",species, ".png"),
           width = width,
           height = height,
           units = "in",
@@ -2265,28 +2278,38 @@ setMethod(
         dev.off()
         cat(
           "image",
-          str_c(imgwd, "map_hpp_", damc$hpp_id_original, bv, label,"_",species, ".png"),
+          str_c(imgwd, "map_hpp_", damc$hpp_id_original, bv, "_", label,"_",species, ".png"),
           "created \n"
         )
       }
     }
-    # 2.2 Mortality rates --------------------------------------------
+    # 2.2 Mortality rates graph (rates) --------------------------------------------
     
+    # to quickly adjust the graph (not a parm)
+    number_of_classes <- 5
+    breaks <- classInt::classIntervals(
+      bv_layer$mort_rate[!is.na(bv_layer$mort_rate)],
+      n = number_of_classes,
+      style = "pretty"
+    )
+    
+    namesbreaks <- levels(breaks)
+    
+    bv_layer$fmort_rate <- cut(
+      bv_layer$mort_rate,
+      breaks = breaks$brks,
+      include.lowest = TRUE
+    )
+   
+    namebreaks <- c(namesbreaks, "NA")
     if ("rate" %in% output) {
       g <- ggplot() +
         geom_sf(
           data = bv_layer,
-          aes(colour = mort_rate),
+          aes(colour = fmort_rate),
           alpha = 0.6,
           inherit.aes = FALSE,
           lwd = 1.5
-        ) +
-        geom_sf(
-          data = bv_layer[is.na(bv_layer$mort_rate),],
-          alpha = 0.3,
-          col = "grey80",
-          inherit.aes = FALSE,
-          lwd = 0.8
         ) +
         
         geom_sf(
@@ -2299,7 +2322,9 @@ setMethod(
           pch = 21,
           inherit.aes = FALSE
         ) +
-        scale_colour_gradientn(name = expression(tau[zeta]), colours = gplots::rich.colors(32)[5:32]) +
+        scale_colour_manual(name = expression(tau[zeta]),
+                            values = gplots::rich.colors(number_of_classes),
+                            na.value = "grey80") +
         scale_fill_manual("source", values = c("ICE" = "cyan", "ROE" = "white")) +
         scale_size_continuous(name = expression(bar(tau)), range = c(1.5, 6)) +
         scale_shape_manual("mode", values = c(21, 24)) +
@@ -2312,9 +2337,7 @@ setMethod(
                   100 * round(
                     sum(bv_layer$"nb_mort", na.rm = TRUE) / ifelse(species=="eel",
                                                                    sum(bv_layer$nsilver, na.rm = TRUE),
-                                                                   sum(bv_layer$prod_mod_actu, na.rm = TRUE)),
-                    3
-                  ),
+                                                                   sum(bv_layer$prod_mod_actu, na.rm = TRUE)),3),
                   "%"),
           color = "white",
           size = 4
@@ -2335,7 +2358,7 @@ setMethod(
         annotate(
           "text",
           col = "white",
-          x = bb[1]+2.5 + locsumtx[1] * rangex,
+          x = bb[1] + 2.5 + locsumtx[1] * rangex,
           y = bb[2] + (locsumtx[2] - 0.03) * rangey,
           label = str_c("Dam~mort~rate~bar(bar(tau))==",
                         round(
@@ -2358,7 +2381,7 @@ setMethod(
       if (write_png){ 
         cat("writing png \n")
         png(
-          filename = str_c(imgwd, "map_tx_mort_", bv, label,"_",species, ".png"),
+          filename = str_c(imgwd, "map_tx_mort_", bv, "_", label,"_",species, ".png"),
           width = width,
           height = height,
           units = "in",
@@ -2367,22 +2390,45 @@ setMethod(
         print(g)
         dev.off()
         cat("image",
-            str_c(imgwd, "map_tx_mort_", bv, label,"_",species, ".png"),
+            str_c(imgwd, "map_tx_mort_", bv, "_", label,"_",species, ".png"),
             "created \n")
       }
       ret[["rate"]] <- g
     }
     
     
-    # 2.3 Number killed :  --------------------------------------------------
+    # 2.3 Number killed graph (nb) :  --------------------------------------------------
     
     if ("nb" %in% output) {
+  
+      number_of_classes <- 5
+      breaks <- classInt::classIntervals(
+        bv_layer$nb_mort[!is.na(bv_layer$nb_mort)],
+        n = number_of_classes,
+        style = "kmeans"
+      )
+      
+      namesbreaks <- levels(breaks)
+      
+      bv_layer$fnb_mort <- cut(
+        bv_layer$nb_mort,
+        breaks = breaks$brks,
+        include.lowest = TRUE
+      )
+    
       g <- ggplot(bv_layer) +
-        geom_sf(col = "grey", alpha = 0.5) +
-        geom_sf(aes(colour = nb_mort), alpha = 0.6) +
-        geom_sf(data = hpp_layer, aes(fill = hpp_source), pch = 21) +
-        scale_colour_gradientn(colours = c("lawngreen", "yellow2", "chocolate", "red2")) +
-        scale_fill_manual("source", values = c("ICE" = "red", "ROE" = "black")) +
+        geom_sf(aes(colour = fnb_mort), 
+                alpha = 0.6,
+                inherit.aes = FALSE,
+                lwd = 1.5) +
+        geom_sf(data = hpp_layer, 
+                aes(fill = hpp_source),
+                pch = 21,
+                inherit.aes = FALSE) +
+        scale_colour_manual(name = "Number of dead fish",
+                             values = c("#3B4CC0", "#6DAEDB", "#ffe900", "#FDAE61", "#B40426"),
+                            na.value = "grey80") +
+        scale_fill_manual("source", values = c("ICE" = "cyan", "ROE" = "white")) +
         theme_nothing()+
         xlab('') +
         ylab('') +
@@ -2399,7 +2445,7 @@ setMethod(
       if (write_png){   
         cat("writing png \n")
         png(
-          filename = str_c(imgwd, "map_nb_mort_", bv, label,"_",species, ".png"),
+          filename = str_c(imgwd, "map_nb_mort_", bv, "_", label,"_",species, ".png"),
           width = width,
           height = height,
           units = "in",
@@ -2414,9 +2460,9 @@ setMethod(
       ret[["nb"]] <- g
     }
     
-    # 2.4 Number killed per dam:  --------------------------------------------------
+    # 2.4 Number killed per dam (hpp_mort):  --------------------------------------------------
     
-    
+
     if ("hpp_mort" %in% output) {
       
       #mortouvrage_layer$potential_nb_killed[is.na(mortouvrage_layer$potential_nb_killed)] <- 0
@@ -2445,12 +2491,12 @@ setMethod(
           NA
       }
       
-      assign("mortouvrage_layer", mortouvrage_layer, envir = .GlobalEnv)
-      cat(
-        "Assigning dam mortality to the main environment, type `mortouvrage_layer` and saving it to get it  \n"
-      )
+      #assign("mortouvrage_layer", mortouvrage_layer, envir = .GlobalEnv)
+      #cat(
+      #  "Assigning dam mortality to the main environment, type `mortouvrage_layer` and saving it to get it  \n"
+      #)
       # save again with num column (for tables)
-      save(mortouvrage_layer, file = str_c(ddatawd, paste0("mortouvrage_layer_",species, ".Rdata")))
+      #save(mortouvrage_layer, file = str_c(ddatawd, paste0("mortouvrage_layer_",species, label, ".Rdata")))
       #bv_layer$mort_rate <- 100 * bv_layer$mort_rate
       #				mortouvrage_layer$num2 <- 1:nrow(mortouvrage_layer)
       #				mortouvrage_layer$num2[!is.na(mortouvrage_layer$potential_nb_killed)&mortouvrage_layer$potential_nb_killed==0] <- NA
@@ -2475,7 +2521,7 @@ setMethod(
         
         if (any(duplicated(mycut))) stop(sprintf("Values for quantile(bv_layer[,nvar], c(0, 0.2, 0.4, 0.6, 0.8, 1) %s are repeated, where nvar = nsilver or prod_mod_actu, please 
                         provide manual values for my cut", paste(mycut,collapse=",")))
-        bv_layer$quant <-cut(bv_layer[[nvar]],  mycut)
+        bv_layer$quant <- cut(bv_layer[[nvar]],  mycut)
         levels(bv_layer$quant) <-
           c("0-20", "20-40", "40-60", "60-80", "80-100")
         lev <- format(mycut, scientific = TRUE, digits = 2)
@@ -2520,7 +2566,7 @@ setMethod(
         ) +
         geom_sf(
           aes(size = potential_nb_killed),
-          data = mortouvrage_layer[mortouvrage_layer$mode == "inputed", ],
+          data = mortouvrage_layer[mortouvrage_layer$mode == "inputted", ],
           col = "lightpink",
           alpha = 0.7,
           inherit.aes = FALSE,
@@ -2528,7 +2574,7 @@ setMethod(
         ) +
         geom_sf(
           aes(size = net_nb_killed),
-          data = mortouvrage_layer[mortouvrage_layer$mode == "inputed", ],
+          data = mortouvrage_layer[mortouvrage_layer$mode == "inputted", ],
           col = "maroon",
           alpha = 0.8,
           inherit.aes = FALSE,
