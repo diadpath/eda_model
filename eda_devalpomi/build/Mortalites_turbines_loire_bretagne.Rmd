@@ -20,7 +20,7 @@ getUsername <- function(){
 
 if (!grepl("montepomi", getwd())) {
   if(getUsername() == 'marion.legrand'){
-    setwd("D:\\Documents\\Workspace_eclipse\\eda_model\\eda_devalpomi\\build\\")
+    setwd("D:\\Documents\\Projets git\\eda_model\\eda_devalpomi\\build\\")
   } else {
     setwd("C:\\workspace\\eda_model\\eda_devalpomi\\build\\")
   } 
@@ -151,8 +151,8 @@ datawd <- "/data/"
 ddatawd <- paste0(getwd(),"/..",datawd)
 imgwd <-  str_c(rel_path,"eda_devalpomi\\build\\figure\\")
 } else {
-	datawd <- "/data/"
-	ddatawd <- ddatawd <- str_c("D:/Documents/Workspace_eclipse/pdata/devalpomi",datawd)
+	datawd <- "data//"
+	ddatawd <- file.path(dirname(getwd()), datawd)#paste0(getwd(),"/..",datawd)
 	imgwd <-  str_c(rel_path,"eda_devalpomi/figure/")
 }
 ```
