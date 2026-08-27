@@ -29,9 +29,25 @@ fn_dataset_model <- function(
     rna <- dbGetQuery(.con, "SELECT idsegment, seaidsegment, issea,
             altitudem, distanceseam, distancesourcem, medianflowm3ps,
             basin, riverwidthm,
-            temperature, temperaturejan, temperaturejul, wettedsurfacem2,
-            wettedsurfaceotherm2, lengthriverm, emu, slope, name,
-            presencesaumon, region, geol_type
+            temperature, 
+            temperaturejan, 
+            temperaturejul, 
+            wettedsurfacem2,
+            wettedsurfaceotherm2, 
+            lengthriverm, 
+            emu, 
+            slope, 
+            name,
+            presencesaumon, 
+            region, 
+            geol_type,
+            wettedasurface_riverm2,
+            wettedasurface_estuarym2,
+            wettedasurface_lagoonm2,
+            wettedasurface_reservoirm2,
+            wettedasurface_lakem2,
+            wettedasurface_temp_lakem2,
+            coeffwettedsurfaceother
             FROM france.rn_rna_rns WHERE emu in ('FR_Bret','FR_Loir')
             ; ")
     rna$presencesaumon[is.na(rna$presencesaumon)] <- 0

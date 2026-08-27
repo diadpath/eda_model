@@ -336,16 +336,16 @@ load(file = file.path(ddatawd,
 load(file.path(ddatawd, "rna.Rdata")) # rn
 load(file = file.path(ddatawd,"dam_rios.Rdata")) 
 str(dam_rios@data)
-predtest <-  tidy_epred_idsegment_final 
+
 nrow(predtest)
 res <- predtest |>
-  group_by(cl_idbverr, presencesaumon) |>
   summarize(
     pred_habitat = sum(pred_habitat, na.rm = TRUE),
-    pred_n = sum(pred_n, na.rm = TRUE),
-    average_density = mean(density, na.rm = TRUE)
+    pred_n = sum(pred_n, na.rm = TRUE)/10^6,
+    average_density = mean(density, na.rm = TRUE),
+    .by = c("emu")
   )
-res |> filter(presencesaumon == 1)
+
 
 #  resultat       basin    presence-saumon   devalpomi 2015  montepomi 2026
 #  surface err    ALAGNON      1               339 000 m2   383 420 m2

@@ -59,6 +59,15 @@ fn_dataset_model_format <- function(rna.,
     dataset$distanceseakm. <- dataset$distanceseam / 1000
     dataset$distanceseakm.[dataset$distanceseakm. > 500] <- 500
     dataset$ef_wetted_area <- 600
+    dataset$idbverr[is.na(dataset$idbverr)] <- "OTHER"
+    dataset$cl_idbverr <- as.factor(dataset$idbverr)
+    # names related to surface details
+    names_surf <- c(colnames(dataset)[grepl("wettedasurface_", colnames(dataset))], "coeffwettedsurfaceother")
+    dataset <- dataset |>
+      mutate(across(any_of(names_surf), ~ replace_na(.x, 0)))
+    dataset <- dataset |>
+      mutate(across(all_of(c("region", "name")), ~ replace_na(.x, "")))
+    
   }
   # FIX BUG there is one instance, FR212001 where I have a negative surface ?
   dataset$wettedsurfacem2 = abs(dataset$wettedsurfacem2)  
@@ -66,7 +75,10 @@ fn_dataset_model_format <- function(rna.,
   cat("Column with na\n")
   print(nas[nas > 0])
   cat("those lines will be removed from dataset\n")
-  dataset <- dataset[complete.cases(dataset), ]
+ 
+  rows_to_keep <- complete.cases(dataset)
+  dataset <- dataset[rows_to_keep ,]
+                   
   dataset$lriverwidth <- log(dataset$riverwidth)
   dataset$medianflowm3ps[dataset$medianflowm3ps == 0] <- 0.001
   dataset$lmedianflowm3ps <- log(dataset$medianflowm3ps)
