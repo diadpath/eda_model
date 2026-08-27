@@ -42,7 +42,7 @@ m_calculate_scenario_zero <- function(dam_rios,
                                       habitat_source = "1"){
   model_gamma_string <- switch(params$species,
                                "sat" = "msat_lb_glm_gammafinal.Rdata",
-                               "eel" = "TODO",
+                               "eel" = "mang_lb_glm_gammafinal.Rdata",
                                "ala" = NULL,
                                "lpm" = NULL
   )
@@ -55,14 +55,14 @@ m_calculate_scenario_zero <- function(dam_rios,
   model_delta_string <- switch(params$species,
                                "sat" = "msat_lb_glm_deltafinal.Rdata",
                                "ala" = "mala_lb_glm_deltafinal.Rdata",
-                               "eel" = "mang_lb_glm_deltafinal.RData",
+                               "eel" = "mang_lb_glm_deltafinal.Rdata",
                                "lpm" = "mlpm_lb_glm_deltafinal.Rdata"
   )
   load(file.path(ddatawd, model_delta_string))
   model_delta <- get(gsub(".Rdata", "", model_delta_string))
   rm("model_delta_string")
   # model habitat is loaded in global.R
-  if (isRunning()){
+  if (shiny::isRunning()) {
   shinybusy::notify_info(sprintf("Prediction actuel"),timeout = 2000)
   }
   resinit <- fn_dataset_model_basin_scenario(
@@ -86,7 +86,7 @@ m_calculate_scenario_zero <- function(dam_rios,
   
   dummy_table$po_obstruction_height <- 0
   stopifnot(sum(duplicated(dummy_table$id_original))==0)
-  if (isRunning()) notify_info(sprintf("Prediction h=0"),timeout = 2000)
+  if (shiny::isRunning()) notify_info(sprintf("Prediction h=0"),timeout = 2000)
   resallzero <- fn_dataset_model_basin_scenario(
     .species = params$species,
     .con = status$con,
@@ -96,7 +96,7 @@ m_calculate_scenario_zero <- function(dam_rios,
   )
   stopifnot(sum(resallzero$dataset[,params$var]-resinit$dataset[,params$var])!=0)
   
-  if (isRunning()) notify_info(sprintf("Modele abondance"),timeout = 2000)
+  if (shiny::isRunning()) notify_info(sprintf("Modele abondance"),timeout = 2000)
   # here if the m_calculate_scenario_zero is calculated for the first time, newppred is passed as list()
 
   if (length(predlist$pred) == 0){
@@ -137,5 +137,7 @@ m_calculate_scenario_zero <- function(dam_rios,
 
   # pass some values and calculate delta...
   predallzero <- m_fn_delta(predallzero,predactu)
-  return(list("resinit" = resinit, "pred" = list("predallzero"=predallzero, "predactu"=predactu), basin = params$sous_bassin))
+  return(list("resinit" = resinit, 
+              "pred" = list("predallzero" = predallzero, "predactu" = predactu),
+              "basin" = params$sous_bassin))
 }
