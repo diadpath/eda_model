@@ -33,30 +33,43 @@ source("EDACCM/init.r")
 #citation("mgcv")
 #citation("PresenceAbsence")
 graphics.off() 
+
 server <- "distant"# sinon "localhost" 
+cred <- read_yaml(file.path(rel_path,"credentials.yml"))
 
-if (server == "localhost"){
-  options(list(eda.dbname= "eda2.3",
-          eda.host= "localhost",
-          eda.password= passwordlocal,
-          eda.user= userlocal,
-          eda.port= 5432))
-  
+if (server == "localhost") {
+  options(list(
+    eda.dbname = cred$dbnameeda,
+    eda.host = cred$hostlocal,
+    eda.password = cread$passwordlocal,
+    eda.user = cred$userlocal,
+    eda.port = cred$port
+  ))
 } else {
-  if (!exists("mainpass")) stop("mainpass must be provided, configure R at startup")
-  options(eda.dbname= "eda2.3",
-      eda.host= decrypt_string(hostdistant, mainpass),
-      eda.password= decrypt_string(passworddistant, mainpass),
-      eda.user= decrypt_string(userdistant, mainpass),
-      eda.port= 5432 )
+ if (!exists("mainpass")) stop("mainpass must be provided, configure R at startup")
+chosen_host <- decrypt_string(cred$hostdistant, mainpass)
+ 
+test_server <- function(host) {
+      status <- system2("ping", 
+                        args = host, 
+                        stdout = FALSE, 
+                        stderr = FALSE)
+      return(status == 0)
+    }
+    
+    
+    if (test_server(chosen_host)) {
+      options(
+        eda.dbname = cred$dbnameeda,
+        eda.host = chosen_host,
+        eda.password = decrypt_string(cred$passworddistant, mainpass),
+        eda.user = decrypt_string(cred$userdistant, mainpass),
+        eda.port = cred$port
+      )
+    } else {
+      stop(paste("No ping to server :", chosen_host))
+    } 
 }
-
-con <- dbConnect(Postgres(), 
-    dbname="eda2.3", 
-    host=getOption("eda.host"),
-    port=getOption("eda.port"), 
-    user= getOption("eda.user"), 
-    password= getOption("eda.password"))
 
 datawd<-"C:/workspace/EDAdata/" 	
 ddatawd <- "C:/workspace/EDAdata/report2.3/data/"

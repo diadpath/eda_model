@@ -40,10 +40,12 @@ fn_dataset_model_format <- function(rna.,
       fun_bv()
   }
   
-  if (species. == 'ala'){
+  if (species. == 'ala') {
     dataset$idbverr[(dataset$emu %in% "FR_Loir" & dataset$idbverr != "ALLIER" )| is.na(dataset$idbverr)] <- "Loire"
     dataset$idbverr[dataset$idbverr == "ALLIER" & !is.na(dataset$idbverr)] <- "Allier"
     dataset$idbverr[dataset$emu %in% "FR_Bret"] <- "Bretagne"
+    dataset <- dataset |>
+      mutate(across(all_of(c("region", "name")), ~ replace_na(.x, "")))
   }
   
   # we need a spatial query so we need the geom
@@ -53,24 +55,39 @@ fn_dataset_model_format <- function(rna.,
   dataset$cl_emu <- as.factor(dataset$emu)
   dataset$cl_idbverr <- as.factor(dataset$idbverr)
   dataset$cl_geol_type <- as.factor(dataset$geol_type)
-  if (species. == "eel") {
-    dataset$cl_ef_fishingmethod <- as.factor("com")
 
+  
+  if (species. == "eel") {
+    dataset$cl_ef_fishingmethod <- as.factor("Whole")
+    dataset$distanceseakm. <- dataset$distanceseam / 1000
+    dataset$distanceseakm.[dataset$distanceseakm. > 500] <- 500
     dataset$ef_wetted_area <- 600
-  }
+    dataset$idbverr[is.na(dataset$idbverr)] <- "OTHER"
+    dataset$cl_idbverr <- as.factor(dataset$idbverr)
+    # names related to surface details
+    names_surf <- c(colnames(dataset)[grepl("wettedasurface_", colnames(dataset))], "coeffwettedsurfaceother")
+    dataset <- dataset |>
+      mutate(across(any_of(names_surf), ~ replace_na(.x, 0)))
+    dataset <- dataset |>
+      mutate(across(all_of(c("region", "name")), ~ replace_na(.x, "")))
+      }
   # FIX BUG there is one instance, FR212001 where I have a negative surface ?
   dataset$wettedsurfacem2 = abs(dataset$wettedsurfacem2)  
   nas <- dataset %>% purrr::map_dbl(.f = ~ sum(is.na(.)))
   cat("Column with na\n")
   print(nas[nas > 0])
   cat("those lines will be removed from dataset\n")
-  dataset <- dataset[complete.cases(dataset), ]
+ 
+  rows_to_keep <- complete.cases(dataset)
+  dataset <- dataset[rows_to_keep ,]
+                   
   dataset$lriverwidth <- log(dataset$riverwidth)
   dataset$medianflowm3ps[dataset$medianflowm3ps == 0] <- 0.001
   dataset$lmedianflowm3ps <- log(dataset$medianflowm3ps)
   dataset$lQ <- dataset$lmedianflowm3ps
   dataset$l_slope <- log(dataset$slope + 1)
   dataset$sqrtslope <- sqrt(dataset$slope) # TODO CHANGE MODEL
+
   
   cat(sprintf("dataset has %s lines \n", nrow(dataset)))
   dataset$lriverwidth[dataset$riverwidth == 0] <-

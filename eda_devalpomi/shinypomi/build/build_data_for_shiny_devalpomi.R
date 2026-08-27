@@ -281,12 +281,26 @@ smigration_flow <- data.frame(
   "q_0305_80" = 1 / 9, 
   "q_0305_90" = 1 / 9
 )
-con <- dbConnect(RPostgres::Postgres(),
-    dbname = "eda2.3",
-    host = decrypt_string(hostmercureinternal, mainpass),
-    port = 5432,
-    user = decrypt_string(userdistant, mainpass),
-    password = decrypt_string(passworddistant, mainpass))
+
+  
+if (!exists("mainpass")) stop("mainpass must be provided, configure R at startup")
+cred <- read_yaml("../../../credentials.yml")
+options(
+  eda.dbname = cred$dbnameeda,
+  eda.host = decrypt_string(cred$hostdistant, mainpass),
+  eda.password = decrypt_string(cred$passworddistant, mainpass),
+  eda.user = decrypt_string(cred$userdistant, mainpass),
+  eda.port = cred$port
+)
+
+con <- dbConnect(Postgres(),
+                 dbname = getOption("eda.dbname"),
+                 host = getOption("eda.host"),
+                 port = getOption("eda.port"),
+                 user = getOption("eda.user"),
+                 password = getOption("eda.password")
+)
+
 shiny_deval_list <- list()
 first_run <- TRUE #
 # Currently I've only done Adour

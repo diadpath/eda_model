@@ -63,11 +63,7 @@ getusername <- function(){
 }
 if(getusername() != c('marion.legrand') & getusername() != c('cedric.briand'))
 {
-	options(eda.dbname= "eda2.3",
-			eda.host= decrypt_string(hostdistant, mainpass),
-			eda.password= decrypt_string(passworddistant, mainpass),
-			eda.user= decrypt_string(userdistant, mainpass),
-			eda.port= 5432 )
+
 	prod_saumon<-"ouvragelb"
 	bd_saumon<-"ouvragelb"
 	setwd("C:/workspace/eda_model/eda_devalpomi/build/")
@@ -77,14 +73,17 @@ if(getusername() != c('marion.legrand') & getusername() != c('cedric.briand'))
 	shpwd="C:/workspace/pdata/devalpomi/shp/"
 	edawd="C:/workspace/EDA/"
 	wd="C:/workspace/eda_model/eda_devalpomi/build/" # ncessaire pour le init de EDA
+	cred <- read_yaml("C:/workspace/eda_model/credentials.yml")
+	options(
+        eda.dbname = cred$dbnameeda,
+        eda.host = decrypt_string(cred$hostdistant, mainpass),
+        eda.password = decrypt_string(cred$passworddistant, mainpass),
+        eda.user = decrypt_string(cred$userdistant, mainpass),
+        eda.port = cred$port
+    )
 }
 if(getusername() == c('marion.legrand'))
 {
-	options(eda.dbname= "eda2.3",
-			eda.host= decrypt_string(hostdistant, mainpass),
-			eda.password= decrypt_string(passworddistant, mainpass),
-			eda.user= decrypt_string(userdistant, mainpass),
-			eda.port= 5432 )
 	prod_saumon<-"ouvragelb"
 	bd_saumon<-"ouvragelb"
 	setwd("D:/Documents/Workspace_eclipse/eda_model/eda_devalpomi/build/")
@@ -94,14 +93,18 @@ if(getusername() == c('marion.legrand'))
 	shpwd="D:/Documents/Workspace_eclipse/EDAdata/dataEDAlb2/shp/"
 	edawd="D:/Documents/Workspace_eclipse/EDA/"
 	wd="D:/Documents/Workspace_eclipse//eda_model/eda_devalpomi/build/" # ncessaire pour le init de EDA
+	cred <- read_yaml("D:/Documents/Workspace_eclipse/eda_model/credentials.yml")
+	options(
+        eda.dbname = cred$dbnameeda,
+        eda.host = decrypt_string(cred$hostdistant, mainpass),
+        eda.password = decrypt_string(cred$passworddistant, mainpass),
+        eda.user = decrypt_string(cred$userdistant, mainpass),
+        eda.port = cred$port
+    )
 }
 if(getusername() == c('cedric.briand'))
 {
-options(eda.dbname= "eda2.3",
-			eda.host= decrypt_string(hostdistant, mainpass),
-			eda.password= decrypt_string(passworddistant, mainpass),
-			eda.user= decrypt_string(userdistant, mainpass),
-			eda.port= 5432 )
+
 	prod_saumon<-"ouvragelb"
 	bd_saumon<-"ouvragelb"
 	setwd("C:/workspace/eda_model/eda_devalpomi/build/")
@@ -111,16 +114,25 @@ options(eda.dbname= "eda2.3",
 	shpwd="C:/workspace/EDAdata/devalpomi/shp/"
 	edawd="C:/workspace/EDA/"
 	wd="C:/workspace/eda_model/eda_devalpomi/build/"
+	cred <- read_yaml("C:/workspace/eda_model/credentials.yml")
+	    options(
+        eda.dbname = cred$dbnameeda,
+        eda.host = decrypt_string(cred$hostdistant, mainpass),
+        eda.password = decrypt_string(cred$passworddistant, mainpass),
+        eda.user = decrypt_string(cred$userdistant, mainpass),
+        eda.port = cred$port
+    )
 }	
 
 wd<-getwd()
 
 con <- DBI::dbConnect(
-    drv = RPostgres::Postgres(),
-    host = getOption("eda.host"),
-    dbname = getOption("eda.dbname"),
-    user = getOption("eda.user"),
-    password = getOption("eda.password"))
+  drv = Postgres(), 
+  dbname = getOption("eda.dbname"),
+  host = getOption("eda.host"),
+  port = getOption("eda.port"),
+  user = getOption("eda.user"),
+  password = getOption("eda.password"))
 
 
 ```
