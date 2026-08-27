@@ -56,10 +56,10 @@ load_database <- function(serveur_postgres, status) {
   # Options for setting up the connexion
   # browser()
   if (serveur_postgres == "localhost"){
-    options(eda.dbname= "eda2.3",
-            eda.host= "localhost",
-            eda.password= passwordlocal,
-            eda.user= userlocal,
+    options(eda.dbname = cred$dbnameeda,
+            eda.host= cred$hostlocal,
+            eda.password= cred$passwordlocal,
+            eda.user= cred$userlocal,
             eda.port= 5432)
   } else {
     if (!exists("mainpass")) stop("mainpass must be provided, configure R at startup")
@@ -68,28 +68,24 @@ load_database <- function(serveur_postgres, status) {
       status <- system2("ping", args = host, stdout = FALSE, stderr = FALSE)
       return(status == 0)
     }
+    chosen_host <- decrypt_string(cred$hostdistant, mainpass)
     
-    
-    if (test_host("10.1.128.16")){
-      options(eda.dbname= "eda2.3",
-              eda.host=  "10.1.128.16",
-              eda.password= decrypt_string(passworddistant, mainpass),
-              eda.user= decrypt_string(userdistant, mainpass),
-              eda.port= 5432 )
+    if (test_server(chosen_host)) {
+      options(
+        eda.dbname = cred$dbnameeda,
+        eda.host = chosen_host,
+        eda.password = decrypt_string(cred$passworddistant, mainpass),
+        eda.user = decrypt_string(cred$userdistant, mainpass),
+        eda.port = cred$port
+      )
     } else {
-      stop("No ping to internal server")
-      # options(eda.dbname= "eda2.3",
-      #         eda.host= decrypt_string(hostdistant, mainpass),
-      #         eda.password= decrypt_string(passworddistant, mainpass),
-      #         eda.user= decrypt_string(userdistant, mainpass),
-      #         eda.port= 5432 )
-      # if (!test_host(decrypt_string(hostdistant, mainpass))) warning("No ping to external server")
+      stop(paste("No ping to server :", chosen_host))
     } 
 
   } 
   con <- pool::dbPool(
     drv = RPostgres::Postgres(),
-    dbname = "eda2.3",
+    dbname = getOption("eda.dbname"),
     host = getOption("eda.host"),
     port = getOption("eda.port"),
     user = getOption("eda.user"),
