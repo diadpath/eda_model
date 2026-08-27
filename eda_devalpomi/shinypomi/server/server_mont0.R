@@ -64,7 +64,7 @@ load_database <- function(serveur_postgres, status) {
   } else {
     if (!exists("mainpass")) stop("mainpass must be provided, configure R at startup")
     # test connexion to server
-    test_host <- function(host) {
+    test_server <- function(host) {
       status <- system2("ping", args = host, stdout = FALSE, stderr = FALSE)
       return(status == 0)
     }
