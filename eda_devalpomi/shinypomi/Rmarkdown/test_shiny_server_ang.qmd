@@ -275,6 +275,7 @@ save(dataset, file = file.path(
   ddatawd,
   paste0("dataset_", params$species, "_", params$year, ".Rdata")
 ))
+stopifnot("wettedasurface_riverm2" %in% colnames(dataset))
 ```
 
 ```{r }
@@ -323,6 +324,7 @@ predtest <- m_predict_dam_effect(
 
 save(predtest, file = file.path(ddatawd,
                             paste0("predtest_",params$species,"_", params$year,".Rdata")))
+
 ```
 
 ```{r }

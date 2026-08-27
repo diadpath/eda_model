@@ -48,7 +48,6 @@ m_predict_dam_effect <- function(
   if (!(.species %in% c("sat","lpm")) & .habitat_source != "all") warning("You are using habitat types 1 or 2 for ala or ang and this will be ignored")
   # model_delta --------------------
   if (.verbose) cat("Model delta \n")
-  browser()
   .dataset$pred_delta <- predict(.model_delta,
                                  type = "response",
                                  newdata = .dataset
@@ -190,7 +189,7 @@ m_predict_dam_effect <- function(
         
       ) 
   } else if (.species == "eel") {
-    browser()
+
     co=c(
       "large_river"=0.55,
       "lake"=0.18,
@@ -200,25 +199,25 @@ m_predict_dam_effect <- function(
       "temp_lake"=0)
     
     mat <-
-      rn_rna_predict %>%
+      .dataset |>
       select(wettedasurface_estuarym2,
              wettedasurface_lagoonm2,
              wettedasurface_lakem2,
              wettedasurface_reservoirm2,
              wettedasurface_riverm2,#fleuve
-             wettedasurface_temp_lakem2) %>%
+             wettedasurface_temp_lakem2) |>
       as.matrix() 
-    mat[is.na(mat)]<-0
+    mat[is.na(mat)] <- 0
     mat2 <- matrix(co[c("lagoon","lagoon","lake","reservoir","large_river","temp_lake")], 
                    ,nrow=6,ncol=1)
     
     # Currently the riverSurface is wrong .... change that
     
-    rn_rna_predict$coeffwettedsurfaceother<-as.vector((mat%*%mat2)/rowSums(mat,na.rm=TRUE))
-    rn_rna_predict$coeffwettedsurfaceother[is.na(rn_rna_predict$coeffwettedsurfaceother)]<-0
-    #plot(log(rowSums(mat)),log(rn_rna_predict$wettedsurfaceotherm2))
-    #hist(rn_rna_predict$coefficient)
-    rn_rna_predict$wettedsurfaceotherm2 <- rowSums(mat,na.rm=TRUE) #correction
+    .dataset$coeffwettedsurfaceother <- as.vector((mat %*% mat2)/rowSums(mat, na.rm = TRUE))
+    .dataset$coeffwettedsurfaceother[is.na(.dataset$coeffwettedsurfaceother)] <- 0
+    #plot(log(rowSums(mat)),log(.dataset$wettedsurfaceotherm2)) # a perfect line, nothing's missed
+    #hist(.dataset$coeffwettedsurfaceother)
+  
     predictions_final <- .dataset |>
       select(idsegment, pred_delta, pred_gamma,wettedsurfacem2, wettedsurfaceotherm2, emu) |>
       mutate(
