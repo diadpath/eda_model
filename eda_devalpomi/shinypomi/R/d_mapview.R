@@ -39,7 +39,10 @@ d_mapview <- function(
   mortouvrage_layer <- ldeval_layer$mortouvrage_layer
   bv_layer <- ldeval_layer$bv_layer
   mortouvrage_layer <- mortouvrage_layer %>%
-    mutate(mode = recode(mode, calculated = "calcul", inputted = "moyenne", .default = NA_character_))
+    # "inputted" is the label produced by the current segment_mortality() (S4/BaseEdaRiosRiversegmentsDamTurb.R);
+    # "imputed" is kept for compatibility with shiny_deval_list.Rdata files built by older code versions.
+    # "unknown" (no value at all, not even imputed) stays NA on purpose: nothing to plot.
+    mutate(mode = recode(mode, calculated = "calcul", inputted = "moyenne", imputed = "moyenne", .default = NA_character_))
   mortouvrage_layer$mode <- as.factor(mortouvrage_layer$mode)
   palnum <- colorNumeric("PuRd", domain = c(0, max(mortouvrage_layer$net_nb_killed, na.rm = TRUE)))
   palnum2 <- colorNumeric("Reds", domain = c(0, max(mortouvrage_layer$net_nb_killed, na.rm = TRUE)))
