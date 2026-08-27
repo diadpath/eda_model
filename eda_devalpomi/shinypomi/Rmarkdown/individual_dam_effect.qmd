@@ -84,13 +84,14 @@ load_library("posterior")
 load_library("bayesplot")
 load_library("mapview")
 load_library("glue")
+load_library("yaml")
 # packages for statistical models
-# 
+#
 
 
 if(getUsername() == 'marion.legrand') {
-  eda_model_path <- "D:/Documents/Workspace_eclipse/eda_model/"
-  montepomi_path <- "D:/Documents/Workspace_eclipse/montepomi/"
+  eda_model_path <- "D:/Documents/Projets git/eda_model/"
+  montepomi_path <- "D:/Documents/Projets git/montepomi/"
 }   else {
   eda_model_path <- "C:/workspace/eda_model"
   montepomi_path <- "C:/workspace/montepomi/"
@@ -556,7 +557,7 @@ m2 <- m_mapview_dam(
 m2
 ```
 
-```{r} 
+```{r}
 #| label: all_species 
 #| eval: TRUE 
 #| echo: TRUE 
