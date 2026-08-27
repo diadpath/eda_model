@@ -84,6 +84,7 @@ load_library("plotly")
 # install.packages("cmdstanr", repos = c('https://stan-dev.r-universe.dev', getOption("repos")))
 load_library("shiny")
 load_library("shinybusy")
+load_library("yaml")
 
 if (getUsername() == "marion.legrand") {
   eda_model_path <- "D:/Documents/Workspace_eclipse/eda_model/"

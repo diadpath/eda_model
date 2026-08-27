@@ -81,6 +81,7 @@ load_library("bayesplot")
 load_library("mapview")
 load_library("glue")
 load_library("plotly")
+load_library("yaml")
 # packages for statistical models
 # install.packages("cmdstanr", repos = c('https://stan-dev.r-universe.dev', getOption("repos")))
 if (getUsername() == "marion.legrand") {

@@ -81,6 +81,7 @@ load_library("bayesplot")
 load_library("mapview")
 load_library("glue")
 load_library("plotly")
+load_library("yaml")
 # packages for statistical models
 # install.packages("cmdstanr", repos = c('https://stan-dev.r-universe.dev', getOption("repos")))
 if (getUsername() == "marion.legrand") {
@@ -344,15 +345,7 @@ res <- predtest |>
     pred_n = sum(pred_n, na.rm = TRUE),
     average_density = mean(density, na.rm = TRUE)
   )
-res |> filter(presencesaumon == 1)
 
-#  resultat       basin    presence-saumon   devalpomi 2015  montepomi 2026
-#  surface err    ALAGNON      1               339 000 m2   383 420 m2
-#  pred_n         ALAGNON      1               23  183      43 938
-#  density        ALAGNON      1              0.0816        0.11
-#  surface err    ALLIER      1               1 310 655 m2 1 228 655 m2
-#  pred_n         ALLIER      1               65 308       102 819
-#  density        ALLIER      1              0.0503         0.0845
 ```
 
 ```{r }
@@ -361,6 +354,7 @@ res |> filter(presencesaumon == 1)
 #| eval: FALSE
 #| warning: FALSE
 #| message: FALSE
+#| 
 load(file = file.path(
   ddatawd,
   paste0("pred_", params$species, "_", params$year, ".Rdata")
