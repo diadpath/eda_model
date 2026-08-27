@@ -75,8 +75,9 @@ d_mapview <- function(
         "light" = c("Esri.NatGeoWorldMap", "GeoportailFrance.orthos")
       ),
     zcol = "mort_rate_all"
-  ) +
-    mapview(mortouvrage_layer[mortouvrage_layer$mode == "calcul", ],
+  )
+  if (sum(mortouvrage_layer$mode == "calcul", na.rm = TRUE) > 0) {
+    m <- m + mapview(mortouvrage_layer[mortouvrage_layer$mode == "calcul", ],
       zcol = "net_nb_killed",
       color = "green",
       col.region = RColorBrewer::brewer.pal(9, "YlGn"),
@@ -95,26 +96,29 @@ d_mapview <- function(
       layer.name = "Nb mort net (calcul)",
       feature.id = TRUE
     )
+  }
   if (ouvrages_potentiels) {
-    m <- m + mapview(mortouvrage_layer[mortouvrage_layer$mode == "moyenne", ],
-      zcol = "net_nb_killed",
-      color = "red",
-      col.region = RColorBrewer::brewer.pal(9, "PuRd"),
-      cex = "cex",
-      legend = TRUE,
-      popup = popupTable(mortouvrage_layer,
-        zcol = c(
-          "hpp_id_original",
-          "hpp_source",
-          "op_placename",
-          "mort_rate",
-          "net_nb_killed",
-          "potential_nb_killed"
-        )
-      ),
-      layer.name = "Nb mort net (interpoles)",
-      feature.id = TRUE
-    )
+    if (sum(mortouvrage_layer$mode == "moyenne", na.rm = TRUE) > 0) {
+      m <- m + mapview(mortouvrage_layer[mortouvrage_layer$mode == "moyenne", ],
+        zcol = "net_nb_killed",
+        color = "red",
+        col.region = RColorBrewer::brewer.pal(9, "PuRd"),
+        cex = "cex",
+        legend = TRUE,
+        popup = popupTable(mortouvrage_layer,
+          zcol = c(
+            "hpp_id_original",
+            "hpp_source",
+            "op_placename",
+            "mort_rate",
+            "net_nb_killed",
+            "potential_nb_killed"
+          )
+        ),
+        layer.name = "Nb mort net (interpoles)",
+        feature.id = TRUE
+      )
+    }
   }
   return(m)
   options(warn = 0)
