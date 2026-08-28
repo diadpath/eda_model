@@ -86,7 +86,7 @@ d_mapview <- function(
       col.region = RColorBrewer::brewer.pal(9, "YlGn"),
       cex = "cex",
       legend = TRUE,
-      popup = popupTable(mortouvrage_layer,
+      popup = popupTable(mortouvrage_layer[mortouvrage_layer$mode == "calcul", ],
         zcol = c(
           "hpp_id_original",
           "hpp_source",
@@ -108,7 +108,7 @@ d_mapview <- function(
         col.region = RColorBrewer::brewer.pal(9, "PuRd"),
         cex = "cex",
         legend = TRUE,
-        popup = popupTable(mortouvrage_layer,
+        popup = popupTable(mortouvrage_layer[mortouvrage_layer$mode == "moyenne", ],
           zcol = c(
             "hpp_id_original",
             "hpp_source",
