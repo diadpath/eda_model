@@ -17,17 +17,22 @@ fun_tableau_mortalite_ouvrage <- function(ldeval_layer, selected_dam=NULL, espec
           "Nb mort potentiel"="potential_nb_killed",
           "Mode"="mode") %>%
       DT::datatable(
-          rownames=FALSE, 
+          rownames=FALSE,
           extensions = 'AutoFill',
           #extensions = "Buttons",
           #fillContainer = TRUE, # to be able to fill containers, DT has its own mechanism
           style = "bootstrap", #2023 will make the table in dark mode
+          # selection is a top-level datatable() argument, not a DataTables JS
+          # option — it was previously nested inside options=list(...) below,
+          # where DT silently ignores it and falls back to its own default
+          # ("multiple"). Moved here so single-row selection is actually enforced
+          # (downstream panels — turbine table, plots — only support one dam).
+          selection = "single",
           options=list(
               #scroller = TRUE,
               #scrollX = TRUE,
               #							scrollY = "500px",
               #							#lengthMenu=list(c(-1,5,20,50),c("All","5","20","50")),
-              selection = "single", # for click event in table
               stateSave = TRUE, # for click event in table
               "pagelength"=-1,
               dom= "Blfrtip"#,
@@ -52,11 +57,14 @@ fun_tableau_mortalite_ouvrage <- function(ldeval_layer, selected_dam=NULL, espec
           backgroundPosition = 'center')       
   
   if (!is.null(selected_dam)){
-    selected_id_original <- table_hpp[table_hpp$op_id==selected_dam,"id_original"]%>%pull()
+    # id_original can be duplicated (dams with several linked ouvrages/turbines
+    # sharing the same parent op_id) — styleEqual() requires unique levels
+    selected_id_original <- table_hpp[table_hpp$op_id==selected_dam,"id_original"]%>%pull()%>%unique()
+    levels_id_original <- unique(table_hpp$id_original)
     mortalitytable <- mortalitytable %>%
-        formatStyle('Code ROE', target = 'row', 
-            backgroundColor = styleEqual(table_hpp$id_original,
-                ifelse(table_hpp$id_original==selected_id_original,I(DANGER),' ')))	 
+        formatStyle('Code ROE', target = 'row',
+            backgroundColor = styleEqual(levels_id_original,
+                ifelse(levels_id_original %in% selected_id_original,I(DANGER),' ')))
 
   }
   mortalitytable

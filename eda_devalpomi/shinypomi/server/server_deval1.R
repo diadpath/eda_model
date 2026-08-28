@@ -276,6 +276,96 @@ observeEvent(input$tableau_mortalite_ouvrage_rows_selected,
   ignoreInit = TRUE
 ) # no bindCache for an observer
 
+# selecting a marker on the map triggers selection of the parent dam,
+# same as clicking a row in the table (matched on op_id, the parent id).
+# mapview draws the mortality markers as circles (addCircles), which fire
+# "shape_click" not "marker_click", and $id is the shared layer name, not a
+# per-marker id — so we match on click coordinates (lat/lng) instead, taking
+# the nearest dam.
+observeEvent(input$carte_mortalite_shape_click, {
+  click <- input$carte_mortalite_shape_click
+  req(click$lat, click$lng)
+  mortouvrage_layer <- list_deval_layer()$mortouvrage_layer
+  coords <- sf::st_coordinates(mortouvrage_layer)
+  dist2 <- (coords[, "X"] - click$lng)^2 + (coords[, "Y"] - click$lat)^2
+  nearest <- which.min(dist2)
+  req(length(nearest) > 0)
+  rvdam$op_id_pere <- mortouvrage_layer$op_id[nearest]
+})
+
+# Style used to highlight selected dam(s) on the map
+SELECTED_DAM_COLOR <- "#FF00FF" # magenta
+SELECTED_DAM_RADIUS <- 18
+SELECTED_DAM_WEIGHT <- 5
+SELECTED_DAM_FILL_OPACITY <- 0.35
+
+# highlight + pan/zoom the map to the selected dam(s), from either a table or
+# a map click, without re-rendering the whole map (leafletProxy avoids losing
+# zoom/pan and is fast since it does not touch the underlying data)
+observeEvent(rvdam$op_id_pere, {
+  proxy <- leafletProxy("carte_mortalite")
+  proxy %>% clearGroup("selected_dam")
+  if (length(rvdam$op_id_pere) > 0) {
+    mortouvrage_layer <- list_deval_layer()$mortouvrage_layer
+    selected_rows <- mortouvrage_layer[mortouvrage_layer$op_id %in% rvdam$op_id_pere, ]
+    if (nrow(selected_rows) > 0) {
+      proxy %>% addCircleMarkers(
+        data = selected_rows,
+        radius = SELECTED_DAM_RADIUS,
+        color = SELECTED_DAM_COLOR,
+        weight = SELECTED_DAM_WEIGHT,
+        fillColor = SELECTED_DAM_COLOR,
+        fillOpacity = SELECTED_DAM_FILL_OPACITY,
+        opacity = 1,
+        group = "selected_dam"
+      )
+      if (nrow(selected_rows) == 1) {
+        coords <- sf::st_coordinates(selected_rows)[1, ]
+        proxy %>% setView(lng = unname(coords["X"]), lat = unname(coords["Y"]), zoom = 11)
+      } else {
+        bbox <- sf::st_bbox(selected_rows)
+        proxy %>% fitBounds(
+          lng1 = unname(bbox["xmin"]), lat1 = unname(bbox["ymin"]),
+          lng2 = unname(bbox["xmax"]), lat2 = unname(bbox["ymax"])
+        )
+      }
+    }
+  }
+}, ignoreInit = TRUE)
+
+# scroll/paginate the table to the selected dam, from either a table or a
+# map click — same filter+sort as fun_tableau_mortalite_ouvrage() (d_table.R)
+# so the row index lines up with what DT displays client-side.
+observeEvent(rvdam$op_id_pere, {
+  table_proxy <- DT::dataTableProxy("tableau_mortalite_ouvrage")
+  if (length(rvdam$op_id_pere) == 0) {
+    DT::selectRows(table_proxy, NULL)
+  } else {
+    mortouvrage_layer <- list_deval_layer()$mortouvrage_layer %>%
+      filter(!is.na(mort_rate)) %>%
+      arrange(desc(potential_nb_killed))
+    row_index <- which(mortouvrage_layer$op_id %in% rvdam$op_id_pere)
+    if (length(row_index) > 0) {
+      # selectRows() alone does not change page; jump to the right page first
+      # so the row is actually visible (page length read from the table's
+      # saved state, since stateSave = TRUE in d_table.R; default DT length is 10)
+      page_length <- input$tableau_mortalite_ouvrage_state$length
+      if (is.null(page_length) || page_length <= 0) page_length <- 10
+      DT::selectPage(table_proxy, ceiling(row_index[1] / page_length))
+      DT::selectRows(table_proxy, row_index)
+      # the table container itself scrolls (fixed card height); center the
+      # active row within it. A short delay lets DT finish redrawing the page
+      # before we look for tr.active in the DOM.
+      shinyjs::runjs(
+        "setTimeout(function() {
+           var el = document.querySelector('#tableau_mortalite_ouvrage table.dataTable tbody tr.active');
+           if (el) el.scrollIntoView({block: 'center', behavior: 'smooth'});
+         }, 150);"
+      )
+    }
+  }
+}, ignoreInit = TRUE)
+
 observe(
   output$tableau_mortalite_ouvrage <- renderDataTable({
     validate(need(!is.null(input$selectize_espece), message = "wait selectize null"))
@@ -294,31 +384,24 @@ observe(
     }
     
     shinybusy::show_modal_spinner(spin = "flower", text = "loading table")
-    if (length(rvdam$op_id_pere) == 0) {
-      dt <- fun_tableau_mortalite_ouvrage(
-        ldeval_layer = list_deval_layer(),
-        selected_dam = NULL,
-        espece = input$selectize_espece,
-        basin = input$selectize_basin,
-        repartition = input$selectize_repartition,
-        migration = input$selectize_migration,
-        model_missing = input$selectize_ouvrages_potentiels
-      )
-    } else {
-      dt <- fun_tableau_mortalite_ouvrage(
-        ldeval_layer = list_deval_layer(),
-        selected_dam = rvdam$op_id_pere,
-        espece = input$selectize_espece,
-        basin = input$selectize_basin,
-        repartition = input$selectize_repartition,
-        migration = input$selectize_migration,
-        model_missing = input$selectize_ouvrages_potentiels
-      )
-    }
+    # selected_dam is intentionally NOT read here (and so is not a reactive
+    # dependency of this render): highlighting/scrolling to the selected dam
+    # is handled via DT::dataTableProxy (selectRows/selectPage) below instead,
+    # so that selecting a dam does not force a full table rebuild (which used
+    # to reset the page and fight with selectPage()).
+    dt <- fun_tableau_mortalite_ouvrage(
+      ldeval_layer = list_deval_layer(),
+      selected_dam = NULL,
+      espece = input$selectize_espece,
+      basin = input$selectize_basin,
+      repartition = input$selectize_repartition,
+      migration = input$selectize_migration,
+      model_missing = input$selectize_ouvrages_potentiels
+    )
     shinybusy::remove_modal_spinner()
     return(dt)
-  })
-  
+  }, server = FALSE)
+
 ) #%>% bindCache(list_deval_layer(), input$dark_mode)
 
 output$plotlyflow <- renderPlotly({

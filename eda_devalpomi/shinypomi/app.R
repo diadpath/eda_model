@@ -58,7 +58,11 @@ ui <- page_navbar(
         ),
         "MONTEPOMI - DEVALPOMI"
     ),
-    header = use_busy_spinner(spin = "fading-circle"),
+    header = tagList(
+        tags$head(tags$link(rel = "stylesheet", type = "text/css", href = "custom.css")),
+        useShinyjs(), # required for shinyjs::runjs() (scroll to selected dam in table)
+        use_busy_spinner(spin = "fading-circle")
+    ),
     sidebar = sidebar(width = 275, sidebar_acc), # sidebar_acc.R
     nav_spacer(),
     nav_panel(
