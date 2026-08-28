@@ -348,13 +348,18 @@ for (species. in c("eel", "sat")) {
     cat("...basin :",basin.,"\n")
     shiny_deval_list[[species.]][[basin.]][["seaidsegment"]] <- seaidsegment.
     # les bassins français ont un débit réservé de 10 % du module
-    if (basin. %in% c('Adour',"Loire","Loire-Vendée","Bretagne","Loire-Bretagne")) {
+    if (basin. %in% c("Adour","Loire","Loire-Vendée","Bretagne","Loire-Bretagne")) {
       turb_rios0@tablemortalitydam$prop_preserve <- rep(0.1, nrow(turb_rios0@tablemortalitydam))
     } else {
       turb_rios0@tablemortalitydam$prop_preserve <- rep(0, nrow(turb_rios0@tablemortalitydam))
     }
 	cat("loading bv layer \n")
-    query <- glue_sql("SELECT idsegment, geom FROM dbeel_rivers.rn_rna where seaidsegment in ({seaidsegment.*})", .con = con)
+     query <-
+      glue_sql(
+        "SELECT idsegment, st_simplify(geom, 1000) as geom FROM dbeel_rivers.rn_rna
+					WHERE seaidsegment IN ({seaidsegment*})",
+        .con = con
+      )
     bv_layer <- read_sf(con, query = query)
     bv_layer <- st_transform(bv_layer,4326)
     bv_layer <- rmapshaper::ms_simplify(bv_layer, keep = 0.01)
@@ -497,10 +502,10 @@ for (species. in c("eel", "sat")) {
   } # end for basin. loop ----------------
   
 }# end for species. loop ----------------
-save(shiny_deval_list, file = str_c("C:/workspace/eda_model/eda_devalpomi/shinypomi/shinydata", "shiny_deval_list.Rdata"))
+save(shiny_deval_list, file = str_c("C:/workspace/eda_model/eda_devalpomi/shinypomi/shinydata/", "shiny_deval_list.Rdata"))
 #dbDisconnect(con)
 
-load(file = str_c("C:/workspace/eda_model/eda_devalpomi/shinypomi/shinydata", "shiny_deval_list.Rdata"))
+load(file = str_c("C:/workspace/eda_model/eda_devalpomi/shinypomi/shinydata/", "shiny_deval_list1.Rdata"))
 for (species. in c("eel", "sat")) {
   for (basin. in "Loire-Bretagne") { # ("Loire","Loire-Vendée","Bretagne",
     bv_layer <- shiny_deval_list[[species.]][[basin.]][["bv_layer"]]
@@ -508,16 +513,17 @@ for (species. in c("eel", "sat")) {
     # saveRDS(bv_layer, file= file.path("C:/workspace/Shiny_results/GT2_data",str_c(basin.,".rds")))
     shiny_deval_list[[species.]][[basin.]][["bv_layer"]] <- bv_layer
   }
-}
-save(shiny_deval_list, 
-     file = str_c("C:/workspace/eda_model/eda_devalpomi/shinypomi/shinydata/", "shiny_deval_list1.Rdata"))
-
-# correcting : for some reasons I still have too much segments in Loire Bretagne
-index <- shiny_deval_list$eel$`Loire-Bretagne`$bv_layer$idsegment %in% shiny_deval_list$eel$`Loire-Bretagne`$Current$Vilaine$`FALSE`$data$idsegment
-shiny_deval_list$eel$`Loire-Bretagne`$bv_layer <- shiny_deval_list$eel$`Loire-Bretagne`$bv_layer[index, ]
-index <- shiny_deval_list$sat$`Loire-Bretagne`$bv_layer$idsegment %in% shiny_deval_list$sat$`Loire-Bretagne`$Current$"Constant (salmo)"$`FALSE`$data$idsegment
-shiny_deval_list$sat$`Loire-Bretagne`$bv_layer <- shiny_deval_list$sat$`Loire-Bretagne`$bv_layer[index, ]
-
+} # there is almost no gain in size. The load time is linked to  the number of segments
 save(shiny_deval_list, 
      file = str_c("C:/workspace/eda_model/eda_devalpomi/shinypomi/shinydata/", "shiny_deval_list.Rdata"))
+
+# Bv_layer is created during the loading of map method
+# nrow(shiny_deval_list$eel$`Loire-Bretagne`$bv_layer) # 50209 i think it's the vendee basins...
+# index <- shiny_deval_list$eel$`Loire-Bretagne`$bv_layer$idsegment %in% shiny_deval_list$eel$`Loire-Bretagne`$Current$Vilaine$`FALSE`$data$idsegment
+# shiny_deval_list$eel$`Loire-Bretagne`$bv_layer <- shiny_deval_list$eel$`Loire-Bretagne`$bv_layer[index, ]
+# index <- shiny_deval_list$sat$`Loire-Bretagne`$bv_layer$idsegment %in% shiny_deval_list$sat$`Loire-Bretagne`$Current$"Constant (salmo)"$`FALSE`$data$idsegment
+# shiny_deval_list$sat$`Loire-Bretagne`$bv_layer <- shiny_deval_list$sat$`Loire-Bretagne`$bv_layer[index, ]
+# sum(index) # 34196
+# save(shiny_deval_list, 
+#      file = str_c("C:/workspace/eda_model/eda_devalpomi/shinypomi/shinydata/", "shiny_deval_list_min.Rdata"))
 
