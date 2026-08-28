@@ -44,6 +44,8 @@ d_mapview <- function(
     # "unknown" (no value at all, not even imputed) stays NA on purpose: nothing to plot.
     mutate(mode = recode(mode, calculated = "calcul", inputted = "moyenne", imputed = "moyenne", .default = NA_character_))
   mortouvrage_layer$mode <- as.factor(mortouvrage_layer$mode)
+  mortouvrage_layer$`id_original (ouvrage pere)` <- mortouvrage_layer$id_original
+  mortouvrage_layer$`id_original (ouvrage fils)` <- mortouvrage_layer$hpp_id_original
   palnum <- colorNumeric("PuRd", domain = c(0, max(mortouvrage_layer$net_nb_killed, na.rm = TRUE)))
   palnum2 <- colorNumeric("Reds", domain = c(0, max(mortouvrage_layer$net_nb_killed, na.rm = TRUE)))
   # palf <- colorFactor("RdYlBu", domain=mortouvrage_layer$mode)
@@ -88,7 +90,8 @@ d_mapview <- function(
       legend = TRUE,
       popup = popupTable(mortouvrage_layer[mortouvrage_layer$mode == "calcul", ],
         zcol = c(
-          "hpp_id_original",
+          "id_original (ouvrage pere)",
+          "id_original (ouvrage fils)",
           "hpp_source",
           "op_placename",
           "mort_rate",
@@ -110,7 +113,8 @@ d_mapview <- function(
         legend = TRUE,
         popup = popupTable(mortouvrage_layer[mortouvrage_layer$mode == "moyenne", ],
           zcol = c(
-            "hpp_id_original",
+            "id_original (ouvrage pere)",
+            "id_original (ouvrage fils)",
             "hpp_source",
             "op_placename",
             "mort_rate",
