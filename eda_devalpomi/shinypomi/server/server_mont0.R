@@ -55,12 +55,14 @@ load_database <- function(serveur_postgres, status) {
   # Define pool handler by pool on global level
   # Options for setting up the connexion
   # browser()
-  if (serveur_postgres == "localhost"){
-    options(eda.dbname = cred$dbnameeda,
-            eda.host= cred$hostlocal,
-            eda.password= cred$passwordlocal,
-            eda.user= cred$userlocal,
-            eda.port= 5432)
+  if (serveur_postgres == "localhost") {
+    options(
+      eda.dbname = cred$dbnameeda,
+      eda.host = cred$hostlocal,
+      eda.password = cred$passwordlocal,
+      eda.user = cred$userlocal,
+      eda.port = 5432
+    )
   } else {
     if (!exists("mainpass")) stop("mainpass must be provided, configure R at startup")
     # test connexion to server

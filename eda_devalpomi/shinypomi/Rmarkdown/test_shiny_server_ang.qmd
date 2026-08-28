@@ -275,6 +275,7 @@ save(dataset, file = file.path(
   ddatawd,
   paste0("dataset_", params$species, "_", params$year, ".Rdata")
 ))
+stopifnot("wettedasurface_riverm2" %in% colnames(dataset))
 ```
 
 ```{r }
@@ -295,7 +296,7 @@ model_gamma_string <- switch(params$species,
 load(file.path(ddatawd, model_gamma_string))
 model_gamma <- get(gsub(".Rdata", "", model_gamma_string))
 rm("model_gamma_string")
-# TODO remove msat_lb_glm_gammafinal
+
 model_delta_string <- switch(params$species,
     "sat" = "msat_lb_glm_deltafinal.Rdata",
     "ala" = "mala_lb_glm_deltafinal.Rdata",
@@ -305,7 +306,7 @@ model_delta_string <- switch(params$species,
 load(file.path(ddatawd, model_delta_string))
 model_delta <- get(gsub(".Rdata", "", model_delta_string))
 rm("model_delta_string")
-if (species != "eel") {
+if (params$species != "eel") {
   model_habitat <- readRDS(file.path(ddatawd, "model_beta_bayesmprior3slope3.rds"))
 }
 
@@ -323,6 +324,7 @@ predtest <- m_predict_dam_effect(
 
 save(predtest, file = file.path(ddatawd,
                             paste0("predtest_",params$species,"_", params$year,".Rdata")))
+
 ```
 
 ```{r }
@@ -336,24 +338,15 @@ load(file = file.path(ddatawd,
 load(file.path(ddatawd, "rna.Rdata")) # rn
 load(file = file.path(ddatawd,"dam_rios.Rdata")) 
 str(dam_rios@data)
-predtest <-  tidy_epred_idsegment_final 
+
 nrow(predtest)
 res <- predtest |>
-  group_by(cl_idbverr, presencesaumon) |>
   summarize(
     pred_habitat = sum(pred_habitat, na.rm = TRUE),
     pred_n = sum(pred_n, na.rm = TRUE),
     average_density = mean(density, na.rm = TRUE)
   )
-res |> filter(presencesaumon == 1)
 
-#  resultat       basin    presence-saumon   devalpomi 2015  montepomi 2026
-#  surface err    ALAGNON      1               339 000 m2   383 420 m2
-#  pred_n         ALAGNON      1               23  183      43 938
-#  density        ALAGNON      1              0.0816        0.11
-#  surface err    ALLIER      1               1 310 655 m2 1 228 655 m2
-#  pred_n         ALLIER      1               65 308       102 819
-#  density        ALLIER      1              0.0503         0.0845
 ```
 
 ```{r }
@@ -362,19 +355,20 @@ res |> filter(presencesaumon == 1)
 #| eval: FALSE
 #| warning: FALSE
 #| message: FALSE
+ 
 load(file = file.path(
   ddatawd,
-  paste0("pred_", params$species, "_", params$year, ".Rdata")
+  paste0("predtest_", params$species, "_", params$year, ".Rdata")
 ))
 load(file.path(ddatawd, "rn.Rdata")) # rn
 m_mapview_river(
-  predictions = pred %>% filter(presencesaumon != 0),
+  predictions = predtest,
   rivermap = rn,
-  output = "habitat",
+  output = "pred_habitat",
   dark_mode = "dark"
 )
 m_mapview_river(
-  predictions = pred %>% filter(presencesaumon != 0),
+  predictions = predtest,
   rivermap = rn,
   output = "pred_n",
   dark_mode = "dark"
@@ -382,16 +376,12 @@ m_mapview_river(
 
 # indiquer que c'est des densites pour 100 m
 m_mapview_river(
-  predictions = pred %>% filter(presencesaumon != 0),
+  predictions = predtest,
   rivermap = rn,
   output = "density",
   dark_mode = "dark"
 )
-# m_mapview_river(
-#     predictions=pred,
-#     rivermap = rn,
-#     output = "number",
-#     dark_mode = "dark") 
+
 
 
 ```
@@ -418,17 +408,16 @@ model_gamma_string <- switch(params$species,
 load(file.path(ddatawd, model_gamma_string))
 model_gamma <- get(gsub(".Rdata", "", model_gamma_string))
 rm("model_gamma_string")
-# TODO remove msat_lb_glm_gammafinal
+
 model_delta_string <- switch(params$species,
-  "sat" = "msat_lb_glm_deltafinal.Rdata",
-  "ala" = "mala_lb_glm_deltafinal.Rdata",
-  "eel" = "mang_lb_glm_deltafinal.RData",
-  "lpm" = "mlpm_lb_glm_deltafinal.Rdata"
+                             "sat" = "msat_lb_glm_deltafinal.Rdata",
+                             "ala" = "mala_lb_glm_deltafinal.Rdata",
+                             "eel" = "mang_lb_glm_deltafinal.Rdata",
+                             "lpm" = "mlpm_lb_glm_deltafinal.Rdata"
 )
 load(file.path(ddatawd, model_delta_string))
 model_delta <- get(gsub(".Rdata", "", model_delta_string))
 rm("model_delta_string")
-model_habitat <- readRDS(file.path(ddatawd, "model_beta_bayesmprior3slope3.rds"))
 
 # generate a dummy dataset (Vilaine) -----------------
 # attention this function loads dam_rios and rrp from globalenv unless, .reload
@@ -508,15 +497,7 @@ save(predallzero, file = file.path(ddatawd, paste0("predallzero_", params$specie
 
 # This is the prediction at the scale of the Loire bretagne using the shiny function
 
-model_delta_string <- switch(params$species,
-    "sat" = "msat_lb_glm_deltafinal.Rdata",
-    "ala" = "mala_lb_glm_deltafinal.Rdata",
-    "eel" = "mang_lb_glm_deltafinal.RData",
-    "lpm" = "mlpm_lb_glm_deltafinal.Rdata"
-)
-load(file.path(ddatawd, model_delta_string))
-model_delta <- get(gsub(".Rdata", "", model_delta_string))
-rm("model_delta_string")
+
 load(file = file.path(ddatawd,"dam_rios.Rdata"))
 load(file = file.path(ddatawd, "rrp.Rdata")) # predictions
 load(file = file.path(ddatawd, paste0("resinit_", params$species, "_", params$year, ".Rdata")))
