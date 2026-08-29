@@ -328,7 +328,7 @@ save(predtest, file = file.path(ddatawd,
 ```
 
 ```{r }
-#| label: diagnostics_prediction
+#| label: tab_diagnostics_prediction
 #| echo: FALSE
 #| eval: FALSE
 #| warning: FALSE
@@ -348,6 +348,7 @@ res <- predtest |>
     average_density = mean(density, na.rm = TRUE)
   )
 res |> filter(presencesaumon == 1)
+res |> kable()
 
 #  resultat       basin    presence-saumon   devalpomi 2015  montepomi 2026
 #  surface err    ALAGNON      1               339 000 m2   383 420 m2
@@ -507,22 +508,11 @@ save(predallzero, file = file.path(ddatawd, paste0("predallzero_", params$specie
 #| warning: FALSE
 #| message: FALSE
 
-
-# This is the prediction at the scale of the Loire bretagne using the shiny function
-
-model_delta_string <- switch(params$species,
-    "sat" = "msat_lb_glm_deltafinal.Rdata",
-    "ala" = "mala_lb_glm_deltafinal.Rdata",
-    "eel" = "mang_lb_glm_deltafinal.RData",
-    "lpm" = "mlpm_lb_glm_deltafinal.Rdata"
-)
-load(file.path(ddatawd, model_delta_string))
-model_delta <- get(gsub(".Rdata", "", model_delta_string))
-rm("model_delta_string")
+model_habitat <- readRDS(file.path(ddatawd, "model_beta_bayesmprior3slope3.rds"))
 load(file = file.path(ddatawd,"dam_rios.Rdata"))
 load(file = file.path(ddatawd, "rrp.Rdata")) # predictions
 load(file = file.path(ddatawd, paste0("resinit_", params$species, "_", params$year, ".Rdata")))
-ll <- m_calculate_scenario_zero(resinit,
+ll <- m_calculate_scenario_zero(dam_rios,
   predlist = list(),
   params,
   status = list(con = con),
@@ -533,6 +523,117 @@ pred <- ll$pred
 stopifnot("predallzero" %in% names(pred))        
 save(pred, file = file.path(ddatawd,paste0("pred_", params$species,"_", params$year,".Rdata")))
 ```
+
+
+
+```{r }
+#| label: prisitne_prediction_for_loire_bretagne
+#| echo: FALSE
+#| eval: FALSE
+#| warning: FALSE
+#| message: FALSE
+
+model_habitat <- readRDS(file.path(ddatawd, "model_beta_bayesmprior3slope3.rds"))
+load(file = file.path(ddatawd,"dam_rios.Rdata"))
+load(file = file.path(ddatawd, "rrp.Rdata")) # predictions
+load(file = file.path(ddatawd, paste0("resinit_", params$species, "_", params$year, ".Rdata")))
+ll <- m_calculate_scenario_zero(dam_rios,
+  predlist = list(),
+  params,
+  status = list(con = con),
+  habitat_source = c("2")
+)
+sum(predpristine$predallzero$pred_n, na.rm = TRUE) * 0.4 # 1 331 753
+sum(predpristine$predallzero$pred_habitat, na.rm = TRUE) # 25 239 834 (18 millions pour devalpomi)
+predpristine$predallzero |>
+  group_by(cl_idbverr, presencesaumon) |>
+  summarize(
+    pred_habitat = sum(pred_habitat, na.rm = TRUE),
+    pred_n = sum(pred_n, na.rm = TRUE),
+    average_density = mean(density, na.rm = TRUE))
+predpristine$predallzero |>
+  summarize(
+    pred_habitat = sum(pred_habitat, na.rm = TRUE),
+    pred_n = sum(pred_n, na.rm = TRUE),
+    average_density = mean(density, na.rm = TRUE), .by = region)
+
+
+predpristine$predactu |>
+  group_by(cl_idbverr, presencesaumon) |>
+  summarize(
+    pred_habitat = sum(pred_habitat, na.rm = TRUE),
+    pred_n = sum(pred_n, na.rm = TRUE),
+    average_density = mean(density, na.rm = TRUE))
+
+
+save(predpristine, file = file.path(ddatawd,paste0("predpristine_", params$species,"_", params$year,".Rdata")))
+
+
+```
+
+```{r }
+#| label: tab_diagnostics_prediction_using_shiny
+#| echo: FALSE
+#| eval: TRUE
+#| warning: FALSE
+#| message: FALSE
+#| tbl-cap: "Summary of results for number and surface"
+
+load(file = file.path(ddatawd,paste0("pred_", params$species,"_", params$year,".Rdata")))
+load(file = file.path(ddatawd,paste0("predpristine_", params$species,"_", params$year,".Rdata")))
+bind_rows(
+  pred$predactu |> 
+    summarize(
+    across(any_of(c("pred_n", "pred_habitat")), ~sum(.x, na.rm = TRUE)),
+    density = mean(density, na.rm = TRUE)
+    ),
+  predpristine$predactu |> 
+    summarize(
+    across(any_of(c("pred_n", "pred_habitat")), ~sum(.x, na.rm = TRUE)),
+    density = mean(density, na.rm = TRUE)
+    ),
+  predpristine$predallzero |> 
+    summarize(
+    across(any_of(c("pred_n", "pred_habitat")), ~sum(.x, na.rm = TRUE)),
+    density = mean(density, na.rm = TRUE)
+  )
+) |>
+  mutate("Habitat & dams" = c("Current dams, current habitat (1)", 
+                     "Current dams, pristine habitat(1+2))",
+                     "No dams, pristine habitat(1+2))")
+  ) |>
+  relocate("Habitat & dams", .before = pred_n) |>
+  mutate("Smolt" = 0.4 * pred_n, 
+         "Habitat(ha)" = pred_habitat/10^4,
+         "Parr_density(parr/m2)" = density) |>
+  select(all_of(c("Habitat & dams", "Smolt", "Habitat(ha)", "Parr_density(parr/m2)"))) |>
+  mutate(across(where(is.numeric),
+                  ~ format(signif(.x, 3),
+                           big.mark = " ",
+                           decimal.mark = ".",
+                           scientific = FALSE))) |>
+  kable()
+
+
+sum(pred$predactu$pred_n, na.rm = TRUE) * 0.4 # 312 884
+sum(pred$predactu$pred_habitat, na.rm = TRUE) # 7 747 620 (13 millions pour devalpomi)
+res <- pred$predactu |>
+  group_by(cl_idbverr, presencesaumon) |>
+  summarize(
+    pred_habitat = sum(pred_habitat, na.rm = TRUE),
+    pred_n = sum(pred_n, na.rm = TRUE),
+    average_density = mean(density, na.rm = TRUE))
+pred$predactu |>
+  summarize(
+    pred_habitat = sum(pred_habitat, na.rm = TRUE),
+    pred_n = sum(pred_n, na.rm = TRUE),
+    average_density = mean(density, na.rm = TRUE), .by = region)
+#    region pred_habitat   pred_n average_density
+#1    LOIRE      3283684 185148.1      0.01119643
+#2 BRETAGNE      4463935 597063.1      0.07269381
+#
+```
+
 
 ```{r }
 #| label: mappredictionnbasin
@@ -586,7 +687,7 @@ rns$date <- "2026"
 load( file.path(ddatawd,
                             paste0("pred_",params$species,"_", params$year,".Rdata")))
 
-replace_values_in_table <- function(source,rns, sourcecolumn, rnscolumn){
+replace_values_in_table <- function(source, rns, sourcecolumn, rnscolumn){
   if (sourcecolumn %in% colnames(rns)) stop(sprintf("The column %s already exists in rns, this will not work, rename it first", sourcecolumn))
   source_short <- source |> select(idsegment, {{sourcecolumn}}) 
   rnsnew <- rns |> inner_join(source_short, by = "idsegment")
