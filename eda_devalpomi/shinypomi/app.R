@@ -70,19 +70,21 @@ ui <- page_navbar(
                 "Résumé",
                 #value = "accordion_panel_resume",
                 uiOutput("value_boxes"),
-                open=TRUE),
+                open = TRUE),
             accordion_panel(
                 "Bassin",
                 #value = "accordion_panel_bassin",
                 layout_columns(
                     card_carte_mortalite, card_tableau_mortalite_ouvrage
                 ),
-                open=TRUE),
+                open = TRUE),
             accordion_panel(
                 "ouvrage",
                 #value = "accordion_panel_ouvrage",
-                layout_columns(card_migration,navset_card_mortalite_ouvrage,col_widths=c(4,8)),
-                open =FALSE
+                layout_columns(card_migration, 
+                               navset_card_mortalite_ouvrage,
+                               col_widths = c(4,8)),
+                open = FALSE
             ))
     ),
     nav_panel(
