@@ -19,9 +19,11 @@ observeEvent(
     validate(need(status$connectOK, "Pas de connexion"))
     if (input$selectize_espece == "sat") {
       updateSelectInput(inputId = "selectize_migration", selected = "Constant (salmo)")
+      updateSelectInput(inputId = "selectize_repartition", selected = CHOICES$repartition[2])
     }
     if (input$selectize_espece == "eel" & input$selectize_migration == "Constant (salmo)") {
       updateSelectInput(inputId = "selectize_migration", selected = "Vilaine")
+      updateSelectInput(inputId = "selectize_repartition", selected = CHOICES$repartition[1])
     }
     if (input$nav == "devalpomi") {
       rvdam$op_id_pere <- vector()
