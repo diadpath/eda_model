@@ -21,8 +21,7 @@
 #' and the flow)
 
 m_create_layer_data <- function(.result_per_dam, .dam_rios_shp, .params, pred){
-  
-  # this function can be computed with datasets having or not having the pop_gain attribute joined
+    # this function can be computed with datasets having or not having the pop_gain attribute joined
   if (!"pop_gain" %in% colnames(pred$resinit$dam_rioss@datadam)){
     pred$resinit$dam_rioss@datadam <-  left_join(pred$resinit$dam_rioss@datadam,
                                              .result_per_dam |> select(ob_id,rank_dist,perc_flow,rank, delta),
