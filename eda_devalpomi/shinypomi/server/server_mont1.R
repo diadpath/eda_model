@@ -83,6 +83,8 @@ observeEvent(
         hide_spinner()
       } # end else 
       # layer_data corresponds to subbasin or whole basin
+      if (is.null(result_per_dam_sp[[par$species]])) stop(sprintf("You need to run the assessement of individual dam effect for %s,
+                                                                  run Rmarkdown/individual_dam_effect.qmd for this species", par$species))
       layer_data <- m_create_layer_data(.result_per_dam = result_per_dam_sp[[par$species]],
                                         .dam_rios_shp = dam_rios_shp,
                                         .params = par,
