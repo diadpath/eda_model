@@ -2,6 +2,7 @@ getUsername <- function(){
 	name <- Sys.info()[["user"]]
 	return(name)
 }
+params <- list(server = "distant")
 library("stringr")
 library("RPostgres")
 library("DBI")
@@ -12,13 +13,7 @@ if (getUsername() == 'marion.legrand') {
   rel_path <- "D:/Documents/Projets git/eda_model/"
   imgwd <-  str_c(rel_path,"eda_devalpomi\\build\\figure\\")
   
-  con <- dbConnect(Postgres(),
-    dbname = "eda2.3",
-    host = decrypt_string(hostserver, mainpass2),
-    port = 5432,
-    user = decrypt_string(userserver, mainpass2),
-    password = decrypt_string(passwordserver, mainpass2)
-  )
+
 } else {
   
   setwd("C:/workspace/eda_model/")
@@ -26,15 +21,53 @@ if (getUsername() == 'marion.legrand') {
   shinydatawd <- "C:/workspace/eda_model/eda_devalpomi/shinypomi/shinydata/"
   rel_path <- "C:\\workspace\\eda_model\\"
   imgwd <-  str_c(rel_path,"eda_devalpomi/figure/")
-  
-  con <- dbConnect(RPostgres::Postgres(),
-    dbname = "eda2.3",
-    host = decrypt_string(hostmercureinternal, mainpass),
-    port = 5432,
-    user = decrypt_string(userdistant, mainpass),
-    password = decrypt_string(passworddistant, mainpass))
-  
+
 }
+
+
+cred <- read_yaml("credentials.yml")
+
+if (params$server == "localhost") {
+  options(
+    eda.dbname = cred$dbnameeda,
+    eda.host = cred$hostlocal,
+    eda.password = cread$passwordlocal,
+    eda.user = cred$userlocal,
+    eda.port = cred$port
+  )
+} else {
+  if (!exists("mainpass")) stop("mainpass must be provided, configure R at startup")
+  chosen_host <- decrypt_string(cred$hostdistant, mainpass)
+  
+  test_server <- function(host) {
+    status <- system2("ping", 
+                      args = host, 
+                      stdout = FALSE, 
+                      stderr = FALSE)
+    return(status == 0)
+  }
+  
+  
+  if (test_server(chosen_host)) {
+    options(
+      eda.dbname = cred$dbnameeda,
+      eda.host = chosen_host,
+      eda.password = decrypt_string(cred$passworddistant, mainpass),
+      eda.user = decrypt_string(cred$userdistant, mainpass),
+      eda.port = cred$port
+    )
+  } else {
+    stop(paste("No ping to server :", chosen_host))
+  } 
+} 
+
+con <- dbConnect(Postgres(),
+                 dbname = getOption("eda.dbname"),
+                 host = getOption("eda.host"),
+                 port = getOption("eda.port"),
+                 user = getOption("eda.user"),
+                 password = getOption("eda.password")
+)
 
 
 library("sf")
@@ -169,28 +202,28 @@ ggplot(mf, aes(Q, Percentage, fill = loc)) +
 # prod_obs, prod_mod_hist
 # this is for the migration scenario
 
-other_silver <- dbGetQuery(con, "SELECT rn.idsegment, rn.seaidsegment, pi.name as basin, nsilver, nsilver_pmax_tr, nsilver_wd 
-        FROM dbeel_rivers.rne
-        JOIN dbeel_rivers.rn ON rn.idsegment=rne.idsegment
-        JOIN  eda_gerem.pilot_basins pi ON pi.seaidsegment=rn.seaidsegment;")
-dbDisconnect(con)
-#WHERE seaidsegment in ('PT56183','SP224290','SP128132','FR118671','SP109916','SP118297','PT31034');")
-save(other_silver, file = str_c(shinydatawd, "othersilver.Rdata"))
-# note : no need to load data from salmon, they are loaded from rns in loaddb
-load(file = str_c(shinydatawd, "othersilver.Rdata"))
-load(file = str_c(ddatawd, "turb_rios_lb_chunk_turbine_mortality.Rdata")) # this is turb_rios not turb_rios_lb
-turb_rios@tablehppdbeel <- turb_rios@tablehppdbeel[!is.na(turb_rios@tablehppdbeel$idsegment), ]
-# turb_rios
-if (any(duplicated(turb_rios@tablehppdbeel$ob_id))) stop("there is an error")
+# other_silver <- dbGetQuery(con, "SELECT rn.idsegment, rn.seaidsegment, pi.name as basin, nsilver, nsilver_pmax_tr, nsilver_wd 
+#         FROM dbeel_rivers.rne
+#         JOIN dbeel_rivers.rn ON rn.idsegment=rne.idsegment
+#         JOIN  eda_gerem.pilot_basins pi ON pi.seaidsegment=rn.seaidsegment;")
+# dbDisconnect(con)
+# #WHERE seaidsegment in ('PT56183','SP224290','SP128132','FR118671','SP109916','SP118297','PT31034');")
+# save(other_silver, file = str_c(shinydatawd, "othersilver.Rdata"))
+# # note : no need to load data from salmon, they are loaded from rns in loaddb
+# load(file = str_c(shinydatawd, "othersilver.Rdata"))
+# load(file = str_c(ddatawd, "turb_rios_lb_chunk_turbine_mortality.Rdata")) # this is turb_rios not turb_rios_lb
+# turb_rios@tablehppdbeel <- turb_rios@tablehppdbeel[!is.na(turb_rios@tablehppdbeel$idsegment), ]
+# # turb_rios
+# if (any(duplicated(turb_rios@tablehppdbeel$ob_id))) stop("there is an error")
 
-#con=dbConnect(RPostgres::Postgres(),
+# con=dbConnect(RPostgres::Postgres(),
 #    dbname="eda2.3",
 #    host="localhost",
 #    port=5432,
 #    user= userlocal,
 #    password= passwordlocal)
-basins <- dbGetQuery(con, "SELECT * FROM eda_gerem.pilot_basins")
-save(basins, file = str_c("C:/workspace/eda_model/eda_devalpomi/shinypomi/shinydata", "basins.Rdata"))
+# basins <- dbGetQuery(con, "SELECT * FROM eda_gerem.pilot_basins")
+# save(basins, file = str_c("C:/workspace/eda_model/eda_devalpomi/shinypomi/shinydata", "basins.Rdata"))
 # 2023 ADAPTATION A DES NOUVEAUX BV
 # Loire Vendée comprends la Loire, Loire c'est juste la Loire, Bretagne c'est le reste, pour l'instant
 # il y a un idsegment de la Bretagne qui est sur le bv de la Loire.
@@ -265,7 +298,7 @@ load(file = str_c("C:/workspace/eda_model/eda_devalpomi/shinypomi/shinydata/", "
 load(file = str_c("C:/workspace/eda_model/eda_devalpomi/data/","turb_rios_lb_chunk_turbine_mortality.Rdata")) # this is turb_rios not turb_rios_lb
 turb_rios@tablehppdbeel <- turb_rios@tablehppdbeel[!is.na(turb_rios@tablehppdbeel$idsegment),]
 current_nsilver <- turb_rios@data$nsilver 
-prod_mod_actu <-  turb_rios@data$prod_mod_actu 	
+prod_mod_actu0 <-  turb_rios@data$prod_mod_actu 	
 turb_rios0 <- turb_rios
 tmigration_flow <- readRDS(file = str_c("C:/workspace/EDAdata/report2.3/data/migration_flow_temp.Rds"))
 tmigration_flow <- tmigration_flow[tmigration_flow$loc %in% c("Vilaine","Elorn","Touques","Loire"),]
@@ -281,12 +314,26 @@ smigration_flow <- data.frame(
   "q_0305_80" = 1 / 9, 
   "q_0305_90" = 1 / 9
 )
-con <- dbConnect(RPostgres::Postgres(),
-    dbname = "eda2.3",
-    host = decrypt_string(hostmercureinternal, mainpass),
-    port = 5432,
-    user = decrypt_string(userdistant, mainpass),
-    password = decrypt_string(passworddistant, mainpass))
+
+  
+if (!exists("mainpass")) stop("mainpass must be provided, configure R at startup")
+cred <- read_yaml("credentials.yml")
+options(
+  eda.dbname = cred$dbnameeda,
+  eda.host = decrypt_string(cred$hostdistant, mainpass),
+  eda.password = decrypt_string(cred$passworddistant, mainpass),
+  eda.user = decrypt_string(cred$userdistant, mainpass),
+  eda.port = cred$port
+)
+
+con <- dbConnect(Postgres(),
+                 dbname = getOption("eda.dbname"),
+                 host = getOption("eda.host"),
+                 port = getOption("eda.port"),
+                 user = getOption("eda.user"),
+                 password = getOption("eda.password")
+)
+
 shiny_deval_list <- list()
 first_run <- TRUE #
 # Currently I've only done Adour
@@ -301,20 +348,25 @@ for (species. in c("eel", "sat")) {
     cat("...basin :",basin.,"\n")
     shiny_deval_list[[species.]][[basin.]][["seaidsegment"]] <- seaidsegment.
     # les bassins français ont un débit réservé de 10 % du module
-    if (basin. %in% c('Adour',"Loire","Loire-Vendée","Bretagne","Loire-Bretagne")) {
+    if (basin. %in% c("Adour","Loire","Loire-Vendée","Bretagne","Loire-Bretagne")) {
       turb_rios0@tablemortalitydam$prop_preserve <- rep(0.1, nrow(turb_rios0@tablemortalitydam))
     } else {
       turb_rios0@tablemortalitydam$prop_preserve <- rep(0, nrow(turb_rios0@tablemortalitydam))
     }
 	cat("loading bv layer \n")
-    query <- glue_sql("SELECT idsegment, geom FROM dbeel_rivers.rn_rna where seaidsegment in ({seaidsegment.*})", .con = con)
+     query <-
+      glue_sql(
+        "SELECT idsegment, st_simplify(geom, 1000) as geom FROM dbeel_rivers.rn_rna
+					WHERE seaidsegment IN ({seaidsegment*})",
+        .con = con
+      )
     bv_layer <- read_sf(con, query = query)
     bv_layer <- st_transform(bv_layer,4326)
     bv_layer <- rmapshaper::ms_simplify(bv_layer, keep = 0.01)
     # saveRDS(bv_layer, file= file.path("C:/workspace/Shiny_results/GT2_data",str_c(basin.,".rds")))
     shiny_deval_list[[species.]][[basin.]][["bv_layer"]] <- bv_layer
     
-    repartition.. <- c("Current", "Transport","Pristine")
+    if (species. == "eel") repartition.. <- c("Current", "Transport", "Pristine")
     if (species. == "sat") repartition.. <- c("Current", "Pristine")
     
     for (repartition. in repartition..) {
@@ -324,7 +376,8 @@ for (species. in c("eel", "sat")) {
         if (species. == "eel") {
         # do nothing			 
         } else {
-        # do nothing will use prod_mod_actu in the method		
+        # prod_mod_actu in the method	
+          turb_rios0@data$prod_mod_actu <- prod_mod_actu0 	
         }
       } else if (repartition. == "Transport") {
         if (species. == "eel") {
@@ -336,7 +389,7 @@ for (species. in c("eel", "sat")) {
         } else if (species. == "sat") {
           # using prod_mod_obs loaded by loaddb
           # the data have been saved to rns using the test_shiny_server_sat.qmd
-          turb_rios0@data$prod_mod_actu <- turb_rios0@data$prod_mod_hist
+          stop("Should not be used")
         }
       } else if (repartition. == "Pristine") {
         if (species. == "eel") {
@@ -442,17 +495,17 @@ for (species. in c("eel", "sat")) {
       } # end for migration loop ---------
       
       turb_rios0@data$nsilver <- 	current_nsilver
-      turb_rios0@data$prod_mod_actu <- 	prod_mod_actu
+      turb_rios0@data$prod_mod_actu <- 	prod_mod_actu0
       
     } # end for repartition. loop ----------------
     
   } # end for basin. loop ----------------
   
 }# end for species. loop ----------------
-save(shiny_deval_list, file = str_c("C:/workspace/eda_model/eda_devalpomi/shinypomi/shinydata", "shiny_deval_list.Rdata"))
+save(shiny_deval_list, file = str_c("C:/workspace/eda_model/eda_devalpomi/shinypomi/shinydata/", "shiny_deval_list.Rdata"))
 #dbDisconnect(con)
 
-load(file = str_c("C:/workspace/eda_model/eda_devalpomi/shinypomi/shinydata", "shiny_deval_list.Rdata"))
+load(file = str_c("C:/workspace/eda_model/eda_devalpomi/shinypomi/shinydata/", "shiny_deval_list1.Rdata"))
 for (species. in c("eel", "sat")) {
   for (basin. in "Loire-Bretagne") { # ("Loire","Loire-Vendée","Bretagne",
     bv_layer <- shiny_deval_list[[species.]][[basin.]][["bv_layer"]]
@@ -460,16 +513,17 @@ for (species. in c("eel", "sat")) {
     # saveRDS(bv_layer, file= file.path("C:/workspace/Shiny_results/GT2_data",str_c(basin.,".rds")))
     shiny_deval_list[[species.]][[basin.]][["bv_layer"]] <- bv_layer
   }
-}
+} # there is almost no gain in size. The load time is linked to  the number of segments
 save(shiny_deval_list, 
      file = str_c("C:/workspace/eda_model/eda_devalpomi/shinypomi/shinydata/", "shiny_deval_list.Rdata"))
 
-# correcting : for some reasons I still have too much segments in Loire Bretagne
-index <- shiny_deval_list$eel$`Loire-Bretagne`$bv_layer$idsegment %in% shiny_deval_list$eel$`Loire-Bretagne`$Current$Vilaine$`FALSE`$data$idsegment
-shiny_deval_list$eel$`Loire-Bretagne`$bv_layer <- shiny_deval_list$eel$`Loire-Bretagne`$bv_layer[index, ]
-index <- shiny_deval_list$sat$`Loire-Bretagne`$bv_layer$idsegment %in% shiny_deval_list$sat$`Loire-Bretagne`$Current$"Constant (salmo)"$`FALSE`$data$idsegment
-shiny_deval_list$sat$`Loire-Bretagne`$bv_layer <- shiny_deval_list$sat$`Loire-Bretagne`$bv_layer[index, ]
-
-save(shiny_deval_list, 
-     file = str_c("C:/workspace/eda_model/eda_devalpomi/shinypomi/shinydata/", "shiny_deval_list.Rdata"))
+# Bv_layer is created during the loading of map method
+# nrow(shiny_deval_list$eel$`Loire-Bretagne`$bv_layer) # 50209 i think it's the vendee basins...
+# index <- shiny_deval_list$eel$`Loire-Bretagne`$bv_layer$idsegment %in% shiny_deval_list$eel$`Loire-Bretagne`$Current$Vilaine$`FALSE`$data$idsegment
+# shiny_deval_list$eel$`Loire-Bretagne`$bv_layer <- shiny_deval_list$eel$`Loire-Bretagne`$bv_layer[index, ]
+# index <- shiny_deval_list$sat$`Loire-Bretagne`$bv_layer$idsegment %in% shiny_deval_list$sat$`Loire-Bretagne`$Current$"Constant (salmo)"$`FALSE`$data$idsegment
+# shiny_deval_list$sat$`Loire-Bretagne`$bv_layer <- shiny_deval_list$sat$`Loire-Bretagne`$bv_layer[index, ]
+# sum(index) # 34196
+# save(shiny_deval_list, 
+#      file = str_c("C:/workspace/eda_model/eda_devalpomi/shinypomi/shinydata/", "shiny_deval_list_min.Rdata"))
 

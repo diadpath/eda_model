@@ -228,17 +228,25 @@ output$plotlyeelmig <- renderPlotly({
 
 output$carte_mortalite <- renderLeaflet({
   validate(need(!is.null(input$selectize_espece), message = "wait selectize null"))
+  
   if (input$selectize_espece == "eel") {
     validate(need(
       input$selectize_espece == "eel" & (input$selectize_migration == "Vilaine" |
         input$selectize_migration == "Elorn" |
-        input$selectize_migration == "Touques"),
-      message = "Les calculs sont effectués d'octobre à avril pour l'anguille, choisir l'un des scénaris Vilaine, Touques ou Elorn"
+        input$selectize_migration == "Touques" |
+        input$selectize_migration == "Loire"),
+      message = "Les calculs sont effectués d'octobre à avril pour l'anguille, choisir l'un des scénaris Vilaine, Touques, Loire ou Elorn"
     ))
   }
   if (input$selectize_espece == "sat") {
-    validate(need(input$selectize_espece == "sat" & input$selectize_migration == "Constant (salmo)",
+    validate(need(input$selectize_espece == "sat" & 
+                    input$selectize_migration == "Constant (salmo)" &
+                    input$selectize_repartition %in% c("Current", "Pristine"),
       message = "Les calculs sont effectués de mars à mai pour le Saumon, choisir migration  = Constant (salmo)"
+    ))
+    validate(need(input$selectize_espece == "sat" & 
+                    input$selectize_repartition != "Transport",
+                  message = "Le scenario transport n'est pas disponible pour le Saumon"
     ))
   }
   shinybusy::show_modal_spinner(spin = "flower", text = "loading map")
@@ -283,7 +291,8 @@ observe(
       validate(need(
         input$selectize_espece == "eel" & (input$selectize_migration == "Vilaine" |
                                              input$selectize_migration == "Elorn" |
-                                             input$selectize_migration == "Touques"),
+                                             input$selectize_migration == "Touques"|
+                                             input$selectize_migration == "Loire"),
         message = "Migration Salmo impossible pour l'anguille"
       ))
     }

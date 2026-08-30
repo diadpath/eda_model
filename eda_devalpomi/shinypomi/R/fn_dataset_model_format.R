@@ -44,6 +44,8 @@ fn_dataset_model_format <- function(rna.,
     dataset$idbverr[(dataset$emu %in% "FR_Loir" & dataset$idbverr != "ALLIER" )| is.na(dataset$idbverr)] <- "Loire"
     dataset$idbverr[dataset$idbverr == "ALLIER" & !is.na(dataset$idbverr)] <- "Allier"
     dataset$idbverr[dataset$emu %in% "FR_Bret"] <- "Bretagne"
+    dataset <- dataset |>
+      mutate(across(all_of(c("region", "name")), ~ replace_na(.x, "")))
   }
   
   # we need a spatial query so we need the geom
@@ -53,6 +55,12 @@ fn_dataset_model_format <- function(rna.,
   dataset$cl_emu <- as.factor(dataset$emu)
   dataset$cl_idbverr <- as.factor(dataset$idbverr)
   dataset$cl_geol_type <- as.factor(dataset$geol_type)
+  names_surf <- c(colnames(dataset)[grepl("wettedasurface_", colnames(dataset))], "coeffwettedsurfaceother")
+  dataset <- dataset |>
+    mutate(across(any_of(names_surf), ~ replace_na(.x, 0)))
+  dataset <- dataset |>
+    mutate(across(all_of("name"), ~ replace_na(.x, "")))
+
   
   if (species. == "eel") {
     dataset$cl_ef_fishingmethod <- as.factor("Whole")
@@ -62,13 +70,8 @@ fn_dataset_model_format <- function(rna.,
     dataset$idbverr[is.na(dataset$idbverr)] <- "OTHER"
     dataset$cl_idbverr <- as.factor(dataset$idbverr)
     # names related to surface details
-    names_surf <- c(colnames(dataset)[grepl("wettedasurface_", colnames(dataset))], "coeffwettedsurfaceother")
-    dataset <- dataset |>
-      mutate(across(any_of(names_surf), ~ replace_na(.x, 0)))
-    dataset <- dataset |>
-      mutate(across(all_of(c("region", "name")), ~ replace_na(.x, "")))
-    
   }
+
   # FIX BUG there is one instance, FR212001 where I have a negative surface ?
   dataset$wettedsurfacem2 = abs(dataset$wettedsurfacem2)  
   nas <- dataset %>% purrr::map_dbl(.f = ~ sum(is.na(.)))

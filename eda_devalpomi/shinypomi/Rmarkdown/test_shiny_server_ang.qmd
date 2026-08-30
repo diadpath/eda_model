@@ -81,11 +81,12 @@ load_library("bayesplot")
 load_library("mapview")
 load_library("glue")
 load_library("plotly")
+load_library("yaml")
 # packages for statistical models
 # install.packages("cmdstanr", repos = c('https://stan-dev.r-universe.dev', getOption("repos")))
 if (getUsername() == "marion.legrand") {
-  eda_model_path <- "D:/Documents/Workspace_eclipse/eda_model/"
-  montepomi_path <- "D:/Documents/Workspace_eclipse/montepomi/"
+  eda_model_path <- "D:/Documents/Projets git/eda_model/"
+  montepomi_path <- "D:/Documents/Projets git/montepomi/"
 } else {
   eda_model_path <- "C:/workspace/eda_model"
   montepomi_path <- "C:/workspace/montepomi/"
@@ -142,49 +143,48 @@ source(file.path(eda_model_path, "S4/BaseEdaRiosRiversegmentsDamTurb.R"))
 # this one will be necessary in shiny repos so we keep it here ...
 
 
+cred <- read_yaml("../../../credentials.yml")
+
 if (params$server == "localhost") {
   options(
-    eda.dbname = "eda2.3",
-    eda.host = "localhost",
-    eda.password = passwordlocal,
-    eda.user = userlocal,
-    eda.port = 5432
+    eda.dbname = cred$dbnameeda,
+    eda.host = cred$hostlocal,
+    eda.password = cread$passwordlocal,
+    eda.user = cred$userlocal,
+    eda.port = cred$port
   )
 } else {
-  if (!exists("mainpass")) stop("mainpass must be provided, configure R at startup")
-  # this is to test where we are in cedric's server
-  test_internal <- function() {
-    status <- system2("ping", args = c(" 10.1.128.16"), stdout = FALSE, stderr = FALSE)
-    return(status == 0)
-  }
-
-
-  if (test_internal()) {
-    options(
-      eda.dbname = "eda2.3",
-      eda.host = "10.1.128.16",
-      eda.password = decrypt_string(passworddistant, mainpass),
-      eda.user = decrypt_string(userdistant, mainpass),
-      eda.port = 5432
-    )
-  } else {
-    options(
-      eda.dbname = "eda2.3",
-      eda.host = decrypt_string(hostdistant, mainpass),
-      eda.password = decrypt_string(passworddistant, mainpass),
-      eda.user = decrypt_string(userdistant, mainpass),
-      eda.port = 5432
-    )
-  }
-}
-
+ if (!exists("mainpass")) stop("mainpass must be provided, configure R at startup")
+chosen_host <- decrypt_string(cred$hostdistant, mainpass)
+ 
+test_server <- function(host) {
+      status <- system2("ping", 
+                        args = host, 
+                        stdout = FALSE, 
+                        stderr = FALSE)
+      return(status == 0)
+    }
+    
+    
+    if (test_server(chosen_host)) {
+      options(
+        eda.dbname = cred$dbnameeda,
+        eda.host = chosen_host,
+        eda.password = decrypt_string(cred$passworddistant, mainpass),
+        eda.user = decrypt_string(cred$userdistant, mainpass),
+        eda.port = cred$port
+      )
+    } else {
+      stop(paste("No ping to server :", chosen_host))
+    } 
+} 
 
 con <- dbConnect(Postgres(),
-  dbname = "eda2.3",
-  host = getOption("eda.host"),
-  port = getOption("eda.port"),
-  user = getOption("eda.user"),
-  password = getOption("eda.password")
+                 dbname = getOption("eda.dbname"),
+                 host = getOption("eda.host"),
+                 port = getOption("eda.port"),
+                 user = getOption("eda.user"),
+                 password = getOption("eda.password")
 )
 
 # lff <- list.files(file.path(eda_model_path,"eda_devalpomi/shinypomi/functions"),pattern="*.R$", full.names=TRUE,
@@ -296,7 +296,7 @@ model_gamma_string <- switch(params$species,
 load(file.path(ddatawd, model_gamma_string))
 model_gamma <- get(gsub(".Rdata", "", model_gamma_string))
 rm("model_gamma_string")
-# TODO remove msat_lb_glm_gammafinal
+
 model_delta_string <- switch(params$species,
     "sat" = "msat_lb_glm_deltafinal.Rdata",
     "ala" = "mala_lb_glm_deltafinal.Rdata",
@@ -343,19 +343,10 @@ nrow(predtest)
 res <- predtest |>
   summarize(
     pred_habitat = sum(pred_habitat, na.rm = TRUE),
-    pred_n = sum(pred_n, na.rm = TRUE)/10^6,
-    average_density = mean(density, na.rm = TRUE),
-    .by = c("emu")
+    pred_n = sum(pred_n, na.rm = TRUE),
+    average_density = mean(density, na.rm = TRUE)
   )
 
-
-#  resultat       basin    presence-saumon   devalpomi 2015  montepomi 2026
-#  surface err    ALAGNON      1               339 000 m2   383 420 m2
-#  pred_n         ALAGNON      1               23  183      43 938
-#  density        ALAGNON      1              0.0816        0.11
-#  surface err    ALLIER      1               1 310 655 m2 1 228 655 m2
-#  pred_n         ALLIER      1               65 308       102 819
-#  density        ALLIER      1              0.0503         0.0845
 ```
 
 ```{r }
@@ -364,19 +355,20 @@ res <- predtest |>
 #| eval: FALSE
 #| warning: FALSE
 #| message: FALSE
+ 
 load(file = file.path(
   ddatawd,
-  paste0("pred_", params$species, "_", params$year, ".Rdata")
+  paste0("predtest_", params$species, "_", params$year, ".Rdata")
 ))
 load(file.path(ddatawd, "rn.Rdata")) # rn
 m_mapview_river(
-  predictions = pred %>% filter(presencesaumon != 0),
+  predictions = predtest,
   rivermap = rn,
-  output = "habitat",
+  output = "pred_habitat",
   dark_mode = "dark"
 )
 m_mapview_river(
-  predictions = pred %>% filter(presencesaumon != 0),
+  predictions = predtest,
   rivermap = rn,
   output = "pred_n",
   dark_mode = "dark"
@@ -384,16 +376,12 @@ m_mapview_river(
 
 # indiquer que c'est des densites pour 100 m
 m_mapview_river(
-  predictions = pred %>% filter(presencesaumon != 0),
+  predictions = predtest,
   rivermap = rn,
   output = "density",
   dark_mode = "dark"
 )
-# m_mapview_river(
-#     predictions=pred,
-#     rivermap = rn,
-#     output = "number",
-#     dark_mode = "dark") 
+
 
 
 ```
@@ -420,17 +408,16 @@ model_gamma_string <- switch(params$species,
 load(file.path(ddatawd, model_gamma_string))
 model_gamma <- get(gsub(".Rdata", "", model_gamma_string))
 rm("model_gamma_string")
-# TODO remove msat_lb_glm_gammafinal
+
 model_delta_string <- switch(params$species,
-  "sat" = "msat_lb_glm_deltafinal.Rdata",
-  "ala" = "mala_lb_glm_deltafinal.Rdata",
-  "eel" = "mang_lb_glm_deltafinal.RData",
-  "lpm" = "mlpm_lb_glm_deltafinal.Rdata"
+                             "sat" = "msat_lb_glm_deltafinal.Rdata",
+                             "ala" = "mala_lb_glm_deltafinal.Rdata",
+                             "eel" = "mang_lb_glm_deltafinal.Rdata",
+                             "lpm" = "mlpm_lb_glm_deltafinal.Rdata"
 )
 load(file.path(ddatawd, model_delta_string))
 model_delta <- get(gsub(".Rdata", "", model_delta_string))
 rm("model_delta_string")
-model_habitat <- readRDS(file.path(ddatawd, "model_beta_bayesmprior3slope3.rds"))
 
 # generate a dummy dataset (Vilaine) -----------------
 # attention this function loads dam_rios and rrp from globalenv unless, .reload
@@ -510,15 +497,7 @@ save(predallzero, file = file.path(ddatawd, paste0("predallzero_", params$specie
 
 # This is the prediction at the scale of the Loire bretagne using the shiny function
 
-model_delta_string <- switch(params$species,
-    "sat" = "msat_lb_glm_deltafinal.Rdata",
-    "ala" = "mala_lb_glm_deltafinal.Rdata",
-    "eel" = "mang_lb_glm_deltafinal.RData",
-    "lpm" = "mlpm_lb_glm_deltafinal.Rdata"
-)
-load(file.path(ddatawd, model_delta_string))
-model_delta <- get(gsub(".Rdata", "", model_delta_string))
-rm("model_delta_string")
+
 load(file = file.path(ddatawd,"dam_rios.Rdata"))
 load(file = file.path(ddatawd, "rrp.Rdata")) # predictions
 load(file = file.path(ddatawd, paste0("resinit_", params$species, "_", params$year, ".Rdata")))

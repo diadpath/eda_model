@@ -75,7 +75,8 @@ observeEvent(
         ll <- m_calculate_scenario_zero(dam_rios, 
                                         predreact(),
                                         par, 
-                                        status)
+                                        status,
+                                        habitat_source = "1")
         # uses fn_dataset_model_basin_scenario to restrict to the subbasin
         predreact(ll)
         finished_subasin_load(TRUE)

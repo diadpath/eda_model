@@ -30,6 +30,7 @@ if (!grepl("montepomi", getwd())) {
 
 # choix du serveur
 server <- "distant" # sinon  "localhost"
+cred <- read_yaml("../../credentials.yml")
 
 
 load_library <- function(necessary) {
@@ -123,21 +124,21 @@ source(file.path(rel_path, "S4/BaseEdaRiosRiversegmentsDbeelSilver.R"))
 source(file.path(rel_path, "S4/BaseEdaRiosRiversegmentsDamTurb.R"))
 
 if (server == "localhost") {
-    options(list(
-        eda.dbname = "eda2.3",
-        eda.host = "localhost",
-        eda.password = passwordlocal,
-        eda.user = userlocal,
-        eda.port = 5432
-    ))
+    options(
+        eda.dbname = cred$dbnameeda,
+        eda.host = cred$hostlocal, 
+        eda.password = cred$passwordlocal,
+        eda.user = cred$userlocal,
+        eda.port = cred$port
+    )
 } else {
     if (!exists("mainpass")) stop("mainpass must be provided, configure R at startup")
     options(
-        eda.dbname = "eda2.3",
-        eda.host = decrypt_string(hostdistant, mainpass),
-        eda.password = decrypt_string(passworddistant, mainpass),
-        eda.user = decrypt_string(userdistant, mainpass),
-        eda.port = 5432
+        eda.dbname = cred$dbnameeda,
+        eda.host = decrypt_string(cred$hostdistant, mainpass),
+        eda.password = decrypt_string(cred$passworddistant, mainpass),
+        eda.user = decrypt_string(cred$userdistant, mainpass),
+        eda.port = cred$port
     )
 }
 
@@ -2547,10 +2548,10 @@ exp <- exp[, c(
 
 con <- dbConnect(RPostgres::Postgres(),
     dbname = getOption("eda.dbname"),
-    host = decrypt_string(hostdistant, mainpass),
+    host = decrypt_string(cred$hostdistant, mainpass),
     port = 5432,
-    user = decrypt_string(userdistant, mainpass),
-    password = decrypt_string(passworddistant, mainpass)
+    user = decrypt_string(cred$userdistant, mainpass),
+    password = decrypt_string(cred$passworddistant, mainpass)
 )
 
 dbWriteTable(con, DBI::Id(

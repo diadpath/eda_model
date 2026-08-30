@@ -17,7 +17,7 @@ if (!grepl("report_loire", getwd())) {
 
 }
 
-
+cred <- read_yaml("../../../credentials.yml")
 
 load_library=function(necessary) {
   if(!all(necessary %in% installed.packages()[, 'Package']))
@@ -148,24 +148,21 @@ if (server == "localhost"){
           eda.password= passwordlocal,
           eda.user= userlocal,
           eda.port= 5432))
-  options(sqldf.RPostgreSQL.user = "postgres", 
-      sqldf.RPostgreSQL.password = passwordlocal,
-      sqldf.RPostgreSQL.dbname = "eda2.3",
-      sqldf.RPostgreSQL.host = "localhost",#  1.100.1.6
-      sqldf.RPostgreSQL.port = 5432)
+  # options(sqldf.RPostgreSQL.user = "postgres", 
+  #     sqldf.RPostgreSQL.password = passwordlocal,
+  #     sqldf.RPostgreSQL.dbname = "eda2.3",
+  #     sqldf.RPostgreSQL.host = "localhost",#  1.100.1.6
+  #     sqldf.RPostgreSQL.port = 5432)
   
 } else {
   if (!exists("mainpass")) stop("mainpass must be provided, configure R at startup")
-  options(eda.dbname= "eda2.3",
-      eda.host= decrypt_string(hostdistant, mainpass),
-      eda.password= decrypt_string(passworddistant, mainpass),
-      eda.user= decrypt_string(userdistant, mainpass),
-      eda.port= 5432 )
-  options(sqldf.RPostgreSQL.user = decrypt_string(userdistant, mainpass), 
-      sqldf.RPostgreSQL.password =  decrypt_string(passworddistant, mainpass),
-      sqldf.RPostgreSQL.dbname = "eda2.3",
-      sqldf.RPostgreSQL.host = decrypt_string(hostdistant, mainpass),#  1.100.1.6
-      sqldf.RPostgreSQL.port = 5432)
+    options(
+        eda.dbname = "eda2.3",
+        eda.host = decrypt_string(cred$hostdistant, mainpass),
+        eda.password = decrypt_string(cred$passworddistant, mainpass),
+        eda.user = decrypt_string(cred$userdistant, mainpass),
+        eda.port = 5432
+    )
 }
 
 con <- dbConnect(Postgres(), 

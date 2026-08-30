@@ -43,6 +43,7 @@ library(brms)             # Bayesian modeling through Stan
 library(tidybayes)        # Manipulate Stan objects in a tidy way
 # Markdown report
 library(rmarkdown)
+library(yaml)
 
 
 #library(leafem)
@@ -300,7 +301,12 @@ options(spinner.color="#92d050") # "#2eb9ce"
 ## icon por maps
 #mapIcon <- makeIcon("www/images/mapIcon.png", iconWidth = 24, iconHeight =32)
 
-serveur_postgres <- "distant" # you can change this to "localhost"
+# connection options
+# 
 
+
+serveur_postgres <- "distant" # you can change this to "localhost"
+# the yaml is located at the root of the eda_model
+cred <- read_yaml("../../credentials.yml")
 
 

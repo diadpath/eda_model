@@ -226,6 +226,6 @@ m_predict_dam_effect <- function(
         pred_n = density * pred_habitat
       ) 
     
-  }
+  } # end eel
   return(predictions_final)
 }

@@ -188,7 +188,7 @@ cols.suppl <- c(
 		"seaidsegment")
 ddd %>% select(cols.selected, cols.dams, cols.suppl) %>% purrr::map( .f=~sum(is.na(.)))
 ddd$downstreamwettedsurface <- Hmisc::impute(ddd$downstreamwettedsurface,mean)
-summary(ddd$downstreamwettedsurface) # 16% values imputed
+summary(ddd$downstreamwettedsurface) # 16% values inputted
 ddd$hydraulicdensityperm2. <- Hmisc::impute(ddd$hydraulicdensityperm2.,mean)
 ddd$downstdrainagewettedsurfaceboth. <- Hmisc::impute(ddd$downstdrainagewettedsurfaceboth.,mean)
 ddd$hydraulicdensityperm2. <- Hmisc::impute(ddd$hydraulicdensityperm2.,mean)
