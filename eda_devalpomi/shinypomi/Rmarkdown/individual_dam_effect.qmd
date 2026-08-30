@@ -8,10 +8,14 @@ format:
 editor: visual
 params:
   server: "distant"  #localhost
-  species: "ala" #sat
+  species: "eel" #sat ala
   year: 2022
   var: 
-  - "cs_height_08_co30" # ala # sat "cs_height_10_pco30"  # sat "cs_height_14_p"
+  - "cs_height_13_n"
+  - "cs_height_10_n"
+ # - "cs_height_08_co30"  ala 
+ # - "cs_height_10_pco30"  sat
+ # - "cs_height_14_p" sat
   dam_rios: dam_rios_p_sp # dam_rios_p_ang
   perc_flow: 0.4
   max_rank_dist: 100
@@ -296,7 +300,7 @@ load(file = file.path(ddatawd, "rrp.Rdata")) # predictions
 model_gamma_string <- switch(
   params$species,
   "sat" = "msat_lb_glm_gammafinal.Rdata",
-  "eel" = "TODO",
+  "eel" = "mang_lb_glm_gammafinal.Rdata",
   "ala" = NULL,
   "lpm" = NULL
 )
@@ -309,7 +313,7 @@ model_delta_string <- switch(
   params$species,
   "sat" = "msat_lb_glm_deltafinal.Rdata",
   "ala" = "mala_lb_glm_deltafinal.Rdata",
-  "eel" = "mang_lb_glm_deltafinal.RData",
+  "eel" = "mang_lb_glm_deltafinal.Rdata",
   "lpm" = "mlpm_lb_glm_deltafinal.Rdata"
 )
 load(file.path(ddatawd, model_delta_string))
@@ -567,5 +571,7 @@ m2
 
 # once I have a run with all species create a big list
 
-load(file = file.path(ddatawd, "result_per_dam_sat.Rdata")) # for rank 1 2 3 individual effect of the most important dams result_per_dam_sp <- list("sat"= result_per_dam) load(file = file.path(ddatawd, "result_per_dam_ala.Rdata")) # for rank 1 2 3 individual effect of the most important dams result_per_dam_sp[["ala"]] <- result_per_dam save(result_per_dam_sp, file= file.path(ddatawd, paste0("result_per_dam_sp.Rdata")))
+load(file = file.path(ddatawd, "result_per_dam_sp.Rdata"))
+result_per_dam_sp[[params$species]] <- result_per_dam 
+save(result_per_dam_sp, file = file.path(ddatawd, paste0("result_per_dam_sp.Rdata")))
 ```
