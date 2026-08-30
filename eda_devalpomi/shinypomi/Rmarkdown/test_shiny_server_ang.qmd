@@ -505,7 +505,7 @@ ll <- m_calculate_scenario_zero(resinit,
   predlist = list(),
   params,
   status = list(con = con),
-  habitat_source = "1"
+  habitat_source = "all"
 )
 resinit <- ll$resinit
 pred <- ll$pred
@@ -550,47 +550,4 @@ save(pred, file = file.path(ddatawd, paste0("pred_", params$species, "_", params
 
 ```
 
-```{r}
-#| label: save_predictions_for_rns_devalpomi
-#| echo: FALSE
-#| eval: FALSE
-#| warning: FALSE
-#| message: FALSE
 
-# DO NOT LAUNCH THIS !!!! INTENDED TO BE RUN ONCE, OR IF DATA ARE UPDATED
-# 
-rns <- dbGetQuery(conn = con, "SELECT * FROM france.rns")
-str(rns)
-rns$date <- "2026"
-load( file.path(ddatawd,
-                            paste0("pred_",params$species,"_", params$year,".Rdata")))
-
-replace_values_in_table <- function(source,rns, sourcecolumn, rnscolumn){
-  if (sourcecolumn %in% colnames(rns)) stop(sprintf("The column %s already exists in rns, this will not work, rename it first", sourcecolumn))
-  source_short <- source |> select(idsegment, {{sourcecolumn}}) 
-  rnsnew <- rns |> inner_join(source_short, by = "idsegment")
-  rnsnew[,rnscolumn] <-  rnsnew[,sourcecolumn]
-  rnsnew <- rnsnew |> select(-{{sourcecolumn}})
-  cat(sprintf("replace %s with %s in rns \n", rnscolumn, sourcecolumn))
-  return(rnsnew)
-}
-
-rnsnew <- replace_values_in_table(source = pred$predactu, rns = rns, sourcecolumn = "pred_habitat", rnscolumn = "ratio")
-pred$predactu$serr = pred$predactu$pred_habitat * pred$predactu$wettedsurfacem2 # ratio * surface
-rnsnew <- replace_values_in_table(source = pred$predactu, rns = rnsnew, sourcecolumn = "serr", rnscolumn = "s_err_mod")
-rnsnew <- replace_values_in_table(source = pred$predactu, rns = rnsnew, sourcecolumn = "density", rnscolumn = "preddensactu")
-rnsnew <- replace_values_in_table(source = pred$predactu, rns = rnsnew, sourcecolumn = "pred_n", rnscolumn = "prod_mod_actu")
-#pred$predallzero <- pred$predallzero |> rename(densitypristine = density)
-rnsnew <- replace_values_in_table(source = pred$predallzero, rns = rnsnew, sourcecolumn = "density", rnscolumn = "preddenspristine")
-rnsnew <- replace_values_in_table(source = pred$predallzero, rns = rnsnew, sourcecolumn = "pred_n", rnscolumn = "prod_mod_hist")
-sum(rns$ratio, na.rm = T)
-sum(rnsnew$ratio, na.rm = T)
-
-dbWriteTable(con, "rnsnew", rnsnew, overwrite = TRUE)
-dbExecute(con, "DELETE FROM france.rns where date = '2026';")
-
-# note : parr 0+ to smolt = 0.4 (see devalpomi report)
-dbExecute(con, "INSERT INTO france.rns(idsegment,ratio,region,presencesaumon,surfaceerr,s_err_mod,date,preddensactu,preddenspristine,preddens,prod_mod_actu,prod_mod_hist) 
-          SELECT idsegment,ratio,region,presencesaumon,surfaceerr,s_err_mod,date,preddensactu,preddenspristine,preddens,prod_mod_actu*0.4,prod_mod_hist *0.4 FROM rnsnew") # 32328 09/04/2026
-
-```
