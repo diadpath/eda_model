@@ -65,6 +65,7 @@ m_calculate_scenario_zero <- function(dam_rios,
   if (shiny::isRunning()) {
   shinybusy::notify_info(sprintf("Prediction actuel"),timeout = 2000)
   }
+  
   resinit <- fn_dataset_model_basin_scenario(
     .species = params$species,
     .con = status$con,
@@ -94,7 +95,7 @@ m_calculate_scenario_zero <- function(dam_rios,
     .tab_scenario = dummy_table,
     .var = params$var
   )
-  stopifnot(sum(resallzero$dataset[,params$var]-resinit$dataset[,params$var])!=0)
+  stopifnot(sum(resallzero$dataset[,params$var] - resinit$dataset[,params$var]) != 0)
   
   if (shiny::isRunning()) notify_info(sprintf("Modele abondance"),timeout = 2000)
   # here if the m_calculate_scenario_zero is calculated for the first time, newppred is passed as list()
