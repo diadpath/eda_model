@@ -1,5 +1,5 @@
 ---
-title: "test_shiny_server"
+title: "test_shiny_server_sat"
 author: "Marion Laetitia and Cedric"
 format: 
   html :
@@ -17,7 +17,11 @@ params:
   dam_rios: dam_rios_p_sp # dam_rios_p_ang
 ---
 
-Evaluation du rapport pour espece `r params$species`, year = `r params$year`, sous bassin = `r params$sous_bassin` \# TODO internationalisation des noms d'espece dans dbeel_view_pass
+Paramètres d'évaluation du rapport  :
+
+- espece `r params$species`, 
+- year = `r params$year`, 
+- sous bassin = `r ifelse(is.null(params$sous_bassin), "Tous",params$sous_bassin)` 
 
 ```{r}
 #| label: qmdhelper 
@@ -359,47 +363,8 @@ res |> kable()
 #  density        ALLIER      1              0.0503         0.0845
 ```
 
-```{r }
-#| label: mapprediction
-#| echo: FALSE
-#| eval: FALSE
-#| warning: FALSE
-#| message: FALSE
-load(file = file.path(
-  ddatawd,
-  paste0("pred_", params$species, "_", params$year, ".Rdata")
-))
-load(file.path(ddatawd, "rn.Rdata")) # rn
-m_mapview_river(
-  predictions = pred %>% filter(presencesaumon != 0),
-  rivermap = rn,
-  output = "habitat",
-  dark_mode = "dark"
-)
-m_mapview_river(
-  predictions = pred %>% filter(presencesaumon != 0),
-  rivermap = rn,
-  output = "pred_n",
-  dark_mode = "dark"
-)
-
-# indiquer que c'est des densites pour 100 m
-m_mapview_river(
-  predictions = pred %>% filter(presencesaumon != 0),
-  rivermap = rn,
-  output = "density",
-  dark_mode = "dark"
-)
-# m_mapview_river(
-#     predictions=pred,
-#     rivermap = rn,
-#     output = "number",
-#     dark_mode = "dark") 
 
 
-```
-
-Attention dans l'interface il faudra peut être ramener les hauteurs prédites pour que l'utilisateur puisse les voir. Le chunk d'après fait la même chose avec une fonction du shiny
 
 ```{r }
 #| label: prediction_with_tablenewdata
@@ -543,28 +508,6 @@ ll <- m_calculate_scenario_zero(dam_rios,
   status = list(con = con),
   habitat_source = c("2")
 )
-sum(predpristine$predallzero$pred_n, na.rm = TRUE) * 0.4 # 1 331 753
-sum(predpristine$predallzero$pred_habitat, na.rm = TRUE) # 25 239 834 (18 millions pour devalpomi)
-predpristine$predallzero |>
-  group_by(cl_idbverr, presencesaumon) |>
-  summarize(
-    pred_habitat = sum(pred_habitat, na.rm = TRUE),
-    pred_n = sum(pred_n, na.rm = TRUE),
-    average_density = mean(density, na.rm = TRUE))
-predpristine$predallzero |>
-  summarize(
-    pred_habitat = sum(pred_habitat, na.rm = TRUE),
-    pred_n = sum(pred_n, na.rm = TRUE),
-    average_density = mean(density, na.rm = TRUE), .by = region)
-
-
-predpristine$predactu |>
-  group_by(cl_idbverr, presencesaumon) |>
-  summarize(
-    pred_habitat = sum(pred_habitat, na.rm = TRUE),
-    pred_n = sum(pred_n, na.rm = TRUE),
-    average_density = mean(density, na.rm = TRUE))
-
 
 save(predpristine, file = file.path(ddatawd,paste0("predpristine_", params$species,"_", params$year,".Rdata")))
 
@@ -572,15 +515,23 @@ save(predpristine, file = file.path(ddatawd,paste0("predpristine_", params$speci
 ```
 
 ```{r }
-#| label: tab_diagnostics_prediction_using_shiny
+#| label: tbl-prediction
 #| echo: FALSE
 #| eval: TRUE
 #| warning: FALSE
 #| message: FALSE
-#| tbl-cap: "Summary of results for number and surface"
-
+#| tbl-cap: "Montepomi predictions for Salmon for number and surface"
+#| tbl-subcap: 
+#|   - "Total number Loire Bretagne"
+#|   - "Per EMU"
+#|   - "Per basin current dam current habitat"
+#|   - "Per basin current dam pritine habitat (1 + 2)"
+#|   - "Per basin no dam pritine habitat (1 + 2)"
 load(file = file.path(ddatawd,paste0("pred_", params$species,"_", params$year,".Rdata")))
 load(file = file.path(ddatawd,paste0("predpristine_", params$species,"_", params$year,".Rdata")))
+
+#  Table Loire Bretagne ----------------
+
 bind_rows(
   pred$predactu |> 
     summarize(
@@ -605,8 +556,8 @@ bind_rows(
   relocate("Habitat & dams", .before = pred_n) |>
   mutate("Smolt" = 0.4 * pred_n, 
          "Habitat(ha)" = pred_habitat/10^4,
-         "Parr_density(parr/m2)" = density) |>
-  select(all_of(c("Habitat & dams", "Smolt", "Habitat(ha)", "Parr_density(parr/m2)"))) |>
+         "Parr density(parr/m2)" = density) |>
+  select(all_of(c("Habitat & dams", "Smolt", "Habitat(ha)", "Parr density(parr/m2)"))) |>
   mutate(across(where(is.numeric),
                   ~ format(signif(.x, 3),
                            big.mark = " ",
@@ -614,63 +565,179 @@ bind_rows(
                            scientific = FALSE))) |>
   kable()
 
+# Table per region ----------------
 
-sum(pred$predactu$pred_n, na.rm = TRUE) * 0.4 # 312 884
-sum(pred$predactu$pred_habitat, na.rm = TRUE) # 7 747 620 (13 millions pour devalpomi)
-res <- pred$predactu |>
-  group_by(cl_idbverr, presencesaumon) |>
-  summarize(
-    pred_habitat = sum(pred_habitat, na.rm = TRUE),
-    pred_n = sum(pred_n, na.rm = TRUE),
-    average_density = mean(density, na.rm = TRUE))
-pred$predactu |>
-  summarize(
-    pred_habitat = sum(pred_habitat, na.rm = TRUE),
-    pred_n = sum(pred_n, na.rm = TRUE),
-    average_density = mean(density, na.rm = TRUE), .by = region)
-#    region pred_habitat   pred_n average_density
+bind_rows(
+  pred$predactu |> 
+    summarize(
+      across(any_of(c("pred_n", "pred_habitat")), ~sum(.x, na.rm = TRUE)),
+      density = mean(density, na.rm = TRUE),
+      .by = region
+    ) |> mutate(
+      "Habitat & dams" = "Current dams, current habitat (1)"
+    ),
+  predpristine$predactu |> 
+    summarize(
+      across(any_of(c("pred_n", "pred_habitat")), ~sum(.x, na.rm = TRUE)),
+      density = mean(density, na.rm = TRUE),
+      .by = region
+    ) |> 
+    mutate(
+      "Habitat & dams" = "Current dams, pristine habitat(1+2)"
+    ),
+  predpristine$predallzero |> 
+    summarize(
+      across(any_of(c("pred_n", "pred_habitat")), ~sum(.x, na.rm = TRUE)),
+      density = mean(density, na.rm = TRUE),
+      .by = region
+    ) |> 
+    mutate(
+      "Habitat & dams" = "No dams, pristine habitat(1+2)"
+    )
+) |>
+  relocate("Habitat & dams", .before = pred_n) |>
+  mutate("Smolt" = 0.4 * pred_n, 
+         "Habitat(ha)" = pred_habitat/10^4,
+         "Parr density(parr/m2)" = density) |>
+  select(all_of(c( "Habitat & dams", "region","Smolt", "Habitat(ha)", "Parr density(parr/m2)"))) |>
+  mutate(across(where(is.numeric),
+                ~ format(signif(.x, 3),
+                         big.mark = " ",
+                         decimal.mark = ".",
+                         scientific = FALSE))) |>
+  kable() |>
+  collapse_rows(columns = 1, valign = "top")
+
+# Per basin current dam current habitat ----------------
+
+
+  pred$predactu |> 
+    summarize(
+      across(any_of(c("pred_n", "pred_habitat")), ~sum(.x, na.rm = TRUE)),
+      density = mean(density, na.rm = TRUE),
+      .by = c(region, cl_idbverr)
+   ) |>
+  mutate("Smolt" = 0.4 * pred_n, 
+         "Habitat(ha)" = pred_habitat/10^4) |>
+  rename("Parr density(parr/m2)" = density,
+         "Sub-basin" = cl_idbverr) |>
+  select(all_of(c("region", "Sub-basin", "Smolt", "Habitat(ha)", "Parr density(parr/m2)"))) |>
+  arrange(across(all_of(c("region", "Sub-basin"))))  |>
+  mutate(across(where(is.numeric),
+                  ~ format(signif(.x, 3),
+                           big.mark = " ",
+                           decimal.mark = ".",
+                           scientific = FALSE))) |>
+  kable() |>
+  collapse_rows(columns = c(1) , valign = "top")
+
+# Per basin current dam pritine habitat (1 + 2) ----------------
+
+
+  
+  predpristine$predactu |> 
+    summarize(
+      across(any_of(c("pred_n", "pred_habitat")), ~sum(.x, na.rm = TRUE)),
+      density = mean(density, na.rm = TRUE),
+      .by = c(region, cl_idbverr)
+    ) |>
+  mutate("Smolt" = 0.4 * pred_n, 
+         "Habitat(ha)" = pred_habitat/10^4) |>
+  rename("Parr density(parr/m2)" = density,
+         "Sub-basin" = cl_idbverr) |>
+  select(all_of(c("region", "Sub-basin", "Smolt", "Habitat(ha)", "Parr density(parr/m2)"))) |>
+  arrange(across(all_of(c("region", "Sub-basin"))))  |>
+  mutate(across(where(is.numeric),
+                  ~ format(signif(.x, 3),
+                           big.mark = " ",
+                           decimal.mark = ".",
+                           scientific = FALSE))) |>
+  kable() |>
+  collapse_rows(columns = c(1) , valign = "top")
+
+# Per basin no dam pritine habitat (1 + 2) -------------
+
+
+  
+  predpristine$predallzero |> 
+    summarize(
+      across(any_of(c("pred_n", "pred_habitat")), ~sum(.x, na.rm = TRUE)),
+      density = mean(density, na.rm = TRUE),
+      .by = c(region, cl_idbverr)
+  ) |>
+  mutate("Smolt" = 0.4 * pred_n, 
+         "Habitat(ha)" = pred_habitat/10^4) |>
+  rename("Parr density(parr/m2)" = density,
+         "Sub-basin" = cl_idbverr) |>
+  select(all_of(c("region", "Sub-basin", "Smolt", "Habitat(ha)", "Parr density(parr/m2)"))) |>
+  arrange(across(all_of(c("region", "Sub-basin"))))  |>
+  mutate(across(where(is.numeric),
+                  ~ format(signif(.x, 3),
+                           big.mark = " ",
+                           decimal.mark = ".",
+                           scientific = FALSE))) |>
+  kable() |>
+  collapse_rows(columns = c(1) , valign = "top")
+
+# sum(pred$predactu$pred_n, na.rm = TRUE) * 0.4 # 312 884
+# sum(pred$predactu$pred_habitat, na.rm = TRUE) # 7 747 620 (13 millions pour devalpomi)
+# #    region pred_habitat   pred_n average_density
 #1    LOIRE      3283684 185148.1      0.01119643
 #2 BRETAGNE      4463935 597063.1      0.07269381
-#
+
+# sum(predpristine$predallzero$pred_n, na.rm = TRUE) * 0.4 # 1 331 753
+# sum(predpristine$predallzero$pred_habitat, na.rm = TRUE) # 25 239 834 (18 millions pour devalpomi)
 ```
 
-
 ```{r }
-#| label: mappredictionnbasin
-#| echo: FALSE
+#| label: fig-mapprediction
+#| echo: TRUE
 #| eval: TRUE
 #| warning: FALSE
 #| message: FALSE
+#| fig-cap: "Montepomi predictions for Salmon for number and surface"
+#| tbl-subcap: 
+#|   - "Habitat current dams, habitat = 1 (current)"
+#|   - "Number (of parr) current dams,habitat = 1"
+#|   - "Density (par per m2) current dams,habitat = 1"
+#|   - "Density (par per m2) no dams,habitat = 1+2 (current + pristine)"  
 
-# This is the prediction at the scale of the Loire bretagne using the shiny function
-
-model_delta_string <- switch(params$species,
-  "sat" = "msat_lb_glm_deltafinal.Rdata",
-  "ala" = "mala_lb_glm_deltafinal.Rdata",
-  "eel" = "mang_lb_glm_deltafinal.RData",
-  "lpm" = "mlpm_lb_glm_deltafinal.Rdata"
+load(file = file.path(
+  ddatawd,
+  paste0("pred_", params$species, "_", params$year, ".Rdata")
+))
+load(file.path(ddatawd, "rn.Rdata")) # rn
+m_mapview_river(
+  predictions = pred$predactu %>% filter(presencesaumon == 1),
+  rivermap = rn,
+  output = "pred_habitat",
+  dark_mode = "dark"
 )
-load(file.path(ddatawd, model_delta_string))
-model_delta <- get(gsub(".Rdata", "", model_delta_string))
-rm("model_delta_string")
-load(file = file.path(ddatawd, "dam_rios.Rdata"))
-load(file = file.path(ddatawd, "rrp.Rdata")) # predictions
-load(file = file.path(ddatawd, paste0("resinit_", params$species, "_", params$year, ".Rdata")))
-# using predlist = list() will cause the function to run all calculations
-ll <- m_calculate_scenario_zero(resinit,
-  predlist = list(),
-  params,
-  status = list(con = con),
-  habitat_source = "1"
+m_mapview_river(
+  predictions = pred$predactu %>% filter(presencesaumon == 1),
+  rivermap = rn,
+  output = "pred_n",
+  dark_mode = "dark"
 )
-resinit <- ll$resinit
-pred <- ll$pred
-stopifnot("predallzero" %in% names(pred))
-save(pred, file = file.path(ddatawd, paste0("pred_", params$species, "_", params$year, ".Rdata")))
+# indiquer que c'est des densites pour 100 m
+m_mapview_river(
+  predictions = pred$predactu %>% filter(presencesaumon == 1),
+  rivermap = rn,
+  output = "density",
+  dark_mode = "dark"
+)
 
+m_mapview_river(
+  predictions = predpristine$predallzero %>% filter(presencesaumon != 0),
+  rivermap = rn,
+  output = "density",
+  dark_mode = "dark"
+)
 
 
 ```
+
+
 
 ```{r}
 #| label: save_predictions_for_rns_devalpomi
@@ -681,11 +748,11 @@ save(pred, file = file.path(ddatawd, paste0("pred_", params$species, "_", params
 
 # DO NOT LAUNCH THIS !!!! INTENDED TO BE RUN ONCE, OR IF DATA ARE UPDATED
 # 
-rns <- dbGetQuery(conn = con, "SELECT * FROM france.rns")
+rns <- dbGetQuery(conn = con, "SELECT * FROM france.rns where assessment_year = '2026'")
 str(rns)
-rns$date <- "2026"
-load( file.path(ddatawd,
-                            paste0("pred_",params$species,"_", params$year,".Rdata")))
+
+load( file.path(ddatawd, paste0("pred_",params$species,"_", params$year,".Rdata")))
+load( file.path(ddatawd, paste0("predpristine_",params$species,"_", params$year,".Rdata")))
 
 replace_values_in_table <- function(source, rns, sourcecolumn, rnscolumn){
   if (sourcecolumn %in% colnames(rns)) stop(sprintf("The column %s already exists in rns, this will not work, rename it first", sourcecolumn))
@@ -696,23 +763,50 @@ replace_values_in_table <- function(source, rns, sourcecolumn, rnscolumn){
   cat(sprintf("replace %s with %s in rns \n", rnscolumn, sourcecolumn))
   return(rnsnew)
 }
-
-rnsnew <- replace_values_in_table(source = pred$predactu, rns = rns, sourcecolumn = "pred_habitat", rnscolumn = "ratio")
-pred$predactu$serr = pred$predactu$pred_habitat * pred$predactu$wettedsurfacem2 # ratio * surface
-rnsnew <- replace_values_in_table(source = pred$predactu, rns = rnsnew, sourcecolumn = "serr", rnscolumn = "s_err_mod")
+pred$predactu$ratio2 <- pred$predactu$pred_habitat/(pred$predactu$lengthriverm * pred$predactu$riverwidthm)
+pred$predactu$ratio2[is.na(pred$predactu$ratio2)] <- 0
+rnsnew <- replace_values_in_table(source = pred$predactu, rns = rns, sourcecolumn = "ratio2", rnscolumn = "ratio")
+rnsnew <- replace_values_in_table(source = pred$predactu, rns = rnsnew, sourcecolumn = "pred_habitat", rnscolumn = "s_err_mod")
 rnsnew <- replace_values_in_table(source = pred$predactu, rns = rnsnew, sourcecolumn = "density", rnscolumn = "preddensactu")
 rnsnew <- replace_values_in_table(source = pred$predactu, rns = rnsnew, sourcecolumn = "pred_n", rnscolumn = "prod_mod_actu")
 #pred$predallzero <- pred$predallzero |> rename(densitypristine = density)
-rnsnew <- replace_values_in_table(source = pred$predallzero, rns = rnsnew, sourcecolumn = "density", rnscolumn = "preddenspristine")
-rnsnew <- replace_values_in_table(source = pred$predallzero, rns = rnsnew, sourcecolumn = "pred_n", rnscolumn = "prod_mod_hist")
+rnsnew <- replace_values_in_table(source = predpristine$predallzero, rns = rnsnew, sourcecolumn = "density", rnscolumn = "preddenspristine")
+rnsnew <- replace_values_in_table(source = predpristine$predallzero, rns = rnsnew, sourcecolumn = "pred_n", rnscolumn = "prod_mod_hist")
 sum(rns$ratio, na.rm = T)
 sum(rnsnew$ratio, na.rm = T)
+sum(rns$s_err_obs)
+sum(rns$s_err_mod)
+rnsnew$s_err_mod[rnsnew$presencesaumon == 0] <- 0
+
+rnsnew |> 
+    summarize(
+    across(any_of(c("s_err_mod","prod_mod_actu","prod_mod_hist")), ~sum(.x, na.rm = TRUE)),
+    densityactu = mean(preddensactu, na.rm = TRUE),
+    densitypristine = mean(preddenspristine, na.rm = TRUE)
+) |>
+  mutate("Smolt actu" = 0.4 * prod_mod_actu, 
+         "Smolt pristine" =    0.4 * prod_mod_hist, 
+         "Habitat(ha)" = s_err_mod/10^4,
+         "Parr density actu (parr/m2)" = densityactu,
+         "Parr density pristine (parr/m2)" = densitypristine) |>
+  select(all_of(c("Smolt actu",
+                  "Smolt pristine",
+                  "Parr density actu (parr/m2)",
+                  "Parr density pristine (parr/m2)")))|>
+  mutate(across(where(is.numeric),
+                  ~ format(signif(.x, 3),
+                           big.mark = " ",
+                           decimal.mark = ".",
+                           scientific = FALSE))) 
+  
+
+
 
 dbWriteTable(con, "rnsnew", rnsnew, overwrite = TRUE)
-dbExecute(con, "DELETE FROM france.rns where date = '2026';")
+dbExecute(con, "DELETE FROM france.rns where assessment_year = '2026';") # 32328
 
 # note : parr 0+ to smolt = 0.4 (see devalpomi report)
-dbExecute(con, "INSERT INTO france.rns(idsegment,ratio,region,presencesaumon,surfaceerr,s_err_mod,date,preddensactu,preddenspristine,preddens,prod_mod_actu,prod_mod_hist) 
-          SELECT idsegment,ratio,region,presencesaumon,surfaceerr,s_err_mod,date,preddensactu,preddenspristine,preddens,prod_mod_actu*0.4,prod_mod_hist *0.4 FROM rnsnew") # 32328 09/04/2026
+dbExecute(con, "INSERT INTO france.rns(idsegment,ratio,region,presencesaumon,surfaceerr,s_err_mod,assessment_year,preddensactu,preddenspristine,preddens,prod_mod_actu,prod_mod_hist) 
+          SELECT idsegment,ratio,region,presencesaumon,surfaceerr,s_err_mod,assessment_year,preddensactu,preddenspristine,preddens,prod_mod_actu*0.4,prod_mod_hist *0.4 FROM rnsnew") # # 32328 30/08/2026
 
 ```
