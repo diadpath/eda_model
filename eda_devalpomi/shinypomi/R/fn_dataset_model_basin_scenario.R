@@ -77,6 +77,16 @@ fn_dataset_model_basin_scenario <- function(
     rrp <- get(.rrp)
   }
   
+  # le bassin est nécessaire car il contient la distance à Gibraltar (pour l'anguille)
+  # 
+  if (!file.exists(file.path(.path, "basin.Rdata"))) {
+    stop("basin should have been loaded to Rdata while running fun_dataset_model,
+        run fn_dataset_model first")
+  } else {
+    load(file.path(.path, "basin.Rdata"))
+  }
+  
+  
   # chargement du sous bassin
   ## test pour voir si l'idsegment du .sub_basin est un seaidsegment
   if (!is.null(.sub_basin)){
@@ -221,7 +231,7 @@ fn_dataset_model_basin_scenario <- function(
     bind_rows(lapply(ll, function(X) X@data))
   dataset <- fn_dataset_model_format(
     rna. = rna,
-    basin. = NULL,
+    basin. = basin,
     dam_rios. = dam_rioss,
     year. = .year,
     species. = .species,
