@@ -96,6 +96,8 @@ setMethod(
     
     # loading predictions silver and smolt -----------------------------------
     # adding predictions there so as not to mess up with dataload method in EDA_build
+    # View rn_rna_rne_rns only takes latest assessment year (there are more than one row
+    # per idsgegment in the rns table....)
     mainquery <- "
           SELECT
           idsegment,
