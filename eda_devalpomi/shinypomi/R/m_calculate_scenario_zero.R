@@ -82,11 +82,11 @@ m_calculate_scenario_zero <- function(dam_rios,
     filter(is_latest_period) |>
     select(id_original, ob_id, po_obstruction_height) |>
     left_join(resinit$dam_rioss@dbeel_view_pass |> 
-                filter(species==params$species) |>
+                filter(species == params$species) |>
                 select(ob_id, po_presence_pass), by = join_by(ob_id))
   
   dummy_table$po_obstruction_height <- 0
-  stopifnot(sum(duplicated(dummy_table$id_original))==0)
+  stopifnot(sum(duplicated(dummy_table$id_original)) == 0)
   if (shiny::isRunning()) notify_info(sprintf("Prediction h=0"),timeout = 2000)
   resallzero <- fn_dataset_model_basin_scenario(
     .species = params$species,
@@ -99,8 +99,7 @@ m_calculate_scenario_zero <- function(dam_rios,
   
   if (shiny::isRunning()) notify_info(sprintf("Modele abondance"),timeout = 2000)
   # here if the m_calculate_scenario_zero is calculated for the first time, newppred is passed as list()
-
-  if (length(predlist$pred) == 0){
+  if (length(predlist$pred) == 0) {
     predallzero <- m_predict_dam_effect(
       .dataset = resallzero$dataset,
       .year = params$year,
