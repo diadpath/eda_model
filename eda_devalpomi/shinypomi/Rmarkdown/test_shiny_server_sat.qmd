@@ -455,7 +455,7 @@ system.time(predallzero <- m_predict_dam_effect(
   .initial_pred = predactu
 ))
 
-save(predallzero, predactu, file = file.path(ddatawd, "pred.Rdata"))
+save(predallzero, predactu, file = file.path(ddatawd, paste0("predtest1", params$species, "_", params$year, ".Rdata")))
 # save(datasetallzero, datasetinit,  file = file.path(ddatawd,"dataset.Rdata"))
 save(datasetallzero, file = file.path(ddatawd, paste0("datasetallzero_", params$species, "_", params$year, ".Rdata")))
 save(datasetinit, file = file.path(ddatawd, paste0("datasetinit_", params$species, "_", params$year, ".Rdata")))
@@ -518,7 +518,7 @@ save(predpristine, file = file.path(ddatawd,paste0("predpristine_", params$speci
 #| tbl-cap: "Montepomi predictions for Salmon for number and surface"
 #| tbl-subcap: 
 #|   - "Total number Loire Bretagne"
-#|   - "Per EMU"
+#|   - "Per Region"
 #|   - "Per basin current dam current habitat"
 #|   - "Per basin current dam pritine habitat (1 + 2)"
 #|   - "Per basin no dam pritine habitat (1 + 2)"

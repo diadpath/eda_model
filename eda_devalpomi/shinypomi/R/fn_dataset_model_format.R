@@ -61,8 +61,8 @@ fn_dataset_model_format <- function(rna.,
   dataset <- dataset |>
     mutate(across(all_of("name"), ~ replace_na(.x, "")))
 
-  
   if (species. == "eel") {
+    
     dataset$cl_ef_fishingmethod <- as.factor("Whole")
     dataset$distanceseakm. <- dataset$distanceseam / 1000
     dataset$distanceseakm.[dataset$distanceseakm. > 500] <- 500

@@ -365,6 +365,7 @@ rm("model_delta_string")
 # attention this function loads dam_rios and rrp from globalenv unless, .reload
 # this function returns damrioss the dams on the sub basin
 resinit <- fn_dataset_model_basin_scenario(
+  .species = params$species,
   .sub_basin = params$sous_bassin,
   .tab_scenario = NULL,
   .var = params$var,
@@ -390,6 +391,7 @@ dummy_table$po_obstruction_height <- 0
 stopifnot(sum(duplicated(dummy_table$id_original)) == 0)
 
 resallzero <- fn_dataset_model_basin_scenario(
+  .species = params$species,
   .sub_basin = params$sous_bassin,
   .tab_scenario = dummy_table,
   .var = params$var
@@ -397,8 +399,8 @@ resallzero <- fn_dataset_model_basin_scenario(
 datasetallzero <- resallzero$dataset
 
 
-stopifnot(sum(datasetallzero$cs_height_10_pco30 - datasetinit$cs_height_10_pco30) != 0)
-
+stopifnot(sum(datasetallzero[,params$var[1]] - datasetinit[,params$var[1]]) != 0)
+stopifnot(sum(datasetallzero[,params$var[2]] - datasetinit[,params$var[2]]) != 0)
 system.time(predactu <- m_predict_dam_effect(
   .dataset = datasetinit,
   .year = params$year,
@@ -406,7 +408,7 @@ system.time(predactu <- m_predict_dam_effect(
   .model_delta = model_delta,
   .model_gamma = model_gamma,
   .model_habitat = model_habitat,
-  .predict_habitat = TRUE,
+  .predict_habitat = FALSE,
   .initial_pred = NULL
 ))
 
@@ -421,12 +423,33 @@ system.time(predallzero <- m_predict_dam_effect(
   .initial_pred = predactu
 ))
 
-save(predallzero, predactu, file = file.path(ddatawd, "pred.Rdata"))
+save(predallzero, predactu, file = file.path(ddatawd, paste0("predtest1", params$species, "_", params$year, ".Rdata")))
 # save(datasetallzero, datasetinit,  file = file.path(ddatawd,"dataset.Rdata"))
 save(datasetallzero, file = file.path(ddatawd, paste0("datasetallzero_", params$species, "_", params$year, ".Rdata")))
 save(datasetinit, file = file.path(ddatawd, paste0("datasetinit_", params$species, "_", params$year, ".Rdata")))
 save(resinit, file = file.path(ddatawd,paste0("resinit_",params$species,"_", params$year,".Rdata"))) # resinit contains dataset, dam_rioss, and rrps.
 save(predallzero, file = file.path(ddatawd, paste0("predallzero_", params$species, "_", params$year, ".Rdata")))
+
+predactu |>
+  summarize(
+    pred_habitat = sum(pred_habitat, na.rm = TRUE),
+    pred_n = sum(pred_n, na.rm = TRUE),
+    average_density = mean(density, na.rm = TRUE)
+  )
+predallzero |>
+  summarize(
+    pred_habitat = sum(pred_habitat, na.rm = TRUE),
+    pred_n = sum(pred_n, na.rm = TRUE),
+    average_density = mean(density, na.rm = TRUE)
+  )
+
+datasetallzero |> summarize(
+    cs_height_10_n = sum(cs_height_10_n, na.rm = TRUE),
+    cs_height_13_n = sum(cs_height_13_n, na.rm = TRUE)) #0
+#  cs_height_10_n cs_height_13_n
+#                  0         0
+
+
 ```
 
 ```{r }
@@ -466,20 +489,15 @@ save(pred, file = file.path(ddatawd,paste0("pred_", params$species,"_", params$y
 #| warning: FALSE
 #| message: FALSE
 #| tbl-cap: "Montepomi predictions for Eel for number and surface"
-
+#| tbl-subcap: 
+#|   - "Total number Loire Bretagne"
+#|   - "Per Region"
 load(file = file.path(ddatawd,
-                            paste0("predtest_",params$species,"_", params$year,".Rdata")))
+                            paste0("pred_",params$species,"_", params$year,".Rdata")))
 load(file.path(ddatawd, "rna.Rdata")) # rn
 load(file = file.path(ddatawd,"dam_rios.Rdata")) 
-str(dam_rios@data)
 
-nrow(predtest)
-res <- predtest |>
-  summarize(
-    pred_habitat = sum(pred_habitat, na.rm = TRUE),
-    pred_n = sum(pred_n, na.rm = TRUE),
-    average_density = mean(density, na.rm = TRUE)
-  )
+
 #  Table Loire Bretagne ----------------
 
 bind_rows(
@@ -586,9 +604,9 @@ m_mapview_river(
 
 # indiquer que c'est des densites pour 100 m
 m_mapview_river(
-  predictions = pred$predactu,
+  predictions = pred$predallzero,
   rivermap = rn,
-  output = "pred_delta",
+  output = "delta_density",
   dark_mode = "dark"
 )
 

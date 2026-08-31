@@ -171,6 +171,7 @@ m_predict_dam_effect <- function(
       # we don't need to restring according to .habitat_source as it has been done
       # already
     } # end else .predict_habitat
+    # END SALMON
   } else if (.species == "ala") {
     # criteria for being a suitable idsegment for shad production
     #Distance max 700 km
@@ -197,7 +198,7 @@ m_predict_dam_effect <- function(
       "reservoir" = 0.05,
       "river" = 1,
       "temp_lake" = 0
-    ) 
+    )/2
     
     mat <-
       .dataset |>
@@ -222,6 +223,7 @@ m_predict_dam_effect <- function(
     predictions_final <- .dataset |>
       select(idsegment, pred_delta, pred_gamma,wettedsurfacem2, wettedsurfaceotherm2, coeffwettedsurfaceother, emu) |>
       mutate(
+        pred_delta = ifelse(pred_delta < 0.01, 0 , pred_delta),
         pred_habitat =  wettedsurfacem2 + wettedsurfaceotherm2 * coeffwettedsurfaceother ,
         density = pred_delta * pred_gamma, # this is density per m2
         pred_n = density * pred_habitat
