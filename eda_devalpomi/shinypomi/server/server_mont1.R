@@ -17,11 +17,18 @@ observeEvent(
     par <- isolate(params())
     cat("run input$selectize_espece \n")
     validate(need(status$connectOK, "Pas de connexion"))
+    # By default when switching to sat set repartition to pristine
     if (input$selectize_espece == "sat") {
       updateSelectInput(inputId = "selectize_migration", selected = "Constant (salmo)")
+      updateSelectInput(inputId = "selectize_repartition", selected = CHOICES$repartition[2])
     }
     if (input$selectize_espece == "eel" & input$selectize_migration == "Constant (salmo)") {
       updateSelectInput(inputId = "selectize_migration", selected = "Vilaine")
+    }
+    # By default when switching to eel set repartition to current
+    if (input$selectize_espece == "eel") {
+      updateSelectInput(inputId = "selectize_repartition", selected = CHOICES$repartition[1]) # Current
+      # there is no pristine repartition
     }
     if (input$nav == "devalpomi") {
       rvdam$op_id_pere <- vector()
@@ -173,9 +180,10 @@ observeEvent(
 
 
 # input_selectize_bassin  ------------------------
-# Setting up a listener for secteur
-# The montepomi code is identical to espece...
-observeEvent(eventExpr = input$selectize_bassin, ignoreInit = TRUE, ignoreNULL = FALSE, 
+# Setting up a listener for selectize_basin
+observeEvent(eventExpr = input$selectize_bassin,
+                    ignoreInit = TRUE, 
+                    ignoreNULL = FALSE, 
              handlerExpr = {
                par <- isolate(params())
                cat("run input$selectize_secteur \n")
@@ -291,8 +299,8 @@ observeEvent(eventExpr = input$selectize_bassin, ignoreInit = TRUE, ignoreNULL =
             divisé par la production actuelle.")             
                  
                  box_passe <- value_box(
-                   title="POURCENTAGE OUVRAGES AVEC PASSE",
-                   value =vals$pourcent_passe,        
+                   title ="POURCENTAGE OUVRAGES AVEC PASSE",
+                   value = vals$pourcent_passe,        
                    showcase = bsicons::bs_icon("bookshelf"),
                    fill = TRUE #,
                    #theme = "bg-gradient-teal-orange"  
@@ -308,3 +316,5 @@ observeEvent(eventExpr = input$selectize_bassin, ignoreInit = TRUE, ignoreNULL =
                
              })
 
+
+  

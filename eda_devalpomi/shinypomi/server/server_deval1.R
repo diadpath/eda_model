@@ -44,33 +44,37 @@ lapply(names(input_discrete_vars), function(var) {
 })
 
 # reset button 
+# TO TEST
+# output$devalpomi_reset <- renderUI({
+#   actionButton("reset", "Reset")
+# })
 
-observeEvent(input$devalpomi_reset, {
-  updateSelectInput(
-    session,
-    inputId = "selectize_espece",
-    choices = CHOICES$espece
-  )
-  #        updateSelectInput(
-  #            inputId = "selectize_secteur",
-  #            choices = CHOICES$secteur
-  #        )
-  updateSelectInput(
-    session,
-    inputId = "selectize_migration",
-    choices = CHOICES$migration
-  )
-  updateSelectInput(
-    session,
-    inputId = "selectize_repartition",
-    choices = CHOICES$repartition
-  )
-  updateSelectInput(
-    session,
-    inputId = "selectize_ouvrages_potentiels",
-    choices = CHOICES$ouvrage_potentiel
-  )
-})
+# observeEvent(input$devalpomi_reset, {
+#   updateSelectInput(
+#     session,
+#     inputId = "selectize_espece",
+#     choices = CHOICES$espece
+#   )
+#   #        updateSelectInput(
+#   #            inputId = "selectize_secteur",
+#   #            choices = CHOICES$secteur
+#   #        )
+#   updateSelectInput(
+#     session,
+#     inputId = "selectize_migration",
+#     choices = CHOICES$migration
+#   )
+#   updateSelectInput(
+#     session,
+#     inputId = "selectize_repartition",
+#     choices = CHOICES$repartition
+#   )
+#   updateSelectInput(
+#     session,
+#     inputId = "selectize_ouvrages_potentiels",
+#     choices = CHOICES$ouvrage_potentiel
+#   )
+# })
 
 # Load data corresponding to selection
 
