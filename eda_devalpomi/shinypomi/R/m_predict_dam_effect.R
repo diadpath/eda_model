@@ -171,6 +171,7 @@ m_predict_dam_effect <- function(
       # we don't need to restring according to .habitat_source as it has been done
       # already
     } # end else .predict_habitat
+    # END SALMON
   } else if (.species == "ala") {
     # criteria for being a suitable idsegment for shad production
     #Distance max 700 km
@@ -190,13 +191,14 @@ m_predict_dam_effect <- function(
       ) 
   } else if (.species == "eel") {
 
-    co=c(
-      "large_river"=0.55,
-      "lake"=0.18,
-      "lagoon"=1.29,
-      "reservoir"=0.05,
-      "river"=1,
-      "temp_lake"=0)
+    co <- c(
+      "large_river" = 0.55,
+      "lake" = 0.18,
+      "lagoon" = 1.29,
+      "reservoir" = 0.05,
+      "river" = 1,
+      "temp_lake" = 0
+    )/2
     
     mat <-
       .dataset |>
@@ -209,7 +211,7 @@ m_predict_dam_effect <- function(
       as.matrix() 
     mat[is.na(mat)] <- 0
     mat2 <- matrix(co[c("lagoon","lagoon","lake","reservoir","large_river","temp_lake")], 
-                   ,nrow=6,ncol=1)
+                   nrow = 6, ncol = 1)
     
     # Currently the riverSurface is wrong .... change that
     
@@ -219,9 +221,10 @@ m_predict_dam_effect <- function(
     #hist(.dataset$coeffwettedsurfaceother)
   
     predictions_final <- .dataset |>
-      select(idsegment, pred_delta, pred_gamma,wettedsurfacem2, wettedsurfaceotherm2, emu) |>
+      select(idsegment, pred_delta, pred_gamma,wettedsurfacem2, wettedsurfaceotherm2, coeffwettedsurfaceother, emu) |>
       mutate(
-        pred_habitat =  wettedsurfacem2 + wettedsurfaceotherm2 ,
+        pred_delta = ifelse(pred_delta < 0.01, 0 , pred_delta),
+        pred_habitat =  wettedsurfacem2 + wettedsurfaceotherm2 * coeffwettedsurfaceother ,
         density = pred_delta * pred_gamma, # this is density per m2
         pred_n = density * pred_habitat
       ) 

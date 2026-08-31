@@ -95,7 +95,7 @@ m_calculate_scenario_zero <- function(dam_rios,
     .tab_scenario = dummy_table,
     .var = params$var
   )
-  stopifnot(sum(resallzero$dataset[,params$var] - resinit$dataset[,params$var]) != 0)
+  stopifnot(sum(resallzero$dataset[, params$var] - resinit$dataset[, params$var]) != 0)
   
   if (shiny::isRunning()) notify_info(sprintf("Modele abondance"),timeout = 2000)
   # here if the m_calculate_scenario_zero is calculated for the first time, newppred is passed as list()
@@ -136,8 +136,9 @@ m_calculate_scenario_zero <- function(dam_rios,
   )
 
   # pass some values and calculate delta...
-  predallzero <- m_fn_delta(predallzero,predactu)
+  predallzero <- m_fn_delta(predallzero, predactu)
   return(list("resinit" = resinit, 
-              "pred" = list("predallzero" = predallzero, "predactu" = predactu),
+              "pred" = list("predallzero" = predallzero,
+                            "predactu" = predactu),
               "basin" = params$sous_bassin))
 }
