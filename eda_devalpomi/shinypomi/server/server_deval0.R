@@ -29,11 +29,11 @@ lapply(names(input_discrete_vars_D), function(var) {
       return() 
       # this is only for devalpomi variables, do nothing
     } 
-    if (var=="selectize_migration" & input$selectize_espece=="sat" & input$selectize_migration != "Constant (salmo)") {
+    if (var == "selectize_migration" & input$selectize_espece == "sat" & input$selectize_migration != "Constant (salmo)") {
            # pas de calcul possible
       return()
     }
-    if (var=="selectize_migration" & input$selectize_espece=="eel" & input$selectize_migration == "Constant (salmo)") {
+    if (var == "selectize_migration" & input$selectize_espece == "eel" & input$selectize_migration == "Constant (salmo)") {
           # pas de calcul possible
       return()
     }

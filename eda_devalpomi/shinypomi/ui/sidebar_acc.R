@@ -5,7 +5,7 @@ sidebar_acc <- accordion(
     title = "Espece (M+D)",
     value = "acc_espece",
     icon = fontawesome::fa("fish-fins"),
-    uiOutput("devalpomi_reset"),
+    #uiOutput("devalpomi_reset"),
     selectizeInput(
       "selectize_espece", "Espece",
       choices = CHOICES$espece,
@@ -18,7 +18,7 @@ sidebar_acc <- accordion(
     title = "Bassin (M)",
     value = "acc_bassin",
     icon = fontawesome::fa("water"),
-    uiOutput("bassin_reset"),
+    #uiOutput("bassin_reset"),
     selectizeInput(
       "selectize_bassin", "Bassin",
       choices = CHOICES$bassin,
@@ -31,7 +31,7 @@ sidebar_acc <- accordion(
     title = "Migration (D)",
     value = "acc_migration",
     icon = fontawesome::fa("arrow-trend-up"),
-    uiOutput("migration_reset"),
+    #uiOutput("migration_reset"),
     selectizeInput(
       "selectize_migration", "Migration",
       choices = CHOICES$migration,
