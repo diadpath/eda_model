@@ -17,11 +17,11 @@ params:
   dam_rios: dam_rios_p_sp # dam_rios_p_ang
 ---
 
-Paramètres d'évaluation du rapport  :
+Paramètres d'évaluation du rapport :
 
-- espece `r params$species`, 
-- year = `r params$year`, 
-- sous bassin = `r ifelse(is.null(params$sous_bassin), "Tous",params$sous_bassin)` 
+- espece `r params$species`,
+- year = `r params$year`,
+- sous bassin = `r ifelse(is.null(params$sous_bassin), "Tous",params$sous_bassin)`
 
 ```{r}
 #| label: qmdhelper 
@@ -363,9 +363,6 @@ res |> kable()
 #  density        ALLIER      1              0.0503         0.0845
 ```
 
-
-
-
 ```{r }
 #| label: prediction_with_tablenewdata
 #| echo: FALSE
@@ -488,8 +485,6 @@ pred <- ll$pred
 stopifnot("predallzero" %in% names(pred))        
 save(pred, file = file.path(ddatawd,paste0("pred_", params$species,"_", params$year,".Rdata")))
 ```
-
-
 
 ```{r }
 #| label: prisitne_prediction_for_loire_bretagne
@@ -736,8 +731,6 @@ m_mapview_river(
 
 
 ```
-
-
 
 ```{r}
 #| label: save_predictions_for_rns_devalpomi
