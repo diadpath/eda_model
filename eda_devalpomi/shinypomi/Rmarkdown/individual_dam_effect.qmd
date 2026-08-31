@@ -423,7 +423,7 @@ for (i in 1:max(ranked_select$rank)) {
     .rrp = rrp,
     .reload = FALSE
   )
-  if (nrow(res_zeroed_rank$dataset)==0) break()
+  if (nrow(res_zeroed_rank$dataset) == 0) break()
   # quick check to compare with init.... 
   #left_join(res_zeroed_rank$dataset[c("idsegment","cs_height_10_pco30")],resinit$dataset[,c("idsegment","cs_height_10_pco30")]|>rename(cs_height_10_pco301 = cs_height_10_pco30))
   
@@ -462,10 +462,14 @@ for (i in 1:max(ranked_select$rank)) {
     )
   )
   
-  problems_with_pred <-  predrank |> select(idsegment, pred_n) |>
-    left_join (predactu |> select(idsegment, pred_n) |> rename(pred_n0 = pred_n  )) |> filter(round(pred_n,2)< round(pred_n0,2))
+  problems_with_pred <-  predrank |> 
+    select(idsegment, pred_n) |>
+    left_join(predactu |> 
+                 select(idsegment, pred_n) |> 
+                 rename(pred_n0 = pred_n  )) |>
+    filter(round(pred_n,2) < round(pred_n0,2))
   
-  stopifnot(nrow(problems_with_pred)==0)
+  stopifnot(nrow(problems_with_pred) == 0)
   
   pred_basin  <- predrank |> 
     left_join(rna |>
