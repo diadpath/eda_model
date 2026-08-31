@@ -38,6 +38,12 @@ d_mapview <- function(
   # browser()
   mortouvrage_layer <- ldeval_layer$mortouvrage_layer
   bv_layer <- ldeval_layer$bv_layer
+  # feature.id = TRUE (below) uses rownames() as the marker click id in shiny
+  # (input$carte_mortalite_marker_click$id) — hpp_id is unique per row/marker.
+  # tibbles silently ignore rownames<- (deprecated), so drop the tbl classes
+  # first to get plain data.frame/sf row name behaviour.
+  class(mortouvrage_layer) <- setdiff(class(mortouvrage_layer), c("tbl_df", "tbl"))
+  rownames(mortouvrage_layer) <- mortouvrage_layer$hpp_id
   mortouvrage_layer <- mortouvrage_layer %>%
     # "inputted" is the label produced by the current segment_mortality() (S4/BaseEdaRiosRiversegmentsDamTurb.R);
     # "imputed" is kept for compatibility with shiny_deval_list.Rdata files built by older code versions.
