@@ -327,66 +327,8 @@ save(predtest, file = file.path(ddatawd,
 
 ```
 
-```{r }
-#| label: diagnostics_prediction
-#| echo: FALSE
-#| eval: FALSE
-#| warning: FALSE
-#| message: FALSE
-load(file = file.path(ddatawd,
-                            paste0("predtest_",params$species,"_", params$year,".Rdata")))
-load(file.path(ddatawd, "rna.Rdata")) # rn
-load(file = file.path(ddatawd,"dam_rios.Rdata")) 
-str(dam_rios@data)
-
-nrow(predtest)
-res <- predtest |>
-  summarize(
-    pred_habitat = sum(pred_habitat, na.rm = TRUE),
-    pred_n = sum(pred_n, na.rm = TRUE),
-    average_density = mean(density, na.rm = TRUE)
-  )
-
-```
-
-```{r }
-#| label: mapprediction
-#| echo: FALSE
-#| eval: FALSE
-#| warning: FALSE
-#| message: FALSE
- 
-load(file = file.path(
-  ddatawd,
-  paste0("predtest_", params$species, "_", params$year, ".Rdata")
-))
-load(file.path(ddatawd, "rn.Rdata")) # rn
-m_mapview_river(
-  predictions = predtest,
-  rivermap = rn,
-  output = "pred_habitat",
-  dark_mode = "dark"
-)
-m_mapview_river(
-  predictions = predtest,
-  rivermap = rn,
-  output = "pred_n",
-  dark_mode = "dark"
-)
-
-# indiquer que c'est des densites pour 100 m
-m_mapview_river(
-  predictions = predtest,
-  rivermap = rn,
-  output = "density",
-  dark_mode = "dark"
-)
 
 
-
-```
-
-Attention dans l'interface il faudra peut être ramener les hauteurs prédites pour que l'utilisateur puisse les voir. Le chunk d'après fait la même chose avec une fonction du shiny
 
 ```{r }
 #| label: prediction_with_tablenewdata
@@ -513,38 +455,143 @@ stopifnot("predallzero" %in% names(pred))
 save(pred, file = file.path(ddatawd,paste0("pred_", params$species,"_", params$year,".Rdata")))
 ```
 
-```{r }
-#| label: mappredictionnbasin
+
+
+
+
+```{r}
+#| label: tbl-prediction
 #| echo: FALSE
 #| eval: TRUE
 #| warning: FALSE
 #| message: FALSE
+#| tbl-cap: "Montepomi predictions for Eel for number and surface"
 
-# This is the prediction at the scale of the Loire bretagne using the shiny function
+load(file = file.path(ddatawd,
+                            paste0("predtest_",params$species,"_", params$year,".Rdata")))
+load(file.path(ddatawd, "rna.Rdata")) # rn
+load(file = file.path(ddatawd,"dam_rios.Rdata")) 
+str(dam_rios@data)
 
-model_delta_string <- switch(params$species,
-  "sat" = "msat_lb_glm_deltafinal.Rdata",
-  "ala" = "mala_lb_glm_deltafinal.Rdata",
-  "eel" = "mang_lb_glm_deltafinal.RData",
-  "lpm" = "mlpm_lb_glm_deltafinal.Rdata"
+nrow(predtest)
+res <- predtest |>
+  summarize(
+    pred_habitat = sum(pred_habitat, na.rm = TRUE),
+    pred_n = sum(pred_n, na.rm = TRUE),
+    average_density = mean(density, na.rm = TRUE)
+  )
+#  Table Loire Bretagne ----------------
+
+bind_rows(
+  pred$predactu |> 
+    summarize(
+    across(any_of(c("pred_n", "pred_habitat")), ~sum(.x, na.rm = TRUE)),
+    density = mean(density, na.rm = TRUE),
+    ),
+  pred$predallzero |> 
+    summarize(
+    across(any_of(c("pred_n", "pred_habitat")), ~sum(.x, na.rm = TRUE)),
+    density = mean(density, na.rm = TRUE)
+  )
+) |>
+  mutate("dams" = c("Current dams", "No dams)")
+  ) |>
+  relocate("dams", .before = pred_n) |>
+  mutate("Yellow eel (million)" =  pred_n/10^6, 
+         "Habitat(ha)" = pred_habitat/10^4,
+         "Yellow eel density(eel/m2)" = density) |>
+  select(all_of(c("dams",
+                  "Yellow eel (million)",
+                  "Habitat(ha)",
+                  "Yellow eel density(eel/m2)"))) |>
+  mutate(across(where(is.numeric),
+                  ~ format(signif(.x, 3)))) |>
+  kable()
+
+
+# Table per region ----------------
+
+bind_rows(
+  pred$predactu |> 
+    summarize(
+      across(any_of(c("pred_n", "pred_habitat")), ~sum(.x, na.rm = TRUE)),
+      density = mean(density, na.rm = TRUE),
+      .by = emu
+    ) |> mutate(
+      "dams" = "Current dams"
+    ),
+  pred$predallzero |> 
+    summarize(
+      across(any_of(c("pred_n", "pred_habitat")), ~sum(.x, na.rm = TRUE)),
+      density = mean(density, na.rm = TRUE),
+      .by = emu
+    ) |> 
+    mutate(
+      "dams" = "No dams"
+    )
+) |>
+  relocate("dams", .before = pred_n) |>
+ mutate("Yellow eel (million)" =  pred_n/10^6, 
+         "Habitat(ha)" = pred_habitat/10^4,
+         "Yellow eel density(eel/m2)" = density) |>
+  select(all_of(c("dams",
+                  "emu",
+                  "Yellow eel (million)",
+                  "Habitat(ha)",
+                  "Yellow eel density(eel/m2)"))) |>
+  mutate(across(where(is.numeric),
+                  ~ format(signif(.x, 3),
+                         big.mark = " ",
+                         decimal.mark = ".",
+                         scientific = FALSE))) |>
+  kable() |>
+  collapse_rows(columns = 1, valign = "top")
+
+```
+
+```{r }
+#| label: mapprediction
+#| echo: FALSE
+#| eval: TRUE
+#| warning: FALSE
+#| message: FALSE
+ 
+load(file = file.path(
+  ddatawd,
+  paste0("predtest_", params$species, "_", params$year, ".Rdata")
+))
+load(file.path(ddatawd, "rn.Rdata")) # rn
+m_mapview_river(
+  predictions = pred$predactu,
+  rivermap = rn,
+  output = "pred_habitat",
+  dark_mode = "dark"
 )
-load(file.path(ddatawd, model_delta_string))
-model_delta <- get(gsub(".Rdata", "", model_delta_string))
-rm("model_delta_string")
-load(file = file.path(ddatawd, "dam_rios.Rdata"))
-load(file = file.path(ddatawd, "rrp.Rdata")) # predictions
-load(file = file.path(ddatawd, paste0("resinit_", params$species, "_", params$year, ".Rdata")))
-# using predlist = list() will cause the function to run all calculations
-ll <- m_calculate_scenario_zero(resinit,
-  predlist = list(),
-  params,
-  status = list(con = con),
-  habitat_source = "1"
+m_mapview_river(
+  predictions = pred$predactu,
+  rivermap = rn,
+  output = "density",
+  dark_mode = "dark"
 )
-resinit <- ll$resinit
-pred <- ll$pred
-stopifnot("predallzero" %in% names(pred))
-save(pred, file = file.path(ddatawd, paste0("pred_", params$species, "_", params$year, ".Rdata")))
+
+# indiquer que c'est des densites pour 100 m
+m_mapview_river(
+  predictions = pred$predallzero,
+  rivermap = rn,
+  output = "density",
+  dark_mode = "dark"
+)
+
+
+
+# indiquer que c'est des densites pour 100 m
+m_mapview_river(
+  predictions = pred$predactu,
+  rivermap = rn,
+  output = "pred_delta",
+  dark_mode = "dark"
+)
+
 
 
 
