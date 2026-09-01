@@ -3,11 +3,11 @@ tooltip_ouvrages_potentiels <- tagList(
   tags$br(),
   iconv("Ne s'applique qu'à la dévalaison, (DEVALPOMI)", "UTF-8"),
   tags$br(),
-  iconv("Données manquante = 'Oui' :", "UTF-8"),
+  iconv("Données manquante = 'Non' :", "UTF-8"),
   tags$br(),
   iconv("les ouvrages pour lesquels il n'est pas possible d'effectuer un calcul (car les données de diamètre, vitesse de rotation, et débit sont mal renseignées) sont considérés comme ayant une mortalité = 0 .","UTF-8"),
   tags$br(),
-  iconv("Données manquante = 'Non' :", "UTF-8"),
+  iconv("Données manquante = 'Oui' :", "UTF-8"),
   tags$br(),
   iconv("une mortalité moyenne s'applique à l'échelle de l'ouvrage, calculée à partir des mortalités moyennes de l'ensemble des ouvrages du bassin pour chaque débit classé.","UTF-8")
 )
