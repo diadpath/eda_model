@@ -327,9 +327,6 @@ save(predtest, file = file.path(ddatawd,
 
 ```
 
-
-
-
 ```{r }
 #| label: prediction_with_tablenewdata
 #| echo: FALSE
@@ -477,10 +474,6 @@ pred <- ll$pred
 stopifnot("predallzero" %in% names(pred))        
 save(pred, file = file.path(ddatawd,paste0("pred_", params$species,"_", params$year,".Rdata")))
 ```
-
-
-
-
 
 ```{r}
 #| label: tbl-prediction

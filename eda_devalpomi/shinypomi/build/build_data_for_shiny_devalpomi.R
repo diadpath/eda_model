@@ -334,11 +334,14 @@ con <- dbConnect(Postgres(),
                  password = getOption("eda.password")
 )
 
+
 shiny_deval_list <- list()
+#load( 
+#file = str_c("C:/workspace/eda_model/eda_devalpomi/shinypomi/shinydata/", "shiny_deval_list.Rdata"))
 first_run <- TRUE #
 # Currently I've only done Adour
 
-for (species. in c("eel", "sat")) {
+for (species. in c("eel","sat")) {
   shiny_deval_list[[species.]] <- list()
   cat("species :", species., "\n")
   for (basin. in c("Loire-Bretagne")) { #  ...,"Loire-Vendée","Bretagne","Loire-Bretagne")
@@ -357,7 +360,7 @@ for (species. in c("eel", "sat")) {
      query <-
       glue_sql(
         "SELECT idsegment, st_simplify(geom, 1000) as geom FROM dbeel_rivers.rn_rna
-					WHERE seaidsegment IN ({seaidsegment*})",
+					WHERE seaidsegment IN ({seaidsegment.*})",
         .con = con
       )
     bv_layer <- read_sf(con, query = query)
@@ -506,16 +509,8 @@ save(shiny_deval_list, file = str_c("C:/workspace/eda_model/eda_devalpomi/shinyp
 #dbDisconnect(con)
 
 load(file = str_c("C:/workspace/eda_model/eda_devalpomi/shinypomi/shinydata/", "shiny_deval_list1.Rdata"))
-for (species. in c("eel", "sat")) {
-  for (basin. in "Loire-Bretagne") { # ("Loire","Loire-Vendée","Bretagne",
-    bv_layer <- shiny_deval_list[[species.]][[basin.]][["bv_layer"]]
-    bv_layer <- rmapshaper::ms_simplify(bv_layer, keep = 0.01)
-    # saveRDS(bv_layer, file= file.path("C:/workspace/Shiny_results/GT2_data",str_c(basin.,".rds")))
-    shiny_deval_list[[species.]][[basin.]][["bv_layer"]] <- bv_layer
-  }
-} # there is almost no gain in size. The load time is linked to  the number of segments
-save(shiny_deval_list, 
-     file = str_c("C:/workspace/eda_model/eda_devalpomi/shinypomi/shinydata/", "shiny_deval_list.Rdata"))
+
+
 
 # Bv_layer is created during the loading of map method
 # nrow(shiny_deval_list$eel$`Loire-Bretagne`$bv_layer) # 50209 i think it's the vendee basins...

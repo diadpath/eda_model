@@ -602,7 +602,8 @@ turb_rios_eel_without_input <- segment_mortality(turb_rios,
     species="eel")
 
 save(turb_rios_eel_without_input,file=str_c(ddatawd,"turb_rios_eel_without_input_lb.Rdata")) 
-save(default_mortality,file=str_c(ddatawd,"default_mortality_eel_",paste(unique(turb_rios@data$emu[turb_rios@data$seaidsegment %in% select_drain_lb_cv$idsegment]),collapse="_"),".Rdata"))
+save(default_mortality,
+     file=str_c(ddatawd,"default_mortality_eel_",paste(unique(turb_rios@data$emu[turb_rios@data$seaidsegment %in% select_drain_lb_cv$idsegment]),collapse="_"),".Rdata"))
 
 # en utilisant une mortalité par défaut
 
