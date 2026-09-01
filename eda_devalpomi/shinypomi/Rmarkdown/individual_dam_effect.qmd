@@ -526,9 +526,10 @@ save(ll_res, file = file.path(ddatawd, paste0("list_rank_pred_",params$species,"
 
 Using the list produced in the previous dataset, we join all dams with their effect The list is structured as `ll_res$ranki$dataset` - The basin production `ll_res$ranki$delta`
 
-Je comprends pas pourquoi delta est négatif. FR200226 cs_height_10_pco30 11.230582 FR200090 1.483707e+04 1.826522e+04 -3.428150e+03 \> sum(ll_res$rank80$dataset$cs_height_10_pco30)
-[1] 1698670
-> sum(ll_res$rank0$dataset$cs_height_10_pco30) \[1\] 0 \> sum(ll_res$rank0$dams_rios\@data\$cs_height_10_pco30) \[1\] 1772812
+Je comprends pas pourquoi delta est négatif. 
+`FR200226 cs_height_10_pco30 11.230582 FR200090 1.483707e+04 1.826522e+04 -3.428150e+03 \> sum(ll_res$rank80$dataset$cs_height_10_pco30)
+[1] 1698670`
+`> sum(ll_res$rank0$dataset$cs_height_10_pco30) \[1\] 0 \> sum(ll_res$rank0$dams_rios\@data\$cs_height_10_pco30) \[1\] 1772812`
 
 ```{r}
 #| label: summary_indiv_dam_effect
