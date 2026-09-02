@@ -15,33 +15,7 @@ input_discrete_vars <- list(
 #     updateSelectInput(inputId="selectize_migration", selected ="Vilaine")
 # })
 
-# Set up a listener for each discrete that will filter the values to the right list
-# and update the sliders with update_histoslider
-lapply(names(input_discrete_vars), function(var) {
-  # We don't want updates to other variables to then
-  # cause an update to this variable
-  do_update <- reactiveVal(TRUE)
-  # e.g observeEvent(selectize_espece, ...)
-  observeEvent(input[[var]], ignoreInit = TRUE, ignoreNULL = FALSE, {
-    if (var == "selectize_migration" & input$selectize_espece == "sat" & input$selectize_migration != "Constant (salmo)") {
-      #updateSelectInput(session=session, inputId="selectize_migration", selected ="Constant (salmo)")
-      return()
-    }
-    if (var == "selectize_migration" & input$selectize_espece == "eel" & input$selectize_migration == "Constant (salmo)") {
-      # updateSelectInput(session = session, inputId="selectize_migration", selected ="Vilaine")
-      return()
-    }
-    if (!do_update()) return()
-    do_update(FALSE) # while this is running the state of do_update is FALSE
-    on.exit(do_update(TRUE), add = TRUE) 
-    rvdam$op_id_pere <- vector()
-    ldeval <- d_filter_select_input(input,ldeval_origin = shiny_deval_list)
-    # restrict dataset d
-    if (is.null(ldeval)) return()
-    d <- ldeval$tablemortalitydam[d_filter_index(ldeval$tablemortalitydam, input), ] 
-    
-  })
-})
+
 
 # reset button 
 # TO TEST
@@ -76,59 +50,7 @@ lapply(names(input_discrete_vars), function(var) {
 #   )
 # })
 
-# Load data corresponding to selection
 
-list_deval <- reactive({
-  validate(need(!is.null(input$selectize_espece), message = "wait selectize null"))
-  if (input$selectize_espece == "sat") {
-    validate(need(input$selectize_espece == "sat" & input$selectize_migration == "Constant (salmo)",
-      message = "wait"
-    ))
-  }
-  if (input$selectize_espece == "eel") {
-    validate(need(input$selectize_espece == "eel" & input$selectize_migration != "Constant (salmo)",
-      message = "wait"
-    ))
-  }
-  
-  ldeval <- d_filter_select_input(input,ldeval_origin = shiny_deval_list)
-  # restrict dataset according to histosilders
-  # TODO
-  #ldeval$tablemortalitydam <- ldeval$tablemortalitydam[d_filter_index(ldeval$tablemortalitydam, names(input_numeric_vars)), ]
-  validate(need(!is.null(ldeval), message = "combinaison impossible"))
-  ldeval
-  
-})  
-
-list_deval_layer <- reactive({
-  validate(need(!is.null(input$selectize_espece), message = "wait selectize null"))
-  if (input$selectize_espece == "sat" ) {
-    validate(need(input$selectize_espece == "sat" & input$selectize_migration == "Constant (salmo)", 
-                  message = "wait"))
-  }
-  if (input$selectize_espece == "eel") {
-    validate(need(
-      input$selectize_espece == "eel" & (input$selectize_migration == "Vilaine" |
-        input$selectize_migration == "Elorn" |
-        input$selectize_migration == "Touques" |
-        input$selectize_migration == "Loire"),
-      message = "wait"
-    ))
-  }
-  ldevallayer <- d_get_mortdam_layer(
-    ldeval_origin = shiny_deval_list,
-    espece. = input$selectize_espece,
-    basin. = "Loire-Bretagne",
-    repartition. = input$selectize_repartition,
-    migration. = input$selectize_migration,
-    model_missing. = input$selectize_ouvrages_potentiels)
-  ldevallayer$mortouvrage_layer <- ldevallayer$mortouvrage_layer[d_filter_index(ldevallayer$mortouvrage_layer, input), ]
-  ldevallayer
-}) 
-
-summary_vals <- reactive({   
-  summarize_devalpomi(list_deval(), species = input$selectize_espece)
-})
 
 output$value_boxes <- renderUI({
   vals <- summary_vals() # a list
