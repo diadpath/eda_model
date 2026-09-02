@@ -343,7 +343,7 @@ turb_rios <- loaddb(turb_rios)
 # including the riversegment itself.
 # correspond to the segments that have dams (on the first segment (upstream = idsegmentsource) the code of the idsegment on
 # the path to the sea is the same as the idsegmentsource.
-save(turb_rios, file=str_c(ddatawd,"turb_rios_lb_chunk_load.Rdata")) # data is in eda_devalmomi
+# data is in eda_devalmomi
 ```
 
 ## Correct turbine data manually
@@ -351,7 +351,7 @@ save(turb_rios, file=str_c(ddatawd,"turb_rios_lb_chunk_load.Rdata")) # data is i
 ```{r correct_turb, eval=FALSE, echo=TRUE}
 
 #in this chunk we try to do manual corrections of data
-
+load(file=str_c(ddatawd,"turb_rios_lb_chunk_load.Rdata")) 
 table_lb <- readxl::read_xlsx(path="C:/workspace/pdata/devalpomi/data/tableau_mortalite_LB_2018_10_18.xlsx", sheet= "table_lb")
 hpp <- turb_rios@tablehppdbeel
 hpp_turb <- left_join( hpp, turb_rios@tableturbinedbeel, by=c("hpp_id"="turb_hpp_id")) #1109

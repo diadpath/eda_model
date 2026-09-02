@@ -6,6 +6,7 @@ params <- list(server = "distant")
 library("stringr")
 library("RPostgres")
 library("DBI")
+library("yaml")
 if (getUsername() == 'marion.legrand') {
   setwd("D:/Documents/Projets git/eda_model/")
   ddatawd <- "D:/Documents/Projets git/eda_model/eda_devalpomi/data/"
@@ -341,7 +342,7 @@ shiny_deval_list <- list()
 first_run <- TRUE #
 # Currently I've only done Adour
 
-for (species. in c("eel","sat")) {
+for (species. in c("sat")) {
   shiny_deval_list[[species.]] <- list()
   cat("species :", species., "\n")
   for (basin. in c("Loire-Bretagne")) { #  ...,"Loire-Vendée","Bretagne","Loire-Bretagne")
