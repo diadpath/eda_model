@@ -32,7 +32,7 @@ lapply(names(input_discrete_vars), function(var) {
       return()
     }
     if (!do_update()) return()
-    do_update(FALSE)
+    do_update(FALSE) # while this is running the state of do_update is FALSE
     on.exit(do_update(TRUE), add = TRUE) 
     rvdam$op_id_pere <- vector()
     ldeval <- d_filter_select_input(input,ldeval_origin = shiny_deval_list)
