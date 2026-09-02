@@ -197,6 +197,8 @@ output$value_boxes <- renderUI({
 # here list_deval will always be the same, there is no side effect of using summary_vals() so this avoid unnecessary computation
 #bindCache(list_deval(), input$dark_mode)
 output$plotlyeelmig <- renderPlotly({
+  # Without req, when the app first starts, input$species might still be NULL (or empty), 
+  # and code that depends on it can fail. 
   req(input$selectize_migration)
   g <- ggplot(mf, aes(Q, Percentage, fill = loc)) +
     geom_line(aes(color = loc)) +
