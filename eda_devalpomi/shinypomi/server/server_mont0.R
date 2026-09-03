@@ -22,37 +22,31 @@ params <- reactive({
     dam_rios = ifelse(input$selectize_espece =="eel", "dam_rios_p_ang","dam_rios_p_sp"))
 })
 
-vals <- reactive(
-  list(
-  Njuv_actuel= 0,
-  Njuv_scenario= 0,
-  mean_density= 0,
-  mean_density_scenario = 0,
-  mean_gain_density = 0,
-  nb_dam = 0,
-  nb_pass = 0,
-  pourcent_juv="0%",
-  pourcent_passe="0%"))
-# TODO see how to load this dynamically at initialisation
+rerunmontepomi <- reactiveVal(0)
 
-status <- reactiveValues(
-  con = NULL,
-  connectOK = FALSE
-)
-
-
-
-resinit <- reactiveValues()
-resfinal <- reactiveValues()
-
-dam_data <- reactiveVal()
-dam_layer <- reactiveVal()
 list_scenario <- reactiveVal()
+observe({
+  req(!is.null(val_mont()))
+  req(!is.null(predreact()))
+  list_scenario <- list(scenario_0 = list(name = "actuel",
+                                          pred = predreact()$pred$predactu, 
+                                          density = val_mont()$mean_density, 
+                                          pred_n = val_mont()$Njuv_actu),
+                        #pristine is the first scenario tested in server_mont_1
+                        scenario_1 = list(name = "pristine",
+                                          pred = predreact(),
+                                          density = val_mont()$mean_density_scenario, # this is prisine
+                                          pred_n = val_mont()$Njuv_scenario  # this is prisine
+                        )
+  )
+})
+
 finished_subasin_load <- reactiveVal(TRUE)
 # We want to use a pool to handle the connexion from the server.
 
-#predreact <- reactiveVal()
-predreact <- reactive({
+predreact <- reactiveVal()
+observe({
+  rerunmontepomi() # dependency, triggers the re-evaluation of the code
   validate(need(input$nav == "montepomi", message = "Wait for montepomi"))
   validate(need(!is.null(input$selectize_espece), message = "wait selectize_espece null"))
   validate(need(!is.null(params()), message = "initialisation"))
@@ -69,7 +63,7 @@ predreact <- reactive({
     # dataset est le jeu de données des valeurs par segment hydrographique.
     # Il contient les cumuls de hauteurs sélectionnés dans les modèles.
     # Il est généré par test_shiny_server_sp.qmd
-    
+    resinit <- list()
     resinit$dataset <- dataset
     resinit$dam_rioss <- dam_rios
     # dam_rios est un object de classe BaseEdaRiosRiversegmentsDam avec l'ensemble
@@ -101,101 +95,44 @@ predreact <- reactive({
     resinit$dam_rioss <- dam_rios
     notify_info(sprintf("Calcul cumuls ouvrage pour : %s", par$sous_bassin))
     predreact <- m_calculate_scenario_zero(dam_rios, 
-                                    predreact(),
-                                    par, 
-                                    status,
-                                    habitat_source = "1")
+                                           predreact(),
+                                           par, 
+                                           status,
+                                           habitat_source = "1")
     # uses fn_dataset_model_basin_scenario to restrict to the subbasin
     finished_subasin_load(TRUE)
     hide_spinner()
   } # end else 
-  predreact
-  })
+  predreact(predreact)
+})
 
 
 
-
-# TODO rename consistently 
-vals <- reactive({
+val_mont <- reactiveVal()
+#  the change in val_mont is triggered by the change of predreact()
+observe({
   validate(need(input$nav == "montepomi", message = "Wait for montepomi"))
-  validate(need(!is.null(dam_layer()), "initialisation"))
-  validate(need(!is.null(predreact()), "initialisation"))
-  m_calculate_values_for_box(predactu = predreact()$pred$predactu, 
-                                   predscenario = predreact()$pred$predallzero,
-                                   dam_layer = dam_layer())
+  val_mont <- m_calculate_values_for_box(predactu = predreact()$pred$predactu, 
+                                         predscenario = predreact()$pred$predallzero,
+                                         dam_layer = layer_data()$dam_layer)
+  val_mont(val_mont)
 })
 
 
-load_database <- function(serveur_postgres, status) {	
-  # Define pool handler by pool on global level
-  # Options for setting up the connexion
-  # browser()
-  if (serveur_postgres == "localhost") {
-    options(
-      eda.dbname = cred$dbnameeda,
-      eda.host = cred$hostlocal,
-      eda.password = cred$passwordlocal,
-      eda.user = cred$userlocal,
-      eda.port = 5432
-    )
-  } else {
-    if (!exists("mainpass")) stop("mainpass must be provided, configure R at startup")
-    # test connexion to server
-    test_server <- function(host) {
-      status <- system2("ping", args = host, stdout = FALSE, stderr = FALSE)
-      return(status == 0)
-    }
-    chosen_host <- decrypt_string(cred$hostdistant, mainpass)
-    
-    if (test_server(chosen_host)) {
-      options(
-        eda.dbname = cred$dbnameeda,
-        eda.host = chosen_host,
-        eda.password = decrypt_string(cred$passworddistant, mainpass),
-        eda.user = decrypt_string(cred$userdistant, mainpass),
-        eda.port = cred$port
-      )
-    } else {
-      stop(paste("No ping to server :", chosen_host))
-    } 
+# the change in layer_data is triggered by the change of predreact()
 
-  } 
-  con <- pool::dbPool(
-    drv = RPostgres::Postgres(),
-    dbname = getOption("eda.dbname"),
-    host = getOption("eda.host"),
-    port = getOption("eda.port"),
-    user = getOption("eda.user"),
-    password = getOption("eda.password"),
-    bigint = "integer",
-    minSize = 0,
-    maxSize = 2
-  )
-  t <- tryCatch(
-    {
-      dbGetQuery(con, "select idsegment from france.rn limit 1")
-    },
-    error = function(e) "connexion error"
-  )
-  if (t == "connexion error") {
-    textoutput <- paste("Connexion error")
-    status$con <- NULL
-    status$connectOK <- FALSE
-  } else {
-    status$con <- con
-    status$connectOK <- dbGetInfo(con)$valid
-  }
-}
-
-load_database(serveur_postgres, status)
-
-output$text_output_dbconnexion <- renderText({
-  if (status$connectOK) {
-    return("Connecté")
-  } else {
-    return("Probleme de connexion")
-  }
+layer_data <- reactiveVal()
+# create layer_data, with is a list containing dam_data, and dam_layer
+observe({
+  layer_data(m_create_layer_data(.result_per_dam = result_per_dam_sp[[params()$species]],
+                                    .dam_rios_shp = dam_rios_shp,
+                                    .params = params(),
+                                    predreact()))
 })
+
+
+
+
 
 
 

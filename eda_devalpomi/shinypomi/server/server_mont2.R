@@ -52,9 +52,9 @@ output$textoutput_table_name <- renderText({
 
 # reactive to changes in dam_layer
 output$carte_ouvrage_select <- renderLeaflet({
-  req(!is.null(dam_layer()))
+  req(!is.null(layer_data()$dam_layer))
   req(finished_subasin_load())
-  m1 <- m_mapview_dam(dam_layer(),
+  m1 <- m_mapview_dam(layer_data()$dam_layer,
     dark_mode = input$dark_mode,
     dam_mode = "cluster"
   )
@@ -72,7 +72,7 @@ output$carte_ouvrage_select <- renderLeaflet({
 observeEvent(input$carte_ouvrage_select_marker_click, {
   click <- input$carte_ouvrage_select_marker_click
   selected_point <- subset(
-    dam_data()[, c("id", "id_original", "op_placename", "po_obstruction_height", "po_presence_pass", "ouvrage_aval", "supprime_ligne")],
+    layer_data()$dam_data[, c("id", "id_original", "op_placename", "po_obstruction_height", "po_presence_pass", "ouvrage_aval", "supprime_ligne")],
     id == click$id
   )
   if (nrow(selected_point) > 0) {
@@ -162,9 +162,6 @@ output$tableau_ouvrage_select <- renderDT(
   },
   server = TRUE
 )
-
-
-
 
 
 # Update ouvrage_aval column
@@ -279,7 +276,7 @@ observeEvent(
   },
   handlerExpr = {
     selected_dam(data.frame(
-      dam_data()[0, ]
+      layer_data()$dam_data[0, ]
     ))
     showNotification("Tableau nettoyé!", type = "message")
   }
@@ -300,7 +297,7 @@ observeEvent(
       )
     } else {
       id_original_aval <- select_downstream_dam(pred = predreact(), ouv_id = ouv_id)
-      selected_dam_new <- dam_data()[, c("id", "id_original", "op_placename", "po_obstruction_height", "po_presence_pass", "ouvrage_aval", "supprime_ligne")] |>
+      selected_dam_new <- layer_data()$dam_data[, c("id", "id_original", "op_placename", "po_obstruction_height", "po_presence_pass", "ouvrage_aval", "supprime_ligne")] |>
         filter(id_original %in% id_original_aval)
       sel <- selected_dam()
       selected_dam_new <- anti_join(selected_dam_new, sel, by = "id_original")
@@ -374,12 +371,12 @@ observeEvent(input$button_mont2_calcul, {
     .params = isolate(params()),
     pred = predscenario
   )
-  vals <- m_calculate_values_for_box(
+  val_mont <- m_calculate_values_for_box(
     predactu = predscenario$pred$predactu,
     predscenario = predscenario$pred$predscenario,
-    dam_layer = dam_layer()
+    dam_layer = layer_data()$dam_layer
   )
-  if (vals$mean_gain_density_digits == 0) {
+  if (val_mont$mean_gain_density_digits == 0) {
     showNotification("Il n'y a pas de différence avec le scenario actuel, avez vous changé des hauteurs ou des passes ?",
       type = "warning"
     )
@@ -398,8 +395,8 @@ observeEvent(input$button_mont2_calcul, {
     list(
       name = isolate(input$input_table_name),
       pred = predscenario$pred,
-      density = vals$mean_density_scenario,
-      pred_n = vals$Njuv_scenario
+      density = val_mont$mean_density_scenario,
+      pred_n = val_mont$Njuv_scenario
     )
   # Put it back in the reactive variable.
   list_scenario(list_scenario_temp)
@@ -419,7 +416,7 @@ observeEvent(input$button_mont2_calcul, {
     )
 
     m2 <- m_mapview_dam(
-      layer. = dam_layer(),
+      layer. = layer_data()$dam_layer,
       dark_mode = input$dark_mode,
       dam_mode = input$select_dam_mode_mont2,
       tab_scenario = sel

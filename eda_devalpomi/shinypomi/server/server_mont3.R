@@ -81,12 +81,12 @@ observeEvent(input$bouton_gen_rapport_mont3, {
       pred = predscenario
     )
     
-    vals <- m_calculate_values_for_box(
+    val_mont <- m_calculate_values_for_box(
       predactu = predscenario$pred$predactu,
       predscenario = predscenario$pred$predscenario,
-      dam_layer = dam_layer()
+      dam_layer = layer_data()$dam_layer
     )
-    if (vals$mean_gain_density_digits == 0) {
+    if (val_mont$mean_gain_density_digits == 0) {
       showNotification("Il n'y a pas de différence avec le scenario actuel, avez vous changé des hauteurs ou des passes ?",
                        type = "warning"
       )
@@ -101,8 +101,8 @@ observeEvent(input$bouton_gen_rapport_mont3, {
       list(
         name = scen,
         pred = predscenario$pred$predscenario,
-        density = vals$mean_density_scenario,
-        pred_n = vals$Njuv_scenario,
+        density = val_mont$mean_density_scenario,
+        pred_n = val_mont$Njuv_scenario,
         tabscenario = sel,
         layer_data = layer_data
       )
@@ -115,8 +115,8 @@ observeEvent(input$bouton_gen_rapport_mont3, {
   # crée un environnement pour stocker les variables à passser au markdown principal
   render_env = new.env()
   render_env$list_scenario <- list_scenario() # Cette liste contient tous les scenarios et leurs résultats
-  render_env$dam_data <- dam_data()
-  render_env$dam_layer <- dam_layer()
+  render_env$dam_data <- layer_data()$dam_data
+  render_env$dam_layer <- layer_data()$dam_layer
   render_env$dark_mode <- params()$dark_mode # passed to Rmd via params.
   render_env$rn <- rn
   render_env$resinit <- predreact()$resinit

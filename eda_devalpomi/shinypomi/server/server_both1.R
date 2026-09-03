@@ -14,23 +14,25 @@ input_discrete_vars <- list(
 lapply(names(input_discrete_vars), function(var) {
   # We don't want updates to other variables to then
   # cause an update to this variable
-  do_update <- reactiveVal(TRUE)
   # e.g observeEvent(selectize_espece, ...)
-  observeEvent(input[[var]], ignoreInit = TRUE, ignoreNULL = FALSE, {
-    par <- params()
+  observeEvent(input[[var]], 
+               ignoreInit = ifelse(var == "selectize_espece",FALSE, TRUE), 
+               #  the code is triggered for all var, but run once at init for just selectize_espece
+               #  otherwise it's run several time one for all selectize...
+               ignoreNULL = FALSE, {
     # TODO #85
     if (var == "selectize_migration" & input$selectize_espece == "sat" & input$selectize_migration != "Constant (salmo)") {
-      #updateSelectInput(session=session, inputId="selectize_migration", selected ="Constant (salmo)")
+      updateSelectInput(session = session, 
+                        inputId = "selectize_migration", 
+                        selected = "Constant (salmo)")
       return()
     }
     if (var == "selectize_migration" & input$selectize_espece == "eel" & input$selectize_migration == "Constant (salmo)") {
-      # updateSelectInput(session = session, inputId="selectize_migration", selected ="Vilaine")
+      updateSelectInput(session = session, 
+                        inputId = "selectize_migration", 
+                        selected = "Vilaine")
       return()
     }
-    if (!do_update()) return()
-    do_update(FALSE) # while this is running the state of do_update is FALSE
-    on.exit(do_update(TRUE), add = TRUE) 
-    
     if (input$nav == "devalpomi") {
       
     rvdam$op_id_pere <- vector()
@@ -39,27 +41,89 @@ lapply(names(input_discrete_vars), function(var) {
     if (is.null(ldeval)) return()
     d <- ldeval$tablemortalitydam[d_filter_index(ldeval$tablemortalitydam, input), ] 
     } else { #input$nav == "montepomi"
-  
-      if (is.null(result_per_dam_sp[[par$species]])) stop(sprintf("You need to run the assessement of individual dam effect for %s,
-                                                                  run Rmarkdown/individual_dam_effect.qmd for this species", par$species))
-      layer_data <- m_create_layer_data(.result_per_dam = result_per_dam_sp[[par$species]],
-                                        .dam_rios_shp = dam_rios_shp,
-                                        .params = par,
-                                        predreact())
-      dam_layer(layer_data$dam_layer)
-      dam_data(layer_data$dam_data)
       
-      list_scenario(list(scenario_0 = list(name = "actuel",
-                                           pred = predreact()$pred$predactu, 
-                                           density = vals$mean_density, 
-                                           pred_n = vals$Njuv_actu),
-                         #pristine is the first scenario tested in server_mont_1
-                         scenario_1 = list(name= "pristine",
-                                           pred = predreact(),
-                                           density = vals$mean_density_scenario, # this is prisine
-                                           pred_n = vals$Njuv_scenario  # this is prisine
-                         ))) 
+      if (is.null(result_per_dam_sp[[params()$species]])) stop(sprintf("You need to run the assessement of individual dam effect for %s,
+                                                                  run Rmarkdown/individual_dam_effect.qmd for this species", params()$species))
+      rerunmontepomi(rerunmontepomi() + 1) # this will cause predreact() to refresh
+      #below the calculation of val_mont is triggered by the change in  predreact()
       
     }
   })
+})
+
+
+status <- reactiveValues(
+  con = NULL,
+  connectOK = FALSE
+)
+
+load_database <- function(serveur_postgres, status) {	
+  # Define pool handler by pool on global level
+  # Options for setting up the connexion
+  # browser()
+  if (serveur_postgres == "localhost") {
+    options(
+      eda.dbname = cred$dbnameeda,
+      eda.host = cred$hostlocal,
+      eda.password = cred$passwordlocal,
+      eda.user = cred$userlocal,
+      eda.port = 5432
+    )
+  } else {
+    if (!exists("mainpass")) stop("mainpass must be provided, configure R at startup")
+    # test connexion to server
+    test_server <- function(host) {
+      status <- system2("ping", args = host, stdout = FALSE, stderr = FALSE)
+      return(status == 0)
+    }
+    chosen_host <- decrypt_string(cred$hostdistant, mainpass)
+    
+    if (test_server(chosen_host)) {
+      options(
+        eda.dbname = cred$dbnameeda,
+        eda.host = chosen_host,
+        eda.password = decrypt_string(cred$passworddistant, mainpass),
+        eda.user = decrypt_string(cred$userdistant, mainpass),
+        eda.port = cred$port
+      )
+    } else {
+      stop(paste("No ping to server :", chosen_host))
+    } 
+    
+  } 
+  con <- pool::dbPool(
+    drv = RPostgres::Postgres(),
+    dbname = getOption("eda.dbname"),
+    host = getOption("eda.host"),
+    port = getOption("eda.port"),
+    user = getOption("eda.user"),
+    password = getOption("eda.password"),
+    bigint = "integer",
+    minSize = 0,
+    maxSize = 2
+  )
+  t <- tryCatch(
+    {
+      dbGetQuery(con, "select idsegment from france.rn limit 1")
+    },
+    error = function(e) "connexion error"
+  )
+  if (t == "connexion error") {
+    textoutput <- paste("Connexion error")
+    status$con <- NULL
+    status$connectOK <- FALSE
+  } else {
+    status$con <- con
+    status$connectOK <- dbGetInfo(con)$valid
+  }
+}
+
+load_database(serveur_postgres, status)
+
+output$text_output_dbconnexion <- renderText({
+  if (status$connectOK) {
+    return("Connecté")
+  } else {
+    return("Probleme de connexion")
+  }
 })

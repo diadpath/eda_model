@@ -39,5 +39,5 @@ m_create_layer_data <- function(.result_per_dam, .dam_rios_shp, .params, pred){
     select( -hpred, -googlemapscoods, -source_h_chute) |>
     mutate(ouvrage_aval = FALSE, supprime_ligne = FALSE)
   
-  return(list("dam_layer" = dam_layer, "dam_data" = dam_data, resinitwithpop_gain=pred$resinit))
+  return(list("dam_layer" = dam_layer, "dam_data" = dam_data, "resinitwithpop_gain"=pred$resinit))
 }

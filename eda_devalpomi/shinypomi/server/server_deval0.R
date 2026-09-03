@@ -57,8 +57,8 @@ list_deval_layer <- reactive({
   ldevallayer
 }) 
 
-#reactive values for summary
-summary_vals <- reactive({ 
+#reactive values for summary devalpomi
+val_deval <- reactive({ 
   validate(need(input$nav == "devalpomi", message = "Wait for devalpomi"))
   summarize_devalpomi(list_deval(), species = input$selectize_espece)
 })
