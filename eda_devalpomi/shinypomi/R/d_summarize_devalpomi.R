@@ -43,9 +43,9 @@ summarize_devalpomi <- function(ldeval,species){
   cat(
       str_c(
           "Average mortality rate (within turbines only) for fish passing in the turbines =",              
-          ifelse(species=="eel",
-              round(mean(ldeval$tablemortalitydam$mortality_eel,na.rm = TRUE),2),
-              round(mean(ldeval$tablemortalitydam$mortality_smolt,na.rm = TRUE),2)                  
+          ifelse(species == "eel",
+              round(mean(ldeval$tablemortalitydam$mortality_eel, na.rm = TRUE), 2),
+              round(mean(ldeval$tablemortalitydam$mortality_smolt, na.rm = TRUE), 2)                  
           ),
           "\n"
       )
@@ -54,11 +54,11 @@ summarize_devalpomi <- function(ldeval,species){
   cat(
       str_c(
           "Average mortality rate (within turbines only and non zero values) for fish passing in the turbines =",
-          ifelse(species=="eel",
+          ifelse(species == "eel",
               round(mean(ldeval$tablemortalitydam$mortality_eel[ldeval$tablemortalitydam$mortality_eel > 0 &
-                              !is.na(ldeval$tablemortalitydam$mortality_eel)], na.rm =TRUE), 2),
+                              !is.na(ldeval$tablemortalitydam$mortality_eel)], na.rm = TRUE), 2),
               round(mean(ldeval$tablemortalitydam$mortality_smolt[ldeval$tablemortalitydam$mortality_smolt > 0 &
-                              !is.na(ldeval$tablemortalitydam$mortality_smolt)], na.rm =TRUE), 2)
+                              !is.na(ldeval$tablemortalitydam$mortality_smolt)], na.rm = TRUE), 2)
           ),
           "\n")
   
