@@ -12,7 +12,7 @@ m_create_dam_layer <- function(dam_rios_sub.,  dam_rios_shp., params., pop_gain 
     st_transform(crs = 4326) |>
     select(-idsegment) |>
     inner_join(filter(dam_rios_sub.@datadam,is_latest_period), by = join_by(op_id)) |>
-    filter(!duplicated(ob_id))|> # BUG I DON'T UNDERSTAND WHY
+    filter(!duplicated(ob_id)) |> # BUG I DON'T UNDERSTAND WHY
     # note : dam_rios has been filtered on data in test_shiny_server.qmd but not for datadam.
     # here I only select the latest version, that might need to be changed if we want to
     # display the history of the dam.
@@ -23,7 +23,7 @@ m_create_dam_layer <- function(dam_rios_sub.,  dam_rios_shp., params., pop_gain 
       by = join_by(ob_id)
     ) 
   layer$id <- seq_len(nrow(layer))
-  if (pop_gain){
+  if (pop_gain) {
     layer <- layer |>
       select(
         id,

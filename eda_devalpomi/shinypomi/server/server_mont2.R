@@ -315,11 +315,18 @@ observeEvent(input$button_mont2_zero, {
   selected_dam(sel)
 })
 
+rerunscenario <- reactiveVal(0)
+
 observeEvent(input$button_mont2_calcul, {
+  rerunscenario(rerunscenario() + 1)
+})
+
+observe({
+  rerunscenario()
   sel <- selected_dam()
   if (!nrow(sel) > 0) {
     showNotification("Une sélection des ouvrages par click sur la carte ou chargement d'un scénario est nécessaire",
-      type = "error"
+                     type = "error"
     )
   }
   req(finished_subasin_load())
@@ -330,18 +337,18 @@ observeEvent(input$button_mont2_calcul, {
   #  # there is a reactive issue there, predreact needs to be that of subbasin
   if (ncol(sel) == 1) {
     showNotification("Format de données du tableau corrompu, vérifier le tableau lors du chargement.",
-      type = "error"
+                     type = "error"
     )
   }
   validate(need(ncol(sel) != 1, "Format de données du tableau corrompu, vérifier le tableau lors du chargement."))
   if (params()$sous_bassin != predreact()$basin) {
     showNotification("Attention le bassin a été changé, recharger le bassin",
-      type = "error"
+                     type = "error"
     )
   }
   validate(need(params()$sous_bassin == predreact()$basin, "Attention le bassin a été changé, recharger le bassin"))
-
-  show_spinner()
+  
+  
   # test que tous les ouvrages du tableau appartiennent au sous-bassin
   if (!all(sel$id_original %in% predreact()$resinit$dam_rioss@datadam$id_original)) {
     fautifs <- sel$id_original[!sel$id_original %in% predreact()$resinit$dam_rioss@datadam$id_original]
@@ -349,40 +356,29 @@ observeEvent(input$button_mont2_calcul, {
     basins_id <- match(params()$sous_bassin, ui_mont_listbasins)
     basins_names <- paste(names(ui_mont_listbasins[basins_id]), collapse = " ,")
     showNotification(sprintf("Les ouvrages %s ne sont pas sur le bassin %s", fautifs, basins_names),
-      type = "error"
+                     type = "error"
     )
   }
-
+  show_spinner()
   predscenario <- m_calculate_scenario(
     dam_rios = dam_rios,
     predlist = predreact(),
     params = isolate(params()),
     status,
-    tab_scenario = sel,
+    tab_scenario = selected_dam(),
     name_scenario = isolate(input$input_table_name)
   )
 
   #  A list with predallzero, predactu and predscenario
   #  Layer data is calculated with resinit so dam_layer will be created using resinit
   predreact(predscenario) # replace the reactive dataset with the current scenario
-  layer_data <- m_create_layer_data(
-    .result_per_dam = result_per_dam_sp[[par$species]],
-    .dam_rios_shp = dam_rios_shp,
-    .params = isolate(params()),
-    pred = predscenario
-  )
-  val_mont <- m_calculate_values_for_box(
-    predactu = predscenario$pred$predactu,
-    predscenario = predscenario$pred$predscenario,
-    dam_layer = layer_data()$dam_layer
-  )
-  if (val_mont$mean_gain_density_digits == 0) {
+  # layer_data and val_mont will be triggered as reactive after change in predreact() #78 rework server part
+ 
+  if (val_mont()$mean_gain_density_digits == 0) {
     showNotification("Il n'y a pas de différence avec le scenario actuel, avez vous changé des hauteurs ou des passes ?",
       type = "warning"
     )
   }
-
-
   list_scenario_temp <- list_scenario() # the initial values are filled in server_mont1 otherwise each scenario tested adds a new one
   # check here that the ba
   numero_scenario <- as.numeric(gsub("scenario_", "", names(list_scenario_temp)[length(names(list_scenario_temp))])) + 1 # just adds 1
@@ -395,14 +391,15 @@ observeEvent(input$button_mont2_calcul, {
     list(
       name = isolate(input$input_table_name),
       pred = predscenario$pred,
-      density = val_mont$mean_density_scenario,
-      pred_n = val_mont$Njuv_scenario
+      density = val_mont()$mean_density_scenario,
+      pred_n = val_mont()$Njuv_scenario
     )
   # Put it back in the reactive variable.
   list_scenario(list_scenario_temp)
   hide_spinner()
+})
 
-  output$carte_bassin_gain <- renderLeaflet({
+output$carte_bassin_gain <- renderLeaflet({
     req(finished_subasin_load())
     validate(need(input$selectize_bassin != "", "Choisir un bassin"))
     validate(need(!is.null(predreact()$pred$predscenario), "Appuyez sur le bouton calcul"))
@@ -424,10 +421,10 @@ observeEvent(input$button_mont2_calcul, {
 
     m3 <- m1 + m2
     if (input$affiche_ouvrage_mont2) m3@map else m1@map
-  })
+})
 
 
-  output$plotly_gain <- renderPlotly({
+output$plotly_gain <- renderPlotly({
     validate(need(input$selectize_bassin != "", "Choisir un bassin"))
     validate(need(!is.null(list_scenario()$scenario_2), "Appuyez sur le bouton calcul"))
     # va chercher le dernier scenario
@@ -439,5 +436,5 @@ observeEvent(input$button_mont2_calcul, {
     )
     scenario$name <- factor(scenario$name, levels = scenario$name[order(scenario$number, decreasing = TRUE)])
     plotly_gain(scenario, title = sprintf("Scenario %s", scenario$name[3]), color = I(PRIMARY), dark_mode = input$dark_mode)
-  })
 })
+

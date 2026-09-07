@@ -24,11 +24,13 @@ params <- reactive({
 
 rerunmontepomi <- reactiveVal(0)
 
+# this part is initiated for server mont2
+# Currently there is the "actuel" scenario and the pristine one
 list_scenario <- reactiveVal()
 observe({
   req(!is.null(val_mont()))
   req(!is.null(predreact()))
-  list_scenario <- list(scenario_0 = list(name = "actuel",
+  list_scenario <- list(scenario_0 = list(name = "current",
                                           pred = predreact()$pred$predactu, 
                                           density = val_mont()$mean_density, 
                                           pred_n = val_mont()$Njuv_actu),
@@ -92,6 +94,7 @@ observe({
     finished_subasin_load(FALSE)
     # running with current dams
     # resinit is reset to the whole basin
+    resinit <- list()
     resinit$dam_rioss <- dam_rios
     notify_info(sprintf("Calcul cumuls ouvrage pour : %s", par$sous_bassin))
     predreact <- m_calculate_scenario_zero(dam_rios, 
@@ -123,6 +126,7 @@ observe({
 
 layer_data <- reactiveVal()
 # create layer_data, with is a list containing dam_data, and dam_layer
+# # this one will change with the content of predreact()
 observe({
   layer_data(m_create_layer_data(.result_per_dam = result_per_dam_sp[[params()$species]],
                                     .dam_rios_shp = dam_rios_shp,

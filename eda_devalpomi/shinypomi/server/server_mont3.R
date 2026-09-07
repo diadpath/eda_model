@@ -74,18 +74,8 @@ observeEvent(input$bouton_gen_rapport_mont3, {
     #  Layer data is calculated with resinit so dam_layer will be created using resinit
     predreact(predscenario) # replace the reactive dataset with the current scenario
     
-    layer_data <- m_create_layer_data(
-      .result_per_dam = result_per_dam_sp[[par$species]],
-      .dam_rios_shp = dam_rios_shp,
-      .params = isolate(params()),
-      pred = predscenario
-    )
     
-    val_mont <- m_calculate_values_for_box(
-      predactu = predscenario$pred$predactu,
-      predscenario = predscenario$pred$predscenario,
-      dam_layer = layer_data()$dam_layer
-    )
+ 
     if (val_mont$mean_gain_density_digits == 0) {
       showNotification("Il n'y a pas de différence avec le scenario actuel, avez vous changé des hauteurs ou des passes ?",
                        type = "warning"

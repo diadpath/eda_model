@@ -23,7 +23,7 @@ m_mapview_river(
         left_join(resinit$dataset |> select(idsegment, presencesaumon), by = join_by(idsegment)) |>
         filter(presencesaumon != 0),
     rivermap = rn ,
-    output = case_when(scenario$name== "actuel" ~ "density", 
+    output = case_when(scenario$name== "current" ~ "density", 
                        scenario$name== "pristine" ~ "density",
                        .default = "delta_density" ),
     dark_mode = params$dark_mode) 
