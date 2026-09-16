@@ -415,8 +415,10 @@ observeEvent(
 
 output$carte_bassin_gain <- renderLeaflet({
   req(finished_subasin_load())
+  req(input$tabsetpanel_montepomi == "Scenarios")
   validate(need(input$selectize_bassin != "", "Choisir un bassin"))
   validate(need(!is.null(predreact()$pred$predscenario), "Appuyez sur le bouton calcul"))
+  validate(need(!is.null(selected_dam()), "Init"))
   m1 <- m_mapview_river(
     predictions = predreact()$pred$predscenario |>
       filter(presencesaumon != 0),
@@ -424,7 +426,6 @@ output$carte_bassin_gain <- renderLeaflet({
     output = input$select_prod_type_mont2,
     dark_mode = input$dark_mode
   )
-  
   m2 <- m_mapview_dam(
     layer. = layer_data()$dam_layer,
     dark_mode = input$dark_mode,
@@ -438,6 +439,7 @@ output$carte_bassin_gain <- renderLeaflet({
 
 
 output$plotly_gain <- renderPlotly({
+  req(input$tabsetpanel_montepomi == "Scenarios")
   validate(need(input$selectize_bassin != "", "Choisir un bassin"))
   validate(need(!is.null(list_scenario()$scenario_2), "Appuyez sur le bouton calcul"))
   # va chercher le dernier scenario

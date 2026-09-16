@@ -13,7 +13,7 @@
     
     dark_mode <- match.arg(dark_mode)
     dam_mode <- match.arg(dam_mode)
-    if (!is.null(tab_scenario) & dam_mode == "individual_dam_effect") stop("provide a tab_scenario (selected_dam()) if dam_mode = scenario")
+    if (is.null(tab_scenario) & dam_mode == "sceneario") stop("provide a tab_scenario (selected_dam()) if dam_mode = scenario")
     radius <- dam_mode == "individual_dam_effect"
     layer <- layer.
     if (radius & !"pop_gain" %in% colnames(layer)) {
