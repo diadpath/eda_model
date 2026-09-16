@@ -8,28 +8,18 @@ if (!dir.exists(folder_save_root)) stop(sprintf("dir %s% n'est pas crée"))
 
 # print the folder name below the input
 
+input_basin_name <- reactiveVal()
+
+# when input_selectize_bassin is clicked, the name of the basin used for the folder is updated
 observeEvent(
   eventExpr = input$selectize_bassin,
   handlerExpr = {
-    updateTextInput(
-      inputId ="input_folder_name",
-      label = "Bassin",
-      value = names(ui_mont_listbasins[input$selectize_bassin == ui_mont_listbasins]),
-      placeholder = NULL
-    )
-  }  
-)
-output$textoutput_folder_name <- renderText({
-  input$input_folder_name
-})
-
-observeEvent(
-  eventExpr = input$input_folder_name,
-  handlerExpr = {
-    if (!file.exists(file.path(folder_save_root, input$input_folder_name))) {
-      dir.create(file.path(folder_save_root, input$input_folder_name), showWarnings = FALSE)
-    }
-  }
+    input_basin_name(names(ui_mont_listbasins[input$selectize_bassin == ui_mont_listbasins]))
+    if (!file.exists(file.path(folder_save_root, input_basin_name()))) {
+      dir.create(file.path(folder_save_root, input_basin_name()), showWarnings = FALSE)
+    } 
+  },
+  ignoreInit = TRUE
 )
 
 
@@ -37,9 +27,9 @@ observeEvent(
 # reactive, loads the file in folder_save_root
 files_mont2 <- reactive({
   input$save_btn_mont2
-  return(list.files(file.path(folder_save_root, input$input_folder_name),
-    pattern = "*\\.csv",
-    full.names = FALSE
+  return(list.files(file.path(folder_save_root, input_basin_name()),
+                    pattern = "*\\.csv",
+                    full.names = FALSE
   ))
 })
 
@@ -55,8 +45,8 @@ output$carte_ouvrage_select <- renderLeaflet({
   req(!is.null(layer_data()$dam_layer))
   req(finished_subasin_load())
   m1 <- m_mapview_dam(layer_data()$dam_layer,
-    dark_mode = input$dark_mode,
-    dam_mode = "cluster"
+                      dark_mode = input$dark_mode,
+                      dam_mode = "cluster"
   )
   m2 <- m_mapview_river(
     predictions = predreact()$pred$predactu,
@@ -216,15 +206,15 @@ observeEvent(input$tableau_ouvrage_select_cell_edit, {
 
 # Save selected dam to a file
 observeEvent(input$save_btn_mont2, {
-  if (input$input_table_name == "" | input$input_folder_name == "") {
+  if (input$input_table_name == "" | input_basin_name() == "") {
     showNotification("Il faut sélectionner le dossier et le fichier",
-      type = "error"
+                     type = "error"
     )
   } else {
-    file_path <- paste0(file.path(folder_save_root, input$input_folder_name, input$input_table_name), ".csv")
+    file_path <- paste0(file.path(folder_save_root, input_basin_name(), input$input_table_name), ".csv")
     write.csv(selected_dam(),
-      file = file_path,
-      row.names = FALSE
+              file = file_path,
+              row.names = FALSE
     )
     showNotification("Enregistrement réussi!", type = "message")
   }
@@ -234,9 +224,9 @@ observeEvent(input$save_btn_mont2, {
 observe({
   if (length(files_mont2()) > 0) {
     updateSelectInput(session, "input_load_file_mont2",
-      label = "Chargement du fichier:",
-      choices = files_mont2(),
-      selected = tail(files_mont2(), 1)
+                      label = "Chargement du fichier:",
+                      choices = files_mont2(),
+                      selected = tail(files_mont2(), 1)
     )
     updateSelectInput(session, "selectize_choix_scenario_mont3",
                       label = "Choix des scenarios",
@@ -251,16 +241,22 @@ observe({
 observeEvent(
   input$load_btn_mont2,
   {
-    if (input$input_folder_name == "") {
-      showNotification("Il faut sélectionner le folder",
-        type = "error"
+    if (input_basin_name() == "") {
+      showNotification("Attention vous n'avez pas selectionné de sous-bassin",
+                       type = "warning"
       )
     } else {
-      file_path <- file.path(folder_save_root, input$input_folder_name, input$input_load_file_mont2)
+      file_path <- file.path(folder_save_root, input_basin_name(), input$input_load_file_mont2)
       if (file.exists(file_path)) {
         new_dams <- read.csv(file_path)
         selected_dam(new_dams)
         showNotification("Chargement réussi!", type = "message")
+        updateTextInput(
+          inputId = "input_table_name",
+          label = "Nom du tableau (chargé)",
+          value = tools::file_path_sans_ext(input$input_load_file_mont2),
+          placeholder = NULL
+        )
       } else {
         showNotification("Fichier sélectionné introuvable!", type = "error")
       }
@@ -293,7 +289,7 @@ observeEvent(
     ouv_id <- selected_dam()[selected_dam()$ouvrage_aval, "id_original"]
     if (length(ouv_id) == 0) {
       showNotification("Il faut sélectionner avoir au moins un ouvrage coché pour la colonne ouvrage aval",
-        type = "warning"
+                       type = "warning"
       )
     } else {
       id_original_aval <- select_downstream_dam(pred = predreact(), ouv_id = ouv_id)
@@ -315,126 +311,141 @@ observeEvent(input$button_mont2_zero, {
   selected_dam(sel)
 })
 
-rerunscenario <- reactiveVal(0)
+observeEvent(
+  eventExpr = {
+    input$button_mont2_calcul
+  },
+  ignoreInit = TRUE,
+  handlerExpr = {
+    req(input$tabsetpanel_montepomi == "Scenarios")
+    req(finished_subasin_load())
+    sel <- selected_dam()
+    if (!nrow(sel) > 0) {
+      showNotification("Une sélection des ouvrages par click sur la carte ou chargement d'un scénario est nécessaire",
+                       type = "error"
+      )
+    }
+    
+    # Uses m_calculate_scenario, a different version from m_calculate_scenario_zero which only calculates the scenario with changes in current dams.
+    #  (i.e. unlike in m_calculate_scenario_zero which calculates current scenario and pristine scenario )
+    #  # there is a reactive issue there, predreact needs to be that of subbasin
+    if (ncol(sel) == 1) {
+      showNotification("Format de données du tableau corrompu, vérifier le tableau lors du chargement.",
+                       type = "error"
+      )
+    }
+    validate(need(ncol(sel) != 1, "Format de données du tableau corrompu, vérifier le tableau lors du chargement."))
+    if (params()$sous_bassin != predreact()$basin) {
+      showNotification("Attention le bassin a été changé, recharger le bassin",
+                       type = "error"
+      )
+    }
+    validate(need(params()$sous_bassin == predreact()$basin, "Attention le bassin a été changé, recharger le bassin"))
+    
+    
+    # test que tous les ouvrages du tableau appartiennent au sous-bassin
+    if (!all(sel$id_original %in% predreact()$resinit$dam_rioss@datadam$id_original)) {
+      fautifs <- sel$id_original[!sel$id_original %in% predreact()$resinit$dam_rioss@datadam$id_original]
+      fautifs <- paste(fautifs, collapse = ", ")
+      basins_id <- match(params()$sous_bassin, ui_mont_listbasins)
+      basins_names <- paste(names(ui_mont_listbasins[basins_id]), collapse = " ,")
+      showNotification(sprintf("Les ouvrages %s ne sont pas sur le bassin %s", fautifs, basins_names),
+                       type = "error"
+      )
+    }
+    show_spinner()
+    predscenario <- m_calculate_scenario(
+      dam_rios = dam_rios,
+      predlist = predreact(),
+      params = isolate(params()),
+      status,
+      tab_scenario = selected_dam(),
+      name_scenario = isolate(input$input_table_name)
+    )
+    
 
-observeEvent(input$button_mont2_calcul, {
-  rerunscenario(rerunscenario() + 1)
-})
-
-observe({
-  rerunscenario()
-  sel <- selected_dam()
-  if (!nrow(sel) > 0) {
-    showNotification("Une sélection des ouvrages par click sur la carte ou chargement d'un scénario est nécessaire",
-                     type = "error"
-    )
+    
+    #  A list with predallzero, predactu and predscenario
+    #  Layer data is calculated with resinit so dam_layer will be created using resinit
+    predreact(predscenario) # replace the reactive dataset with the current scenario
+    
+    # layer_data and val_mont will be triggered as reactive after change in predreact() #78 rework server part
+    
+    # this one might be fired twice so I'm removing the possibility to run it when tab in server_mont0 
+    val_mont(m_calculate_values_for_box(pred = predreact()$pred,
+                                           dam_layer = layer_data()$dam_layer))
+    
+    if (val_mont()$mean_gain_density_scenario_digits == 0) {
+      showNotification("Il n'y a pas de différence avec le scenario actuel, avez vous changé des hauteurs ou des passes ?",
+                       type = "warning"
+      )
+    }
+    
+    # when I call list_scenario() it returns null ?
+    # it's probably still not initiated by the server_mont0 observe
+    # I'm rendering it here
+    list_scenario_temp <- list(scenario_0 = list(name = "current",
+                                                 pred = predreact()$pred$predactu, 
+                                                 density = val_mont()$mean_density_actu, 
+                                                 pred_n = val_mont()$Njuv_actu),
+                               #pristine is the first scenario tested in server_mont_1
+                               scenario_1 = list(name = "pristine",
+                                                 pred = predreact()$pred$predallzero,
+                                                 density = val_mont()$mean_density_allzero, # this is prisine
+                                                 pred_n = val_mont()$Njuv_allzero)  # this is prisine
+                               )
+    numero_scenario <- as.numeric(gsub("scenario_", "", names(list_scenario_temp)[length(names(list_scenario_temp))])) + 1 # just adds 1
+    # creation d'une liste reactive list_scenario avec les resultats du scenariocurrent, ceux du pristine
+    # on y rajoute par itération les noms des scénarios testés, la liste contient aussi la densité actuelle
+    # et la densité
+    # ....
+    
+    list_scenario_temp[[paste0("scenario_", numero_scenario)]] <-
+      list(
+        name = isolate(input$input_table_name),
+        pred = predscenario$pred,
+        density = val_mont()$mean_density_scenario,
+        pred_n = val_mont()$Njuv_scenario
+      )
+    # Put it back in the reactive variable.
+    list_scenario(list_scenario_temp)
+    hide_spinner()
   }
-  req(finished_subasin_load())
-  validate(need(nrow(sel) > 0, "Une sélection des ouvrages par click sur la carte ou chargement d'un scénario est nécessaire"))
-  req(finished_subasin_load()) # Attend que le chargement du sous-bassin soit terminé
-  # Uses m_calculate_scenario, a different version from m_calculate_scenario_zero which only calculates the scenario with changes in current dams.
-  #  (i.e. unlike in m_calculate_scenario_zero which calculates current scenario and pristine scenario )
-  #  # there is a reactive issue there, predreact needs to be that of subbasin
-  if (ncol(sel) == 1) {
-    showNotification("Format de données du tableau corrompu, vérifier le tableau lors du chargement.",
-                     type = "error"
-    )
-  }
-  validate(need(ncol(sel) != 1, "Format de données du tableau corrompu, vérifier le tableau lors du chargement."))
-  if (params()$sous_bassin != predreact()$basin) {
-    showNotification("Attention le bassin a été changé, recharger le bassin",
-                     type = "error"
-    )
-  }
-  validate(need(params()$sous_bassin == predreact()$basin, "Attention le bassin a été changé, recharger le bassin"))
-  
-  
-  # test que tous les ouvrages du tableau appartiennent au sous-bassin
-  if (!all(sel$id_original %in% predreact()$resinit$dam_rioss@datadam$id_original)) {
-    fautifs <- sel$id_original[!sel$id_original %in% predreact()$resinit$dam_rioss@datadam$id_original]
-    fautifs <- paste(fautifs, collapse = ", ")
-    basins_id <- match(params()$sous_bassin, ui_mont_listbasins)
-    basins_names <- paste(names(ui_mont_listbasins[basins_id]), collapse = " ,")
-    showNotification(sprintf("Les ouvrages %s ne sont pas sur le bassin %s", fautifs, basins_names),
-                     type = "error"
-    )
-  }
-  show_spinner()
-  predscenario <- m_calculate_scenario(
-    dam_rios = dam_rios,
-    predlist = predreact(),
-    params = isolate(params()),
-    status,
-    tab_scenario = selected_dam(),
-    name_scenario = isolate(input$input_table_name)
-  )
-
-  #  A list with predallzero, predactu and predscenario
-  #  Layer data is calculated with resinit so dam_layer will be created using resinit
-  predreact(predscenario) # replace the reactive dataset with the current scenario
-  # layer_data and val_mont will be triggered as reactive after change in predreact() #78 rework server part
- 
-  if (val_mont()$mean_gain_density_digits == 0) {
-    showNotification("Il n'y a pas de différence avec le scenario actuel, avez vous changé des hauteurs ou des passes ?",
-      type = "warning"
-    )
-  }
-  list_scenario_temp <- list_scenario() # the initial values are filled in server_mont1 otherwise each scenario tested adds a new one
-  # check here that the ba
-  numero_scenario <- as.numeric(gsub("scenario_", "", names(list_scenario_temp)[length(names(list_scenario_temp))])) + 1 # just adds 1
-  # creation d'une liste reactive list_scenario avec les resultats du scenariocurrent, ceux du pristine
-  # on y rajoute par itération les noms des scénarios testés, la liste contient aussi la densité actuelle
-  # et la densité
-  # ....
-  
-  list_scenario_temp[[paste0("scenario_", numero_scenario)]] <-
-    list(
-      name = isolate(input$input_table_name),
-      pred = predscenario$pred,
-      density = val_mont()$mean_density_scenario,
-      pred_n = val_mont()$Njuv_scenario
-    )
-  # Put it back in the reactive variable.
-  list_scenario(list_scenario_temp)
-  hide_spinner()
-})
+)
 
 output$carte_bassin_gain <- renderLeaflet({
-    req(finished_subasin_load())
-    validate(need(input$selectize_bassin != "", "Choisir un bassin"))
-    validate(need(!is.null(predreact()$pred$predscenario), "Appuyez sur le bouton calcul"))
-    m1 <- m_mapview_river(
-      predictions = predreact()$pred$predscenario %>%
-        left_join(predreact()$resinit$dataset |> select(idsegment, presencesaumon), by = join_by(idsegment)) |>
-        filter(presencesaumon != 0),
-      rivermap = rn,
-      output = input$select_prod_type_mont2,
-      dark_mode = input$dark_mode
-    )
-
-    m2 <- m_mapview_dam(
-      layer. = layer_data()$dam_layer,
-      dark_mode = input$dark_mode,
-      dam_mode = input$select_dam_mode_mont2,
-      tab_scenario = sel
-    )
-
-    m3 <- m1 + m2
-    if (input$affiche_ouvrage_mont2) m3@map else m1@map
+  req(finished_subasin_load())
+  validate(need(input$selectize_bassin != "", "Choisir un bassin"))
+  validate(need(!is.null(predreact()$pred$predscenario), "Appuyez sur le bouton calcul"))
+  m1 <- m_mapview_river(
+    predictions = predreact()$pred$predscenario |>
+      filter(presencesaumon != 0),
+    rivermap = rn,
+    output = input$select_prod_type_mont2,
+    dark_mode = input$dark_mode
+  )
+  
+  m2 <- m_mapview_dam(
+    layer. = layer_data()$dam_layer,
+    dark_mode = input$dark_mode,
+    dam_mode = input$select_dam_mode_mont2,
+    tab_scenario = selected_dam()
+  )
+  
+  m3 <- m1 + m2
+  if (input$affiche_ouvrage_mont2) m3@map else m1@map
 })
 
 
 output$plotly_gain <- renderPlotly({
-    validate(need(input$selectize_bassin != "", "Choisir un bassin"))
-    validate(need(!is.null(list_scenario()$scenario_2), "Appuyez sur le bouton calcul"))
-    # va chercher le dernier scenario
-    
-    scenario <- data.frame(
-      name = sapply(list_scenario(), function(X) X$name)[c(2, 1, length(list_scenario()))],
-      density = sapply(list_scenario(), function(X) X$density)[c(2, 1, length(list_scenario()))],
-      number = sapply(list_scenario(), function(X) X$pred_n)[c(2, 1, length(list_scenario()))]
-    )
-    scenario$name <- factor(scenario$name, levels = scenario$name[order(scenario$number, decreasing = TRUE)])
-    plotly_gain(scenario, title = sprintf("Scenario %s", scenario$name[3]), color = I(PRIMARY), dark_mode = input$dark_mode)
+  validate(need(input$selectize_bassin != "", "Choisir un bassin"))
+  validate(need(!is.null(list_scenario()$scenario_2), "Appuyez sur le bouton calcul"))
+  # va chercher le dernier scenario
+  scenario <- data.frame(
+    name = sapply(list_scenario(), function(X) X$name)[c(2, 1, length(list_scenario()))],
+    density = sapply(list_scenario(), function(X) X$density)[c(2, 1, length(list_scenario()))],
+    number = sapply(list_scenario(), function(X) X$pred_n)[c(2, 1, length(list_scenario()))]
+  )
+  scenario$name <- factor(scenario$name, levels = scenario$name[order(scenario$number, decreasing = TRUE)])
+  plotly_gain(scenario, title = sprintf("Scenario %s", scenario$name[3]), color = I(PRIMARY), dark_mode = input$dark_mode)
 })
-

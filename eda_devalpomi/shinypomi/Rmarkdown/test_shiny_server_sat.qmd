@@ -9,7 +9,7 @@ params:
   server: "distant"  #localhost
   species: "sat" # civelle anguille alose lamproie saumon see dbeel_view_pass
   year: 2022
-  sous_bassin: NULL
+  sous_bassin: "tous"
   arzal_op_id: "74f87af5-3c23-4254-afbc-2854f1727791"
   var: 
   - "cs_height_10_pco30"

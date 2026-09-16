@@ -45,7 +45,6 @@ d_map <- function(
 #      repartition.=repartition,
 #      migration.=migration,
 #      model_missing.=model_missing)	
-  #browser()
 	mortouvrage_layer <- ldeval_layer$mortouvrage_layer 
 	bv_layer <- ldeval_layer$bv_layer	
   mortouvrage_layer <- mortouvrage_layer %>% mutate(mode=recode(mode,calculated = "calcul", 

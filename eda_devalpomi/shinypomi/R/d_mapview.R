@@ -35,7 +35,6 @@ d_mapview <- function(
     ldeval_layer,
     dark_mode = "light",
     ouvrages_potentiels = FALSE) {
-  # browser()
   mortouvrage_layer <- ldeval_layer$mortouvrage_layer
   bv_layer <- ldeval_layer$bv_layer
   # feature.id = TRUE (below) uses rownames() as the marker click id in shiny

@@ -13,7 +13,7 @@
 params <- reactive({
   list(
     species = input$selectize_espece,
-    sous_bassin = ifelse(input$selectize_bassin == "tous",NULL, input$selectize_bassin),
+    sous_bassin = ifelse(is.null(input$selectize_bassin), "tous",input$selectize_bassin) ,
     year = 2022,
     var = case_when(input$selectize_espece =="sat" ~ c("cs_height_10_pco30","cs_height_14_p"),
                     input$selectize_espece =="eel" ~ c("cs_height_13_n", "cs_height_10_n"),
@@ -28,15 +28,17 @@ rerunmontepomi <- reactiveVal(0)
 # Currently there is the "actuel" scenario and the pristine one
 list_scenario <- reactiveVal()
 observe({
-  req(!is.null(val_mont()))
+  req(!is.null(isolate(val_mont())))
   req(!is.null(predreact()))
+  # do not launch this in the Scenario tab (here list_scenario in server_mont2.R is recalculated)
+  req(input$tabsetpanel_montepomi == "Situation actuelle")
   list_scenario <- list(scenario_0 = list(name = "current",
                                           pred = predreact()$pred$predactu, 
                                           density = val_mont()$mean_density, 
                                           pred_n = val_mont()$Njuv_actu),
                         #pristine is the first scenario tested in server_mont_1
                         scenario_1 = list(name = "pristine",
-                                          pred = predreact(),
+                                          pred = predreact()$pred$predallzero,
                                           density = val_mont()$mean_density_scenario, # this is prisine
                                           pred_n = val_mont()$Njuv_scenario  # this is prisine
                         )
@@ -52,9 +54,23 @@ observe({
   validate(need(input$nav == "montepomi", message = "Wait for montepomi"))
   validate(need(!is.null(input$selectize_espece), message = "wait selectize_espece null"))
   validate(need(!is.null(params()), message = "initialisation"))
+  # If we are running scenario don't update here
+  if (!is.null(predreact()$pred$predscenario) & input$tabsetpanel_montepomi == "Scenarios") return()
+  # if there are no changes in montepomi options don't re-run here
+  if (!is.null(predreact())) {
+    if (predreact()$basin == ifelse(is.null(isolate(input$selectize_bassin)), 
+                                            "tous",
+                                            isolate(input$selectize_bassin)) &
+      predreact()$repartition == isolate(input$selectize_repartition))
+      # no change no need to reload
+      return()
+  }
+ 
+  # we don't want this to re-run while we're in scenario
+  print("rebuilding predreact in scenario 0 \n")
   par <- params()
   
-  if (is.null(input$selectize_bassin)) {
+  if (is.null(isolate(input$selectize_bassin))) {
     # correspond a "tous" car Tous="", au chargement, et c'est en fait NULL
     # first load the dataset corresponding to the whole area.
     
@@ -88,7 +104,10 @@ observe({
     if (!"predallzero" %in% names(pred)) stop("Internal error, pred should
         be a list with two elements, predallzero the pristine production, and predactu, the actual production. This list is currently genenated in chunk prediction_loire_bretagne in test_shiny_server_<sp>.qmd")
     # Assigning reactiveVal
-    predreact <- list("resinit" = resinit, "pred" = pred, "basin" = par$sous_bassin)
+    predreact <- list("resinit" = resinit, 
+                      "pred" = pred, 
+                      "basin" = ifelse(is.null(isolate(input$selectize_bassin)), "tous", isolate(input$selectize_bassin)),
+                      "repartition" = isolate(input$selectize_repartition))
   }  else { # selection d'un bassin
     show_spinner()
     finished_subasin_load(FALSE)
@@ -102,6 +121,7 @@ observe({
                                            par, 
                                            status,
                                            habitat_source = "1")
+    predreact$repartition = isolate(input$selectize_repartition)
     # uses fn_dataset_model_basin_scenario to restrict to the subbasin
     finished_subasin_load(TRUE)
     hide_spinner()
@@ -115,8 +135,10 @@ val_mont <- reactiveVal()
 #  the change in val_mont is triggered by the change of predreact()
 observe({
   validate(need(input$nav == "montepomi", message = "Wait for montepomi"))
-  val_mont <- m_calculate_values_for_box(predactu = predreact()$pred$predactu, 
-                                         predscenario = predreact()$pred$predallzero,
+  # there are some reactive issues in server_mont2 so im re-running this same process.
+  # # this is to avoid running it twice.
+  req(input$tabsetpanel_montepomi == "Situation actuelle")
+  val_mont <- m_calculate_values_for_box(pred = predreact()$pred,
                                          dam_layer = layer_data()$dam_layer)
   val_mont(val_mont)
 })

@@ -40,7 +40,7 @@ observeEvent(input$bouton_gen_rapport_mont3, {
   list_scenario_temp <- list_scenario() # the initial values are filled in server_mont1 otherwise each scenario tested adds a new one
   
   for (scen in scenarios_selected){
-    file_path <- file.path(folder_save_root, input$input_folder_name, scen)
+    file_path <- file.path(folder_save_root, input_basin_name(), scen)
     if (file.exists(file_path)) {
       new_dams <- read.csv(file_path)
       selected_dam(new_dams)
@@ -76,7 +76,7 @@ observeEvent(input$bouton_gen_rapport_mont3, {
     
     
  
-    if (val_mont$mean_gain_density_digits == 0) {
+    if (val_mont$mean_gain_density_scenario_digits == 0) {
       showNotification("Il n'y a pas de différence avec le scenario actuel, avez vous changé des hauteurs ou des passes ?",
                        type = "warning"
       )

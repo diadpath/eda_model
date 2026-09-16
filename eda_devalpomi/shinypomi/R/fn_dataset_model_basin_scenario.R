@@ -199,8 +199,7 @@ fn_dataset_model_basin_scenario <- function(
                       by = join_by(id_original)
     )  |>
       mutate(
-        hpred = case_when(is.na(hpred_new) ~ hpred_old,
-                          .default = hpred_new))
+        hpred = ifelse(is.na(hpred_new) , hpred_old, hpred_new))
     # In this view we have several ob_id, and repeated values of id_original
     # so the replacement from the .tab_scenario will be made for all the ob_id
     # even if in the end cumulated_dam_impact2 just selects the latest year.

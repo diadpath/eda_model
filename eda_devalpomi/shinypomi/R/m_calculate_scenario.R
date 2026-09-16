@@ -73,7 +73,6 @@ m_calculate_scenario <- function(dam_rios,
 
   # pass some values and calculate delta...
   predscenario <- m_fn_delta(predscenario, predlist$pred$predactu)
-  # addi
    predlist$pred$predscenario <- predscenario
   return(predlist)
 }

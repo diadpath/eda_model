@@ -60,7 +60,6 @@ status <- reactiveValues(
 load_database <- function(serveur_postgres, status) {	
   # Define pool handler by pool on global level
   # Options for setting up the connexion
-  # browser()
   if (serveur_postgres == "localhost") {
     options(
       eda.dbname = cred$dbnameeda,

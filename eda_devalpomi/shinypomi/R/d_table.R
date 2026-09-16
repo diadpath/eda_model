@@ -128,7 +128,6 @@ eel_mortality_size<-function(
 turbinetable <-  function(ldeval, selected_dam){
   tablemortalityturbine <- ldeval$tablemortalityturbine
   #cat(nrow(tablemortalityturbine))
-  #browser()
   tutu <- tablemortalityturbine %>% dplyr::filter(op_id_pere==selected_dam) %>%
       dplyr::select(type=typ_turbine_calcul,
           Dr=turb_diameter, 
@@ -144,7 +143,6 @@ turbinetable <-  function(ldeval, selected_dam){
   tutu$QND[grepl("3_4",tutu$assumptions)] <- "QND"
   tutu$QND[grepl("3_5",tutu$assumptions)] <- "QN"
   tutu$QND[grepl("3_6",tutu$assumptions)] <- "ND"
-  #browser()
   tutu <- tutu %>% 
       mutate(	m50cm=round(eel_mortality_size(Dr,Q,N,H,QND,size=0.5, typ=type),2),
           m70cm=round(eel_mortality_size(Dr,Q,N,H,QND,size=0.7, typ=type),2),

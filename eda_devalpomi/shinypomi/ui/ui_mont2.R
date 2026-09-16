@@ -24,12 +24,6 @@ card_tableau_ouvrage_select <- card(
     layout_sidebar(
         fillable = TRUE,
         sidebar = sidebar(
-            textInput("input_folder_name", label = "Nom du répertoire", value="Tous") |>
-                tooltip(
-                    bsicons::bs_icon("info-circle", title = "Format"),
-                    "Ex : Vilaine"
-                ),
-            verbatimTextOutput("textoutput_folder_name"),
             textInput("input_table_name", label = "Nom du tableau") |>
                 tooltip(
                     bsicons::bs_icon("info-circle", title = "Format"),
@@ -52,6 +46,7 @@ card_tableau_ouvrage_select <- card(
         actionButton("button_mont2_calcul", "Calcul", class = "btn-primary btn-lg"),
     )
 )
+
 
 choices_prod <- c(
     "Densité actuelle" = "density_actu",
@@ -86,7 +81,7 @@ card_carte_bassin_gain <- card(
         class = "d-flex justify-content-between align-items-center"
     ),
     # plotlyOutput("flight_paths")
-
+    
     layout_sidebar(
         fillable = TRUE,
         sidebar = sidebar(
@@ -134,7 +129,7 @@ card_graphique_gain <- card(
 
 
 tabpanelmont2 <- tabPanel(
-    "Scenarios",
+    title = "Scenarios",
     layout_columns(
         card_carte_ouvrage_select, card_tableau_ouvrage_select,
         col_widths = c(5, 7)

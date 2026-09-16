@@ -166,7 +166,6 @@ observeEvent(input$gt2basinmap_shape_click, {
 observe({		
 			output$gt2mortalitytable <- renderDT({
 						#cat("datatable activated")
-						#browser()
 						basin. <- selected_basins_gt2$basin
 						validate(need(length(basin.)>0, 'Select a basin'))
 						repartition. <- input$gt2eelmodel
@@ -191,7 +190,6 @@ observe({
 
 
 observeEvent(input$gt2mortalitytable_rows_selected, {
-			#browser()
 			basin <- selected_basins_gt2$basin
 			validate(need(length(basin)>0, 'Select a basin'))
 			repartition <- input$gt2eelmodel
@@ -371,12 +369,11 @@ output$gt2quantileflowmortality <- renderPlotly({
 observe({
 			output$gt2htmldam <- 
 					renderUI({
-								#browser()
 								basin. <- selected_basins_gt2$basin								
 								validate(need(length(basin.)>0, 'Select a basin'))
 								validate(need(length(rvgt2mdam$op_id_pere)>0, "click on a dam"))								
 								op_id_pere <- rvgt2mdam$op_id_pere
-								thishpp <- d_getdam(op_id.=op_id_pere)
+								thishpp <- d_getdam(op_id. = op_id_pere)
 								dam <- gt2_envir$gt2list$datadam %>% 
 										filter(op_id==op_id_pere) 
 								# dam attached to this dam

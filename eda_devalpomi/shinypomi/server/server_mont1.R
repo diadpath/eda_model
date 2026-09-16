@@ -26,10 +26,10 @@ output$value_boxes_montepomi <- renderUI({
   req(!is.null(val_mont()))
   box_density <- value_box(
     title = "GAIN DE DENSITE",
-    value =  val_mont()$mean_gain_density,
+    value =  val_mont()$mean_gain_density_allzero_rounded,
     tags$p(sprintf("Densité actuelle %s  sans barrages %s", 
                    val_mont()$mean_density_actu,
-                   val_mont()$mean_density_scenario)),
+                   val_mont()$mean_density_allzero)),
     full_screen = FALSE,
     showcase = bsicons::bs_icon("water"),#               
     fill = TRUE
@@ -37,15 +37,15 @@ output$value_boxes_montepomi <- renderUI({
     tooltip(bsicons::bs_icon("info-circle", title = "Calcul de densité"),
             sprintf("La densité correspond au nombre de juvéniles pour 100 m2,
                   la densité max est de %s, le gain est de %s", 
-                    val_mont()$max_density_scenario,
-                    val_mont()$mean_gain_density_digits
+                    val_mont()$max_density_allzero,
+                    val_mont()$mean_gain_density_allzero_digits
                     ))       
   
   box_production <- value_box(
     title = "POURCENTAGE PRODUCTION JUVENILES",
     value = val_mont()$pourcent_juv,
     tags$p(sprintf("Pour une production actuelle de %s", val_mont()$Njuv_actu)),
-    tags$p(sprintf("sans barrages de %s",val_mont()$Njuv_scenario)),
+    tags$p(sprintf("sans barrages de %s",val_mont()$Njuv_allzero)),
     showcase = bsicons::bs_icon("file-earmark-bar-graph-fill"),
     fill = TRUE #,
     #theme = "bg-gradient-teal-blue"         
