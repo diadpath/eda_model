@@ -220,6 +220,29 @@ observeEvent(input$save_btn_mont2, {
   }
 })
 
+# Génère un tableau avec l'ensemble des ouvrages du bassin
+# pour créer le scenario de référence
+observeEvent(input$generate_btn_mont2, {
+  if (input_basin_name() == "") {
+    showNotification("Attention vous n'avez pas selectionné de sous-bassin",
+                     type = "warning"
+    )
+  } else {
+      
+      new_dams <- layer_data()$dam_data
+      selected_dam(new_dams)
+      showNotification("Chargement de l'ensemble des ouvrages du bassin", type = "message")
+      updateTextInput(
+        inputId = "input_table_name",
+        label = "Nom du tableau (chargé)",
+        value = tools::file_path_sans_ext(input$input_load_file_mont2),
+        placeholder = NULL
+      )
+  }
+})
+
+
+
 # List saved files in the selected folder
 observe({
   if (length(files_mont2()) > 0) {
@@ -230,8 +253,13 @@ observe({
     )
     updateSelectInput(session, "selectize_choix_scenario_mont3",
                       label = "Choix des scenarios",
-                      choices = files_mont2(),
-                      selected = files_mont2()
+                      choices = gsub(".csv", "", files_mont2()),
+                      selected = gsub(".csv", "", files_mont2())
+    )
+    updateSelectInput(session, "selectize_choix_scenario_reference_mont3",
+                      label = "Choix du scénario de référence",
+                      choices = gsub(".csv", "", files_mont2()),
+                      selected = "current"
     )
   }
 }) # end observe
@@ -381,19 +409,22 @@ observeEvent(
       )
     }
     
-    # when I call list_scenario() it returns null ?
-    # it's probably still not initiated by the server_mont0 observe
-    # I'm rendering it here
-    list_scenario_temp <- list(scenario_0 = list(name = "current",
-                                                 pred = predreact()$pred$predactu, 
-                                                 density = val_mont()$mean_density_actu, 
-                                                 pred_n = val_mont()$Njuv_actu),
-                               #pristine is the first scenario tested in server_mont_1
-                               scenario_1 = list(name = "pristine",
-                                                 pred = predreact()$pred$predallzero,
-                                                 density = val_mont()$mean_density_allzero, # this is prisine
-                                                 pred_n = val_mont()$Njuv_allzero)  # this is prisine
-                               )
+   
+    list_scenario_temp <- list_scenario()
+    if (is.null(list_scenario_temp)) {
+      list_scenario(list(scenario_0 = list(name = "current",
+                                           pred = predreact()$pred$predactu, 
+                                           density = val_mont()$mean_density_actu, 
+                                           pred_n = val_mont()$Njuv_actu),
+                         #pristine is the first scenario tested in server_mont_1
+                         scenario_1 = list(name = "pristine",
+                                           pred = predreact()$pred$predallzero,
+                                           density = val_mont()$mean_density_allzero, # this is prisine
+                                           pred_n = val_mont()$Njuv_allzero  # this is prisine
+                         )
+      ))
+      list_scenario_temp <- list_scenario()
+    }
     numero_scenario <- as.numeric(gsub("scenario_", "", names(list_scenario_temp)[length(names(list_scenario_temp))])) + 1 # just adds 1
     # creation d'une liste reactive list_scenario avec les resultats du scenariocurrent, ceux du pristine
     # on y rajoute par itération les noms des scénarios testés, la liste contient aussi la densité actuelle

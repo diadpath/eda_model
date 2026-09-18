@@ -2,6 +2,7 @@
 title: "Rapport montepomi"
 output: 
   html_document:
+    self_contained: true
     theme: 
       primary : "#00218f"
       secondary : "#ffb428"
@@ -54,11 +55,11 @@ ddatawd <- file.path(eda_model_path, "eda_devalpomi/shinypomi/data")
 
 ```{r}
 na <- names(list_scenario)
-dd <- data.frame("scenario"= na, "Nom"="", "Densité_moyenne"=0, "Nombre_prédit"=0)
-for (i in 1:length(na)){
-  dd[i,2] <- list_scenario[[na[i]]]$name
-  dd[i,3] <- list_scenario[[na[i]]]$density
-  dd[i,4] <- list_scenario[[na[i]]]$pred_n
+dd <- data.frame("scenario" = na, "Nom" = "", "Densité_moyenne" = 0, "Nombre_prédit" = 0)
+for (i in 1:length(na)) {
+  dd[i, 2] <- list_scenario[[i]][["name"]]
+  dd[i, 3] <- list_scenario[[i]]$density
+  dd[i, 4] <- list_scenario[[i]]$pred_n
 }
 knitr::kable(dd)
 
@@ -75,8 +76,8 @@ knitr::kable(dd)
 
 # eval the content list_scenario passed to render_env in the main report
 
-if (length(list_scenario)>0) {
-  for (i in 1:length(list_scenario)){
+if (length(list_scenario) > 0) {
+  for (i in 1:length(list_scenario)) {
     scenario <- list_scenario[[i]]
     render_env$scenario <- scenario
     cat(knitr::knit_child("montepomi_markdown_subreport.Rmd", envir = render_env, quiet = TRUE))

@@ -32,17 +32,18 @@ observe({
   req(!is.null(predreact()))
   # do not launch this in the Scenario tab (here list_scenario in server_mont2.R is recalculated)
   req(input$tabsetpanel_montepomi == "Situation actuelle")
-  list_scenario <- list(scenario_0 = list(name = "current",
+  list_scenario(list(scenario_0 = list(name = "current",
                                           pred = predreact()$pred$predactu, 
-                                          density = val_mont()$mean_density, 
+                                          density = val_mont()$mean_density_actu, 
                                           pred_n = val_mont()$Njuv_actu),
                         #pristine is the first scenario tested in server_mont_1
                         scenario_1 = list(name = "pristine",
                                           pred = predreact()$pred$predallzero,
-                                          density = val_mont()$mean_density_scenario, # this is prisine
-                                          pred_n = val_mont()$Njuv_scenario  # this is prisine
+                                          density = val_mont()$mean_density_allzero, # this is prisine
+                                          pred_n = val_mont()$Njuv_allzero  # this is prisine
                         )
-  )
+  ))
+  
 })
 
 finished_subasin_load <- reactiveVal(TRUE)

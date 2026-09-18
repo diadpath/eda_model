@@ -48,5 +48,6 @@ tooltip_repartition <- tagList(
 
 
 tooltip_selectize_scenario_ref <- iconv("Si des corrections doivent être apportées aux ouvrages du bassin, par exemple, des passes ont été oubliées ou les hauteurs sont mauvaise,
-alors dans ce cas il faut éditer un scenario, et le selectionner comme référence dans le champ choix du scenario de réference. Par défaut le scénario de référernce est la situation
-actuelle (actuel).","UTF-8")
+alors dans ce cas il faut éditer un scenario (bouton générer le tableau de référence dans l'onglet Scenarios), faire les corrections, et le selectionner comme référence (en tappant son nom) 
+dans le champ choix du scenario de réference. 
+Par défaut le scénario de référernce est la situation actuelle (actuel).","UTF-8")

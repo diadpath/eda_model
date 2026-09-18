@@ -38,26 +38,33 @@ card_tableau_ouvrage_select <- card(
                         label = "Chargement de données existantes:",
                         choices = ""
                     )|> tooltip(
-                            bsicons::bs_icon("info-circle", title = "Format"),
-                            "Charger un tableau pour le sous-bassin."
-                        ))),
+                        bsicons::bs_icon("info-circle", title = "Format"),
+                        "Charger un tableau pour le sous-bassin."
+                    ))),
             div(class = "d-flex align-items-center gap-2",
                 actionButton(
                     "save_btn_mont2",
                     label = bsicons::bs_icon("save"),
-                    class = "btn-success btn-lg"
-                ) |> tooltip("Sauver le tableau"),
+                    class = "btn-warning btn-sm") |> 
+                    tooltip("Sauver le tableau"),
                 actionButton(
                     "load_btn_mont2",
                     label = bsicons::bs_icon("upload"),
-                    class = "btn-primary btn-lg"
-                ) |> tooltip("Charger le tableau sauvegardé"),
+                    class = "btn-primary btn-sm") |> 
+                    tooltip("Charger le tableau sauvegardé"),
+                actionButton("generate_btn_mont2", 
+                             tagList(
+                                 bsicons::bs_icon("magic"),
+                             ),
+                             class = "btn-success btn-sm") |>
+                    tooltip("Génerer le tableau de reference (tous les ouvrages du bassin)"),
                 actionButton("clear_tableau_ouvrage_select", 
                              tagList(
                                  bsicons::bs_icon("trash"),
                              ),
-                             class = "btn-danger btn-lg") |>
+                             class = "btn-danger btn-sm") |>
                     tooltip("Effacer tableau")
+
             ),
             div(class = "d-flex align-items-center gap-2",
                 actionButton("tableau_ouvrage_remove_line",
