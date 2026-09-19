@@ -246,20 +246,22 @@ observeEvent(input$generate_btn_mont2, {
 # List saved files in the selected folder
 observe({
   if (length(files_mont2()) > 0) {
-    updateSelectInput(session, "input_load_file_mont2",
+    updateSelectizeInput(session, "input_load_file_mont2",
                       label = "Chargement du fichier:",
                       choices = files_mont2(),
                       selected = tail(files_mont2(), 1)
     )
-    updateSelectInput(session, "selectize_choix_scenario_mont3",
+    updateSelectizeInput(session, "selectize_choix_scenario_mont3",
                       label = "Choix des scenarios",
                       choices = gsub(".csv", "", files_mont2()),
-                      selected = gsub(".csv", "", files_mont2())
+                      selected = gsub(".csv", "", files_mont2()),
+                      server = TRUE
     )
-    updateSelectInput(session, "selectize_choix_scenario_reference_mont3",
+    updateSelectizeInput(session, "selectize_choix_scenario_reference_mont3",
                       label = "Choix du scénario de référence",
-                      choices = gsub(".csv", "", files_mont2()),
-                      selected = "current"
+                      choices = c(gsub(".csv", "", files_mont2()), "current"),
+                      selected = "current",
+                      server = TRUE
     )
   }
 }) # end observe

@@ -18,6 +18,7 @@
 #' de dbGetInfo(con)$valid
 #' @param tab_scenario Le tableau de barrages avec les nouvelles hypothèses
 #' @param name_scenario le nom du scénario
+#' with all the scenarios, this list must be provided if name_scenario_ref != current
 #' @returns La fonction retourne une liste avec les éléments  `pred` lui même une liste contenant trois éléments, `predallzero`  (les prédictions sans ouvrage provenance pred passé en entrée) 
 #' `predactu` (les  predictions en l'état actuel des ouvrages provenance pred passé en entrée)
 #' et `predscenario` qui correspond à predallzero 
@@ -28,7 +29,8 @@ m_calculate_scenario <- function(dam_rios,
                                  params,
                                  status,
                                  tab_scenario,
-                                 name_scenario){
+                                 name_scenario
+                                 ){
   model_gamma_string <- switch(params$species,
                                "sat" = "msat_lb_glm_gammafinal.Rdata",
                                "eel" = "TODO",
@@ -60,19 +62,22 @@ m_calculate_scenario <- function(dam_rios,
   # here if the m_calculate_scenario_zero is calculated for the first time, newppred is passed as list()
   
   notify_info(sprintf("Prediction abondance : %s", name_scenario))
-
-    predscenario <- m_predict_dam_effect(
-      .dataset = resscenario$dataset,
-      .year = params$year,
-      .species = params$species,
-      .model_delta = model_delta,
-      .model_gamma = model_gamma,
-      .model_habitat = model_habitat,
-      .predict_habitat =  FALSE,
-      .initial_pred = predlist$pred$predactu)  
-
+  
+  predscenario <- m_predict_dam_effect(
+    .dataset = resscenario$dataset,
+    .year = params$year,
+    .species = params$species,
+    .model_delta = model_delta,
+    .model_gamma = model_gamma,
+    .model_habitat = model_habitat,
+    .predict_habitat =  FALSE,
+    .initial_pred = predlist$pred$predactu)  
+  
   # pass some values and calculate delta...
+  
   predscenario <- m_fn_delta(predscenario, predlist$pred$predactu)
-   predlist$pred$predscenario <- predscenario
+  
+  predlist$pred$predscenario <- predscenario
+  
   return(predlist)
 }

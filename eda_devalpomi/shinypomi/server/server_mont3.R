@@ -23,7 +23,8 @@ observeEvent(input$selectize_choix_scenario_mont3, {
 # remove the reference scenario from selectize_choix_scenario_mont3
 # without touching available choices untill the selection
 # ignoreNULL = FALSE also triggers when emptying the reference selection
-observeEvent(input$selectize_choix_scenario_reference_mont3, {
+observeEvent(eventExpr = input$selectize_choix_scenario_reference_mont3, 
+             handlerExpr = {
   
   ref_selected <- input$selectize_choix_scenario_reference_mont3
   current_selection <- input$selectize_choix_scenario_mont3
@@ -40,6 +41,80 @@ observeEvent(input$selectize_choix_scenario_reference_mont3, {
   }
 }, ignoreNULL = FALSE)
 
+
+observeEvent(eventExpr = input$selectize_choix_scenario_reference_mont3, 
+             handlerExpr = {
+  selected_reference <- input$selectize_choix_scenario_reference_mont3
+  #  I need to rerun the calculation only for the reference as below
+  # that is to build a list_scenario_reference() with only that reference
+  # and replace the current situation with that new one
+  req(input_basin_name() != "") # selection d'un sous bassin
+  req(selected_reference != "current" & selected_reference != "") 
+  browser()
+  req(!is.null(selected_reference))
+    file_path <- file.path(folder_save_root, input_basin_name(), paste0(selected_reference, ".csv"))
+    if (file.exists(file_path)) {
+      new_dams <- read.csv(file_path)
+      selected_dam(new_dams)
+      showNotification("Chargement réussi!", type = "message")
+    } else {
+      showNotification("Fichier sélectionné introuvable!", type = "error")
+      return()
+    }
+    show_spinner()
+    sel <- selected_dam()
+    # test que tous les ouvrages du tableau appartiennent au sous-bassin
+    if (!all(sel$id_original %in% predreact()$resinit$dam_rioss@datadam$id_original)) {
+      fautifs <- sel$id_original[!sel$id_original %in% predreact()$resinit$dam_rioss@datadam$id_original]
+      fautifs <- paste(fautifs, collapse = ", ")
+      basins_id <- match(params()$sous_bassin, ui_mont_listbasins)
+      basins_names <- paste(names(ui_mont_listbasins[basins_id]), collapse = " ,")
+      showNotification(sprintf("Les ouvrages %s ne sont pas sur le bassin %s", fautifs, basins_names),
+                       type = "error"
+      )
+    }
+    predscenario <- m_calculate_scenario(
+      dam_rios = dam_rios,
+      predlist = predreact(),
+      params = isolate(params()),
+      status,
+      tab_scenario = sel,
+      name_scenario = selected_reference
+    )
+    
+    #  A list with predallzero, predactu and predscenario
+    #  Layer data is calculated with resinit so dam_layer will be created using resinit
+    predreact(predscenario) # replace the reactive dataset with the current scenario
+    
+    # recalculating val_mont() which is only calculated if the tab selected is Situation actuelle
+    # otherwise in server_mont2 and server_mont3 it's recalculated in place to avoid 
+    # reactivity problems
+    val_mont(m_calculate_values_for_box(pred = predreact()$pred,
+                                        dam_layer = layer_data()$dam_layer))
+    
+    if (val_mont()$mean_gain_density_scenario_digits == 0) {
+      showNotification("Il n'y a pas de différence avec le scenario actuel, avez vous changé des hauteurs ou des passes ?",
+                       type = "warning"
+      )
+    }
+    # replace current scenario with reference 
+      list_scenario(list(scenario_0 = list(name = "current",
+                                           pred = predreact()$pred$predscenario, 
+                                           density = val_mont()$mean_density_actu, 
+                                           pred_n = val_mont()$Njuv_actu),
+                         #pristine is the first scenario tested in server_mont_1
+                         scenario_1 = list(name = "pristine",
+                                           pred = predreact()$pred$predallzero,
+                                           density = val_mont()$mean_density_allzero, # this is prisine
+                                           pred_n = val_mont()$Njuv_allzero  # this is prisine
+                         )))
+      showNotification(sprintf("Remplacement du scenario de reference (current) par le scenario %s",selected_reference ),
+                       type = "message"
+      )
+      hide_spinner()
+},
+ignoreInit = TRUE,
+ignoreNULL = TRUE)
 
 # test  params <- list("sous_bassin"="Test", "year" = 2022, species = "cochon")
 observeEvent(input$bouton_gen_rapport_mont3, {
@@ -127,6 +202,9 @@ observeEvent(input$bouton_gen_rapport_mont3, {
     list_scenario(ll)
   }
   # Render markdown to HTML
+  
+  # replace the current with  
+  
   
   
   # crée un environnement pour stocker les variables à passser au markdown principal
