@@ -39,17 +39,21 @@ fun_tableau_ouvrage_rank <- function(resinit, selected_dam =NULL, params.){
     )
     DT::datatable(
       table_dam,
-      rownames = FALSE, 
+      rownames = FALSE,
       extensions = 'AutoFill',
       #extensions = "Buttons",
       #fillContainer = TRUE, # to be able to fill containers, DT has its own mechanism
       style = "bootstrap", #2023 will make the table in dark mode
+      # selection is a top-level datatable() argument, not a DataTables JS
+      # option — nested inside options=list(...) DT silently ignores it and
+      # falls back to its own default ("multiple"). Moved here so single-row
+      # selection is actually enforced (needed for map<->table linking).
+      selection = "single",
       options = list(
         #scroller = TRUE,
         #scrollX = TRUE,
         #							scrollY = "500px",
         #							#lengthMenu=list(c(-1,5,20,50),c("All","5","20","50")),
-        selection = "single", # for click event in table
         stateSave = TRUE, # for click event in table
         "pagelength" = -1,
         dom = "Blfrtip"#,

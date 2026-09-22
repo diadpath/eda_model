@@ -58,7 +58,20 @@ output$carte_ouvrage_select <- renderLeaflet({
   m3@map
 })
 
-# Handle carte_ouvrage_select click event
+# --- link between tableau_ouvrage_select and carte_ouvrage_select ----------
+# same principle as rvdam_actu in server_mont1.R, keyed on "id" (the numeric
+# key shared by dam_layer, dam_data and selected_dam(), all derived from the
+# same m_create_dam_layer() output). Unlike a first attempt at this, the table
+# highlight below uses DT's own row-selection extension (as in
+# fun_tableau_ouvrage_rank.R / server_mont1.R) instead of custom JS: a
+# selectable "column" mode was declared on this table but nothing in the app
+# actually reads a column selection from it, so switching it to row selection
+# doesn't remove any working feature, and gets us DT's native (and reliable)
+# row highlighting + DT::dataTableProxy()/selectRows() for free.
+rvdam_scenario <- reactiveValues(id = vector())
+
+# Handle carte_ouvrage_select click event: clicking a marker adds it to the
+# scenario table (existing behaviour) and, in any case, focuses/highlights it
 observeEvent(input$carte_ouvrage_select_marker_click, {
   click <- input$carte_ouvrage_select_marker_click
   selected_point <- subset(
@@ -71,8 +84,71 @@ observeEvent(input$carte_ouvrage_select_marker_click, {
     } else {
       showNotification("Point déjà sélectionné!", type = "error")
     }
+    rvdam_scenario$id <- selected_point$id
   }
 })
+
+# selecting a row in tableau_ouvrage_select (native DT row selection) focuses
+# the corresponding dam. Row indices refer to selected_dam()'s row order,
+# unchanged by datatable() here (no arrange()/sort applied before display).
+observeEvent(input$tableau_ouvrage_select_rows_selected, {
+  row_selected <- selected_dam()[input$tableau_ouvrage_select_rows_selected, ]
+  rvdam_scenario$id <- row_selected$id
+}, ignoreInit = TRUE)
+
+# highlight + scroll to the focused dam's row, from either a map click or a
+# row click, via DT's own selection proxy (mirrors server_mont1.R)
+observeEvent(rvdam_scenario$id, {
+  table_proxy <- DT::dataTableProxy("tableau_ouvrage_select")
+  if (length(rvdam_scenario$id) == 0) {
+    DT::selectRows(table_proxy, NULL)
+  } else {
+    row_index <- which(selected_dam()$id %in% rvdam_scenario$id)
+    if (length(row_index) > 0) {
+      DT::selectRows(table_proxy, row_index)
+      # the card's body scrolls (fixed max_height); center the selected row
+      # within it. A short delay lets DT finish applying the selection.
+      shinyjs::runjs(
+        "setTimeout(function() {
+           var el = document.querySelector('#tableau_ouvrage_select table.dataTable tbody tr.active');
+           if (el) el.scrollIntoView({block: 'center', behavior: 'smooth'});
+         }, 150);"
+      )
+    }
+  }
+}, ignoreInit = TRUE)
+
+# Style used to highlight the focused dam on the map
+SELECTED_DAM_SCENARIO_COLOR <- "#FF00FF" # magenta
+SELECTED_DAM_SCENARIO_RADIUS <- 18
+SELECTED_DAM_SCENARIO_WEIGHT <- 5
+SELECTED_DAM_SCENARIO_FILL_OPACITY <- 0.35
+
+# highlight + pan/zoom the map to the focused dam, from either the table or a
+# map click, without re-rendering the whole map (leafletProxy avoids losing
+# zoom/pan and is fast since it does not touch the underlying data)
+observeEvent(rvdam_scenario$id, {
+  proxy <- leafletProxy("carte_ouvrage_select")
+  proxy %>% clearGroup("focused_dam_scenario")
+  if (length(rvdam_scenario$id) > 0) {
+    dam_layer <- layer_data()$dam_layer
+    selected_rows <- dam_layer[dam_layer$id %in% rvdam_scenario$id, ]
+    if (nrow(selected_rows) > 0) {
+      proxy %>% addCircleMarkers(
+        data = selected_rows,
+        radius = SELECTED_DAM_SCENARIO_RADIUS,
+        color = SELECTED_DAM_SCENARIO_COLOR,
+        weight = SELECTED_DAM_SCENARIO_WEIGHT,
+        fillColor = SELECTED_DAM_SCENARIO_COLOR,
+        fillOpacity = SELECTED_DAM_SCENARIO_FILL_OPACITY,
+        opacity = 1,
+        group = "focused_dam_scenario"
+      )
+      coords <- sf::st_coordinates(selected_rows)[1, ]
+      proxy %>% setView(lng = unname(coords["X"]), lat = unname(coords["Y"]), zoom = 11)
+    }
+  }
+}, ignoreInit = TRUE)
 
 # create a reactive variable which is a table with the structure of dam_data
 selected_dam <- reactiveVal(
@@ -118,10 +194,8 @@ output$tableau_ouvrage_select <- renderDT(
       data = sel,
       escape = FALSE,
       editable = TRUE,
-      selection = list(
-        target = "column",
-        disable = list(columns = c(1, 2, 3, 5, 6, 7))
-      ),
+      style = "bootstrap",
+      selection = "single",
       options = list(
         paging = FALSE,
         dom = "t"
