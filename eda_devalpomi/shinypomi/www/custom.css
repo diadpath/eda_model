@@ -16,3 +16,20 @@
   background-color: #FF00FF !important;
   color: #ffffff !important;
 }
+
+/* Same fix, softer magenta, for the "Scenarios" tab's ouvrage table
+   (SELECTED_DAM_SCENARIO_COLOR in server_mont2.R) and the "Situation
+   actuelle" tab's ranking table (rvdam_actu's highlight in server_mont1.R).
+   A lighter tint reads more calmly than the map marker's solid magenta, so
+   text stays dark here rather than white. */
+#tableau_ouvrage_select table.dataTable tbody tr.active,
+#tableau_ouvrage_select table.dataTable tbody tr.active td,
+#tableau_ouvrage_select table.dataTable tbody tr.selected,
+#tableau_ouvrage_select table.dataTable tbody tr.selected td,
+#tableau_ouvrage_rank table.dataTable tbody tr.active,
+#tableau_ouvrage_rank table.dataTable tbody tr.active td,
+#tableau_ouvrage_rank table.dataTable tbody tr.selected,
+#tableau_ouvrage_rank table.dataTable tbody tr.selected td {
+  background-color: rgba(255, 0, 255, 0.25) !important;
+  color: #3a003a !important;
+}
