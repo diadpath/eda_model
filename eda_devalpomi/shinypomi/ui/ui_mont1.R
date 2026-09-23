@@ -14,8 +14,19 @@ card_carte_ouvrage_actu <- card(
         ),
         class = "d-flex justify-content-between align-items-center"
     ),
+    selectizeInput(
+        "search_ouvrage_carte_actu",
+        label = NULL,
+        choices = NULL,
+        multiple = FALSE,
+        options = list(
+            placeholder = "Rechercher un ouvrage (Code ROE)",
+            plugins = "remove_button",
+            closeAfterSelect = TRUE
+        )
+    ),
     #plotlyOutput("flight_paths")
-    leafletOutput("carte_ouvrage_actu"), # , height = "600px"  
+    leafletOutput("carte_ouvrage_actu"), # , height = "600px"
     max_height = 400,
     min_height = 50
 )

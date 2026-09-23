@@ -30,6 +30,26 @@ output$tableau_ouvrage_rank <- renderDT({
 rvdam_actu <- reactiveValues()
 rvdam_actu$id_original <- vector()
 
+# --- search field on carte_ouvrage_actu (#89) -------------------------------
+# populate the search box's choices (Code ROE) whenever the basin's dam layer
+# changes; server = TRUE keeps this fast even for a basin with many dams
+observeEvent(layer_data(), {
+  dam_layer <- layer_data()$dam_layer
+  req(!is.null(dam_layer))
+  choices <- setNames(dam_layer$id_original, sprintf("%s - %s", dam_layer$id_original, dam_layer$op_placename))
+  updateSelectizeInput(
+    session, "search_ouvrage_carte_actu",
+    choices = choices, selected = character(0), server = TRUE
+  )
+})
+
+# picking an ouvrage in the search field selects it, reusing the same
+# highlight/pan-zoom (and table row selection) as a map or table click
+observeEvent(input$search_ouvrage_carte_actu, {
+  req(input$search_ouvrage_carte_actu)
+  rvdam_actu$id_original <- input$search_ouvrage_carte_actu
+}, ignoreInit = TRUE)
+
 # replicate the exact filter/join/sort used by fun_tableau_ouvrage_rank()
 # (R/fun_tableau_ouvrage_rank.R) so row indices line up with what DT displays
 table_dam_actu <- function() {
