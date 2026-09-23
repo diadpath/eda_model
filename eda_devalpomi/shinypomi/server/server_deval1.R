@@ -3,13 +3,18 @@ output$value_boxes <- renderUI({
   val_deval <- val_deval() # a list
   box_mortalite_bassin <- value_box(
     title = "MORTALITE BASSIN",
-    value = format(val_deval$"Ndagger(sumnbmort)", big.mark = " "), #withMathJax(paste0("$$N\\dagger",format(val_deval$"Ndagger(sumnbmort)", big.mark = "~"),"$$")),
-    tags$p(paste0(switch(input$selectize_espece,
-                         "eel" = "Anguilles argentées ",
-                         "sat" = "Smolts "), 
+    value = sprintf("%s%%", val_deval$T_dagger),
+    tags$p(paste0("Taux de mortalité (",
                   switch(input$selectize_espece,
-                         "eel" = "mortes",
-                         "sat" = "morts"))),
+                         "eel" = "anguilles argentées",
+                         "sat" = "smolts"),
+                  ")")),
+    # inline math (\(...\)) instead of display math ($$...$$): MathJax
+    # centers display equations by default, which stood out against the
+    # left-aligned title/value/subtitle above it. Single-dollar ($...$) isn't
+    # used here because MathJax's default config doesn't enable it as a math
+    # delimiter (too easy to collide with literal dollar signs in text).
+    withMathJax("\\(T\\dagger=\\frac{N\\dagger}{N}\\)"),
     full_screen = FALSE,
     showcase = bsicons::bs_icon("sign-intersection-y"),
     #                showcase = plot_ly(data = list_deval()$data, x=~mort_rate, type="histogram",color = I("white"), span = I(1),
@@ -26,10 +31,13 @@ output$value_boxes <- renderUI({
     #                      ),
     #theme = "bg-gradient-yellow-teal",
     fill = TRUE
-  ) %>% 
-    tooltip(bsicons::bs_icon("info-circle", title = "Pourcentage de mortalite du bassin"),
-            "Pourcentage de mortalité du bassin ",
-            withMathJax(sprintf("$$T\\dagger=\\frac{N\\dagger}{N}=%s$$",val_deval$T_dagger)))
+  ) %>%
+    tooltip(bsicons::bs_icon("info-circle", title = "Nombre de poissons morts"),
+            sprintf("Nombre de %s morts : %s",
+                    switch(input$selectize_espece,
+                           "eel" = "anguilles argentées",
+                           "sat" = "smolts"),
+                    format(val_deval$"Ndagger(sumnbmort)", big.mark = " ")))
   
   
   box_mortalite_ouvrage <- value_box(

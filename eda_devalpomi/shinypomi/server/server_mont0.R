@@ -151,6 +151,15 @@ layer_data <- reactiveVal()
 # create layer_data, with is a list containing dam_data, and dam_layer
 # # this one will change with the content of predreact()
 observe({
+  # same guard as server_both1.R: without this, switching to a species whose
+  # individual dam effect hasn't been computed crashes with a cryptic
+  # "no applicable method for 'select' applied to an object of class NULL"
+  # (result_per_dam_sp[[species]] is NULL, so m_create_layer_data's internal
+  # select() on it fails) instead of a clear, actionable message
+  if (is.null(result_per_dam_sp[[params()$species]])) {
+    stop(sprintf("You need to run the assessement of individual dam effect for %s,
+                  run Rmarkdown/individual_dam_effect.qmd for this species", params()$species))
+  }
   layer_data(m_create_layer_data(.result_per_dam = result_per_dam_sp[[params()$species]],
                                     .dam_rios_shp = dam_rios_shp,
                                     .params = params(),
