@@ -68,15 +68,57 @@ output$carte_ouvrage_select <- renderLeaflet({
 # actually reads a column selection from it, so switching it to row selection
 # doesn't remove any working feature, and gets us DT's native (and reliable)
 # row highlighting + DT::dataTableProxy()/selectRows() for free.
-rvdam_scenario <- reactiveValues(id = vector())
+rvdam_scenario <- reactiveValues(id = vector(), nonce = 0)
+
+# sets the focused dam and always invalidates the highlight/scroll observers
+# below, even when the id doesn't change from its current value: a
+# reactiveValues field does NOT invalidate its readers on a same-value
+# reassignment (e.g. searching for a dam then clicking that very dam's marker
+# to add it would otherwise leave the table unhighlighted, since the id is
+# unchanged even though the table itself just gained a new row)
+focus_dam <- function(id) {
+  rvdam_scenario$id <- id
+  rvdam_scenario$nonce <- isolate(rvdam_scenario$nonce) + 1
+}
+
+# --- search field on carte_ouvrage_select (#89) -----------------------------
+# populate the search box's choices (Code ROE) whenever the basin's dam layer
+# changes; server = TRUE keeps this fast even for a basin with many dams
+observeEvent(layer_data(), {
+  dam_layer <- layer_data()$dam_layer
+  req(!is.null(dam_layer))
+  choices <- setNames(dam_layer$id_original, sprintf("%s - %s", dam_layer$id_original, dam_layer$op_placename))
+  updateSelectizeInput(
+    session, "search_ouvrage_carte_select",
+    choices = choices, selected = character(0), server = TRUE
+  )
+})
+
+# picking an ouvrage in the search field focuses it, reusing the same
+# highlight/pan-zoom (and table row selection) as a map or table click
+observeEvent(input$search_ouvrage_carte_select, {
+  req(input$search_ouvrage_carte_select)
+  dam_layer <- layer_data()$dam_layer
+  match_row <- dam_layer[dam_layer$id_original == input$search_ouvrage_carte_select, ]
+  if (nrow(match_row) > 0) {
+    focus_dam(match_row$id[1])
+  }
+}, ignoreInit = TRUE)
 
 # Handle carte_ouvrage_select click event: clicking a marker adds it to the
 # scenario table (existing behaviour) and, in any case, focuses/highlights it
 observeEvent(input$carte_ouvrage_select_marker_click, {
   click <- input$carte_ouvrage_select_marker_click
+  # clicking the magenta highlight circle (added with layerId "focus_<id>",
+  # see the rvdam_scenario$id observer below) reports that prefixed id rather
+  # than the real marker's plain numeric one; normalize back to compare
+  clicked_id <- click$id
+  if (is.character(clicked_id) && startsWith(clicked_id, "focus_")) {
+    clicked_id <- as.numeric(sub("^focus_", "", clicked_id))
+  }
   selected_point <- subset(
     layer_data()$dam_data[, c("id", "id_original", "op_placename", "po_obstruction_height", "po_presence_pass", "ouvrage_aval", "supprime_ligne")],
-    id == click$id
+    id == clicked_id
   )
   if (nrow(selected_point) > 0) {
     if (!selected_point$id %in% selected_dam()$id) {
@@ -84,7 +126,7 @@ observeEvent(input$carte_ouvrage_select_marker_click, {
     } else {
       showNotification("Point déjà sélectionné!", type = "error")
     }
-    rvdam_scenario$id <- selected_point$id
+    focus_dam(selected_point$id)
   }
 })
 
@@ -93,12 +135,14 @@ observeEvent(input$carte_ouvrage_select_marker_click, {
 # unchanged by datatable() here (no arrange()/sort applied before display).
 observeEvent(input$tableau_ouvrage_select_rows_selected, {
   row_selected <- selected_dam()[input$tableau_ouvrage_select_rows_selected, ]
-  rvdam_scenario$id <- row_selected$id
+  focus_dam(row_selected$id)
 }, ignoreInit = TRUE)
 
 # highlight + scroll to the focused dam's row, from either a map click or a
-# row click, via DT's own selection proxy (mirrors server_mont1.R)
-observeEvent(rvdam_scenario$id, {
+# row click, via DT's own selection proxy (mirrors server_mont1.R). Keyed on
+# nonce (see focus_dam()), not id directly, so this reliably re-runs even
+# when the same dam is focused twice in a row.
+observeEvent(rvdam_scenario$nonce, {
   table_proxy <- DT::dataTableProxy("tableau_ouvrage_select")
   if (length(rvdam_scenario$id) == 0) {
     DT::selectRows(table_proxy, NULL)
@@ -126,8 +170,9 @@ SELECTED_DAM_SCENARIO_FILL_OPACITY <- 0.35
 
 # highlight + pan/zoom the map to the focused dam, from either the table or a
 # map click, without re-rendering the whole map (leafletProxy avoids losing
-# zoom/pan and is fast since it does not touch the underlying data)
-observeEvent(rvdam_scenario$id, {
+# zoom/pan and is fast since it does not touch the underlying data). Keyed on
+# nonce for the same reason as the table highlight observer above.
+observeEvent(rvdam_scenario$nonce, {
   proxy <- leafletProxy("carte_ouvrage_select")
   proxy %>% clearGroup("focused_dam_scenario")
   if (length(rvdam_scenario$id) > 0) {
@@ -142,10 +187,26 @@ observeEvent(rvdam_scenario$id, {
         fillColor = SELECTED_DAM_SCENARIO_COLOR,
         fillOpacity = SELECTED_DAM_SCENARIO_FILL_OPACITY,
         opacity = 1,
+        # without a layerId, clicking the highlight circle itself (drawn on
+        # top of the real dam marker) reports no id, and carte_ouvrage_select's
+        # marker_click handler silently does nothing — the click has to land
+        # on the small marker peeking out from underneath to work. Prefixed
+        # rather than reusing the plain id: layerId must be unique across the
+        # whole map, and the real marker underneath already uses that id
+        # (reusing it would make leaflet replace/detach that marker from its
+        # cluster instead of adding a separate highlight layer).
+        layerId = paste0("focus_", selected_rows$id),
         group = "focused_dam_scenario"
       )
       coords <- sf::st_coordinates(selected_rows)[1, ]
-      proxy %>% setView(lng = unname(coords["X"]), lat = unname(coords["Y"]), zoom = 11)
+      # zoomed in further than mont1's equivalent (11): this map uses
+      # clustering (dam_mode = "cluster"), and leaflet.markercluster groups
+      # markers by on-screen pixel distance, which shrinks in real-world
+      # terms as zoom increases — at 11, a focused dam can still land inside
+      # a cluster badge instead of showing individually. This only affects
+      # the auto-recenter after a search/click/table selection, not the
+      # general clustering behavior or the user's own manual zoom/pan.
+      proxy %>% setView(lng = unname(coords["X"]), lat = unname(coords["Y"]), zoom = 17)
     }
   }
 }, ignoreInit = TRUE)

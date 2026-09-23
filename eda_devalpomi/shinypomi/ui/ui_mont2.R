@@ -8,6 +8,17 @@ card_carte_ouvrage_select <- card(
         ),
         class = "d-flex justify-content-between align-items-center"
     ),
+    selectizeInput(
+        "search_ouvrage_carte_select",
+        label = NULL,
+        choices = NULL,
+        multiple = FALSE,
+        options = list(
+            placeholder = "Rechercher un ouvrage (Code ROE)",
+            plugins = "remove_button",
+            closeAfterSelect = TRUE
+        )
+    ),
     leafletOutput("carte_ouvrage_select"),
     max_height = 400,
     min_height = 50
