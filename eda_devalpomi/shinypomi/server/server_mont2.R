@@ -520,7 +520,7 @@ observeEvent(
     # without a sub basin, sous_bassin is "tous" and fn_dataset_model_basin_scenario
     # finds no segment, the sub basin is found from the dams
     if (params()$sous_bassin == "tous") {
-      validate(need(!is.null(ui_mont_basin_segments), "ui_mont_basin_segments.Rdata manquant, lancer build/build_data_for_shiny_montepomi.R"))
+      validate(need(!is.null(ui_mont_basin_segments), "ui_mont_basin_segments.Rdata manquant, lancer build/build_ui_mont_basin_segments.R"))
       found <- m_find_subbasin(
         id_original = sel$id_original,
         dam_rios = dam_rios,

@@ -151,41 +151,5 @@ ui_mont_listbasins <- c(ui_mont_listbasins, "Oust"="FR210736")
 save(ui_mont_listbasins, file = file.path(ddatawd, "ui_mont_listbasins.Rdata"))
 
 
-# Segments de chaque sous-bassin (#82)
-# Table idsegment -> sous bassin utilisée pour retrouver le sous bassin à partir
-# des ouvrages sélectionnés dans l'onglet scénario quand le bassin est "Tous"
-# (voir m_find_subbasin). Mêmes requêtes que fn_dataset_model_basin_scenario,
-# mais seulement les segments amont (appartenance au sous bassin).
-
-con <- DBI::dbConnect(
-  drv = RPostgres::Postgres(),
-  dbname = getOption("eda.dbname"),
-  host = getOption("eda.host"),
-  port = getOption("eda.port"),
-  user = getOption("eda.user"),
-  password = getOption("eda.password")
-)
-ui_mont_basin_segments <- bind_rows(lapply(unique(ui_mont_listbasins), function(the_sub_basin) {
-  issea <- dbGetQuery(
-    con,
-    glue_sql("SELECT issea FROM france.rn WHERE idsegment = {the_sub_basin}", .con = con)
-  )$issea
-  if (length(issea) == 0) {
-    warning(sprintf("Sous bassin %s absent de france.rn", the_sub_basin))
-    return(NULL)
-  }
-  if (issea) {
-    idsegment <- dbGetQuery(
-      con,
-      glue_sql("SELECT idsegment FROM france.rn WHERE seaidsegment = {the_sub_basin}", .con = con)
-    )$idsegment
-  } else {
-    idsegment <- dbGetQuery(
-      con,
-      glue_sql("SELECT * FROM france.upstream_segments_rn({the_sub_basin})", .con = con)
-    )[["_idsegment"]]
-  }
-  tibble(sous_bassin = the_sub_basin, idsegment = unique(idsegment))
-}))
-DBI::dbDisconnect(con)
-save(ui_mont_basin_segments, file = file.path(ddatawd, "ui_mont_basin_segments.Rdata"))
+# Segments de chaque sous-bassin (#82) : lancer build/build_ui_mont_basin_segments.R
+# après toute modification de ui_mont_listbasins

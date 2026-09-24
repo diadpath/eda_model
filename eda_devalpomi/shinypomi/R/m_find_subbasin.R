@@ -7,7 +7,7 @@
 #' @param dam_rios Un objet de classe `BaseEdaRiosRiversegmentsDam` (tous les bassins)
 #' @param dam_rios_shp Un objet dam_rios avec le slot shpdam (contient l'idsegment de l'ouvrage)
 #' @param basin_segments La table `ui_mont_basin_segments` (sous_bassin, idsegment)
-#' générée dans build/build_data_for_shiny_montepomi.R
+#' générée dans build/build_ui_mont_basin_segments.R
 #' @returns Une liste avec `sous_bassin` le code du plus petit sous bassin contenant
 #' tous les ouvrages (NULL si aucun), et `sous_bassins_ouvrages` les codes des plus
 #' petits sous bassins de chacun des ouvrages. Si `sous_bassins_ouvrages` contient
