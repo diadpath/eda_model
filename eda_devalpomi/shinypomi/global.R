@@ -282,6 +282,17 @@ load(file = file.path(ddatawd, "result_per_dam_sp.Rdata")) # for rank 1 2 3 indi
 # TODO other species
 load(file.path(ddatawd, "rn.Rdata")) # rn
 load(file = file.path(ddatawd, "rrp.Rdata")) # predictions of height
+# idsegment of each sub basin, to find the sub basin from the dams selected in scenario
+# generated in build/build_ui_mont_basin_segments.R
+# river, distance to the sea and order of the dams in the scenario table (#81)
+load(file.path(ddatawd, "rna.Rdata")) # rna
+dam_river_order <- m_build_dam_river_order(dam_rios, dam_rios_shp, rna, ui_mont_listbasins)
+if (file.exists(file.path(ddatawd, "ui_mont_basin_segments.Rdata"))) {
+  load(file = file.path(ddatawd, "ui_mont_basin_segments.Rdata")) # ui_mont_basin_segments
+} else {
+  warning("ui_mont_basin_segments.Rdata missing, run build/build_ui_mont_basin_segments.R")
+  ui_mont_basin_segments <- NULL
+}
 # There is just one model habitat
 model_habitat <- readRDS(file.path(ddatawd, "model_beta_bayesmprior3slope3.rds"))
 # chargement de tous les ouvrages

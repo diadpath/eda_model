@@ -53,6 +53,8 @@ m_calculate_scenario <- function(dam_rios,
   # model habitat is loaded in global.R
   notify_info(sprintf("Prediction cumul ouvrages scenario : %s", name_scenario))
   resscenario <- fn_dataset_model_basin_scenario(
+    .species = params$species,
+    .year = params$year,
     .con = status$con,
     .sub_basin = params$sous_bassin,
     .tab_scenario = tab_scenario,

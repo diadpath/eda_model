@@ -132,7 +132,8 @@ observeEvent(input$carte_ouvrage_select_marker_click, {
 
 # selecting a row in tableau_ouvrage_select (native DT row selection) focuses
 # the corresponding dam. Row indices refer to selected_dam()'s row order,
-# unchanged by datatable() here (no arrange()/sort applied before display).
+# unchanged by datatable() here (no arrange()/sort applied before display, the
+# sort #81 is applied to selected_dam() itself).
 observeEvent(input$tableau_ouvrage_select_rows_selected, {
   row_selected <- selected_dam()[input$tableau_ouvrage_select_rows_selected, ]
   focus_dam(row_selected$id)
@@ -212,7 +213,7 @@ observeEvent(rvdam_scenario$nonce, {
 }, ignoreInit = TRUE)
 
 # create a reactive variable which is a table with the structure of dam_data
-selected_dam <- reactiveVal(
+selected_dam_rv <- reactiveVal(
   value = data.frame(
     "id" = NA,
     "id_original" = NA,
@@ -223,6 +224,27 @@ selected_dam <- reactiveVal(
     "supprime_ligne" = NA
   )[0, ]
 )
+# #81 the table is always sorted by river and distance to the sea (see
+# m_build_dam_river_order), whatever the way dams are added (map, downstream dams,
+# loaded file...). Used as a reactiveVal: selected_dam() to read, selected_dam(x) to set
+selected_dam <- function(value) {
+  if (missing(value)) return(selected_dam_rv())
+  selected_dam_rv(m_sort_dam_table(value, dam_river_order))
+}
+
+# table displayed : river and distance to the sea are added after op_placename,
+# they are not in selected_dam() (not editable, saved in the csv for information and
+# removed when loaded, see m_read_scenario_csv)
+display_selected_dam <- function(sel) {
+  i <- match(sel$id_original, dam_river_order$id_original)
+  pos <- match("op_placename", colnames(sel))
+  cbind(
+    sel[, seq_len(pos), drop = FALSE],
+    cours_eau = dam_river_order$cours_eau[i],
+    distance_mer_km = dam_river_order$distance_mer_km[i],
+    sel[, -seq_len(pos), drop = FALSE]
+  )
+}
 
 
 
@@ -251,10 +273,12 @@ output$tableau_ouvrage_select <- renderDT(
         replace_na_with_false = FALSE
       )
     }
+    sel <- display_selected_dam(sel)
     datatable(
       data = sel,
       escape = FALSE,
-      editable = TRUE,
+      # column index 0 is the rownames
+      editable = list(target = "cell", disable = list(columns = match(c("cours_eau", "distance_mer_km"), colnames(sel)))),
       style = "bootstrap",
       selection = "single",
       options = list(
@@ -328,12 +352,16 @@ observeEvent(input$tableau_ouvrage_remove_line, {
 # containing columns row, col, and value
 observeEvent(input$tableau_ouvrage_select_cell_edit, {
   sel <- selected_dam()
+  # the displayed table has more columns than selected_dam() (display_selected_dam),
+  # the edited column is found by its name. No proxy, the table is rendered again
+  # when selected_dam() changes.
+  info <- input$tableau_ouvrage_select_cell_edit
+  info$col <- match(colnames(display_selected_dam(sel))[info$col], colnames(sel))
   # might be character if already displayed as '<input type="checkbox" class ="chk-'...
   selected_dam(
     editData(
       data = sel,
-      info = input$tableau_ouvrage_select_cell_edit,
-      proxy = "tableau_ouvrage_select"
+      info = info
     )
   )
 })
@@ -341,17 +369,37 @@ observeEvent(input$tableau_ouvrage_select_cell_edit, {
 
 # Save selected dam to a file
 observeEvent(input$save_btn_mont2, {
-  if (input$input_table_name == "" | input_basin_name() == "") {
+  basin_name <- input_basin_name()
+  # without sub basin ("tous") input_basin_name() is NULL or character(0),
+  # the folder is found from the dams (#82)
+  if (length(basin_name) == 0 || basin_name == "") {
+    sel <- selected_dam()
+    if (!is.null(sel) && nrow(sel) > 0 && !is.null(ui_mont_basin_segments)) {
+      found <- m_find_subbasin(
+        id_original = sel$id_original,
+        dam_rios = dam_rios,
+        dam_rios_shp = dam_rios_shp,
+        basin_segments = ui_mont_basin_segments
+      )
+      if (!is.null(found$sous_bassin)) {
+        basin_name <- names(ui_mont_listbasins)[match(found$sous_bassin, ui_mont_listbasins)]
+        dir.create(file.path(folder_save_root, basin_name), showWarnings = FALSE)
+      }
+    }
+  }
+  if (input$input_table_name == "" || length(basin_name) == 0 || basin_name == "") {
     showNotification("Il faut sélectionner le dossier et le fichier",
                      type = "error"
     )
   } else {
-    file_path <- paste0(file.path(folder_save_root, input_basin_name(), input$input_table_name), ".csv")
-    write.csv(selected_dam(),
+    file_path <- paste0(file.path(folder_save_root, basin_name, input$input_table_name), ".csv")
+    # CP1252 and write.csv2 (sep ";", dec ",") for Excel in French #86, see m_read_scenario_csv
+    write.csv2(display_selected_dam(selected_dam()),
               file = file_path,
-              row.names = FALSE
+              row.names = FALSE,
+              fileEncoding = "CP1252"
     )
-    showNotification("Enregistrement réussi!", type = "message")
+    showNotification(sprintf("Enregistrement réussi dans %s/%s.csv", basin_name, input$input_table_name), type = "message")
   }
 })
 
@@ -413,7 +461,7 @@ observeEvent(
     } else {
       file_path <- file.path(folder_save_root, input_basin_name(), input$input_load_file_mont2)
       if (file.exists(file_path)) {
-        new_dams <- read.csv(file_path)
+        new_dams <- m_read_scenario_csv(file_path)
         selected_dam(new_dams)
         showNotification("Chargement réussi!", type = "message")
         updateTextInput(
@@ -476,9 +524,35 @@ observeEvent(input$button_mont2_zero, {
   selected_dam(sel)
 })
 
+# #82 when the calculation is launched without sub basin ("tous"), the sub basin
+# is found from the selected dams, selected in selectize_bassin (which reloads
+# predreact() in server_mont0.R) and the calculation is relaunched once loaded.
+pending_basin <- reactiveVal(NULL)
+relaunch_calcul <- reactiveVal(0)
+
+observe({
+  req(pending_basin())
+  req(params()$sous_bassin == pending_basin())
+  req(predreact()$basin == pending_basin())
+  req(finished_subasin_load())
+  isolate({
+    pending_basin(NULL)
+    relaunch_calcul(relaunch_calcul() + 1)
+  })
+}, priority = -10) # after layer_data() is rebuilt from the new predreact() in server_mont0.R
+
+# id is a row number in dam_layer which changes with the basin, when layer_data()
+# is rebuilt the id of selected_dam() are updated from id_original
+observeEvent(layer_data(), {
+  sel <- selected_dam()
+  req(!is.null(sel), nrow(sel) > 0)
+  sel$id <- layer_data()$dam_data$id[match(sel$id_original, layer_data()$dam_data$id_original)]
+  selected_dam(sel)
+})
+
 observeEvent(
   eventExpr = {
-    input$button_mont2_calcul
+    list(input$button_mont2_calcul, relaunch_calcul())
   },
   ignoreInit = TRUE,
   handlerExpr = {
@@ -490,7 +564,45 @@ observeEvent(
                        type = "error"
       )
     }
-    
+    validate(need(nrow(sel) > 0, "Une sélection des ouvrages par click sur la carte ou chargement d'un scénario est nécessaire"))
+    # without a sub basin, sous_bassin is "tous" and fn_dataset_model_basin_scenario
+    # finds no segment, the sub basin is found from the dams
+    if (params()$sous_bassin == "tous") {
+      validate(need(!is.null(ui_mont_basin_segments), "ui_mont_basin_segments.Rdata manquant, lancer build/build_ui_mont_basin_segments.R"))
+      found <- m_find_subbasin(
+        id_original = sel$id_original,
+        dam_rios = dam_rios,
+        dam_rios_shp = dam_rios_shp,
+        basin_segments = ui_mont_basin_segments
+      )
+      if (length(found$sous_bassins_ouvrages) == 0) {
+        showNotification("Les ouvrages sélectionnés ne sont dans aucun des sous-bassins de la liste, choisir un sous-bassin",
+                         type = "error", duration = 10
+        )
+        return()
+      }
+      if (is.null(found$sous_bassin)) {
+        showNotification("Les ouvrages sélectionnés proviennent de différents bassins, veuillez choisir des ouvrages d'un même bassin avant de lancer le calcul",
+                         type = "error", duration = 10
+        )
+        return()
+      }
+      basin_label <- function(code) paste(names(ui_mont_listbasins)[match(code, ui_mont_listbasins)], collapse = ", ")
+      if (length(found$sous_bassins_ouvrages) > 1) {
+        showNotification(sprintf("Les ouvrages sont sur plusieurs sous-bassins (%s), le calcul est fait sur le bassin %s et peut être long",
+                                 basin_label(found$sous_bassins_ouvrages), basin_label(found$sous_bassin)),
+                         type = "warning", duration = 15
+        )
+      } else {
+        showNotification(sprintf("Chargement du sous-bassin %s avant le calcul du scénario", basin_label(found$sous_bassin)),
+                         type = "message"
+        )
+      }
+      pending_basin(found$sous_bassin)
+      updateSelectizeInput(session, "selectize_bassin", selected = found$sous_bassin)
+      return()
+    }
+
     # Uses m_calculate_scenario, a different version from m_calculate_scenario_zero which only calculates the scenario with changes in current dams.
     #  (i.e. unlike in m_calculate_scenario_zero which calculates current scenario and pristine scenario )
     #  # there is a reactive issue there, predreact needs to be that of subbasin

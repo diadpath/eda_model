@@ -149,3 +149,7 @@ ui_mont_listbasins <- c(ui_mont_listbasins, "Oust"="FR210736")
 
 
 save(ui_mont_listbasins, file = file.path(ddatawd, "ui_mont_listbasins.Rdata"))
+
+
+# Segments de chaque sous-bassin (#82) : lancer build/build_ui_mont_basin_segments.R
+# après toute modification de ui_mont_listbasins

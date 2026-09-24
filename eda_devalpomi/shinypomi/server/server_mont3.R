@@ -54,7 +54,7 @@ observeEvent(eventExpr = input$selectize_choix_scenario_reference_mont3,
   req(!is.null(selected_reference))
     file_path <- file.path(folder_save_root, input_basin_name(), paste0(selected_reference, ".csv"))
     if (file.exists(file_path)) {
-      new_dams <- read.csv(file_path)
+      new_dams <- m_read_scenario_csv(file_path)
       selected_dam(new_dams)
       showNotification("Chargement réussi!", type = "message")
     } else {
@@ -127,7 +127,7 @@ observeEvent(input$bouton_gen_rapport_mont3, {
   for (scen in scenarios_selected) {
     file_path <- file.path(folder_save_root, input_basin_name(), paste0(scen, ".csv"))
     if (file.exists(file_path)) {
-      new_dams <- read.csv(file_path)
+      new_dams <- m_read_scenario_csv(file_path)
       selected_dam(new_dams)
       showNotification("Chargement réussi!", type = "message")
     } else {
