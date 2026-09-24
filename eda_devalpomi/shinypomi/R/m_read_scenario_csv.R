@@ -11,6 +11,9 @@ m_read_scenario_csv <- function(file_path) {
   } else {
     dat <- read.csv(file_path, fileEncoding = "CP1252")
   }
+  # cours_eau et distance_mer_km sont enregistrés pour information (#81) mais
+  # recalculés à l'affichage, ils ne font pas partie de selected_dam()
+  dat <- dat[, !colnames(dat) %in% c("cours_eau", "distance_mer_km"), drop = FALSE]
   # hauteur restée en texte dans Excel (e.g. 0.1 dans un fichier avec virgule décimale)
   if (is.character(dat$po_obstruction_height)) {
     dat$po_obstruction_height <- as.numeric(gsub(",", ".", dat$po_obstruction_height))

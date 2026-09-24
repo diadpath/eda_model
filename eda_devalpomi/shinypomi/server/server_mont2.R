@@ -132,7 +132,8 @@ observeEvent(input$carte_ouvrage_select_marker_click, {
 
 # selecting a row in tableau_ouvrage_select (native DT row selection) focuses
 # the corresponding dam. Row indices refer to selected_dam()'s row order,
-# unchanged by datatable() here (no arrange()/sort applied before display).
+# unchanged by datatable() here (no arrange()/sort applied before display, the
+# sort #81 is applied to selected_dam() itself).
 observeEvent(input$tableau_ouvrage_select_rows_selected, {
   row_selected <- selected_dam()[input$tableau_ouvrage_select_rows_selected, ]
   focus_dam(row_selected$id)
@@ -212,7 +213,7 @@ observeEvent(rvdam_scenario$nonce, {
 }, ignoreInit = TRUE)
 
 # create a reactive variable which is a table with the structure of dam_data
-selected_dam <- reactiveVal(
+selected_dam_rv <- reactiveVal(
   value = data.frame(
     "id" = NA,
     "id_original" = NA,
@@ -223,6 +224,27 @@ selected_dam <- reactiveVal(
     "supprime_ligne" = NA
   )[0, ]
 )
+# #81 the table is always sorted by river and distance to the sea (see
+# m_build_dam_river_order), whatever the way dams are added (map, downstream dams,
+# loaded file...). Used as a reactiveVal: selected_dam() to read, selected_dam(x) to set
+selected_dam <- function(value) {
+  if (missing(value)) return(selected_dam_rv())
+  selected_dam_rv(m_sort_dam_table(value, dam_river_order))
+}
+
+# table displayed : river and distance to the sea are added after op_placename,
+# they are not in selected_dam() (not editable, saved in the csv for information and
+# removed when loaded, see m_read_scenario_csv)
+display_selected_dam <- function(sel) {
+  i <- match(sel$id_original, dam_river_order$id_original)
+  pos <- match("op_placename", colnames(sel))
+  cbind(
+    sel[, seq_len(pos), drop = FALSE],
+    cours_eau = dam_river_order$cours_eau[i],
+    distance_mer_km = dam_river_order$distance_mer_km[i],
+    sel[, -seq_len(pos), drop = FALSE]
+  )
+}
 
 
 
@@ -251,10 +273,12 @@ output$tableau_ouvrage_select <- renderDT(
         replace_na_with_false = FALSE
       )
     }
+    sel <- display_selected_dam(sel)
     datatable(
       data = sel,
       escape = FALSE,
-      editable = TRUE,
+      # column index 0 is the rownames
+      editable = list(target = "cell", disable = list(columns = match(c("cours_eau", "distance_mer_km"), colnames(sel)))),
       style = "bootstrap",
       selection = "single",
       options = list(
@@ -328,12 +352,16 @@ observeEvent(input$tableau_ouvrage_remove_line, {
 # containing columns row, col, and value
 observeEvent(input$tableau_ouvrage_select_cell_edit, {
   sel <- selected_dam()
+  # the displayed table has more columns than selected_dam() (display_selected_dam),
+  # the edited column is found by its name. No proxy, the table is rendered again
+  # when selected_dam() changes.
+  info <- input$tableau_ouvrage_select_cell_edit
+  info$col <- match(colnames(display_selected_dam(sel))[info$col], colnames(sel))
   # might be character if already displayed as '<input type="checkbox" class ="chk-'...
   selected_dam(
     editData(
       data = sel,
-      info = input$tableau_ouvrage_select_cell_edit,
-      proxy = "tableau_ouvrage_select"
+      info = info
     )
   )
 })
@@ -366,7 +394,7 @@ observeEvent(input$save_btn_mont2, {
   } else {
     file_path <- paste0(file.path(folder_save_root, basin_name, input$input_table_name), ".csv")
     # CP1252 and write.csv2 (sep ";", dec ",") for Excel in French #86, see m_read_scenario_csv
-    write.csv2(selected_dam(),
+    write.csv2(display_selected_dam(selected_dam()),
               file = file_path,
               row.names = FALSE,
               fileEncoding = "CP1252"

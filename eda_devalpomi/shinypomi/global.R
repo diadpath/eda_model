@@ -284,6 +284,9 @@ load(file.path(ddatawd, "rn.Rdata")) # rn
 load(file = file.path(ddatawd, "rrp.Rdata")) # predictions of height
 # idsegment of each sub basin, to find the sub basin from the dams selected in scenario
 # generated in build/build_ui_mont_basin_segments.R
+# river, distance to the sea and order of the dams in the scenario table (#81)
+load(file.path(ddatawd, "rna.Rdata")) # rna
+dam_river_order <- m_build_dam_river_order(dam_rios, dam_rios_shp, rna, ui_mont_listbasins)
 if (file.exists(file.path(ddatawd, "ui_mont_basin_segments.Rdata"))) {
   load(file = file.path(ddatawd, "ui_mont_basin_segments.Rdata")) # ui_mont_basin_segments
 } else {
