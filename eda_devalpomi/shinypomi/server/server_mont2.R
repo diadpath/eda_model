@@ -341,17 +341,37 @@ observeEvent(input$tableau_ouvrage_select_cell_edit, {
 
 # Save selected dam to a file
 observeEvent(input$save_btn_mont2, {
-  if (input$input_table_name == "" | input_basin_name() == "") {
+  basin_name <- input_basin_name()
+  # without sub basin ("tous") input_basin_name() is NULL or character(0),
+  # the folder is found from the dams (#82)
+  if (length(basin_name) == 0 || basin_name == "") {
+    sel <- selected_dam()
+    if (!is.null(sel) && nrow(sel) > 0 && !is.null(ui_mont_basin_segments)) {
+      found <- m_find_subbasin(
+        id_original = sel$id_original,
+        dam_rios = dam_rios,
+        dam_rios_shp = dam_rios_shp,
+        basin_segments = ui_mont_basin_segments
+      )
+      if (!is.null(found$sous_bassin)) {
+        basin_name <- names(ui_mont_listbasins)[match(found$sous_bassin, ui_mont_listbasins)]
+        dir.create(file.path(folder_save_root, basin_name), showWarnings = FALSE)
+      }
+    }
+  }
+  if (input$input_table_name == "" || length(basin_name) == 0 || basin_name == "") {
     showNotification("Il faut sélectionner le dossier et le fichier",
                      type = "error"
     )
   } else {
-    file_path <- paste0(file.path(folder_save_root, input_basin_name(), input$input_table_name), ".csv")
-    write.csv(selected_dam(),
+    file_path <- paste0(file.path(folder_save_root, basin_name, input$input_table_name), ".csv")
+    # CP1252 and write.csv2 (sep ";", dec ",") for Excel in French #86, see m_read_scenario_csv
+    write.csv2(selected_dam(),
               file = file_path,
-              row.names = FALSE
+              row.names = FALSE,
+              fileEncoding = "CP1252"
     )
-    showNotification("Enregistrement réussi!", type = "message")
+    showNotification(sprintf("Enregistrement réussi dans %s/%s.csv", basin_name, input$input_table_name), type = "message")
   }
 })
 
@@ -413,7 +433,7 @@ observeEvent(
     } else {
       file_path <- file.path(folder_save_root, input_basin_name(), input$input_load_file_mont2)
       if (file.exists(file_path)) {
-        new_dams <- read.csv(file_path)
+        new_dams <- m_read_scenario_csv(file_path)
         selected_dam(new_dams)
         showNotification("Chargement réussi!", type = "message")
         updateTextInput(
