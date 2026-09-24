@@ -55,8 +55,10 @@ observe({
   validate(need(input$nav == "montepomi", message = "Wait for montepomi"))
   validate(need(!is.null(input$selectize_espece), message = "wait selectize_espece null"))
   validate(need(!is.null(params()), message = "initialisation"))
-  # If we are running scenario don't update here
-  if (!is.null(predreact()$pred$predscenario) & input$tabsetpanel_montepomi == "Scenarios") return()
+  # If we are running scenario don't update here, unless the basin has changed
+  # (e.g. back to "tous" after a scenario on a sub basin #82)
+  if (!is.null(predreact()$pred$predscenario) && input$tabsetpanel_montepomi == "Scenarios" &&
+      predreact()$basin == params()$sous_bassin) return()
   # if there are no changes in montepomi options don't re-run here
   if (!is.null(predreact())) {
     if (predreact()$basin == ifelse(is.null(isolate(input$selectize_bassin)), 

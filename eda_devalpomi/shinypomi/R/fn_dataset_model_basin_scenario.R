@@ -145,8 +145,11 @@ fn_dataset_model_basin_scenario <- function(
         distinct(idsegment) |>
         pull(idsegment)
     } # end issea
-    
-    
+    if (length(idsegment) == 0) {
+      stop(sprintf("No segment found for .sub_basin %s, check the sub basin code", paste(.sub_basin, collapse = ", ")))
+    }
+
+
     # filtration des ouvrage, idsegment, et idsegments aval sur le sous bassin
     # dam_rioss (dam_rios with subbasin and possibly scenario)
     dam_rioss <- dam_rios

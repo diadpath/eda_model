@@ -476,9 +476,35 @@ observeEvent(input$button_mont2_zero, {
   selected_dam(sel)
 })
 
+# #82 when the calculation is launched without sub basin ("tous"), the sub basin
+# is found from the selected dams, selected in selectize_bassin (which reloads
+# predreact() in server_mont0.R) and the calculation is relaunched once loaded.
+pending_basin <- reactiveVal(NULL)
+relaunch_calcul <- reactiveVal(0)
+
+observe({
+  req(pending_basin())
+  req(params()$sous_bassin == pending_basin())
+  req(predreact()$basin == pending_basin())
+  req(finished_subasin_load())
+  isolate({
+    pending_basin(NULL)
+    relaunch_calcul(relaunch_calcul() + 1)
+  })
+}, priority = -10) # after layer_data() is rebuilt from the new predreact() in server_mont0.R
+
+# id is a row number in dam_layer which changes with the basin, when layer_data()
+# is rebuilt the id of selected_dam() are updated from id_original
+observeEvent(layer_data(), {
+  sel <- selected_dam()
+  req(!is.null(sel), nrow(sel) > 0)
+  sel$id <- layer_data()$dam_data$id[match(sel$id_original, layer_data()$dam_data$id_original)]
+  selected_dam(sel)
+})
+
 observeEvent(
   eventExpr = {
-    input$button_mont2_calcul
+    list(input$button_mont2_calcul, relaunch_calcul())
   },
   ignoreInit = TRUE,
   handlerExpr = {
@@ -490,7 +516,45 @@ observeEvent(
                        type = "error"
       )
     }
-    
+    validate(need(nrow(sel) > 0, "Une sélection des ouvrages par click sur la carte ou chargement d'un scénario est nécessaire"))
+    # without a sub basin, sous_bassin is "tous" and fn_dataset_model_basin_scenario
+    # finds no segment, the sub basin is found from the dams
+    if (params()$sous_bassin == "tous") {
+      validate(need(!is.null(ui_mont_basin_segments), "ui_mont_basin_segments.Rdata manquant, lancer build/build_data_for_shiny_montepomi.R"))
+      found <- m_find_subbasin(
+        id_original = sel$id_original,
+        dam_rios = dam_rios,
+        dam_rios_shp = dam_rios_shp,
+        basin_segments = ui_mont_basin_segments
+      )
+      if (length(found$sous_bassins_ouvrages) == 0) {
+        showNotification("Les ouvrages sélectionnés ne sont dans aucun des sous-bassins de la liste, choisir un sous-bassin",
+                         type = "error", duration = 10
+        )
+        return()
+      }
+      if (is.null(found$sous_bassin)) {
+        showNotification("Les ouvrages sélectionnés proviennent de différents bassins, veuillez choisir des ouvrages d'un même bassin avant de lancer le calcul",
+                         type = "error", duration = 10
+        )
+        return()
+      }
+      basin_label <- function(code) paste(names(ui_mont_listbasins)[match(code, ui_mont_listbasins)], collapse = ", ")
+      if (length(found$sous_bassins_ouvrages) > 1) {
+        showNotification(sprintf("Les ouvrages sont sur plusieurs sous-bassins (%s), le calcul est fait sur le bassin %s et peut être long",
+                                 basin_label(found$sous_bassins_ouvrages), basin_label(found$sous_bassin)),
+                         type = "warning", duration = 15
+        )
+      } else {
+        showNotification(sprintf("Chargement du sous-bassin %s avant le calcul du scénario", basin_label(found$sous_bassin)),
+                         type = "message"
+        )
+      }
+      pending_basin(found$sous_bassin)
+      updateSelectizeInput(session, "selectize_bassin", selected = found$sous_bassin)
+      return()
+    }
+
     # Uses m_calculate_scenario, a different version from m_calculate_scenario_zero which only calculates the scenario with changes in current dams.
     #  (i.e. unlike in m_calculate_scenario_zero which calculates current scenario and pristine scenario )
     #  # there is a reactive issue there, predreact needs to be that of subbasin
