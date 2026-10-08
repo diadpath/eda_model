@@ -1,4 +1,5 @@
 # shiny::runApp(shinyApp(ui,server),launch.browser =TRUE)
+#options(shiny.reactlog = TRUE)
 getusername <- function() {
   name <- Sys.info()[["user"]]
   return(name)
