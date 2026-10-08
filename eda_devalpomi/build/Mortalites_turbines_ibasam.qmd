@@ -31,8 +31,10 @@ getUsername <- function(){
 }
 
 if (!grepl("montepomi", getwd())) {
-  if(getUsername() == 'marion.legrand'){
+  if (getUsername() == 'marion.legrand'){
     setwd("D:\\Documents\\Projets git\\eda_model\\eda_devalpomi\\build\\")
+  } else if (getUsername() == 'mathildebenezech'){
+    setwd("/Users/mathildebenezech/Documents/Code/Devalpomi_Montepomi/eda_model/eda_devalpomi/build") 
   } else {
     setwd("C:\\workspace\\eda_model\\eda_devalpomi\\build\\")
   } 
@@ -52,7 +54,6 @@ load_library("knitr")
 load_library("tidyverse")
 #library(readxl)
 load_library("sf")
-load_library("yaml")
 load_library("ggmap")  
 load_library("DBI")
 load_library("RPostgres")
@@ -61,6 +62,9 @@ load_library("kableExtra")
 load_library("stacomirtools")
 load_library("dplyr")
 load_library("lubridate")
+load_library("yaml")
+load_library("safer")
+load_library("gplots")
 #memory.limit(size =4000)
 getUsername <- function(){
   name <- Sys.info()[["user"]]
@@ -72,6 +76,8 @@ graphics.off()
 
 if(getUsername() == 'marion.legrand') rel_path<-"D:/Documents/Projets git/eda_model/" else
   rel_path <- "C:\\workspace\\eda_model\\"
+
+if(getUsername() == 'mathildebenezech') rel_path<-"/Users/mathildebenezech/Documents/Code/Devalpomi_Montepomi/eda_model" else  rel_path <- "C:\\workspace\\eda_model\\"
 
 setGeneric("loaddb",def=function(object,...) standardGeneric("loaddb"))
 setGeneric("loaddb2",def=function(object,...) standardGeneric("loaddb2"))
@@ -124,51 +130,38 @@ source(file.path(rel_path,"S4/BaseEdaRiosRiversegmentsDbeelSilver.R"))
 source(file.path(rel_path,"S4/BaseEdaRiosRiversegmentsDamTurb.R"))
 
 cred <- read_yaml(file.path(rel_path,"credentials.yml"))
-
-if (server == "localhost") {
-  options(list(
-    eda.dbname = cred$dbnameeda,
-    eda.host = cred$hostlocal,
-    eda.password = cread$passwordlocal,
-    eda.user = cred$userlocal,
-    eda.port = cred$port
-  ))
-} else {
- if (!exists("mainpass")) stop("mainpass must be provided, configure R at startup")
+# 
+# if (server == "localhost") {
+#   options(list(
+#     eda.dbname = cred$dbnameeda,
+#     eda.host = cred$hostlocal,
+#     eda.password = cread$passwordlocal,
+#     eda.user = cred$userlocal,
+#     eda.port = cred$port
+#   ))
+# } else {
+#  if (!exists("mainpass")) stop("mainpass must be provided, configure R at startup")
 chosen_host <- decrypt_string(cred$hostdistant, mainpass)
- 
-test_server <- function(host) {
-      status <- system2("ping", 
-                        args = host, 
-                        stdout = FALSE, 
-                        stderr = FALSE)
-      return(status == 0)
-    }
-    
-    
-    if (test_server(chosen_host)) {
-      options(
+
+options(
         eda.dbname = cred$dbnameeda,
         eda.host = chosen_host,
         eda.password = decrypt_string(cred$passworddistant, mainpass),
         eda.user = decrypt_string(cred$userdistant, mainpass),
         eda.port = cred$port
-      )
-    } else {
-      stop(paste("No ping to server :", chosen_host))
-    } 
-}
+)
 
+# getOption("eda.dbname")
 
-if(getUsername() != 'marion.legrand'){
-datawd <- "/data/"
-ddatawd <- paste0(getwd(),"/..",datawd)
-imgwd <-  str_c(rel_path,"eda_devalpomi\\build\\figure\\")
-} else {
+# if(getUsername() != 'marion.legrand'){
+# datawd <- "/data/"
+# ddatawd <- paste0(getwd(),"/..",datawd)
+# imgwd <-  str_c(rel_path,"eda_devalpomi\\build\\figure\\")
+# } else {
 	datawd <- "/data/"
 	ddatawd <- paste0(getwd(),"/..",datawd)
 	imgwd <-  str_c(rel_path,"eda_devalpomi/figure/")
-}
+# }
 ```
 
 
@@ -263,8 +256,8 @@ load(file=str_c(ddatawd,"turb_rios_eel_without_input_ibasam.Rdata"))
 load(file=str_c(ddatawd,"turb_ibasam_eel_inputted.Rdata"))
 
 #----- SALMON ------
-load(file=str_c(ddatawd,"turb_rios_sat_without_input_ibasam.Rdata"))
-load(file=str_c(ddatawd,"turb_ibasam_sat_inputted.Rdata"))
+# load(file=str_c(ddatawd,"turb_rios_sat_without_input_ibasam.Rdata"))
+# load(file=str_c(ddatawd,"turb_ibasam_sat_inputted.Rdata"))
 ```
 
 ```{r}
@@ -350,7 +343,7 @@ save(turb_rios, file=str_c(ddatawd,"turb_rios_ibasam_chunk_load.Rdata")) # data 
 #| include: FALSE
 #in this chunk we will try to do manual corrections of data, currently copied elements from Loire
 
-
+# aller voir exemples de correction dans eda_model > eda_devalpomo > built > mortalites_turbines_loire_bretgane.rmd
 
 ```
 
@@ -362,8 +355,8 @@ save(turb_rios, file=str_c(ddatawd,"turb_rios_ibasam_chunk_load.Rdata")) # data 
 #| eval: FALSE
 #| echo: TRUE
 
-load(file = str_c(ddatawd, "turb_rios_ibasam_chunk_load.Rdata")) # turb_rios
-if (any(duplicated(turb_rios@tablehppdbeel$ob_id))) stop("there is an error")
+load( file=str_c(ddatawd,"turb_rios_ibasam_chunk_load.Rdata")) # turb_rios
+if (any(duplicated(turb_rios@tablehppdbeel$ob_id))) stop( "there is an error")
 
 # I have to reproduce what is done in the method to get the size structures
 # the steps are to get the matrix of size for the calculations done in tableturbine so it is an inner join
@@ -473,23 +466,23 @@ tmigration_flow <- readRDS(paste0(getwd(), "/..", datawd, "migration_flow_temp.R
 turb_rios@tablemortalitydam$prop_preserve <- rep(0.1, nrow(turb_rios@tablemortalitydam))
 
 
-turb_rios_eel_without_input <- segment_mortality(turb_rios,
-  seaidsegment = select_drain_ibasam$idsegment, # Adour Nivelle
-  migrationflow = tmigration_flow[7, ],
-  default_mortality = NULL,
-  year = 2023,
-  species = "eel"
-)
 
-save(turb_rios_eel_without_input, file = str_c(ddatawd, "turb_rios_eel_without_input_ibasam.Rdata"))
-save(default_mortality, file = str_c(ddatawd, "default_mortality_eel_", paste(unique(turb_rios@data$emu[turb_rios@data$seaidsegment %in% select_drain_ibasam$idsegment]), collapse = "_"), ".Rdata"))
+turb_rios_eel_without_input <- segment_mortality(turb_rios, 
+	seaidsegment = select_drain_ibasam$idsegment,  #Adour Nivelle
+    migrationflow=tmigration_flow[7,],
+    default_mortality =NULL, 
+    year=2023,
+    species="eel")
+
+save(turb_rios_eel_without_input,file=str_c(ddatawd,"turb_rios_eel_without_input_ibasam.Rdata")) 
+save(default_mortality,file=str_c(ddatawd,"default_mortality_eel_",paste(unique(turb_rios@data$emu[turb_rios@data$seaidsegment %in% select_drain_ibasam$idsegment]),collapse="_"),".Rdata"))
 
 # en utilisant une mortalité par défaut
 
-# load(file=str_c(ddatawd,"default_mortality_eel_FR_Bret.Rdata"))
-# load(file=str_c(ddatawd,"default_mortality_eel_FR_Loir.Rdata"))
-# load(file=str_c(ddatawd,"default_mortality_saumon_FR_Bret.Rdata"))
-# load(file=str_c(ddatawd,"default_mortality_saumon_FR_Loir.Rdata"))
+#load(file=str_c(ddatawd,"default_mortality_eel_FR_Bret.Rdata"))
+#load(file=str_c(ddatawd,"default_mortality_eel_FR_Loir.Rdata"))
+#load(file=str_c(ddatawd,"default_mortality_saumon_FR_Bret.Rdata"))
+#load(file=str_c(ddatawd,"default_mortality_saumon_FR_Loir.Rdata"))
 
 turb_ibasam_eel_inputted <- segment_mortality(turb_rios,
   seaidsegment = select_drain_ibasam$idsegment,
@@ -513,35 +506,29 @@ turb_rios@tablehppdbeel <- turb_rios@tablehppdbeel[!is.na(turb_rios@tablehppdbee
 # Actually q_1004_10 is the first class of flow, and corresponds
 # to eel having migrated between 0 and Q10
 
-smigration_flow <- data.frame(
-  "loc" = "any",
-  "q_0305_10" = 1 / 9,
-  "q_0305_20" = 1 / 9,
-  "q_0305_30" = 1 / 9,
-  "q_0305_40" = 1 / 9,
-  "q_0305_50" = 1 / 9,
-  "q_0305_60" = 1 / 9,
-  "q_0305_70" = 1 / 9,
-  "q_0305_80" = 1 / 9,
-  "q_0305_90" = 1 / 9
-)
+smigration_flow <- data.frame("loc"= "any",
+                              "q_0305_10"=1/9, 
+                              "q_0305_20"=1/9,
+                              "q_0305_30"=1/9, 
+                              "q_0305_40"=1/9,
+                              "q_0305_50"=1/9,
+                              "q_0305_60"=1/9,
+                              "q_0305_70"=1/9,
+                              "q_0305_80"=1/9, 
+                              "q_0305_90"=1/9)
 # In France reserved flow are 10% of the module
 turb_rios@tablemortalitydam$prop_preserve <- rep(0.1, nrow(turb_rios@tablemortalitydam))
 
-# pour récupérer les codes des seaidsegments
+# pour récupérer les codes des seaidsegments 
 
+	
 
-turb_rios_sat_without_input <- segment_mortality(turb_rios,
-  seaidsegment = select_drain_ibasam$idsegment,
-  migrationflow = smigration_flow,
-  default_mortality = NULL,
-  year = 2023,
-  species = "sat"
-)
 
 save(turb_rios_sat_without_input, file = str_c(ddatawd, "turb_rios_sat_without_input_ibasam.Rdata"))
 save(default_mortality, file = str_c(ddatawd, "default_mortality_sat", "_", paste(unique(turb_rios@data$emu[turb_rios@data$seaidsegment %in% select_drain_ibasam$idsegment]), collapse = "_"), ".Rdata"))
 
+save(turb_rios_sat_without_input,file=str_c(ddatawd,"turb_rios_sat_without_input_ibasam.Rdata")) 
+save(default_mortality,file=str_c(ddatawd,"default_mortality_sat","_",paste(unique(turb_rios@data$emu[turb_rios@data$seaidsegment %in% select_drain_ibasam$idsegment]),collapse="_"),".Rdata"))
 
 turb_ibasam_sat_inputted <- segment_mortality(turb_rios,
   seaidsegment = select_drain_ibasam$idsegment,

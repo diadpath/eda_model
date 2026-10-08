@@ -1,3 +1,4 @@
+.Rprofile
 .project
 .dbeaver/
 .Rproj.user
@@ -30,3 +31,4 @@ eda_devalpomi/shinypomi/Rmarkdown/test_shiny_server_ala_files/
 Scripts
 eda_devalpomi/shinypomi/build/*.Rdata
 *.ini
+*.DS_Store
