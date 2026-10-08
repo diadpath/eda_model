@@ -88,6 +88,7 @@ setMethod(
       drv = RPostgres::Postgres(),
       host = getOption("eda.host"),
       dbname = getOption("eda.dbname"),
+      port = getOption("eda.port"),
       user = getOption("eda.user"),
       password = getOption("eda.password")
     )
