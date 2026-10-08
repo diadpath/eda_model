@@ -1579,7 +1579,7 @@ setMethod(
     
     
     progres <-
-      winProgressBar(
+      txtProgressBar(
         title = "Calculate mortality at each dam (including upstream dam effect)",
         label = paste("progression",
                       min = 0,
@@ -1597,7 +1597,7 @@ setMethod(
       op_ids <- ouvrages_pere$op_id[indices]
       id_original <- ouvrages_pere$id_original[indices]
       
-      setWinProgressBar(progres,
+      setTxtProgressBar(progres,
                         z / zmax,
                         label = str_c("idsegment :", idsegment., " n=", z, "/", zmax))
       
@@ -2066,6 +2066,7 @@ setMethod(
       host = getOption("eda.host"),
       dbname = getOption("eda.dbname"),
       user = getOption("eda.user"),
+      port = getOption("eda.port"),
       password = getOption("eda.password")
     )
     on.exit(dbDisconnect(con))
