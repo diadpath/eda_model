@@ -441,10 +441,14 @@ turb_rios@tableturbinedbeel[turb_rios@tableturbinedbeel$turb_hpp_id == turb_rios
 save(turb_rios, file=str_c(ddatawd,"turb_rios_lb_chunk_correct_turb.Rdata"))
 
 load(file=str_c(ddatawd,"turb_rios_lb_chunk_correct_turb.Rdata"))
-turb_rios@tablehppdbeel[turb_rios@tablehppdbeel$id_original == "ROE16879","hpp_id"]
-turb_rios@tableturbinedbeel[turb_rios@tableturbinedbeel$turb_hpp_id == turb_rios@tablehppdbeel[turb_rios@tablehppdbeel$id_original == "ROE16879","hpp_id"],"turb_max_turbine_flow"][1] turb_rios@tablehppdbeel[turb_rios@tablehppdbeel$id_original == "ROE16879","hpp_presence_bypass"] <- TRUE
+# turb_rios@tablehppdbeel[turb_rios@tablehppdbeel$id_original == "ROE16879","hpp_id"]
+#turb_rios@tableturbinedbeel[turb_rios@tableturbinedbeel$turb_hpp_id == #turb_rios@tablehppdbeel[turb_rios@tablehppdbeel$id_original == "ROE16879","hpp_id"],"turb_max_turbine_flow"][1] 
+turb_rios@tablehppdbeel[turb_rios@tablehppdbeel$id_original == "ROE16879","hpp_presence_bypass"] <- TRUE
 turb_rios@tablehppdbeel[turb_rios@tablehppdbeel$id_original == "ROE16879","hpp_presence_of_bar_rack "] <- TRUE
+turb_rios@tablehppdbeel[turb_rios@tablehppdbeel$id_original == "ROE16879","hpp_presence_bypass"] <- TRUE
+turb_rios@tablehppdbeel[turb_rios@tablehppdbeel$id_original == "ROE16879", "hpp_bar_rack_space"] <- 15
 # apparemment il y a trois entrées et des grilles fines
+save(turb_rios, file=str_c(ddatawd,"turb_rios_lb_chunk_correct_turb.Rdata"))
 ```
 
 ## Turbine & dam mortality
@@ -597,20 +601,31 @@ turb_rios@tablemortalitydam$prop_preserve <- rep(0.1, nrow(turb_rios@tablemortal
 
 # pour récupérer les codes des seaidsegments 
 
-turb_rios@data |> group_by(emu, seaidsegment) |> summarize(n=n()) |>arrange(desc(n)) |>filter(emu=="FR_Bret")
-turb_rios@data |> group_by(emu, seaidsegment, basin) |> summarize(n=n()) |>filter(emu=="FR_Loir")|>arrange(desc(n))
+# turb_rios@data |> group_by(emu, seaidsegment) |> summarize(n=n()) |>arrange(desc(n)) |>filter(emu=="FR_Bret")
+# turb_rios@data |> group_by(emu, seaidsegment, basin) |> summarize(n=n()) |>filter(emu=="FR_Loir")|>arrange(desc(n))
 
-
-turb_rios_eel_without_input <- segment_mortality(turb_rios, 
+# Calculation for Loire Bretagne
+turb_rios_eel_without_input_bre <- segment_mortality(turb_rios, 
 	seaidsegment = select_drain_lb_cv$idsegment,
     migrationflow=tmigration_flow[7,],
     default_mortality =NULL, 
     year=2023,
     species="eel")
 
-save(turb_rios_eel_without_input,file=str_c(ddatawd,"turb_rios_eel_without_input_lb.Rdata")) 
+save(turb_rios_eel_without_input_bre, file=str_c(ddatawd,"turb_rios_eel_without_input_lb.Rdata")) 
 save(default_mortality,
      file=str_c(ddatawd,"default_mortality_eel_",paste(unique(turb_rios@data$emu[turb_rios@data$seaidsegment %in% select_drain_lb_cv$idsegment]),collapse="_"),".Rdata"))
+
+# Calculation for Britany only
+turb_rios_eel_without_input <- segment_mortality(turb_rios, 
+	seaidsegment = select_drain_bret$idsegment,
+    migrationflow=tmigration_flow[7,],
+    default_mortality =NULL, 
+    year=2023,
+    species="eel")
+
+save(turb_rios_eel_without_input,file=str_c(ddatawd,"turb_rios_eel_without_input_bre.Rdata")) 
+
 
 # en utilisant une mortalité par défaut
 
@@ -625,6 +640,18 @@ turb_lb_eel_inputted <- segment_mortality(turb_rios,
 		year=2023,
 		default_mortality = default_mortality)
 save(turb_lb_eel_inputted,file=str_c(ddatawd,"turb_lb_eel_inputted.Rdata")) 
+
+
+# Calculation for Britany only
+turb_rios_eel_without_input <- segment_mortality(turb_rios, 
+	seaidsegment = select_drain_bret$idsegment,
+    migrationflow=tmigration_flow[7,],
+    default_mortality = default_mortality, 
+    year=2023,
+    species="eel")
+
+save(turb_rios_eel_without_input,file=str_c(ddatawd,"turb_rios_eel_without_input_bre.Rdata")) 
+
 
 ```
 
@@ -756,6 +783,21 @@ m_eel_hpp <- map(turb_rios_eel_without_input,
     reload = TRUE)
 )
 #print(m_eel_hpp$hpp_mort)
+#
+
+m_eel_hpp <- map(turb_rios_eel_without_input_bre, 
+		bv = "bre", 
+		output = c("hpp_mort"), 
+		seaidsegment = select_drain_lb_bre$idsegment,
+		species = "eel",
+		label ="without_imput",
+		mycut = c(0,1,5,10,100,1000,35000),
+		locnb = c(0.2,0),
+		locsumnb = c(0.8,0.95),    
+		res = 200,
+		write_png = TRUE,
+    reload = FALSE)
+
 
 m_eel_inputted <- map(turb_lb_eel_inputted,
   bv = "lb",
