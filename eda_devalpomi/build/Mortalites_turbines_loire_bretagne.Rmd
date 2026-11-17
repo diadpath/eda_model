@@ -38,6 +38,7 @@ load_library=function(necessary) {
 }
 load_library("knitr")
 load_library("tidyverse")
+load_library("yaml")
 #library(readxl)
 load_library("sf")
 load_library("ggmap")  
@@ -438,6 +439,12 @@ turb_rios@tableturbinedbeel[turb_rios@tableturbinedbeel$turb_hpp_id == turb_rios
 # Il n'y a pas de vitesse de rotation 
 turb_rios@tableturbinedbeel[turb_rios@tableturbinedbeel$turb_hpp_id == turb_rios@tablehppdbeel[turb_rios@tablehppdbeel$id_original == "ROE19881","hpp_id"],"turb_rotation_speed"] <- 100
 save(turb_rios, file=str_c(ddatawd,"turb_rios_lb_chunk_correct_turb.Rdata"))
+
+load(file=str_c(ddatawd,"turb_rios_lb_chunk_correct_turb.Rdata"))
+turb_rios@tablehppdbeel[turb_rios@tablehppdbeel$id_original == "ROE16879","hpp_id"]
+turb_rios@tableturbinedbeel[turb_rios@tableturbinedbeel$turb_hpp_id == turb_rios@tablehppdbeel[turb_rios@tablehppdbeel$id_original == "ROE16879","hpp_id"],"turb_max_turbine_flow"][1] turb_rios@tablehppdbeel[turb_rios@tablehppdbeel$id_original == "ROE16879","hpp_presence_bypass"] <- TRUE
+turb_rios@tablehppdbeel[turb_rios@tablehppdbeel$id_original == "ROE16879","hpp_presence_of_bar_rack "] <- TRUE
+# apparemment il y a trois entrées et des grilles fines
 ```
 
 ## Turbine & dam mortality
@@ -767,7 +774,7 @@ m_eel_inputted <- map(turb_lb_eel_inputted,
 #attention use reload = TRUE to reload mortouvrage_layer, 
 #otherwise will use the one from the previous load
 #
-m_eel_inputted <- map(turb_lb_eel_inputted,
+m_eel_inputted <- map(object = turb_lb_eel_inputted,
   bv = "lb",
   output = c("hpp_mort"),
   label = "inputted",
@@ -1134,7 +1141,7 @@ table_hpp_eel_ss_interpol1 |>
 
 #----------- ANGUILLE ------------
 #This dataset is created in chunk map when running map for 'hpp_mort'
-load(str_c(ddatawd,"mortouvrage_layer_eel_FR_Bret_FR_Loir.Rdata"))
+load(str_c(ddatawd,"mortouvrage_layer_lb_without_input_eel.Rdata"))
 as_tibble(as.data.frame(mortouvrage_layer |>
   left_join(turb_rios@data |> select("emu", "idsegment"), by = "idsegment")) |>
   select(-the_geom) |>
@@ -1158,6 +1165,38 @@ as_tibble(as.data.frame(mortouvrage_layer |>
   ) |>
   kable(caption = "Mortalité des anguilles dans les ouvrages") |>
   kable_paper(full_width = F)
+
+
+#-- ANGUILLE BRETAGNE ----------------------
+  
+  
+as_tibble(as.data.frame(mortouvrage_layer |>
+  left_join(turb_rios@data |> select("emu", "idsegment"), by = "idsegment")) |>
+  select(-the_geom) |>
+  select(c(
+    "op_placename", "id_original", "production_upstream",
+    "mort_rate", "mortality_q_1004_90", "mortality_q_1004_10", "potential_nb_killed", "net_nb_killed", "emu"
+  ))) |>
+  arrange(desc(net_nb_killed), desc(potential_nb_killed)) |>
+  mutate(
+    num = row_number(),
+    emu = if_else(emu == "FR_Bret", "Bretagne", "Loire"),
+    mort_rate = round(mort_rate * 100, 1),
+    mortality_q_1004_90 = round(mortality_q_1004_90 * 100, 1),
+    mortality_q_1004_10 = round(mortality_q_1004_10 * 100, 1),
+    production_upstream = format(production_upstream, scientific = FALSE, nsmall = 0, digits = 1),
+    potential_nb_killed = round(potential_nb_killed, 0),
+    net_nb_killed = round(net_nb_killed, 0)
+  ) |>
+  rename(
+   "Nom de l'ouvrage" = "op_placename", "ROE" = "id_original", "Nb" = "production_upstream", "Mortalité(%)" = mort_rate,
+    "Mortalité_Q90(%)" = mortality_q_1004_90, "Mortalité_Q10(%)" = mortality_q_1004_10, "Mortalité potentielle" = potential_nb_killed,
+    "Mortalité réelle" = net_nb_killed, "Bassin" = "emu"
+  ) |>
+  filter(Bassin == "Bretagne") |>
+  View()
+  kable(caption = "Mortalité des anguilles dans les ouvrages") |>
+  kable_paper(full_width = F)  
 		
 
 ```

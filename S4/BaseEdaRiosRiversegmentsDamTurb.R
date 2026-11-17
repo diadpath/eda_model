@@ -2626,7 +2626,7 @@ setMethod(
           size = 3,
           col = "white"
         ) +
-        theme_nothing()+
+        theme_nothing() +
         theme(
           axis.line = element_blank(),
           axis.text = element_blank(),
