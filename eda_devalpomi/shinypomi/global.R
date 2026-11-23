@@ -138,15 +138,16 @@ CHOICES <- list(
   ouvrages_potentiels =
     c("FALSE","TRUE")
 )
+# loaded before the sidebar, which needs the valid devalpomi combinations
+if (! exists("shiny_deval_list")) load("shinydata/shiny_deval_list.Rdata") # shiny_deval_list
+# repartition and migration available in devalpomi for each species (#93)
+DEVAL_CHOICES <- d_valid_choices(shiny_deval_list, choices = CHOICES)
 source("ui/sidebar_acc.R")
 
-lui <- list.files("ui",pattern="*.R$", full.names=TRUE, 
+lui <- list.files("ui",pattern="*.R$", full.names=TRUE,
                   ignore.case=TRUE)
 sapply(lui,source,.GlobalEnv)
 
-
-
-if (! exists("shiny_deval_list")) load("shinydata/shiny_deval_list.Rdata") # shiny_deval_list
 
 # devalpomi
 ouvrages <- d_filter_select_input(input =list(

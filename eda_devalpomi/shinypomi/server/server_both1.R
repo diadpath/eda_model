@@ -9,6 +9,28 @@ input_discrete_vars <- list(
   selectize_ouvrages_potentiels = updateSelectInput
 )
 
+# Only offer the migration and repartition available in devalpomi for the
+# selected species (#93), so an impossible combination (e.g. salmon with an eel
+# migration pattern) can't be chosen instead of being rejected afterwards.
+observeEvent(input$selectize_espece, {
+  valid <- DEVAL_CHOICES[[input$selectize_espece]]
+  # no devalpomi data for this species (ala, lpm): the sidebar is left as is,
+  # devalpomi displays a message instead (server_deval0.R)
+  if (is.null(valid)) return()
+  update_to_valid <- function(inputId, valid_choices) {
+    selected <- input[[inputId]]
+    if (!isTRUE(selected %in% valid_choices)) {
+      # the outputs must not run with the old (invalid) value while the new
+      # one is sent back by the browser
+      freezeReactiveValue(input, inputId)
+      selected <- valid_choices[1]
+    }
+    updateSelectizeInput(session, inputId, choices = valid_choices, selected = selected)
+  }
+  update_to_valid("selectize_migration", valid$migration)
+  update_to_valid("selectize_repartition", valid$repartition)
+}, ignoreInit = TRUE)
+
 # Set up a listener for each discrete that will filter the values to the right list
 # and update the sliders with update_histoslider
 lapply(names(input_discrete_vars), function(var) {
@@ -20,19 +42,6 @@ lapply(names(input_discrete_vars), function(var) {
                #  the code is triggered for all var, but run once at init for just selectize_espece
                #  otherwise it's run several time one for all selectize...
                ignoreNULL = FALSE, {
-    # TODO #85
-    if (var == "selectize_migration" & input$selectize_espece == "sat" & input$selectize_migration != "Constant (salmo)") {
-      updateSelectInput(session = session, 
-                        inputId = "selectize_migration", 
-                        selected = "Constant (salmo)")
-      return()
-    }
-    if (var == "selectize_migration" & input$selectize_espece == "eel" & input$selectize_migration == "Constant (salmo)") {
-      updateSelectInput(session = session, 
-                        inputId = "selectize_migration", 
-                        selected = "Vilaine")
-      return()
-    }
     if (input$nav == "devalpomi") {
       
     rvdam$op_id_pere <- vector()

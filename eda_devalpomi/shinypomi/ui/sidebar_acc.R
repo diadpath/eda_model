@@ -1,6 +1,9 @@
 
+# migration and repartition start on a valid combination for the default
+# species, they are then updated when the species changes (server_both1.R, #93)
+deval_default <- DEVAL_CHOICES[[CHOICES$espece[1]]]
 
-sidebar_acc <- accordion(    
+sidebar_acc <- accordion(
   accordion_panel(
     title = "Espece (M+D)",
     value = "acc_espece",
@@ -34,8 +37,8 @@ sidebar_acc <- accordion(
     #uiOutput("migration_reset"),
     selectizeInput(
       "selectize_migration", "Migration",
-      choices = CHOICES$migration,
-      selected = CHOICES$migration[1],
+      choices = deval_default$migration,
+      selected = deval_default$migration[1],
       multiple = FALSE,
       options = list(plugins = "remove_button", closeAfterSelect = TRUE)
     )        
@@ -54,8 +57,8 @@ sidebar_acc <- accordion(
     icon = fontawesome::fa("truck"),
     selectizeInput(
       "selectize_repartition", "Repartition",
-      choices = CHOICES$repartition, 
-      selected = CHOICES$repartition[2],
+      choices = deval_default$repartition,
+      selected = "Pristine",
       multiple = FALSE,
       options = list(plugins = "remove_button", closeAfterSelect = TRUE)
     ) 

@@ -133,12 +133,13 @@ output$carte_mortalite <- renderLeaflet({
     ))
   }
   shinybusy::show_modal_spinner(spin = "flower", text = "loading map")
+  # removed even if list_deval_layer() stops on a validate()
+  on.exit(shinybusy::remove_modal_spinner(), add = TRUE)
   m <- d_mapview(
     ldeval_layer = list_deval_layer(),
     dark_mode = input$dark_mode,
     ouvrages_potentiels = input$selectize_ouvrages_potentiels
   )
-  shinybusy::remove_modal_spinner()
   m@map
 }) # %>%
 # bindCache(list_deval_layer(), input$dark_mode)
@@ -276,6 +277,8 @@ observe(
     }
     
     shinybusy::show_modal_spinner(spin = "flower", text = "loading table")
+    # removed even if list_deval_layer() stops on a validate()
+    on.exit(shinybusy::remove_modal_spinner(), add = TRUE)
     # selected_dam is intentionally NOT read here (and so is not a reactive
     # dependency of this render): highlighting/scrolling to the selected dam
     # is handled via DT::dataTableProxy (selectRows/selectPage) below instead,
@@ -290,7 +293,6 @@ observe(
       migration = input$selectize_migration,
       model_missing = input$selectize_ouvrages_potentiels
     )
-    shinybusy::remove_modal_spinner()
     return(dt)
   }, server = FALSE)
 
