@@ -11,6 +11,8 @@
 #observers use eager evaluation; as soon as their dependencies change, they schedule themselves to re-execute.
 
 params <- reactive({
+  # grands ensembles Bretagne and Cotiers vendeens are only available in devalpomi (#96)
+  validate(need(!any(input$selectize_bassin %in% DEVAL_ONLY_BASINS), message = MSG_DEVAL_ONLY_BASIN))
   list(
     species = input$selectize_espece,
     sous_bassin = ifelse(is.null(input$selectize_bassin), "tous",input$selectize_bassin) ,

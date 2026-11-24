@@ -51,8 +51,8 @@ d_mapview <- function(
   mortouvrage_layer$mode <- as.factor(mortouvrage_layer$mode)
   mortouvrage_layer$`id_original (ouvrage pere)` <- mortouvrage_layer$id_original
   mortouvrage_layer$`id_original (ouvrage fils)` <- mortouvrage_layer$hpp_id_original
-  palnum <- colorNumeric("PuRd", domain = c(0, max(mortouvrage_layer$net_nb_killed, na.rm = TRUE)))
-  palnum2 <- colorNumeric("Reds", domain = c(0, max(mortouvrage_layer$net_nb_killed, na.rm = TRUE)))
+  # (palettes palnum and palnum2 removed, they were not used and failed on a basin
+  # without hydropower dam #96)
   # palf <- colorFactor("RdYlBu", domain=mortouvrage_layer$mode)
   # previewColors(colorFactor("RdYlBu", domain=mortouvrage_layer$mode), unique(mortouvrage_layer$mode))
   Encoding(mortouvrage_layer$hpp_name) <- "UTF-8"

@@ -3,6 +3,7 @@
 
 
 output$carte_ouvrage_actu <- renderLeaflet({
+  validate(need(!any(input$selectize_bassin %in% DEVAL_ONLY_BASINS), message = MSG_DEVAL_ONLY_BASIN)) # #96
   validate(need(!is.null(layer_data), message = "waiting for initialisation"))
   m <- m_mapview_dam(
     layer. = layer_data()$dam_layer,
@@ -157,6 +158,7 @@ observeEvent(rvdam_actu$id_original, {
 
 
 output$value_boxes_montepomi <- renderUI({
+  validate(need(!any(input$selectize_bassin %in% DEVAL_ONLY_BASINS), message = MSG_DEVAL_ONLY_BASIN)) # #96
   req(!is.null(val_mont()))
   box_density <- value_box(
     title = "GAIN DE DENSITE",

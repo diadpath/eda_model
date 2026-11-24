@@ -117,9 +117,9 @@ server <- function(input, output, session) {
                 accordion_panel_open(id = "sidebar_acc", c("acc_espece", "acc_bassin"), session = session)
                 accordion_panel_close(id = "sidebar_acc", values = c("acc_migration", "acc_repartition", "acc_donnees"), session = session)
             } else if (input$nav == "devalpomi") {
-                accordion_panel_close(id = "sidebar_acc", values = "acc_bassin", session = session)
+                # the basin is also used in devalpomi (#96)
                 accordion_panel_open(
-                    id = "sidebar_acc", values = c("acc_espece", "acc_migration", "acc_repartition", "acc_donnees"),
+                    id = "sidebar_acc", values = c("acc_espece", "acc_bassin", "acc_migration", "acc_repartition", "acc_donnees"),
                     session = session
                 )
             }

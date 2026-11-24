@@ -1,20 +1,33 @@
 
 output$value_boxes <- renderUI({
   val_deval <- val_deval() # a list
+  basin_label <- deval_basin()$label
+  # a basin can have no production of the species (T_dagger NaN) or no
+  # hydropower dam (mean_tau NaN) (#96)
+  fmt_or_dash <- function(fmt, x, otherwise = "–") if (is.finite(x)) sprintf(fmt, x) else otherwise
+  # numbers with a non-breaking space as thousands separator, never cut on two lines
+  fmt_n <- function(x) format(round(x), big.mark = " ", scientific = FALSE)
+  # species names, plural, with the agreement of the participles
+  sp <- switch(input$selectize_espece,
+               "eel" = list(name = "anguilles argentées", killed = "tuées", produced = "produites",
+                            none = "Aucune anguille argentée", none_produced = "n'est produite"),
+               "sat" = list(name = "smolts", killed = "tués", produced = "produits",
+                            none = "Aucun smolt", none_produced = "n'est produit"))
   box_mortalite_bassin <- value_box(
-    title = "MORTALITE BASSIN",
-    value = sprintf("%s%%", val_deval$T_dagger),
-    tags$p(paste0("Taux de mortalité (",
-                  switch(input$selectize_espece,
-                         "eel" = "anguilles argentées",
-                         "sat" = "smolts"),
-                  ")")),
-    # inline math (\(...\)) instead of display math ($$...$$): MathJax
-    # centers display equations by default, which stood out against the
-    # left-aligned title/value/subtitle above it. Single-dollar ($...$) isn't
-    # used here because MathJax's default config doesn't enable it as a math
-    # delimiter (too easy to collide with literal dollar signs in text).
-    withMathJax("\\(T\\dagger=\\frac{N\\dagger}{N}\\)"),
+    title = sprintf("MORTALITE BASSIN : %s", basin_label),
+    value = fmt_or_dash("%s%%", val_deval$T_dagger),
+    tags$p(paste0("Taux de mortalité (", sp$name, ")")),
+    # formula in plain HTML/CSS and not with MathJax (#96): MathJax is loaded
+    # asynchronously, the raw formula was shown before being typeset
+    tags$span(
+      style = "font-family: 'Times New Roman', serif; font-style: italic; font-size: 1.15em; display: inline-flex; align-items: center; gap: 0.3em;",
+      "T†", "=",
+      tags$span(
+        style = "display: inline-flex; flex-direction: column; align-items: center; font-size: 0.85em; line-height: 1.15;",
+        tags$span("N†", style = "border-bottom: 1px solid currentColor; padding: 0 0.15em;"),
+        tags$span("N")
+      )
+    ),
     full_screen = FALSE,
     showcase = bsicons::bs_icon("sign-intersection-y"),
     #                showcase = plot_ly(data = list_deval()$data, x=~mort_rate, type="histogram",color = I("white"), span = I(1),
@@ -33,42 +46,73 @@ output$value_boxes <- renderUI({
     fill = TRUE
   ) %>%
     tooltip(bsicons::bs_icon("info-circle", title = "Nombre de poissons morts"),
-            sprintf("Nombre de %s morts : %s",
-                    switch(input$selectize_espece,
-                           "eel" = "anguilles argentées",
-                           "sat" = "smolts"),
-                    format(val_deval$"Ndagger(sumnbmort)", big.mark = " ")))
-  
-  
+            # N dagger and N of the formula T dagger = N dagger / N (#96)
+            sprintf("N† = %s %s %s dans les turbines, sur N = %s %s %s dans le bassin, au cours de leur dévalaison jusqu'à l'estuaire.",
+                    fmt_n(val_deval$"Ndagger(sumnbmort)"), sp$name, sp$killed,
+                    fmt_n(val_deval$N), sp$name, sp$produced),
+            if (!is.null(deval_basin()$idsegment)) {
+              tagList(tags$br(), "Les ouvrages situés en aval, hors du bassin, sont compris.")
+            })
+
+
+  # the three boxes are restricted to the basin selected in the sidebar (#96)
+  basin_selected <- !is.null(deval_basin()$idsegment)
   box_mortalite_ouvrage <- value_box(
-    title = "TAUX MORTALITE MOYEN",
-    value = sprintf("%.2f", val_deval$mean_tau),
+    title = sprintf("MORTALITE MOYENNE : %s", basin_label),
+    # rates in % like the mortality of the basin (#96)
+    value = fmt_or_dash("%.1f%%", 100 * val_deval$mean_tau),
     # value=withMathJax(sprintf("$$\\tau~%.0f$$", val_deval$mean_tau)),
-    tags$p("Au droit des ouvrages"),
+    tags$p(if (is.finite(val_deval$mean_tau)) "Au droit des ouvrages" else "Aucun ouvrage hydroélectrique dans le bassin"),
     showcase = bsicons::bs_icon("hypnotize"),
     fill = TRUE # ,
     # theme = "bg-gradient-teal-blue"
   ) %>%
     tooltip(
-      bsicons::bs_icon("info-circle", title = "Taux de mortalite moyen"),
-      "Taux de mortalité moyen \n",
-      "Sur les parcours aval :",
-      # withMathJax(sprintf("$$\\text{Parcours aval }\\bar{\\tau_{\\zeta}}~%s$$",val_deval$mean_tau_zetta)),
-      # withMathJax(sprintf("$$\\bar{\\tau_{\\zeta}}~%s$$",val_deval$mean_tau_zetta)),
-      sprintf("%s", val_deval$mean_tau_zetta),
-      "En amont des premiers ouvrages : ",
-      withMathJax(sprintf("$$\\bar{\\tau_{\\zeta_{up}}}~%s $$", val_deval$mean_tau_zetta_up))
+      bsicons::bs_icon("info-circle", title = "Mortalité moyenne"),
+      # underlined headings and indented lines, left aligned (bslib centers the
+      # text of the tooltips) (#96)
+      tags$div(
+        style = "text-align: left;",
+        tags$u("Au droit des ouvrages"),
+        tags$div(style = "padding-left: 1em;",
+                 fmt_or_dash(paste0("Moyenne des mortalités des ", fmt_n(val_deval$n_dam),
+                                    " ouvrages hydroélectriques du bassin sur lesquels les données étaient suffisantes pour calculer un taux de mortalité = %.1f%%."),
+                             100 * val_deval$mean_tau,
+                             otherwise = "Aucun ouvrage hydroélectrique dans le bassin.")),
+        tags$u("Sur les parcours jusqu'à la mer", style = "display: inline-block; margin-top: 0.5em;"),
+        tags$div(style = "padding-left: 1em;",
+                 fmt_or_dash(paste0("Mortalité cumulée moyenne des tronçons du bassin",
+                                    if (basin_selected) ", ouvrages en aval hors du bassin compris" else "",
+                                    " (les tronçons sans ouvrage en aval ont une mortalité nulle) = %.1f%%."),
+                             100 * val_deval$mean_tau_zetta)),
+        tags$div(style = "padding-left: 1em;",
+                 fmt_or_dash("Même moyenne limitée aux tronçons situés en amont d'au moins un ouvrage = %.1f%%.",
+                             100 * val_deval$mean_tau_zetta_up,
+                             otherwise = "Aucun tronçon du bassin n'est situé en amont d'un ouvrage."))
+      ),
+      # wider than the default 200px (www/custom.css)
+      options = list(customClass = "wide-tooltip")
     )
   box_production <- value_box(
-    title = "PRODUCTION DU BASSIN",
-    value = format(val_deval$N, big.mark = " "),
-    tags$p(switch(input$selectize_espece,"eel" = "Anguilles argentées ","sat" = "Smolts ")),        
+    title = sprintf("PRODUCTION DU BASSIN : %s", basin_label),
+    value = fmt_n(val_deval$N),
+    tags$p(switch(input$selectize_espece,"eel" = "Anguilles argentées ","sat" = "Smolts ")),
     showcase = bsicons::bs_icon("water"),
     fill = TRUE #,
-    #theme = "bg-gradient-teal-orange"  
-  ) %>% 
+    #theme = "bg-gradient-teal-orange"
+  ) %>%
     tooltip(bsicons::bs_icon("info-circle", title = "Production aval"),
-            sprintf("Avec %.0f%% produits en aval des premiers ouvrages",val_deval$Ndown))        
+            if (isTRUE(val_deval$N > 0) && isTRUE(val_deval$Ndown_n == 0)) {
+              # no fish at all downstream from the dams (tested on the number,
+              # not on the rounded percentage)
+              sprintf("%s du bassin %s %s en aval des ouvrages hydroélectriques.",
+                      sp$none, basin_label, sp$none_produced)
+            } else {
+              fmt_or_dash(sprintf("%%.0f%%%% des %s du bassin %s sont %s en aval des ouvrages hydroélectriques. Ces individus ne subissent aucune mortalité à la dévalaison dans les turbines.",
+                                  sp$name, basin_label, sp$produced),
+                          val_deval$Ndown,
+                          otherwise = sprintf("Aucune production de %s dans le bassin %s.", sp$name, basin_label))
+            })
   layout_columns(class = "mb-0", box_mortalite_bassin, box_mortalite_ouvrage, box_production) #
 }) 
 # here list_deval will always be the same, there is no side effect of using val_deval() so this avoid unnecessary computation
@@ -149,6 +193,12 @@ output$carte_mortalite <- renderLeaflet({
 ## reactive values for dam rvdam
 rvdam <- reactiveValues()
 rvdam$op_id_pere <- vector()
+
+# the selected dam may not be in the new basin (#96), ignoreNULL = FALSE as
+# going back to "Tous" sets the input to NULL
+observeEvent(input$selectize_bassin, {
+  rvdam$op_id_pere <- vector()
+}, ignoreInit = TRUE, ignoreNULL = FALSE)
 
 # selecting values in table, will trigger selection of one dam
 
@@ -284,8 +334,12 @@ observe(
     # is handled via DT::dataTableProxy (selectRows/selectPage) below instead,
     # so that selecting a dam does not force a full table rebuild (which used
     # to reset the page and fight with selectPage()).
+    ldeval_layer <- list_deval_layer()
+    validate(need(sum(!is.na(ldeval_layer$mortouvrage_layer$mort_rate)) > 0,
+                  message = sprintf("Aucun ouvrage hydroélectrique avec une mortalité calculée dans le bassin %s",
+                                    deval_basin()$label)))
     dt <- fun_tableau_mortalite_ouvrage(
-      ldeval_layer = list_deval_layer(),
+      ldeval_layer = ldeval_layer,
       selected_dam = NULL,
       espece = input$selectize_espece,
       basin = input$selectize_basin,
