@@ -18,14 +18,15 @@ sidebar_acc <- accordion(
     )    
   ),
   accordion_panel(
-    title = "Bassin (M)",
+    title = "Bassin (M+D)",
     value = "acc_bassin",
     icon = fontawesome::fa("water"),
     #uiOutput("bassin_reset"),
+    # grands ensembles (devalpomi, and the Loire in montepomi) and sub basins (#96)
     selectizeInput(
       "selectize_bassin", "Bassin",
       choices = CHOICES$bassin,
-      selected = CHOICES$bassin[1],
+      selected = CHOICES$bassin[[1]],
       multiple = TRUE,
       options = list(plugins = "remove_button", closeAfterSelect = TRUE)
     )

@@ -33,3 +33,10 @@
   background-color: rgba(255, 0, 255, 0.25) !important;
   color: #3a003a !important;
 }
+
+/* Wider tooltips (customClass = "wide-tooltip"), for the explanations of the
+   devalpomi value boxes (#96) and of the repartition in the sidebar. The
+   Bootstrap default (200px) made these long texts very tall. */
+.wide-tooltip .tooltip-inner {
+  max-width: 350px;
+}

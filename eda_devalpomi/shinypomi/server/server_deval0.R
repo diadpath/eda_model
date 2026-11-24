@@ -58,13 +58,29 @@ list_deval_layer <- reactive({
     basin. = "Loire-Bretagne",
     repartition. = input$selectize_repartition,
     migration. = input$selectize_migration,
-    model_missing. = input$selectize_ouvrages_potentiels)
+    model_missing. = input$selectize_ouvrages_potentiels,
+    idsegment = deval_basin()$idsegment)
   ldevallayer$mortouvrage_layer <- ldevallayer$mortouvrage_layer[d_filter_index(ldevallayer$mortouvrage_layer, input), ]
   ldevallayer
-}) 
+})
+
+# basin selected in the sidebar (#96): name and segments (NULL for the whole
+# Loire-Bretagne area), shared by the value boxes, the map and the dam table
+deval_basin <- reactive({
+  list(
+    label = d_basin_label(input$selectize_bassin, CHOICES$bassin),
+    idsegment = d_basin_segments(
+      codes = input$selectize_bassin,
+      data = DEVAL_SEGMENTS,
+      grands_ensembles = GRANDS_ENSEMBLES,
+      basin_segments = ui_mont_basin_segments
+    )
+  )
+})
 
 #reactive values for summary devalpomi
-val_deval <- reactive({ 
+val_deval <- reactive({
   validate(need(input$nav == "devalpomi", message = "Wait for devalpomi"))
-  summarize_devalpomi(list_deval(), species = input$selectize_espece)
+  summarize_devalpomi(list_deval(), species = input$selectize_espece,
+                      idsegment = deval_basin()$idsegment)
 })
