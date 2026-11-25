@@ -116,7 +116,7 @@ funplotly_flowmortality <- function(ldeval, op_id., migration., espece., dark_mo
       #    line = list(color = 'rgb(8,48,107)',width = 1.5)),
       dark_mode=dark_mode
   )
-  fig <- fig %>% layout(title = "Mortality rates ~ Quantile flow",
+  fig <- fig %>% layout(title = "Taux de mortalité ~ Quantile de débit",
       xaxis = list(title = "Quantile flow"),
       yaxis = list(title = "Mortality rate"))
   
