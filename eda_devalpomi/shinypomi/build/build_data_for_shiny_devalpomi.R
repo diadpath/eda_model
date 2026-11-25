@@ -339,10 +339,11 @@ con <- dbConnect(Postgres(),
 shiny_deval_list <- list()
 #load( 
 #file = str_c("C:/workspace/eda_model/eda_devalpomi/shinypomi/shinydata/", "shiny_deval_list.Rdata"))
-first_run <- TRUE #
+first_run <- TRUE # this will set the calculation of segment mortality, it is done once
+# later in the loop there is no need to re-run it....
 # Currently I've only done Adour
 
-for (species. in c("sat")) {
+for (species. in c("sat", "eel")) {
   shiny_deval_list[[species.]] <- list()
   cat("species :", species., "\n")
   for (basin. in c("Loire-Bretagne")) { #  ...,"Loire-Vendée","Bretagne","Loire-Bretagne")
