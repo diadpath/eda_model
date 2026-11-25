@@ -111,8 +111,18 @@ sapply(lff,source,.GlobalEnv)
 
 # Basins (and sidebar)
 # require prior loading of both ui_mont_listbasins and CHOICES
-# ui_mont_listbasins is a named vecor tous = "",Aber="FR200308",Alagnon="FR214925" 
+# ui_mont_listbasins is a named vector Aber="FR200308", Alagnon="FR232538"...
 load(file.path(ddatawd, "ui_mont_listbasins.Rdata"))
+# grands ensembles Loire, Bretagne, Cotiers vendeens (#96), from the seaidsegment
+# of eda_gerem.pilot_basins
+load(file.path(ddatawd, "basins.Rdata")) # basins
+GRANDS_ENSEMBLES <- d_grands_ensembles(basins)
+# grands ensembles not usable in montepomi (all except the Loire)
+DEVAL_ONLY_BASINS <- d_deval_only_basins(GRANDS_ENSEMBLES, ui_mont_listbasins)
+MSG_DEVAL_ONLY_BASIN <- sprintf(
+  "Grands ensembles %s : disponibles seulement dans devalpomi, choisir un sous-bassin pour montepomi",
+  paste(d_basin_label(DEVAL_ONLY_BASINS, d_basin_choices(GRANDS_ENSEMBLES, ui_mont_listbasins)))
+)
 CHOICES <- list(
   espece = c(
     "Saumon Atlantique" = "sat",
@@ -120,9 +130,9 @@ CHOICES <- list(
     "Grande Alose" = "ala",
     "Lamproie Marine" = "lpm"
   ),
-  bassin = c("Tous" = "", 
-             ui_mont_listbasins[order(names(ui_mont_listbasins))]
-             ), # list de bassins nomm?s, voir build/build_data_for_shiny_montepomi.R
+  # "Tous", then grands ensembles and sub basins (optgroups in the menu, #96), the sub
+  # basins come from build/build_data_for_shiny_montepomi.R
+  bassin = d_basin_choices(GRANDS_ENSEMBLES, ui_mont_listbasins),
   migration = c(
     "Touques",
     "Loire",
@@ -138,15 +148,23 @@ CHOICES <- list(
   ouvrages_potentiels =
     c("FALSE","TRUE")
 )
+# loaded before the sidebar, which needs the valid devalpomi combinations
+if (! exists("shiny_deval_list")) load("shinydata/shiny_deval_list.Rdata") # shiny_deval_list
+# repartition and migration available in devalpomi for each species (#93)
+DEVAL_CHOICES <- d_valid_choices(shiny_deval_list, choices = CHOICES)
+# segments of the devalpomi area with their outlet to the sea, used to find the
+# segments of the grands ensembles (#96), identical in all the scenarios
+DEVAL_SEGMENTS <- local({
+  sp <- names(DEVAL_CHOICES)[1]
+  ldeval <- shiny_deval_list[[sp]][["Loire-Bretagne"]][[DEVAL_CHOICES[[sp]]$repartition[1]]][[DEVAL_CHOICES[[sp]]$migration[1]]][["FALSE"]]
+  ldeval$data[, c("idsegment", "seaidsegment")]
+})
 source("ui/sidebar_acc.R")
 
-lui <- list.files("ui",pattern="*.R$", full.names=TRUE, 
+lui <- list.files("ui",pattern="*.R$", full.names=TRUE,
                   ignore.case=TRUE)
 sapply(lui,source,.GlobalEnv)
 
-
-
-if (! exists("shiny_deval_list")) load("shinydata/shiny_deval_list.Rdata") # shiny_deval_list
 
 # devalpomi
 ouvrages <- d_filter_select_input(input =list(

@@ -14,6 +14,8 @@ input_basin_name <- reactiveVal()
 observeEvent(
   eventExpr = input$selectize_bassin,
   handlerExpr = {
+    # grands ensembles of devalpomi are not montepomi sub basins, no folder (#96)
+    if (any(input$selectize_bassin %in% DEVAL_ONLY_BASINS)) return()
     input_basin_name(names(ui_mont_listbasins[input$selectize_bassin == ui_mont_listbasins]))
     if (!file.exists(file.path(folder_save_root, input_basin_name()))) {
       dir.create(file.path(folder_save_root, input_basin_name()), showWarnings = FALSE)
@@ -42,6 +44,7 @@ output$textoutput_table_name <- renderText({
 
 # reactive to changes in dam_layer
 output$carte_ouvrage_select <- renderLeaflet({
+  validate(need(!any(input$selectize_bassin %in% DEVAL_ONLY_BASINS), message = MSG_DEVAL_ONLY_BASIN)) # #96
   req(!is.null(layer_data()$dam_layer))
   req(finished_subasin_load())
   m1 <- m_mapview_dam(layer_data()$dam_layer,
