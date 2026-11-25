@@ -1211,8 +1211,8 @@ as_tibble(as.data.frame(mortouvrage_layer |>
 
 #-- ANGUILLE BRETAGNE ----------------------
   
-  
-as_tibble(as.data.frame(mortouvrage_layer |>
+load(str_c(ddatawd,"mortouvrage_layer_bre_without_input_eel.Rdata"))  
+tab_bre <- as_tibble(as.data.frame(mortouvrage_layer |>
   left_join(turb_rios@data |> select("emu", "idsegment"), by = "idsegment")) |>
   select(-the_geom) |>
   select(c(
@@ -1236,9 +1236,13 @@ as_tibble(as.data.frame(mortouvrage_layer |>
     "Mortalité réelle" = net_nb_killed, "Bassin" = "emu"
   ) |>
   filter(Bassin == "Bretagne") |>
-  View()
+  select(-Bassin)
+
+tab_bre |>
   kable(caption = "Mortalité des anguilles dans les ouvrages") |>
   kable_paper(full_width = F)  
+  
+  writexl::write_xlsx(tab_bre, path = "../data/devalpomi_bretagne.xlsx")
 		
 
 ```
