@@ -125,8 +125,8 @@ output$plotlyeelmig <- renderPlotly({
     geom_line(aes(color = loc)) +
     geom_point(aes(color = loc)) +
     geom_col(alpha = 0.5, data = subset(mf, loc == input$selectize_migration), show.legend = FALSE) +
-    scale_colour_manual(values = c(I(PRIMARY), I(SECONDARY), I(DANGER), I(WARNING))) +
-    scale_fill_manual(values = c(I(PRIMARY), I(SECONDARY), I(DANGER), I(WARNING)))
+    scale_colour_manual(values = c(I(PRIMARY), I(SECONDARY), I(DANGER), I(WARNING), I(SUCCESS))) +
+    scale_fill_manual(values = c(I(PRIMARY), I(SECONDARY), I(DANGER), I(WARNING), I(SUCCESS)))
   if (input$dark_mode == "light") {
     g <- g + theme_light()
     } else {
