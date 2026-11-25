@@ -2,70 +2,86 @@
 
 
 # basin= "Loire"; repartition="Current";migration="Vilaine";model_missing="TRUE";selected_dam="51a8a2f3-bb07-470a-bff0-581bf71ee241"	
-fun_tableau_mortalite_ouvrage <- function(ldeval_layer, selected_dam=NULL, espece, basin,repartition,migration,model_missing){
+fun_tableau_mortalite_ouvrage <- function(ldeval_layer,
+                                          selected_dam = NULL,
+                                          espece,
+                                          basin,
+                                          repartition,
+                                          migration, model_missing) {
   table_hpp <- ldeval_layer$mortouvrage_layer %>% st_drop_geometry()
-  mortalitytable <- table_hpp  %>%	
-      filter(!is.na(mort_rate)) %>%
-      mutate(mode=recode(mode,calculated = "calcul", inputted = "moyenne", .default = NA_character_)) %>%
-      arrange(desc(potential_nb_killed)) %>%
-      select ("num","op_placename", "id_original","mort_rate","net_nb_killed", 
-          "potential_nb_killed","mode") %>%
-      rename("Ouvrage"="op_placename",
-          "Code ROE" ="id_original",
-          "Taux mort."= "mort_rate",
-          "Nb mort net" ="net_nb_killed", 
-          "Nb mort potentiel"="potential_nb_killed",
-          "Mode"="mode") %>%
-      DT::datatable(
-          rownames=FALSE,
-          extensions = 'AutoFill',
-          #extensions = "Buttons",
-          #fillContainer = TRUE, # to be able to fill containers, DT has its own mechanism
-          style = "bootstrap", #2023 will make the table in dark mode
-          # selection is a top-level datatable() argument, not a DataTables JS
-          # option — it was previously nested inside options=list(...) below,
-          # where DT silently ignores it and falls back to its own default
-          # ("multiple"). Moved here so single-row selection is actually enforced
-          # (downstream panels — turbine table, plots — only support one dam).
-          selection = "single",
-          options=list(
-              #scroller = TRUE,
-              #scrollX = TRUE,
-              #							scrollY = "500px",
-              #							#lengthMenu=list(c(-1,5,20,50),c("All","5","20","50")),
-              stateSave = TRUE, # for click event in table
-              "pagelength"=-1,
-              dom= "Blfrtip"#,
-          #							buttons=list(
-          #									list(extend="excel",
-          #											filename = paste0(espece,"_",basin,"_",repartition,"_", migration,"_", model_missing,"_",Sys.Date())))
-          ) 
-      ) %>%
-      DT::formatRound(columns=c('Taux mort.', 'Nb mort net','Nb mort potentiel'), digits=c(2,0,0)) %>%
-      formatStyle('Nb mort net', 
-          target='cell', 
-          background = styleColorBar(range(table_hpp$potential_nb_killed, na.rm=T), I(PRIMARY)),
-		  color =styleInterval(300, c("black", "white")),
-          backgroundSize = '98% 88%',
-          backgroundRepeat = 'no-repeat',
-          backgroundPosition = 'center') %>%
-      formatStyle('Nb mort potentiel', 
-          target='cell', 
-          background = styleColorBar(range(table_hpp$potential_nb_killed, na.rm=T), I(SECONDARY)),
-          backgroundSize = '98% 88%',
-          backgroundRepeat = 'no-repeat',
-          backgroundPosition = 'center')       
-  
-  if (!is.null(selected_dam)){
+  mortalitytable <- table_hpp %>%
+    filter(!is.na(mort_rate)) %>%
+    mutate(mode = recode(mode, calculated = "calcul", inputted = "moyenne", .default = NA_character_)) %>%
+    arrange(desc(potential_nb_killed)) %>%
+    select(
+      "num", "op_placename", "id_original", "mort_rate", "net_nb_killed",
+      "potential_nb_killed", "mode"
+    ) %>%
+    rename(
+      "Ouvrage" = "op_placename",
+      "Code ROE" = "id_original",
+      "Taux mort." = "mort_rate",
+      "Nb mort net" = "net_nb_killed",
+      "Nb mort potentiel" = "potential_nb_killed",
+      "Mode" = "mode"
+    ) %>%
+    DT::datatable(
+      rownames = FALSE,
+      extensions = "AutoFill",
+      # extensions = "Buttons",
+      # fillContainer = TRUE, # to be able to fill containers, DT has its own mechanism
+      style = "bootstrap", # 2023 will make the table in dark mode
+      # selection is a top-level datatable() argument, not a DataTables JS
+      # option — it was previously nested inside options=list(...) below,
+      # where DT silently ignores it and falls back to its own default
+      # ("multiple"). Moved here so single-row selection is actually enforced
+      # (downstream panels — turbine table, plots — only support one dam).
+      selection = "single",
+      options = list(
+        # scroller = TRUE,
+        # scrollX = TRUE,
+        # 							scrollY = "500px",
+        # 							#lengthMenu=list(c(-1,5,20,50),c("All","5","20","50")),
+        stateSave = TRUE, # for click event in table
+        "pagelength" = -1,
+        dom = "Blfrtip" # ,
+        # 							buttons=list(
+        # 									list(extend="excel",
+        # 											filename = paste0(espece,"_",basin,"_",repartition,"_", migration,"_", model_missing,"_",Sys.Date())))
+      )
+    ) %>%
+    DT::formatRound(columns = c("Taux mort.", "Nb mort net", "Nb mort potentiel"), digits = c(2, 0, 0)) %>%
+    formatStyle("Nb mort net",
+      target = "cell",
+      background = styleColorBar(range(table_hpp$potential_nb_killed, na.rm = T), I(PRIMARY)),
+      color = styleInterval(300, c("black", "white")),
+      backgroundSize = "98% 88%",
+      backgroundRepeat = "no-repeat",
+      backgroundPosition = "center"
+    ) %>%
+    formatStyle("Nb mort potentiel",
+      target = "cell",
+      background = styleColorBar(range(table_hpp$potential_nb_killed, na.rm = T), I(SECONDARY)),
+      backgroundSize = "98% 88%",
+      backgroundRepeat = "no-repeat",
+      backgroundPosition = "center"
+    )
+
+  if (!is.null(selected_dam)) {
     # id_original can be duplicated (dams with several linked ouvrages/turbines
     # sharing the same parent op_id) — styleEqual() requires unique levels
-    selected_id_original <- table_hpp[table_hpp$op_id==selected_dam,"id_original"]%>%pull()%>%unique()
+    selected_id_original <- table_hpp[table_hpp$op_id == selected_dam, "id_original"] %>%
+      pull() %>%
+      unique()
     levels_id_original <- unique(table_hpp$id_original)
     mortalitytable <- mortalitytable %>%
-        formatStyle('Code ROE', target = 'row',
-            backgroundColor = styleEqual(levels_id_original,
-                ifelse(levels_id_original %in% selected_id_original,I(DANGER),' ')))
-
+      formatStyle("Code ROE",
+        target = "row",
+        backgroundColor = styleEqual(
+          levels_id_original,
+          ifelse(levels_id_original %in% selected_id_original, I(DANGER), " ")
+        )
+      )
   }
   mortalitytable
 }
