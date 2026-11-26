@@ -9,9 +9,10 @@ card_migration <- card(
     ),
     class = "d-flex justify-content-between align-items-center"
   ),
-  plotlyOutput("plotlyeelmig"),
-  max_height = 400,
-  min_height = 50)
+  plotlyOutput("plotlyeelmig")#,
+  #max_height = 400,
+  #min_height = 50
+)
 
 card_carte_mortalite <- card(
   full_screen = TRUE,
@@ -51,7 +52,7 @@ card_tableau_mortalite_ouvrage <- card(
 
 
 navset_card_mortalite_ouvrage <- navset_card_underline(
-  title = "Mortalité à l'ouvrage",
+  title = "Calcul",
   full_screen = TRUE,
   id = "navset_card_ouvrage",
   sidebar = sidebar(
@@ -60,64 +61,61 @@ navset_card_mortalite_ouvrage <- navset_card_underline(
     open = TRUE,      
     conditionalPanel(
       "input.navset_card_ouvrage === 'Debits'",
-      card(uiOutput('stationhydroreference'), 
-           max_height = 400, 
-           min_height = 50) # as_fill_carrier add a fill property to a tab
+      card(uiOutput('stationhydroreference')
+      ) # as_fill_carrier add a fill property to a tab
     ),
     conditionalPanel(
       "input.navset_card_ouvrage === 'Taux de mortalité'",
       card(
-        div(dataTableOutput("turbinetable"), style = "font-size:80%"),
-        div(dataTableOutput("calculationcodetable"), style = "font-size:80%"),           # 
-        max_height = 400, 
-        min_height = 50)
+        tags$style(HTML("
+          #turbinetable_wrapper {
+            font-size: 0.8rem;
+          }
+          #calculationcodetable_wrapper {
+            font-size: 0.8rem;
+          }
+        ")),
+        dataTableOutput("turbinetable"),
+        dataTableOutput("calculationcodetable")
+      )
     ),
     conditionalPanel(
-      "input.navset_card_ouvrage === 'Population' && input.selectize_espece === 'eel'",
-      card(plotlyOutput('plotlysexeel'), 
-           max_height = 400, 
-           min_height = 50)
+      "input.navset_card_ouvrage === 'Population'",
+      card(plotlyOutput('plotlysexeel')
+      )
     ),
     conditionalPanel(
       "input.navset_card_ouvrage === 'Ouvrage'",
-      card(uiOutput("htmltrashrack"), 
-           max_height = 400, 
-           min_height = 50)        
+      card(uiOutput("htmltrashrack")
+      )        
     )
   ),
   nav_panel(
     "Debits",
     card(plotlyOutput('plotlyflow'), 
          tooltip(bsicons::bs_icon("info-circle", title = "A propos des débits"),
-                 "Proportion du débit passant au niveau des déversoirs de l'ouvrage et dans les turbines pour chaque débit classé."),
-         max_height = 400, 
-         min_height = 50)            
+                 "Proportion du débit passant au niveau des déversoirs de l'ouvrage et dans les turbines pour chaque débit classé.")
+    )            
   ),
   nav_panel(
     "Taux de mortalité",
     card(plotlyOutput("plotlyquantileflowmortality"),
          tooltip(bsicons::bs_icon("info-circle", title = "A propos des mortalités par débit classés"),
-                 "Taux de mortalité à l'ouvrage en fonction des débits classés."),
-         max_height = 400, 
-         min_height = 50)
+                 "Taux de mortalité à l'ouvrage en fonction des débits classés.")
+    )
     
   ),
-  # TODO test if conditional panel works there
   nav_panel(
     "Population",
-    #titlePanel("Population"),
-    #condition = "input.selectize_espece === 'eel'",        
     card(plotlyOutput("plotlysizeeel"),        
          tooltip(bsicons::bs_icon("info-circle", title = "A propos des données de migration"),
-                 "Structure en taille des migrants."),
-         max_height = 400, 
-         min_height = 50)
+                 "Structure en taille des migrants.")
+    )
   ),
   nav_panel(
     "Ouvrage",
     card(
-      uiOutput("htmldam"),
-      max_height = 400, 
-      min_height = 50)
+      uiOutput("htmldam")
+    )
   )     
 )
