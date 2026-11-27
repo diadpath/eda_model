@@ -19,7 +19,6 @@ Imports:
     ggdark,
     ggplot2,
     glue,
-    histoslider,
     leaflet,
     leaflet.extras,
     lubridate,
