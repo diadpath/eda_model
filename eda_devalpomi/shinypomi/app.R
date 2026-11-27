@@ -83,7 +83,7 @@ ui <- page_navbar(
                 ),
                 open = TRUE),
             accordion_panel(
-                "ouvrage",
+                "Ouvrage",
                 #value = "accordion_panel_ouvrage",
                 layout_columns(card_migration, 
                                navset_card_mortalite_ouvrage,

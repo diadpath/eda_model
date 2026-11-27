@@ -8,7 +8,6 @@ sidebar_acc <- accordion(
     title = "Espece (M+D)",
     value = "acc_espece",
     icon = fontawesome::fa("fish-fins"),
-    #uiOutput("devalpomi_reset"),
     selectizeInput(
       "selectize_espece", "Espece",
       choices = CHOICES$espece,
@@ -21,7 +20,6 @@ sidebar_acc <- accordion(
     title = "Bassin (M+D)",
     value = "acc_bassin",
     icon = fontawesome::fa("water"),
-    #uiOutput("bassin_reset"),
     # grands ensembles (devalpomi, and the Loire in montepomi) and sub basins (#96)
     selectizeInput(
       "selectize_bassin", "Bassin",
@@ -35,7 +33,6 @@ sidebar_acc <- accordion(
     title = "Migration (D)",
     value = "acc_migration",
     icon = fontawesome::fa("arrow-trend-up"),
-    #uiOutput("migration_reset"),
     selectizeInput(
       "selectize_migration", "Migration",
       choices = deval_default$migration,

@@ -73,8 +73,8 @@ load_database <- function(serveur_postgres, status) {
     options(
       eda.dbname = cred$dbnameeda,
       eda.host = cred$hostlocal,
-      eda.password = cred$passwordlocal,
-      eda.user = cred$userlocal,
+      eda.password = decrypt_string(cred$passwordlocal, mainpass),
+      eda.user = decrypt_string(cred$userlocal, mainpass),
       eda.port = 5432
     )
   } else {

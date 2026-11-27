@@ -38,6 +38,7 @@ load_library=function(necessary) {
 }
 load_library("knitr")
 load_library("tidyverse")
+load_library("yaml")
 #library(readxl)
 load_library("sf")
 load_library("ggmap")  
@@ -48,7 +49,6 @@ load_library("kableExtra")
 load_library("stacomirtools")
 load_library("dplyr")
 load_library("lubridate")
-load_library("yaml") # read_yaml() for credentials.yml
 #memory.limit(size =4000)
 getUsername <- function(){
   name <- Sys.info()[["user"]]
@@ -458,6 +458,16 @@ turb_rios@tableturbinedbeel[turb_rios@tableturbinedbeel$turb_hpp_id == turb_rios
 
 save(turb_rios, file=str_c(ddatawd,"turb_rios_lb_chunk_correct_turb.Rdata"))
 
+load(file=str_c(ddatawd,"turb_rios_lb_chunk_correct_turb.Rdata"))
+# turb_rios@tablehppdbeel[turb_rios@tablehppdbeel$id_original == "ROE16879","hpp_id"]
+#turb_rios@tableturbinedbeel[turb_rios@tableturbinedbeel$turb_hpp_id == #turb_rios@tablehppdbeel[turb_rios@tablehppdbeel$id_original == "ROE16879","hpp_id"],"turb_max_turbine_flow"][1]
+turb_rios@tablehppdbeel[turb_rios@tablehppdbeel$id_original == "ROE16879","hpp_presence_bypass"] <- TRUE
+turb_rios@tablehppdbeel[turb_rios@tablehppdbeel$id_original == "ROE16879","hpp_presence_of_bar_rack "] <- TRUE
+turb_rios@tablehppdbeel[turb_rios@tablehppdbeel$id_original == "ROE16879","hpp_presence_bypass"] <- TRUE
+turb_rios@tablehppdbeel[turb_rios@tablehppdbeel$id_original == "ROE16879", "hpp_bar_rack_space"] <- 15
+# apparemment il y a trois entrées et des grilles fines
+save(turb_rios, file=str_c(ddatawd,"turb_rios_lb_chunk_correct_turb.Rdata"))
+
 #issue #60 : on sort les centrales nucléaires sur la Loire ainsi que quelques ouvrages qui ne sont manifestement pas des ouvrages hydroélectriques (ex: grilles piscicultures)
 
 load(file=str_c(ddatawd,"turb_rios_lb_chunk_correct_turb.Rdata"))
@@ -643,20 +653,31 @@ turb_rios@tablemortalitydam$prop_preserve <- rep(0.1, nrow(turb_rios@tablemortal
 
 # pour récupérer les codes des seaidsegments 
 
-turb_rios@data |> group_by(emu, seaidsegment) |> summarize(n=n()) |>arrange(desc(n)) |>filter(emu=="FR_Bret")
-turb_rios@data |> group_by(emu, seaidsegment, basin) |> summarize(n=n()) |>filter(emu=="FR_Loir")|>arrange(desc(n))
+# turb_rios@data |> group_by(emu, seaidsegment) |> summarize(n=n()) |>arrange(desc(n)) |>filter(emu=="FR_Bret")
+# turb_rios@data |> group_by(emu, seaidsegment, basin) |> summarize(n=n()) |>filter(emu=="FR_Loir")|>arrange(desc(n))
 
-
-turb_rios_eel_without_input <- segment_mortality(turb_rios, 
+# Calculation for Loire Bretagne
+turb_rios_eel_without_input_bre <- segment_mortality(turb_rios, 
 	seaidsegment = select_drain_lb_cv$idsegment,
     migrationflow=tmigration_flow[7,],
     default_mortality =NULL, 
     year=2023,
     species="eel")
 
-save(turb_rios_eel_without_input,file=str_c(ddatawd,"turb_rios_eel_without_input_lb.Rdata")) 
+save(turb_rios_eel_without_input_bre, file=str_c(ddatawd,"turb_rios_eel_without_input_lb.Rdata")) 
 save(default_mortality,
      file=str_c(ddatawd,"default_mortality_eel_",paste(unique(turb_rios@data$emu[turb_rios@data$seaidsegment %in% select_drain_lb_cv$idsegment]),collapse="_"),".Rdata"))
+
+# Calculation for Britany only
+turb_rios_eel_without_input <- segment_mortality(turb_rios, 
+	seaidsegment = select_drain_bret$idsegment,
+    migrationflow=tmigration_flow[7,],
+    default_mortality =NULL, 
+    year=2023,
+    species="eel")
+
+save(turb_rios_eel_without_input,file=str_c(ddatawd,"turb_rios_eel_without_input_bre.Rdata")) 
+
 
 # en utilisant une mortalité par défaut
 
@@ -671,6 +692,18 @@ turb_lb_eel_inputted <- segment_mortality(turb_rios,
 		year=2023,
 		default_mortality = default_mortality)
 save(turb_lb_eel_inputted,file=str_c(ddatawd,"turb_lb_eel_inputted.Rdata")) 
+
+
+# Calculation for Britany only
+turb_rios_eel_without_input <- segment_mortality(turb_rios, 
+	seaidsegment = select_drain_bret$idsegment,
+    migrationflow=tmigration_flow[7,],
+    default_mortality = default_mortality, 
+    year=2023,
+    species="eel")
+
+save(turb_rios_eel_without_input,file=str_c(ddatawd,"turb_rios_eel_without_input_bre.Rdata")) 
+
 
 ```
 
@@ -805,6 +838,21 @@ m_eel_hpp <- map(turb_rios_eel_without_input,
     reload = TRUE)
 )
 #print(m_eel_hpp$hpp_mort)
+#
+
+m_eel_hpp <- map(turb_rios_eel_without_input_bre, 
+		bv = "bre", 
+		output = c("hpp_mort"), 
+		seaidsegment = select_drain_lb_bre$idsegment,
+		species = "eel",
+		label ="without_imput",
+		mycut = c(0,1,5,10,100,1000,35000),
+		locnb = c(0.2,0),
+		locsumnb = c(0.8,0.95),    
+		res = 200,
+		write_png = TRUE,
+    reload = FALSE)
+
 
 m_eel_inputted <- map(turb_lb_eel_inputted,
   bv = "lb",
@@ -823,7 +871,7 @@ m_eel_inputted <- map(turb_lb_eel_inputted,
 #attention use reload = TRUE to reload mortouvrage_layer, 
 #otherwise will use the one from the previous load
 #
-m_eel_inputted <- map(turb_lb_eel_inputted,
+m_eel_inputted <- map(object = turb_lb_eel_inputted,
   bv = "lb",
   output = c("hpp_mort"),
   label = "inputted",
@@ -1190,7 +1238,7 @@ table_hpp_eel_ss_interpol1 |>
 
 #----------- ANGUILLE ------------
 #This dataset is created in chunk map when running map for 'hpp_mort'
-load(str_c(ddatawd,"mortouvrage_layer_eel_FR_Bret_FR_Loir.Rdata"))
+load(str_c(ddatawd,"mortouvrage_layer_lb_without_input_eel.Rdata"))
 as_tibble(as.data.frame(mortouvrage_layer |>
   left_join(turb_rios@data |> select("emu", "idsegment"), by = "idsegment")) |>
   select(-the_geom) |>
@@ -1214,6 +1262,42 @@ as_tibble(as.data.frame(mortouvrage_layer |>
   ) |>
   kable(caption = "Mortalité des anguilles dans les ouvrages") |>
   kable_paper(full_width = F)
+
+
+#-- ANGUILLE BRETAGNE ----------------------
+  
+load(str_c(ddatawd,"mortouvrage_layer_bre_without_input_eel.Rdata"))  
+tab_bre <- as_tibble(as.data.frame(mortouvrage_layer |>
+  left_join(turb_rios@data |> select("emu", "idsegment"), by = "idsegment")) |>
+  select(-the_geom) |>
+  select(c(
+    "op_placename", "id_original", "production_upstream",
+    "mort_rate", "mortality_q_1004_90", "mortality_q_1004_10", "potential_nb_killed", "net_nb_killed", "emu"
+  ))) |>
+  arrange(desc(net_nb_killed), desc(potential_nb_killed)) |>
+  mutate(
+    num = row_number(),
+    emu = if_else(emu == "FR_Bret", "Bretagne", "Loire"),
+    mort_rate = round(mort_rate * 100, 1),
+    mortality_q_1004_90 = round(mortality_q_1004_90 * 100, 1),
+    mortality_q_1004_10 = round(mortality_q_1004_10 * 100, 1),
+    production_upstream = format(production_upstream, scientific = FALSE, nsmall = 0, digits = 1),
+    potential_nb_killed = round(potential_nb_killed, 0),
+    net_nb_killed = round(net_nb_killed, 0)
+  ) |>
+  rename(
+   "Nom de l'ouvrage" = "op_placename", "ROE" = "id_original", "Nb" = "production_upstream", "Mortalité(%)" = mort_rate,
+    "Mortalité_Q90(%)" = mortality_q_1004_90, "Mortalité_Q10(%)" = mortality_q_1004_10, "Mortalité potentielle" = potential_nb_killed,
+    "Mortalité réelle" = net_nb_killed, "Bassin" = "emu"
+  ) |>
+  filter(Bassin == "Bretagne") |>
+  select(-Bassin)
+
+tab_bre |>
+  kable(caption = "Mortalité des anguilles dans les ouvrages") |>
+  kable_paper(full_width = F)  
+  
+  writexl::write_xlsx(tab_bre, path = "../data/devalpomi_bretagne.xlsx")
 		
 
 ```
