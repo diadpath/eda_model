@@ -139,7 +139,7 @@ source(file.path(rel_path,"S4/BaseEdaRiosRiversegmentsDamTurb.R"))
 # note BaseEdaRiosRiversegmentsDamTurb utilise ddatawd
 
 # Migration flow --------------------------------------
-tmigration_flow <- readRDS(file = str_c("C:/workspace/EDAdata/report2.3/data/migration_flow_temp.Rds"))
+tmigration_flow <- readRDS(file = str_c(ddatawd, "migration_flow_temp.Rds"))
 #tmigration_flow <- readRDS("C:/workspace/EDA/report2.3/data/migration_flow_temp.Rds")
 #tmigration_flow <- tmigration_flow [tmigration_flow$loc%in%c("Vilaine","Elorn","Touques"),]
 mf <- pivot_longer(tmigration_flow, cols = starts_with("q"), names_to = "Q", names_prefix = "q_1004_", values_to = "Percentage")
@@ -294,14 +294,15 @@ ggplot(mf, aes(Q, Percentage, fill = loc)) +
 # -------------------------- RELAUNCH FROM HERE ----------------------------------------
 
 
-load(file = str_c("C:/workspace/eda_model/eda_devalpomi/shinypomi/shinydata/", "basins.Rdata"))
-load(file = str_c("C:/workspace/eda_model/eda_devalpomi/shinypomi/shinydata/", "othersilver.Rdata"))
-load(file = str_c("C:/workspace/eda_model/eda_devalpomi/data/","turb_rios_lb_chunk_turbine_mortality.Rdata")) # this is turb_rios not turb_rios_lb
+# paths from ddatawd and shinydatawd, set at the top of the script for each user
+load(file = str_c(shinydatawd, "basins.Rdata"))
+load(file = str_c(shinydatawd, "othersilver.Rdata"))
+load(file = str_c(ddatawd, "turb_rios_lb_chunk_turbine_mortality.Rdata")) # this is turb_rios not turb_rios_lb
 turb_rios@tablehppdbeel <- turb_rios@tablehppdbeel[!is.na(turb_rios@tablehppdbeel$idsegment),]
 current_nsilver <- turb_rios@data$nsilver 
 prod_mod_actu0 <-  turb_rios@data$prod_mod_actu 	
 turb_rios0 <- turb_rios
-tmigration_flow <- readRDS(file = str_c("C:/workspace/EDAdata/report2.3/data/migration_flow_temp.Rds"))
+tmigration_flow <- readRDS(file = str_c(ddatawd, "migration_flow_temp.Rds"))
 tmigration_flow <- tmigration_flow[tmigration_flow$loc %in% c("Vilaine","Elorn","Touques","Loire"),]
 smigration_flow <- data.frame(
   "loc" = "Constant (salmo)", 
@@ -338,11 +339,11 @@ con <- dbConnect(Postgres(),
 
 shiny_deval_list <- list()
 #load( 
-#file = str_c("C:/workspace/eda_model/eda_devalpomi/shinypomi/shinydata/", "shiny_deval_list.Rdata"))
+#file = str_c(shinydatawd, "shiny_deval_list.Rdata"))
 first_run <- TRUE #
 # Currently I've only done Adour
 
-for (species. in c("sat")) {
+for (species. in c("eel", "sat")) {
   shiny_deval_list[[species.]] <- list()
   cat("species :", species., "\n")
   for (basin. in c("Loire-Bretagne")) { #  ...,"Loire-Vendée","Bretagne","Loire-Bretagne")
@@ -506,10 +507,10 @@ for (species. in c("sat")) {
   } # end for basin. loop ----------------
   
 }# end for species. loop ----------------
-save(shiny_deval_list, file = str_c("C:/workspace/eda_model/eda_devalpomi/shinypomi/shinydata/", "shiny_deval_list.Rdata"))
+save(shiny_deval_list, file = str_c(shinydatawd, "shiny_deval_list.Rdata"))
 #dbDisconnect(con)
 
-load(file = str_c("C:/workspace/eda_model/eda_devalpomi/shinypomi/shinydata/", "shiny_deval_list1.Rdata"))
+# (a former load of shiny_deval_list1.Rdata here replaced the list just built)
 
 
 
