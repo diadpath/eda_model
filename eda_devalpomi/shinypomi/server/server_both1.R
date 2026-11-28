@@ -32,7 +32,6 @@ observeEvent(input$selectize_espece, {
 }, ignoreInit = TRUE)
 
 # Set up a listener for each discrete that will filter the values to the right list
-# and update the sliders with update_histoslider
 lapply(names(input_discrete_vars), function(var) {
   # We don't want updates to other variables to then
   # cause an update to this variable
@@ -65,6 +64,15 @@ status <- reactiveValues(
   con = NULL,
   connectOK = FALSE
 )
+# this is specific to the linux server
+# I put .Renviron in home/shiny 
+# sudo nano /home/shiny/.Renviron
+# sudo chown shiny:shiny /home/shiny/.Renviron
+# sudo chmod 600 /home/shiny/.Renviron
+# ls -la /home/shiny
+# ----- then uncomment this on the server ----------------
+# readRenviron("~/.Renviron")
+# Sys.getenv("mainpass")
 
 load_database <- function(serveur_postgres, status) {	
   # Define pool handler by pool on global level

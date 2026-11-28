@@ -25,7 +25,6 @@ library(dplyr)
 library(tidyr)
 library(lubridate)
 library(plotly)
-library(histoslider)
 library(rlang)
 
 library(ggplot2)
@@ -44,6 +43,7 @@ library(tidybayes)        # Manipulate Stan objects in a tidy way
 # Markdown report
 library(rmarkdown)
 library(yaml)
+library(safer)
 
 
 #library(leafem)

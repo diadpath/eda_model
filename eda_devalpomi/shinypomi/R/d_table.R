@@ -174,7 +174,7 @@ turbinetable <- function(ldeval, selected_dam, species) {
       m70cm = round(eel_mortality_size(Dr = Dr, Q = Q, N = N, H = H, QND = QND, size = 0.5, typ = type), 2),
       m90cm = round(eel_mortality_size(Dr = Dr, Q = Q, N = N, H = H, QND = QND, size = 0.5, typ = type), 2),
       mcurrent = round(mcurrent, 2),
-      Dr <- round(Dr,2)
+      Dr = round(Dr,2)
     ) |>
     dplyr::select(-QND) |>
     DT::datatable(
@@ -212,7 +212,7 @@ tutu <-  suppressWarnings(tutu |>
     m15cm = round(smolt_mortality_size(size = 0.15, Dr = Dr, nbblade = nbblade, H = H, N = N, Q = Q, typ = type), 2),
     m18cm = round(smolt_mortality_size(size = 0.18, Dr = Dr, nbblade = nbblade, H = H, N = N, Q = Q, typ = type), 2),
     mcurrent = round(mcurrent, 2),
-    Dr <- round(Dr,2)
+    Dr = round(Dr,2)
   ) |>
   DT::datatable(
     class = "compact cell-border stripe",
