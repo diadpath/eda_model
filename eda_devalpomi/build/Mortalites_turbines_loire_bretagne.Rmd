@@ -113,7 +113,6 @@ source(file.path(rel_path,"S4/BaseEdaRiosRiversegmentsDbeel.R"))
 source(file.path(rel_path,"S4/BaseEdaRiosRiversegmentsDbeelSilver.R"))
 source(file.path(rel_path,"S4/BaseEdaRiosRiversegmentsDamTurb.R"))
 
-#Marion n'a pas accès au serveur de Cédric pour le moment et travaille avec une copie de la base eda
 
 cred <- read_yaml(file.path(rel_path,"credentials.yml"))
 
@@ -121,7 +120,7 @@ if (server == "localhost") {
   options(list(
     eda.dbname = cred$dbnameeda,
     eda.host = cred$hostlocal,
-    eda.password = cread$passwordlocal,
+    eda.password = cred$passwordlocal,
     eda.user = cred$userlocal,
     eda.port = cred$port
   ))
@@ -345,6 +344,26 @@ turb_rios <- loaddb(turb_rios)
 # correspond to the segments that have dams (on the first segment (upstream = idsegmentsource) the code of the idsegment on
 # the path to the sea is the same as the idsegmentsource.
 # data is in eda_devalmomi
+
+# Check of the productions loaded from dbeel_rivers.rn_rna_rne_rns before saving.
+# The salmon productions were updated in the database on 30/08/2026 (parr -> smolt x 0.4,
+# new pristine production, see shinypomi/Rmarkdown/test_shiny_server_sat.qmd). An older
+# load gave current = 1 839 652 smolts and pristine = 326 240 (current > pristine).
+# Expected values (Loire-Bretagne, 34196 segments, 2026) :
+#   smolts current  (prod_mod_actu) ~   313 000
+#   smolts pristine (prod_mod_hist) ~ 1 330 000
+#   silver eels     (nsilver)       ~ 1 100 000
+prod_check <- c(
+  smolt_current = sum(turb_rios@data$prod_mod_actu, na.rm = TRUE),
+  smolt_pristine = sum(turb_rios@data$prod_mod_hist, na.rm = TRUE),
+  silver_eel = sum(turb_rios@data$nsilver, na.rm = TRUE)
+)
+print(round(prod_check))
+if (prod_check["smolt_current"] > prod_check["smolt_pristine"]) {
+  stop("Current smolt production higher than pristine production: the salmon productions of the database are not up to date")
+}
+
+save(turb_rios, file = str_c(ddatawd, "turb_rios_lb_chunk_load.Rdata")) # read by the correct_turb chunk
 ```
 
 ## Correct turbine data manually
@@ -353,7 +372,7 @@ turb_rios <- loaddb(turb_rios)
 
 #in this chunk we try to do manual corrections of data
 load(file=str_c(ddatawd,"turb_rios_lb_chunk_load.Rdata")) 
-table_lb <- readxl::read_xlsx(path="C:/workspace/pdata/devalpomi/data/tableau_mortalite_LB_2018_10_18.xlsx", sheet= "table_lb")
+table_lb <- readxl::read_xlsx(path=str_c(ddatawd,"tableau_mortalite_LB_2018_10_18.xlsx"), sheet= "table_lb")
 hpp <- turb_rios@tablehppdbeel
 hpp_turb <- left_join( hpp, turb_rios@tableturbinedbeel, by=c("hpp_id"="turb_hpp_id")) #1109
 dam_with_turb <- hpp_turb |> filter(!is.na(turb_id)) |> distinct(id_original) |> pull()
@@ -421,9 +440,7 @@ table_lb6 <- table_lb6 |> mutate(turb_turbine_type_no_id = as.integer(turb_turbi
 turb_rios@tableturbinedbeel <- bind_rows(turb_rios@tableturbinedbeel, table_lb6)
 nrow(turb_rios@tableturbinedbeel) # 424
 
-
 save(turb_rios, file=str_c(ddatawd,"turb_rios_lb_chunk_correct_turb.Rdata")) # data is in eda_devalmomi
-
 
 # issue #50 Châtellreault
 load(file=str_c(ddatawd,"turb_rios_lb_chunk_correct_turb.Rdata"))
@@ -438,17 +455,50 @@ turb_rios@tableturbinedbeel[turb_rios@tableturbinedbeel$turb_hpp_id == turb_rios
 turb_rios@tableturbinedbeel[turb_rios@tableturbinedbeel$turb_hpp_id == turb_rios@tablehppdbeel[turb_rios@tablehppdbeel$id_original == "ROE19881","hpp_id"],"turb_diameter"] <- 2.8
 # Il n'y a pas de vitesse de rotation 
 turb_rios@tableturbinedbeel[turb_rios@tableturbinedbeel$turb_hpp_id == turb_rios@tablehppdbeel[turb_rios@tablehppdbeel$id_original == "ROE19881","hpp_id"],"turb_rotation_speed"] <- 100
+
 save(turb_rios, file=str_c(ddatawd,"turb_rios_lb_chunk_correct_turb.Rdata"))
 
 load(file=str_c(ddatawd,"turb_rios_lb_chunk_correct_turb.Rdata"))
 # turb_rios@tablehppdbeel[turb_rios@tablehppdbeel$id_original == "ROE16879","hpp_id"]
-#turb_rios@tableturbinedbeel[turb_rios@tableturbinedbeel$turb_hpp_id == #turb_rios@tablehppdbeel[turb_rios@tablehppdbeel$id_original == "ROE16879","hpp_id"],"turb_max_turbine_flow"][1] 
+#turb_rios@tableturbinedbeel[turb_rios@tableturbinedbeel$turb_hpp_id == #turb_rios@tablehppdbeel[turb_rios@tablehppdbeel$id_original == "ROE16879","hpp_id"],"turb_max_turbine_flow"][1]
 turb_rios@tablehppdbeel[turb_rios@tablehppdbeel$id_original == "ROE16879","hpp_presence_bypass"] <- TRUE
 turb_rios@tablehppdbeel[turb_rios@tablehppdbeel$id_original == "ROE16879","hpp_presence_of_bar_rack "] <- TRUE
 turb_rios@tablehppdbeel[turb_rios@tablehppdbeel$id_original == "ROE16879","hpp_presence_bypass"] <- TRUE
 turb_rios@tablehppdbeel[turb_rios@tablehppdbeel$id_original == "ROE16879", "hpp_bar_rack_space"] <- 15
 # apparemment il y a trois entrées et des grilles fines
 save(turb_rios, file=str_c(ddatawd,"turb_rios_lb_chunk_correct_turb.Rdata"))
+
+#issue #60 : on sort les centrales nucléaires sur la Loire ainsi que quelques ouvrages qui ne sont manifestement pas des ouvrages hydroélectriques (ex: grilles piscicultures)
+
+load(file=str_c(ddatawd,"turb_rios_lb_chunk_correct_turb.Rdata"))
+ouv_delete <- c("ROE6581",  # Seuil de Dampierre (CNPE de Dampierre-en-Burly)
+                "ROE7783",  # Seuil du CNPE de Belleville sur Loire
+                "ROE14010", # Seuil de St Laurent (centrale nucléaire)
+                "ROE28224") # Seuil de la prise d'eau du CNSS (pisciculture, Chanteuges)
+# Les ouvrages restent dans @datadam (obstacles à la montaison), ils sont seulement
+# retirés des centrales : turbine_mortality() et segment_mortality() ne calculent
+# une mortalité que pour les ouvrages de @tablehppdbeel.
+missing_ouv <- ouv_delete[!ouv_delete %in% turb_rios@tablehppdbeel$id_original]
+if (length(missing_ouv) > 0) warning(sprintf("ouvrages absents de tablehppdbeel : %s", paste(missing_ouv, collapse = ", ")))
+op_delete <- turb_rios@tablehppdbeel$op_id[turb_rios@tablehppdbeel$id_original %in% ouv_delete]
+# centrales à retirer : les ouvrages de la liste et ceux qui leur sont rattachés (op_op_id = ouvrage père)
+hpp_delete <- turb_rios@tablehppdbeel |>
+  filter(id_original %in% ouv_delete | op_op_id %in% op_delete)
+hpp_delete |> select(id_original, op_placename, op_op_id) # contrôle
+n_hpp <- nrow(turb_rios@tablehppdbeel)
+n_turb <- nrow(turb_rios@tableturbinedbeel)
+turb_rios@tablehppdbeel <- turb_rios@tablehppdbeel |>
+  filter(!hpp_id %in% hpp_delete$hpp_id)
+turb_rios@tableturbinedbeel <- turb_rios@tableturbinedbeel |>
+  filter(!turb_hpp_id %in% hpp_delete$hpp_id)
+cat(sprintf("issue #60 : %s centrales et %s turbines retirées (%s centrales restantes)\n",
+            n_hpp - nrow(turb_rios@tablehppdbeel),
+            n_turb - nrow(turb_rios@tableturbinedbeel),
+            nrow(turb_rios@tablehppdbeel)))
+stopifnot(!any(ouv_delete %in% turb_rios@tablehppdbeel$id_original))
+
+save(turb_rios, file=str_c(ddatawd,"turb_rios_lb_chunk_correct_turb.Rdata"))
+
 ```
 
 ## Turbine & dam mortality
@@ -584,9 +634,10 @@ save(select_drain_lb_cv,file=str_c(ddatawd,"select_drain_lb_cv.Rdata"))
 
 ```{r segment_mortality_eel, eval=FALSE, echo=FALSE}
 
-ddatawd <- paste0(getwd(),"/..",datawd)
 load(file=str_c(ddatawd,"turb_rios_lb_chunk_turbine_mortality.Rdata")) # this is turb_rios not turb_rios_lb
 turb_rios@tablehppdbeel <- turb_rios@tablehppdbeel[!is.na(turb_rios@tablehppdbeel$idsegment),]
+
+load(str_c(ddatawd,"select_drain_lb_cv.Rdata")) # select_drain_lb_cv
 
 
 # seaidsegment <- 'FR214925'
@@ -595,7 +646,8 @@ turb_rios@tablehppdbeel <- turb_rios@tablehppdbeel[!is.na(turb_rios@tablehppdbee
 # Actually q_1004_10 is the first class of flow, and corresponds
 # to eel having migrated between 0 and Q10
 
-tmigration_flow <- readRDS(paste0(getwd(),"/..",datawd,"migration_flow_temp.Rds"))
+
+tmigration_flow <- readRDS(str_c(ddatawd,"migration_flow_temp.Rds"))
 # In France reserved flow are 10% of the module
 turb_rios@tablemortalitydam$prop_preserve <- rep(0.1, nrow(turb_rios@tablemortalitydam))
 
@@ -659,7 +711,7 @@ save(turb_rios_eel_without_input,file=str_c(ddatawd,"turb_rios_eel_without_input
 
 
 ```{r segment_mortality_sat, eval=FALSE, echo=FALSE}
-ddatawd <- paste0(getwd(),"/..",datawd)
+# ddatawd is set in the launch chunk
 load(file=str_c(ddatawd,"turb_rios_lb_chunk_turbine_mortality.Rdata")) 
 turb_rios@tablehppdbeel <- turb_rios@tablehppdbeel[!is.na(turb_rios@tablehppdbeel$idsegment),]
 #Migration flow.
@@ -722,7 +774,10 @@ save(default_mortality,
                 "default_mortality_sat",
                 "_",
                 paste(
-                  unique(turb_rios@data$emu[turb_rios@data$seaidsegment %in% select_drain_lb_cv]),collapse="_"),".Rdata"))
+                  # $idsegment needed: %in% on the whole table never matched, the file was
+                  # saved as default_mortality_sat_.Rdata instead of ..._FR_Bret_FR_Loir.Rdata
+                  # read by build_data_for_shiny_devalpomi.R
+                  unique(turb_rios@data$emu[turb_rios@data$seaidsegment %in% select_drain_lb_cv$idsegment]),collapse="_"),".Rdata"))
 
 
 turb_lb_sat_inputted <- segment_mortality(turb_rios, 
