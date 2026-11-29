@@ -8,9 +8,9 @@ getusername <- function() {
     return(name)
 }
 if (getusername() == "marion.legrand") {
-    eda_model_path <- "D:/Documents/Workspace_eclipse/eda_model"
-    montepomi_path <- "D:/Documents/Workspace_eclipse/montepomi"
-    
+    eda_model_path <- "D:/Documents/Projets git/eda_model"
+    montepomi_path <- "D:/Documents/Projets git/montepomi"
+
 } else {
     eda_model_path <- "C:/workspace/eda_model"
     montepomi_path <- "C:/workspace/montepomi"
@@ -58,7 +58,11 @@ ui <- page_navbar(
         ),
         "MONTEPOMI - DEVALPOMI"
     ),
-    header = use_busy_spinner(spin = "fading-circle"),
+    header = tagList(
+        tags$head(tags$link(rel = "stylesheet", type = "text/css", href = "custom.css")),
+        useShinyjs(), # required for shinyjs::runjs() (scroll to selected dam in table)
+        use_busy_spinner(spin = "fading-circle")
+    ),
     sidebar = sidebar(width = 275, sidebar_acc), # sidebar_acc.R
     nav_spacer(),
     nav_panel(
@@ -70,19 +74,21 @@ ui <- page_navbar(
                 "Résumé",
                 #value = "accordion_panel_resume",
                 uiOutput("value_boxes"),
-                open=TRUE),
+                open = TRUE),
             accordion_panel(
                 "Bassin",
                 #value = "accordion_panel_bassin",
                 layout_columns(
                     card_carte_mortalite, card_tableau_mortalite_ouvrage
                 ),
-                open=TRUE),
+                open = TRUE),
             accordion_panel(
-                "ouvrage",
+                "Ouvrage",
                 #value = "accordion_panel_ouvrage",
-                layout_columns(card_migration,navset_card_mortalite_ouvrage,col_widths=c(4,8)),
-                open =FALSE
+                layout_columns(card_migration, 
+                               navset_card_mortalite_ouvrage,
+                               col_widths = c(4,8)),
+                open = FALSE
             ))
     ),
     nav_panel(
@@ -111,16 +117,15 @@ server <- function(input, output, session) {
                 accordion_panel_open(id = "sidebar_acc", c("acc_espece", "acc_bassin"), session = session)
                 accordion_panel_close(id = "sidebar_acc", values = c("acc_migration", "acc_repartition", "acc_donnees"), session = session)
             } else if (input$nav == "devalpomi") {
-                accordion_panel_close(id = "sidebar_acc", values = "acc_bassin", session = session)
+                # the basin is also used in devalpomi (#96)
                 accordion_panel_open(
-                    id = "sidebar_acc", values = c("acc_espece", "acc_migration", "acc_repartition", "acc_donnees"),
+                    id = "sidebar_acc", values = c("acc_espece", "acc_bassin", "acc_migration", "acc_repartition", "acc_donnees"),
                     session = session
                 )
             }
         },
         ignoreInit = TRUE
     )
-
 
     # these files are in /server
     for (file in list.files("server")) {

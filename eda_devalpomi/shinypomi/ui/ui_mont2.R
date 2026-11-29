@@ -8,6 +8,17 @@ card_carte_ouvrage_select <- card(
         ),
         class = "d-flex justify-content-between align-items-center"
     ),
+    selectizeInput(
+        "search_ouvrage_carte_select",
+        label = NULL,
+        choices = NULL,
+        multiple = FALSE,
+        options = list(
+            placeholder = "Rechercher un ouvrage (Code ROE)",
+            plugins = "remove_button",
+            closeAfterSelect = TRUE
+        )
+    ),
     leafletOutput("carte_ouvrage_select"),
     max_height = 400,
     min_height = 50
@@ -24,34 +35,86 @@ card_tableau_ouvrage_select <- card(
     layout_sidebar(
         fillable = TRUE,
         sidebar = sidebar(
-            textInput("input_folder_name", label = "Nom du répertoire", value="Tous") |>
-                tooltip(
-                    bsicons::bs_icon("info-circle", title = "Format"),
-                    "Ex : Vilaine"
-                ),
-            verbatimTextOutput("textoutput_folder_name"),
-            textInput("input_table_name", label = "Nom du tableau") |>
-                tooltip(
-                    bsicons::bs_icon("info-circle", title = "Format"),
-                    "Ex : scenario1"
-                ),
-            verbatimTextOutput("textoutput_table_name"),
-            actionButton("save_btn_mont2", "Sauvegarder"),
-            selectInput(
-                inputId = "input_load_file_mont2",
-                label = "Chargement de données existantes:",
-                choices = ""
+            style = "font-size: 0.8rem;",
+            div(class = "d-flex align-items-center gap-2",
+                textInput("input_table_name", label = "Nom") |>
+                    tooltip(
+                        bsicons::bs_icon("info-circle", title = "Format"),
+                        "Nom du tableau qui sera sauvegardé, Ex : scenario1"
+                    ),
+                div(
+                    id = "small-select-mont2",
+                    selectInput(
+                        inputId = "input_load_file_mont2",
+                        label = "Chargement de données existantes:",
+                        choices = ""
+                    )|> tooltip(
+                        bsicons::bs_icon("info-circle", title = "Format"),
+                        "Charger un tableau pour le sous-bassin."
+                    ))),
+            div(class = "d-flex align-items-center gap-2",
+                actionButton(
+                    "save_btn_mont2",
+                    label = bsicons::bs_icon("save"),
+                    class = "btn-warning btn-sm") |> 
+                    tooltip("Sauver le tableau"),
+                actionButton(
+                    "load_btn_mont2",
+                    label = bsicons::bs_icon("upload"),
+                    class = "btn-primary btn-sm") |> 
+                    tooltip("Charger le tableau sauvegardé"),
+                actionButton("generate_btn_mont2", 
+                             tagList(
+                                 bsicons::bs_icon("magic"),
+                             ),
+                             class = "btn-success btn-sm") |>
+                    tooltip("Génerer le tableau de reference (tous les ouvrages du bassin)"),
+                actionButton("clear_tableau_ouvrage_select", 
+                             tagList(
+                                 bsicons::bs_icon("trash"),
+                             ),
+                             class = "btn-danger btn-sm") |>
+                    tooltip("Effacer tableau")
+
             ),
-            actionButton("load_btn_mont2", "Charger")
+            div(class = "d-flex align-items-center gap-2",
+                actionButton("tableau_ouvrage_remove_line",
+                             tagList(
+                                 bsicons::bs_icon("table", class = "me-1"),
+                                 bsicons::bs_icon("trash"),
+                                 bsicons::bs_icon("cursor", class = "me-1")
+                             ),
+                             class = "btn-danger btn-lg") |>
+                    tooltip("Effacer lignes cochées `supprime_ligne`"),
+                actionButton("button_load_ouvrage_aval", 
+                             tagList(
+                                 bsicons::bs_icon("table", class = "me-1"),
+                                 bsicons::bs_icon("bricks", class = "me-1"),
+                                 bsicons::bs_icon("arrow-down")),
+                             class = "btn-primary btn-lg") |>
+                    tooltip("Charge tous les ouvrages en aval des ouvrages cochés `ouvrage_aval`"),
+                actionButton("button_mont2_zero",
+                             tagList(
+                                 bsicons::bs_icon("table", class = "me-1"),
+                                 bsicons::bs_icon("bricks"),
+                                 bsicons::bs_icon("eraser-fill")
+                             ),
+                             class = "btn-secondary btn-lg") |>
+                    tooltip("H = 0 pour tous les ouvrages du tableau")
+            ),
+            actionButton("button_mont2_calcul", 
+                         tagList(
+                             bsicons::bs_icon("play-fill"),
+                             "Calcul"
+                             
+                         ),
+                         class = "btn-primary btn-lg") |>
+                tooltip("Lance le calcul pour le sous-bassin avec les valeurs du tableau")
         ),
-        div(dataTableOutput("tableau_ouvrage_select"), style = "font-size:80%"), # sinon caractères trop gros
-        actionButton("clear_tableau_ouvrage_select", "Effacer tout"),
-        actionButton("tableau_ouvrage_remove_line", "Effacer ligne"),
-        actionButton("button_load_ouvrage_aval", "Ouvrages aval"),
-        actionButton("button_mont2_zero", "h=0"),
-        actionButton("button_mont2_calcul", "Calcul", class = "btn-primary btn-lg"),
+        div(dataTableOutput("tableau_ouvrage_select"), style = "font-size:80%")# sinon caractères trop gros
     )
 )
+
 
 choices_prod <- c(
     "Densité actuelle" = "density_actu",
@@ -86,7 +149,7 @@ card_carte_bassin_gain <- card(
         class = "d-flex justify-content-between align-items-center"
     ),
     # plotlyOutput("flight_paths")
-
+    
     layout_sidebar(
         fillable = TRUE,
         sidebar = sidebar(
@@ -134,7 +197,7 @@ card_graphique_gain <- card(
 
 
 tabpanelmont2 <- tabPanel(
-    "Scenarios",
+    title = "Scenarios",
     layout_columns(
         card_carte_ouvrage_select, card_tableau_ouvrage_select,
         col_widths = c(5, 7)

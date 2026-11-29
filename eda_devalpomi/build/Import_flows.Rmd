@@ -203,12 +203,11 @@ hydro_stations_gt2 <-
 						select(code_hydro_station,station_name, geometry, cdsoussect) %>%
 						mutate(country="FR"),
 				ttt %>% select(code_hydro_station,station_name, geometry)%>% mutate(cdsoussect=NA) %>%
-						mutate(country = case_when(
+						mutate(country = ifelse(
 										code_hydro_station %in% c(
 												"Mondego_coimbra 12G 01A",             
 												"Minho_FOZ_DO_MOURO_01G_03H",           
-												"Minho_FOZ_DO_MOURO_(R.E.)_01G_02H")  ~ 'PT',
-										TRUE  ~ 'SP')
+												"Minho_FOZ_DO_MOURO_(R.E.)_01G_02H"), 'PT', 'SP')
 						))
 hydro_stations_gt2 <- hydro_stations_gt2 %>% rename(geom=geometry)
 save(hydro_stations_gt2, file=str_c(ddatawd,"hydro_stations_gt2.Rdata"))

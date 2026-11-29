@@ -1,7 +1,20 @@
 # espece. <-"eel"; basin.<-"Loire";repartion. <-"current"; migration. <- "Vilaine"
 # ldeval <- shiny_deval_list[[espece.]][[basin.]][[repartition.]][[migration.]][[model_missing.]]
 # summarize_devalpomi(ldeval, species="eel")
-summarize_devalpomi <- function(ldeval,species){
+#' @param idsegment NULL for the whole Loire-Bretagne area, otherwise the segments
+#' of the selected basin (d_basin_segments(), #96). The production and mortality
+#' are those of the fish produced on these segments (mortality on their whole
+#' path to the sea, including the dams downstream outside the basin), the dams
+#' are those located on these segments. The tablemortalitydam must contain the
+#' idsegment of the dam (added by d_filter_select_input()).
+summarize_devalpomi <- function(ldeval, species, idsegment = NULL){
+  if (!is.null(idsegment)) {
+    if (!"idsegment" %in% names(ldeval$tablemortalitydam)) {
+      stop("tablemortalitydam must contain idsegment, use d_filter_select_input()")
+    }
+    ldeval$data <- ldeval$data[ldeval$data$idsegment %in% idsegment, ]
+    ldeval$tablemortalitydam <- ldeval$tablemortalitydam[ldeval$tablemortalitydam$idsegment %in% idsegment, ]
+  }
   cat(
       str_c(
           "Average turbine mortality per segment on migration pathways \n",
@@ -43,9 +56,9 @@ summarize_devalpomi <- function(ldeval,species){
   cat(
       str_c(
           "Average mortality rate (within turbines only) for fish passing in the turbines =",              
-          ifelse(species=="eel",
-              round(mean(ldeval$tablemortalitydam$mortality_eel,na.rm = TRUE),2),
-              round(mean(ldeval$tablemortalitydam$mortality_smolt,na.rm = TRUE),2)                  
+          ifelse(species == "eel",
+              round(mean(ldeval$tablemortalitydam$mortality_eel, na.rm = TRUE), 2),
+              round(mean(ldeval$tablemortalitydam$mortality_smolt, na.rm = TRUE), 2)                  
           ),
           "\n"
       )
@@ -54,11 +67,11 @@ summarize_devalpomi <- function(ldeval,species){
   cat(
       str_c(
           "Average mortality rate (within turbines only and non zero values) for fish passing in the turbines =",
-          ifelse(species=="eel",
+          ifelse(species == "eel",
               round(mean(ldeval$tablemortalitydam$mortality_eel[ldeval$tablemortalitydam$mortality_eel > 0 &
-                              !is.na(ldeval$tablemortalitydam$mortality_eel)], na.rm =TRUE), 2),
+                              !is.na(ldeval$tablemortalitydam$mortality_eel)], na.rm = TRUE), 2),
               round(mean(ldeval$tablemortalitydam$mortality_smolt[ldeval$tablemortalitydam$mortality_smolt > 0 &
-                              !is.na(ldeval$tablemortalitydam$mortality_smolt)], na.rm =TRUE), 2)
+                              !is.na(ldeval$tablemortalitydam$mortality_smolt)], na.rm = TRUE), 2)
           ),
           "\n")
   
@@ -142,6 +155,8 @@ list_sauv <- list(
     "mean_tau" = round(mean(
             ldeval$tablemortalitydam$"mort_rate", na.rm = TRUE
         ), 3),
+    # number of hydropower dams used in mean_tau (#96)
+    "n_dam" = sum(!is.na(ldeval$tablemortalitydam$"mort_rate")),
     "N" = ifelse(species == "eel", 
         round(sum(ldeval$data$nsilver, na.rm = TRUE)),
         round(sum(ldeval$data$prod_mod_actu, na.rm = TRUE))),
@@ -152,7 +167,9 @@ list_sauv <- list(
                 sum(ldeval$data$prod_mod_actu, na.rm = TRUE)),
         3
     ),
-    "Ndown" = round(100 * nb_downstream_bassin / 
+    # number of fish produced downstream from all the hydropower dams (#96)
+    "Ndown_n" = nb_downstream_bassin,
+    "Ndown" = round(100 * nb_downstream_bassin /
             ifelse(species == "eel",
                 nsilver,
                 prod_mod_actu), 0))

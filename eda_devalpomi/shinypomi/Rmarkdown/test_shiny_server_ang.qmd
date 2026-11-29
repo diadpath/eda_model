@@ -1,0 +1,609 @@
+---
+title: "test_shiny_server"
+author: "Marion Laetitia and Cedric"
+format: 
+  html :
+    self-contained: true
+editor: visual
+params:
+  server: "distant"  #localhost
+  species: "eel"
+  year: 2022
+  sous_bassin: NULL
+  arzal_op_id: "74f87af5-3c23-4254-afbc-2854f1727791"
+  var: 
+  - "cs_height_13_n"
+  - "cs_height_10_n"
+  dam_rios: dam_rios_p_ang # dam_rios_p_sp
+---
+
+Evaluation du rapport pour espece `r params$species`, year = `r params$year`, sous bassin = `r params$sous_bassin` \# TODO internationalisation des noms d'espece dans dbeel_view_pass
+
+```{r}
+#| label: qmdhelper 
+#| echo: FALSE
+#| eval: FALSE
+
+# this is only necessary in eclipse, Rstudio or vscodium should down
+params <- list(
+  server = "distant",
+  species = "eel",
+  year = 2022,
+  sous_bassin = c("FR232538", "FR226479"), # "FR209549"
+  var = c("cs_height_13_n", "cs_height_10_n"),
+  dam_rios = "dam_rios_p_ang"
+)
+arzal_op_id <- "74f87af5-3c23-4254-afbc-2854f1727791"
+```
+
+```{r}
+#| label: init
+#| echo: FALSE
+#| warning: FALSE
+#| message: FALSE
+#| results: 'hide'
+
+
+getUsername <- function(){
+  name <- Sys.info()[["user"]]
+  return(name)
+}
+
+load_library <- function(necessary) {
+  if (!all(necessary %in% installed.packages()[, "Package"])) {
+    install.packages(necessary[!necessary %in% installed.packages()[, "Package"]], dep = T)
+  }
+  for (i in 1:length(necessary)) {
+    library(necessary[i], character.only = TRUE)
+  }
+}
+load_library("knitr")
+load_library("tidyverse")
+load_library("sf")
+load_library("ggmap")  
+load_library("DBI")
+load_library("RPostgres")
+load_library("sqldf")
+load_library("kableExtra")
+load_library("stacomirtools")
+load_library("dplyr")
+load_library("lubridate")
+load_library("leaflet")
+#to run predictions on brms
+load_library("distributional")    # distributions
+load_library("brms")             # Bayesian modeling through Stan
+load_library("tidybayes")        # Manipulate Stan objects in a tidy way
+load_library("broom")            # Convert model objects to data frames
+load_library("broom.mixed")      # Convert brms model objects to data frames
+load_library("cmdstanr")
+load_library("posterior")
+load_library("bayesplot")
+load_library("mapview")
+load_library("glue")
+load_library("plotly")
+load_library("yaml")
+# packages for statistical models
+# install.packages("cmdstanr", repos = c('https://stan-dev.r-universe.dev', getOption("repos")))
+if (getUsername() == "marion.legrand") {
+  eda_model_path <- "D:/Documents/Projets git/eda_model/"
+  montepomi_path <- "D:/Documents/Projets git/montepomi/"
+} else {
+  eda_model_path <- "C:/workspace/eda_model"
+  montepomi_path <- "C:/workspace/montepomi/"
+}
+ddatawd <- file.path(eda_model_path, "eda_devalpomi/shinypomi/shinydata")
+setGeneric("loaddb", def = function(object, ...) standardGeneric("loaddb"))
+setGeneric("loaddb2", def = function(object, ...) standardGeneric("loaddb2"))
+setGeneric("loadrdata", def = function(object, ...) standardGeneric("loadrdata"))
+setGeneric("import_column", def = function(object, ...) standardGeneric("import_column"))
+setGeneric("import_columns", def = function(object, ...) standardGeneric("import_columns"))
+setGeneric("pretty_table", def = function(object, ...) standardGeneric("pretty_table"))
+setGeneric("insert_into", def = function(object, ...) standardGeneric("insert_into"))
+setGeneric("display", def = function(object, ...) standardGeneric("display"))
+setGeneric("cumulated_dam_impact", def = function(object, ...) standardGeneric("cumulated_dam_impact"))
+setGeneric("cumulated_dam_impact2", def = function(object, ...) standardGeneric("cumulated_dam_impact2"))
+setGeneric("distance_sea", def = function(object, ...) standardGeneric("distance_sea"))
+setGeneric("distance_sea_fromnodes", def = function(object, ...) standardGeneric("distance_sea_fromnodes"))
+setGeneric("distance_source", def = function(object, ...) standardGeneric("distance_source"))
+setGeneric("pass_joined_column", def = function(object, ...) standardGeneric("pass_joined_column"))
+setGeneric("loaddb_all", def = function(object, ...) standardGeneric("loaddb_all"))
+setGeneric("loaddb_width", def = function(object, ...) standardGeneric("loaddb_width"))
+setGeneric("upstream_area", def = function(object, ...) standardGeneric("upstream_area"))
+setGeneric("upstream_segments", def = function(object, ...) standardGeneric("upstream_segments"))
+setGeneric("stream_order", def = function(object, ...) standardGeneric("stream_order"))
+setGeneric("bassin_area", def = function(object, ...) standardGeneric("bassin_area"))
+setGeneric("viewvector", def = function(object, ...) standardGeneric("viewvector"))
+setGeneric("calculatedensities", def = function(object, ...) standardGeneric("calculatedensities"))
+setGeneric("distance_upstream_between_stations", def = function(object, ...) standardGeneric("distance_upstream_between_stations"))
+setGeneric("map", def = function(object, ...) standardGeneric("map"))
+setGeneric("loadshp", def = function(object, ...) standardGeneric("loadshp"))
+setGeneric("decale", def = function(object, ...) standardGeneric("decale"))
+setGeneric("exportshape", def = function(object, ...) standardGeneric("exportshape"))
+setGeneric("segment_mortality", def = function(object, ...) standardGeneric("segment_mortality"))
+setGeneric("result_for_a_drain", def = function(object, ...) standardGeneric("result_for_a_drain"))
+setGeneric("turbine_mortality", def = function(object, ...) standardGeneric("turbine_mortality"))
+setGeneric("save_to_maria", def = function(object, ...) standardGeneric("save_to_maria"))
+setGeneric("silvering_stages", def = function(object, ...) standardGeneric("silvering_stages"))
+setGeneric("plot_categorical", def = function(object, ...) standardGeneric("plot_categorical"))
+setGeneric("loaddbflow", def = function(object, ...) standardGeneric("loaddbflow"))
+
+
+# connection functions for sql (but look at glue_sql for replacement now)
+source(file.path(eda_model_path, "S4/BaseEda.R"))
+source(file.path(eda_model_path, "eda2.4/R/fn_sql_0.r"))
+# function to read sql code
+source(file.path(eda_model_path, "eda2.4/R/fn_sql_readsql.R"))
+source(file.path(eda_model_path, "S4/BaseEdaRios.R"))
+source(file.path(eda_model_path, "S4/BaseEdaRiosRiversegments.R"))
+source(file.path(eda_model_path, "S4/BaseEdaDams.R"))
+source(file.path(eda_model_path, "S4/BaseEdaRiosRiversegmentsDam.R"))
+source(file.path(eda_model_path, "S4/BaseEdaRiosRiversegmentsDbeel.R"))
+source(file.path(eda_model_path, "S4/BaseEdaRiosRiversegmentsDbeelSilver.R"))
+source(file.path(eda_model_path, "S4/BaseEdaRiosRiversegmentsDamTurb.R"))
+# this one will be necessary in shiny repos so we keep it here ...
+
+
+cred <- read_yaml("../../../credentials.yml")
+
+if (params$server == "localhost") {
+  options(
+    eda.dbname = cred$dbnameeda,
+    eda.host = cred$hostlocal,
+    eda.password = cread$passwordlocal,
+    eda.user = cred$userlocal,
+    eda.port = cred$port
+  )
+} else {
+ if (!exists("mainpass")) stop("mainpass must be provided, configure R at startup")
+chosen_host <- decrypt_string(cred$hostdistant, mainpass)
+ 
+test_server <- function(host) {
+      status <- system2("ping", 
+                        args = host, 
+                        stdout = FALSE, 
+                        stderr = FALSE)
+      return(status == 0)
+    }
+    
+    
+    if (test_server(chosen_host)) {
+      options(
+        eda.dbname = cred$dbnameeda,
+        eda.host = chosen_host,
+        eda.password = decrypt_string(cred$passworddistant, mainpass),
+        eda.user = decrypt_string(cred$userdistant, mainpass),
+        eda.port = cred$port
+      )
+    } else {
+      stop(paste("No ping to server :", chosen_host))
+    } 
+} 
+
+con <- dbConnect(Postgres(),
+                 dbname = getOption("eda.dbname"),
+                 host = getOption("eda.host"),
+                 port = getOption("eda.port"),
+                 user = getOption("eda.user"),
+                 password = getOption("eda.password")
+)
+
+# lff <- list.files(file.path(eda_model_path,"eda_devalpomi/shinypomi/functions"),pattern="*.R$", full.names=TRUE,
+#                  ignore.case=TRUE)
+# nothing <- sapply(lff,source,echo =FALSE,.GlobalEnv)
+
+if (!basename(getwd()) == "Rmarkdown") setwd(file.path(eda_model_path, "eda_devalpomi", "shinypomi", "Rmarkdown"))
+devtools::load_all("..")
+
+```
+
+```{r }
+#| label: copydata
+#| echo: FALSE
+#| eval: FALSE
+#| warning: FALSE
+#| message: FALSE
+#| results: 'hide'
+# NOTE this chunk must be launched at start, we assume files1 and files3 have already been copied
+# This will move files between folders
+files1 <- c("rrp.Rdata", paste0(params$dam_rios, ".Rdata"))
+files2 <- c(
+  "mang_lb_glm_deltafinal.Rdata",
+  "mang_lb_glm_gammafinal.Rdata"
+)
+#files3 <- "model_beta_bayesmprior3slope3.rds"
+# files4 <- "bv_hydro.Rdata"
+# load(file=str_c(eda_model_path,"/eda_devalpomi/shinydata/bv_hydro.Rdata"))
+path1 <- file.path(eda_model_path, "eda2.3", "report", "montepomi", "data")
+path2 <- file.path(montepomi_path, "data")
+#path3 <- file.path(montepomi_path, "model")
+# path4 <- file.path(eda_model_path,"eda_devalpomi","data")
+fncopy <- function(file, path, ...) {
+  file.copy(
+    from = file.path(path, file),
+    to = file.path(ddatawd, file), copy.date = TRUE, ...
+  )
+}
+mapply(FUN = fncopy, files1, MoreArgs = list(path = path1, overwrite = TRUE))
+mapply(FUN = fncopy, files2, MoreArgs = list(path = path2, overwrite = TRUE))
+#mapply(FUN = fncopy, files3, MoreArgs = list(path = path3, overwrite = TRUE))
+# mapply(FUN=fncopy,files4, MoreArgs = list(path = path4, overwrite = TRUE))
+
+# load(file=file.path(ddatawd,"rrp.Rdata")) # gg glm model
+load(file = file.path(ddatawd, paste0(params$dam_rios, ".Rdata")))
+# load(file=file.path(ddatawd,"bv_hydro.Rdata"))
+dam_rios <- get(params$dam_rios)
+# pour verifier la source des donne©es
+if (dam_rios@datadam[dam_rios@datadam$op_placename == "Barrage d'Arzal" & !is.na(dam_rios@datadam$op_placename), "op_id"][1] != params$arzal_op_id) stop("wrong dataset")
+dam_rios@data <- dam_rios@data %>%
+  filter(year == params$year) %>%
+  select(-starts_with("cs_height"))
+save(dam_rios, file = ifelse(params$species == "eel",
+  file.path(ddatawd, "dam_rios_ang.Rdata"),
+  file.path(ddatawd, "dam_rios.Rdata")
+))
+dam_rios_shp <- loadshp(dam_rios)
+# pour verifier la source des donnees
+if (!params$arzal_op_id %in% dam_rios_shp@shpdam$op_id) stop("wrong dataset")
+if (!params$arzal_op_id %in% dam_rios_shp@datadam$op_id) stop("wrong dataset")
+save(dam_rios_shp, file = file.path(ddatawd, "dam_rios_shp.Rdata"))
+```
+
+```{r }
+#| label: generate_datasets
+#| echo: FALSE
+#| eval: FALSE
+#| warning: FALSE
+#| message: FALSE
+#| results: 'hide'
+# This will generate the prediction dataset
+# it will also save the calculated dam_rios_2022.Rdata
+# it's intended to be run once
+load(file = file.path(ddatawd, "dam_rios.Rdata"))
+load(file = file.path(ddatawd, "dam_rios_shp.Rdata"))
+dataset <- fn_dataset_model(
+  .species = params$species,
+  .path = ddatawd,
+  .con = con,
+  .year = params$year,
+  .dam_rios = "dam_rios",
+  .rrp = "rrp",
+  .reload = TRUE,
+  .var = params$var
+)
+# str(dataset)
+save(dataset, file = file.path(
+  ddatawd,
+  paste0("dataset_", params$species, "_", params$year, ".Rdata")
+))
+stopifnot("wettedasurface_riverm2" %in% colnames(dataset))
+```
+
+```{r }
+#| label: test_prediction
+#| echo: FALSE
+#| eval: FALSE
+#| warning: FALSE
+#| message: FALSE
+#| results: 'hide'
+load(file = file.path(ddatawd,
+                      paste0("dataset_", params$species,"_", params$year,".Rdata")))
+model_gamma_string <- switch(params$species,
+    "sat" = "msat_lb_glm_gammafinal.Rdata",
+    "eel" = "mang_lb_glm_gammafinal.Rdata",
+    "ala" = NULL,
+    "lpm" = NULL
+)
+load(file.path(ddatawd, model_gamma_string))
+model_gamma <- get(gsub(".Rdata", "", model_gamma_string))
+rm("model_gamma_string")
+
+model_delta_string <- switch(params$species,
+    "sat" = "msat_lb_glm_deltafinal.Rdata",
+    "ala" = "mala_lb_glm_deltafinal.Rdata",
+    "eel" = "mang_lb_glm_deltafinal.Rdata",
+    "lpm" = "mlpm_lb_glm_deltafinal.Rdata"
+)
+load(file.path(ddatawd, model_delta_string))
+model_delta <- get(gsub(".Rdata", "", model_delta_string))
+rm("model_delta_string")
+if (params$species != "eel") {
+  model_habitat <- readRDS(file.path(ddatawd, "model_beta_bayesmprior3slope3.rds"))
+}
+
+predtest <- m_predict_dam_effect(
+    .dataset = dataset,
+    .year = params$year,
+    .species = params$species,
+    .model_delta = model_delta,
+    .model_gamma = model_gamma,
+    .model_habitat = model_habitat,
+    .predict_habitat = TRUE,
+    .habitat_source = "all",
+    .initial_pred = NULL
+) |> ungroup()
+
+save(predtest, file = file.path(ddatawd,
+                            paste0("predtest_",params$species,"_", params$year,".Rdata")))
+
+```
+
+```{r }
+#| label: prediction_with_tablenewdata
+#| echo: FALSE
+#| eval: FALSE
+#| warning: FALSE
+#| message: FALSE
+# TODO VERIFY; this is currently run in helper model fn_dataset_dam_model
+# load(file = file.path(eda_model_path,"eda_devalpomi","data","dataset.Rdata"))
+load(file = file.path(ddatawd, "dam_rios.Rdata"))
+# here we want the simple one (without colums) i.e. the cumulated impact have not been calculated
+load(file = file.path(ddatawd, "rrp.Rdata")) # predictions
+model_gamma_string <- switch(params$species,
+  "sat" = "msat_lb_glm_gammafinal.Rdata",
+  "eel" = "mang_lb_glm_gammafinal.Rdata",
+  "ala" = NULL,
+  "lpm" = NULL
+)
+load(file.path(ddatawd, model_gamma_string))
+model_gamma <- get(gsub(".Rdata", "", model_gamma_string))
+rm("model_gamma_string")
+
+model_delta_string <- switch(params$species,
+                             "sat" = "msat_lb_glm_deltafinal.Rdata",
+                             "ala" = "mala_lb_glm_deltafinal.Rdata",
+                             "eel" = "mang_lb_glm_deltafinal.Rdata",
+                             "lpm" = "mlpm_lb_glm_deltafinal.Rdata"
+)
+load(file.path(ddatawd, model_delta_string))
+model_delta <- get(gsub(".Rdata", "", model_delta_string))
+rm("model_delta_string")
+
+# generate a dummy dataset (Vilaine) -----------------
+# attention this function loads dam_rios and rrp from globalenv unless, .reload
+# this function returns damrioss the dams on the sub basin
+resinit <- fn_dataset_model_basin_scenario(
+  .species = params$species,
+  .sub_basin = params$sous_bassin,
+  .tab_scenario = NULL,
+  .var = params$var,
+  .dam_rios = dam_rios,
+  .rrp = rrp
+)
+
+
+datasetinit <- resinit$dataset
+damriosinit <- resinit$dam_rioss
+rrpsinit <- resinit$rrps
+stopifnot("hpred" %in% colnames(rrpsinit))
+stopifnot(sum(duplicated(damriosinit@datadam$id_original)) == 0)
+
+# this will get rid of duplicated values over time
+# dummy_table currnenty puts height to zero and does not touch the pass
+dummy_table <- damriosinit@datadam |>
+  select(id_original, ob_id, po_obstruction_height) |>
+  left_join(damriosinit@dbeel_view_pass)
+# note the selection of the species in dbeel view pass has been done
+#
+dummy_table$po_obstruction_height <- 0
+stopifnot(sum(duplicated(dummy_table$id_original)) == 0)
+
+resallzero <- fn_dataset_model_basin_scenario(
+  .species = params$species,
+  .sub_basin = params$sous_bassin,
+  .tab_scenario = dummy_table,
+  .var = params$var
+)
+datasetallzero <- resallzero$dataset
+
+
+stopifnot(sum(datasetallzero[,params$var[1]] - datasetinit[,params$var[1]]) != 0)
+stopifnot(sum(datasetallzero[,params$var[2]] - datasetinit[,params$var[2]]) != 0)
+system.time(predactu <- m_predict_dam_effect(
+  .dataset = datasetinit,
+  .year = params$year,
+  .species = params$species,
+  .model_delta = model_delta,
+  .model_gamma = model_gamma,
+  .model_habitat = model_habitat,
+  .predict_habitat = FALSE,
+  .initial_pred = NULL
+))
+
+system.time(predallzero <- m_predict_dam_effect(
+  .dataset = datasetallzero,
+  .year = params$year,
+  .species = params$species,
+  .model_delta = model_delta,
+  .model_gamma = model_gamma,
+  .model_habitat = model_habitat,
+  .predict_habitat = FALSE,
+  .initial_pred = predactu
+))
+
+save(predallzero, predactu, file = file.path(ddatawd, paste0("predtest1", params$species, "_", params$year, ".Rdata")))
+# save(datasetallzero, datasetinit,  file = file.path(ddatawd,"dataset.Rdata"))
+save(datasetallzero, file = file.path(ddatawd, paste0("datasetallzero_", params$species, "_", params$year, ".Rdata")))
+save(datasetinit, file = file.path(ddatawd, paste0("datasetinit_", params$species, "_", params$year, ".Rdata")))
+save(resinit, file = file.path(ddatawd,paste0("resinit_",params$species,"_", params$year,".Rdata"))) # resinit contains dataset, dam_rioss, and rrps.
+save(predallzero, file = file.path(ddatawd, paste0("predallzero_", params$species, "_", params$year, ".Rdata")))
+
+predactu |>
+  summarize(
+    pred_habitat = sum(pred_habitat, na.rm = TRUE),
+    pred_n = sum(pred_n, na.rm = TRUE),
+    average_density = mean(density, na.rm = TRUE)
+  )
+predallzero |>
+  summarize(
+    pred_habitat = sum(pred_habitat, na.rm = TRUE),
+    pred_n = sum(pred_n, na.rm = TRUE),
+    average_density = mean(density, na.rm = TRUE)
+  )
+
+datasetallzero |> summarize(
+    cs_height_10_n = sum(cs_height_10_n, na.rm = TRUE),
+    cs_height_13_n = sum(cs_height_13_n, na.rm = TRUE)) #0
+#  cs_height_10_n cs_height_13_n
+#                  0         0
+
+
+```
+
+```{r }
+#| label: prediction_for_loire_bretagne
+#| echo: FALSE
+#| eval: FALSE
+#| warning: FALSE
+#| message: FALSE
+
+
+# This is the prediction at the scale of the Loire bretagne using the shiny function
+
+
+load(file = file.path(ddatawd,"dam_rios.Rdata"))
+load(file = file.path(ddatawd, "rrp.Rdata")) # predictions
+load(file = file.path(ddatawd, paste0("resinit_", params$species, "_", params$year, ".Rdata")))
+ll <- m_calculate_scenario_zero(resinit,
+  predlist = list(),
+  params,
+  status = list(con = con),
+  habitat_source = "all"
+)
+resinit <- ll$resinit
+pred <- ll$pred
+stopifnot("predallzero" %in% names(pred))        
+save(pred, file = file.path(ddatawd,paste0("pred_", params$species,"_", params$year,".Rdata")))
+```
+
+```{r}
+#| label: tbl-prediction
+#| echo: FALSE
+#| eval: TRUE
+#| warning: FALSE
+#| message: FALSE
+#| tbl-cap: "Montepomi predictions for Eel for number and surface"
+#| tbl-subcap: 
+#|   - "Total number Loire Bretagne"
+#|   - "Per Region"
+load(file = file.path(ddatawd,
+                            paste0("pred_",params$species,"_", params$year,".Rdata")))
+load(file.path(ddatawd, "rna.Rdata")) # rn
+load(file = file.path(ddatawd,"dam_rios.Rdata")) 
+
+
+#  Table Loire Bretagne ----------------
+
+bind_rows(
+  pred$predactu |> 
+    summarize(
+    across(any_of(c("pred_n", "pred_habitat")), ~sum(.x, na.rm = TRUE)),
+    density = mean(density, na.rm = TRUE),
+    ),
+  pred$predallzero |> 
+    summarize(
+    across(any_of(c("pred_n", "pred_habitat")), ~sum(.x, na.rm = TRUE)),
+    density = mean(density, na.rm = TRUE)
+  )
+) |>
+  mutate("dams" = c("Current dams", "No dams)")
+  ) |>
+  relocate("dams", .before = pred_n) |>
+  mutate("Yellow eel (million)" =  pred_n/10^6, 
+         "Habitat(ha)" = pred_habitat/10^4,
+         "Yellow eel density(eel/m2)" = density) |>
+  select(all_of(c("dams",
+                  "Yellow eel (million)",
+                  "Habitat(ha)",
+                  "Yellow eel density(eel/m2)"))) |>
+  mutate(across(where(is.numeric),
+                  ~ format(signif(.x, 3)))) |>
+  kable()
+
+
+# Table per region ----------------
+
+bind_rows(
+  pred$predactu |> 
+    summarize(
+      across(any_of(c("pred_n", "pred_habitat")), ~sum(.x, na.rm = TRUE)),
+      density = mean(density, na.rm = TRUE),
+      .by = emu
+    ) |> mutate(
+      "dams" = "Current dams"
+    ),
+  pred$predallzero |> 
+    summarize(
+      across(any_of(c("pred_n", "pred_habitat")), ~sum(.x, na.rm = TRUE)),
+      density = mean(density, na.rm = TRUE),
+      .by = emu
+    ) |> 
+    mutate(
+      "dams" = "No dams"
+    )
+) |>
+  relocate("dams", .before = pred_n) |>
+ mutate("Yellow eel (million)" =  pred_n/10^6, 
+         "Habitat(ha)" = pred_habitat/10^4,
+         "Yellow eel density(eel/m2)" = density) |>
+  select(all_of(c("dams",
+                  "emu",
+                  "Yellow eel (million)",
+                  "Habitat(ha)",
+                  "Yellow eel density(eel/m2)"))) |>
+  mutate(across(where(is.numeric),
+                  ~ format(signif(.x, 3),
+                         big.mark = " ",
+                         decimal.mark = ".",
+                         scientific = FALSE))) |>
+  kable() |>
+  collapse_rows(columns = 1, valign = "top")
+
+```
+
+```{r }
+#| label: mapprediction
+#| echo: FALSE
+#| eval: TRUE
+#| warning: FALSE
+#| message: FALSE
+ 
+load(file = file.path(
+  ddatawd,
+  paste0("predtest_", params$species, "_", params$year, ".Rdata")
+))
+load(file.path(ddatawd, "rn.Rdata")) # rn
+m_mapview_river(
+  predictions = pred$predactu,
+  rivermap = rn,
+  output = "pred_habitat",
+  dark_mode = "dark"
+)
+m_mapview_river(
+  predictions = pred$predactu,
+  rivermap = rn,
+  output = "density",
+  dark_mode = "dark"
+)
+
+# indiquer que c'est des densites pour 100 m
+m_mapview_river(
+  predictions = pred$predallzero,
+  rivermap = rn,
+  output = "density",
+  dark_mode = "dark"
+)
+
+
+
+# indiquer que c'est des densites pour 100 m
+m_mapview_river(
+  predictions = pred$predallzero,
+  rivermap = rn,
+  output = "delta_density",
+  dark_mode = "dark"
+)
+
+
+
+
+```

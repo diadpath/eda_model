@@ -5,23 +5,32 @@
 #' @param repartition. default "Current";	
 #' @param migration. default "Vilaine"
 #' @param model_missing. default "FALSE" do we want to model missing values
+#' @param idsegment NULL for the whole area, otherwise the segments of the basin
+#' selected in the sidebar (d_basin_segments(), #96), the river segments and the
+#' dams are restricted to these segments before the dams are ranked
 #' @return a list with two elements, `mortouvrage_layer` a table ordered according
 #' to the number of deadfish net_nb_killed and if equal potential_nb_killed with detailed values
 #' for the dam and size structure of eel coming from upstream and `bv_layer`
 #' a table with columns nb_mort, mort_rate, nsilver. The layer values allow to plot map.
 #' @note THIS FUNCTION REQUIRES TO LOAD PACKAGE sf
 #'  
-#' @example  
-#' ldeval_origin=shiny_deval_list; espece. = "eel";basin.="Bretagne"; repartition.="Current";	migration.="Vilaine";	model_missing.="FALSE"
-
-#' 
+#' @examples 
+#' d_get_mortdam_layer <- function(
+#'    ldeval_origin=shiny_deval_list,
+#'    espece.="eel",
+#'    basin.="Loire-Bretagne",
+#'    repartition.="Current",
+#'    migration.="Vilaine",
+#'    model_missing.="FALSE") 
+#' #ldeval_origin=shiny_deval_list; espece. = "eel";basin.="Bretagne"; repartition.="Current";	migration.="Vilaine";	model_missing.="FALSE"
 d_get_mortdam_layer <- function(
     ldeval_origin,
     espece.="eel",
     basin.="Loire-Bretagne",
     repartition.="Current",
     migration.="Vilaine",
-    model_missing.="FALSE"){
+    model_missing.="FALSE",
+    idsegment = NULL){
   # get maps and merge with data -----------------
   bv_layer <- ldeval_origin[[espece.]][[basin.]]$bv_layer	
   tablemortalityturbine <- ldeval_origin[[espece.]][[basin.]][[repartition.]][[migration.]][[model_missing.]][["tablemortalityturbine"]]
@@ -46,8 +55,8 @@ d_get_mortdam_layer <- function(
   
   hpp_layer <-  ldeval_origin[["hpp_layer"]] %>% distinct() # juste op_id et the_geom
   # bug il y a des valeurs dupliquées dans HPP layer parce que pour certains ouvrages on a plusieurs dates
-  
-  mortouvrage_layer <- 
+
+  mortouvrage_layer <-
       inner_join(hpp_layer,tablehppdbeel, by = "op_id") %>% 
       filter(is.na(op_op_id)) %>% 
       select("op_id", "op_placename", "id_original",  "ob_id",   "po_obstruction_height", 
@@ -68,9 +77,13 @@ d_get_mortdam_layer <- function(
   # On a des duplicats car la fonction segment_mortality
   # ne renvoit que des op_id_pere (calcul des mortalités sur un ensemble d'ouvrage en parallèle)
   # du coup le join ci dessus va renvoyer plusieurs lignes répétées.
-  
-  
-  
+
+  # restriction to the selected basin (#96): river segments and dams located in the basin
+  if (!is.null(idsegment)) {
+    bv_layer <- bv_layer[bv_layer$idsegment %in% idsegment, ]
+    mortouvrage_layer <- mortouvrage_layer[mortouvrage_layer$idsegment %in% idsegment, ]
+  }
+
   # order
   mortouvrage_layer <- mortouvrage_layer[rev(order(mortouvrage_layer$net_nb_killed,mortouvrage_layer$potential_nb_killed,na.last = FALSE)),]
   mortouvrage_layer$num <- NA
@@ -79,7 +92,8 @@ d_get_mortdam_layer <- function(
     mortouvrage_layer$num[mortouvrage_layer$potential_nb_killed==0 & !is.na(mortouvrage_layer$potential_nb_killed)] <- NA
   } else       					# in that case the number to write is less than 10
   {
-    mortouvrage_layer$num <- 1:length(mortouvrage_layer$num)
+    # seq_len and not 1:length, a basin can have no hydropower dam (#96)
+    mortouvrage_layer$num <- seq_len(nrow(mortouvrage_layer))
     # set NA to non positive numbers
     mortouvrage_layer$num[mortouvrage_layer$potential_nb_killed==0 & !is.na(mortouvrage_layer$potential_nb_killed)] <- NA
   }

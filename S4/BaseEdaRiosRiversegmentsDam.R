@@ -134,6 +134,7 @@ setMethod(
             host = getOption("eda.host"),
             dbname = getOption("eda.dbname"),
             user = getOption("eda.user"),
+            port = getOption("eda.port"),
             password = getOption("eda.password")
         )
         on.exit(dbDisconnect(con))
@@ -399,6 +400,7 @@ setMethod(
             host = getOption("eda.host"),
             dbname = getOption("eda.dbname"),
             user = getOption("eda.user"),
+            port = getOption("eda.port"),
             password = getOption("eda.password")
         )
         on.exit(dbDisconnect(con))

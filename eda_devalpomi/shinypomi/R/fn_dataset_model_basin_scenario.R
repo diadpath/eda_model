@@ -29,7 +29,7 @@
 #' @param   .reload Boolean defaut FALSE, faut il recharger les dam_rios et rrp à partir de l'environnement actuel.
 #' @return Une liste avec dataset, le dataset prédict, dam_rioss (dam_rios subset) le jeu de données ouvrage **réduit au bassin sélectionné** et rrps (rrp subset) le jeu de données de prédiction 
 #'des hauteurs d'ouvrages **réduit au bassin sélectionné** 
-#'@seealso [fn_dataset_model()] pour générer le jeu de données sur tous les bassins et  [fn_dataset_format()] utilisé par les deux fonctions pour générer les variables nécessaires au modèle de prédiction
+#'@seealso [fn_dataset_model()] pour générer le jeu de données sur tous les bassins et  [fn_dataset_model_format()] utilisé par les deux fonctions pour générer les variables nécessaires au modèle de prédiction
 # params$sous_bassin = "FR212340"
 # params$sous_bassin = "FR219530" # Allier
 # .sub_basin <- c("FR232538", "FR226479")
@@ -51,6 +51,7 @@ fn_dataset_model_basin_scenario <- function(
     .rrp="rrp",
     .reload =FALSE) {
   # chargement rn et rna
+  message(sprintf("Calculation of scenario for %s", .species))
   if (!file.exists(file.path(.path, "rna.Rdata")) ||
       !file.exists(file.path(.path, "rn.Rdata"))
   ) {
@@ -77,11 +78,21 @@ fn_dataset_model_basin_scenario <- function(
     rrp <- get(.rrp)
   }
   
+  # le bassin est nécessaire car il contient la distance à Gibraltar (pour l'anguille)
+  # 
+  if (!file.exists(file.path(.path, "basin.Rdata"))) {
+    stop("basin should have been loaded to Rdata while running fun_dataset_model,
+        run fn_dataset_model first")
+  } else {
+    load(file.path(.path, "basin.Rdata"))
+  }
+  
+  
   # chargement du sous bassin
   ## test pour voir si l'idsegment du .sub_basin est un seaidsegment
-  if (!is.null(.sub_basin)){
+  if (!is.null(.sub_basin)) {
     issea <- dbGetQuery(
-      conn= .con,
+      conn = .con,
       glue_sql("SELECT issea from france.rn
             where idsegment IN ({vals*})",
                vals = .sub_basin,
@@ -129,13 +140,16 @@ fn_dataset_model_basin_scenario <- function(
         
         idsegment <- bind_rows(idsegment, idsegmentdown)
       }
-      idsegment <- idsegment %>%
-        rename("idsegment" = "_idsegment") %>%
-        distinct(idsegment) %>%
+      idsegment <- idsegment |>
+        rename("idsegment" = "_idsegment") |>
+        distinct(idsegment) |>
         pull(idsegment)
     } # end issea
-    
-    
+    if (length(idsegment) == 0) {
+      stop(sprintf("No segment found for .sub_basin %s, check the sub basin code", paste(.sub_basin, collapse = ", ")))
+    }
+
+
     # filtration des ouvrage, idsegment, et idsegments aval sur le sous bassin
     # dam_rioss (dam_rios with subbasin and possibly scenario)
     dam_rioss <- dam_rios
@@ -155,55 +169,54 @@ fn_dataset_model_basin_scenario <- function(
   }
   # in any case we filter out the year and the species in dbeel_view_pass
   # so 
-  dam_rioss@datadam <- dam_rioss@datadam %>%
+  dam_rioss@datadam <- dam_rioss@datadam |>
     filter(strptime(str_c(.year, "-01-01"), format = "%Y-%m-%d")
            %within% interval(start = as.POSIXlt(ob_starting_date), end = as.POSIXlt(ob_ending_date)) &
              (strptime(str_c(.year, "-01-01"), format = "%Y-%m-%d") != as.POSIXlt(ob_ending_date))) # 26226
   dam_rioss@dbeel_view_pass <- dam_rioss@dbeel_view_pass |>
     filter(species == convert_code_to_species(.species))
   
-  
   if (!is.null(.tab_scenario)) {
     # la valeur venant de .tab_senario devient po_obstruction_height_new
     dam_rioss@datadam <- left_join(dam_rioss@datadam,
-                                   .tab_scenario %>%
-                                     select(id_original, po_obstruction_height) %>%
+                                   .tab_scenario |>
+                                     select(id_original, po_obstruction_height) |>
                                      rename(po_obstruction_height_new = po_obstruction_height),
                                    by = join_by(id_original)
-    ) %>%
+    ) |>
       # l'ancienne valeur devient po_obstruction_height_old
       # et je ne change que les valeurs qui viennent de .tab_scenario
       mutate(
         po_obstruction_height_old = po_obstruction_height,
-        po_obstruction_height = case_when(is.na(po_obstruction_height_new) ~ po_obstruction_height_old,
-                                          .default = po_obstruction_height_new)
+        po_obstruction_height = ifelse(is.na(po_obstruction_height_new),po_obstruction_height_old,
+                                          po_obstruction_height_new)
       )
     # this one is for predicted data, when we say that hpred (which is produced)
     # for missing data is now po_obstruction_height.
     # If theres is no new dam coming from .tab_scenario, then 
     # we need to keep the old hpred (same as above)
-    rrps <- left_join(rrps %>% rename(hpred_old = hpred),
-                      .tab_scenario %>%
-                        select(id_original, po_obstruction_height) %>%
-                        rename(hpred_new= po_obstruction_height),
+    rrps <- left_join(rrps |> rename(hpred_old = hpred),
+                      .tab_scenario |>
+                        select(id_original, po_obstruction_height) |>
+                        rename(hpred_new = po_obstruction_height),
                       by = join_by(id_original)
-    )  %>%
+    )  |>
       mutate(
-        hpred = case_when(is.na(hpred_new) ~ hpred_old,
-                          .default = hpred_new))
+        hpred = ifelse(is.na(hpred_new) , hpred_old, hpred_new))
     # In this view we have several ob_id, and repeated values of id_original
     # so the replacement from the .tab_scenario will be made for all the ob_id
     # even if in the end cumulated_dam_impact2 just selects the latest year.
     dam_rioss@dbeel_view_pass <- left_join(dam_rioss@dbeel_view_pass,
-                                           .tab_scenario %>%
-                                             select(id_original, po_presence_pass) %>%
+                                           .tab_scenario |>
+                                             select(id_original, po_presence_pass) |>
                                              rename(po_presence_pass_new = po_presence_pass),
                                            by = join_by(id_original)
-    ) %>%
+    ) |>
       mutate(
         po_presence_pass_old = po_presence_pass,
-        po_presence_pass = case_when(is.na(po_presence_pass_new) ~po_presence_pass_old,
-                                     .default = po_presence_pass_new)
+        po_presence_pass = ifelse(is.na(po_presence_pass_new), 
+                                  po_presence_pass_old,
+                                  po_presence_pass_new)
       )
   }
   ll <- mapply(cumulated_dam_impact2,
@@ -221,12 +234,12 @@ fn_dataset_model_basin_scenario <- function(
     bind_rows(lapply(ll, function(X) X@data))
   dataset <- fn_dataset_model_format(
     rna. = rna,
-    basin. = NULL,
+    basin. = basin,
     dam_rios. = dam_rioss,
     year. = .year,
     species. = .species,
     var. = .var
   )
-  stopifnot(sum(duplicated(dam_rioss@datadam$id_original))==0)
+  stopifnot(sum(duplicated(dam_rioss@datadam$id_original)) == 0)
   return(list(dataset = dataset, dam_rioss = dam_rioss, rrps = rrps))
 }

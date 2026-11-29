@@ -25,13 +25,32 @@ fn_dataset_model <- function(
   if (!file.exists(file.path(.path, "rna.Rdata")) ||
       !file.exists(file.path(.path, "rn.Rdata")) ||
       .reload) {
+   
     rna <- dbGetQuery(.con, "SELECT idsegment, seaidsegment, issea,
             altitudem, distanceseam, distancesourcem, medianflowm3ps,
             basin, riverwidthm,
-            temperature, temperaturejan, temperaturejul, wettedsurfacem2,
-            wettedsurfaceotherm2, lengthriverm, emu, slope, name,
-            presencesaumon, region, geol_type
-            FROM france.rn_rna_rns WHERE emu in ('FR_Bret','FR_Loir'); ")
+            temperature, 
+            temperaturejan, 
+            temperaturejul, 
+            wettedsurfacem2,
+            wettedsurfaceotherm2, 
+            lengthriverm, 
+            emu, 
+            slope, 
+            name,
+            presencesaumon, 
+            region, 
+            geol_type,
+            wettedasurface_riverm2,
+            wettedasurface_estuarym2,
+            wettedasurface_lagoonm2,
+            wettedasurface_reservoirm2,
+            wettedasurface_lakem2,
+            wettedasurface_temp_lakem2,
+            coeffwettedsurfaceother
+            FROM france.rn_rna_rns WHERE emu in ('FR_Bret','FR_Loir')
+            ; ")
+    rna$presencesaumon[is.na(rna$presencesaumon)] <- 0
     rn <- read_sf(.con, query = "SELECT idsegment, geom from france.rn_rna
        WHERE emu in ('FR_Bret','FR_Loir');")
     save(rna, file = file.path(.path, "rna.Rdata"))
@@ -45,7 +64,7 @@ fn_dataset_model <- function(
   if (!file.exists(file.path(.path, "basin.Rdata")) | .reload) {
     basin <- dbGetQuery(
       .con,
-      "SELECT seaidsegment,name_basin
+      "SELECT seaidsegment, name_basin, dist_from_gibraltar_km
             FROM eda_gerem.assoc_dbeel_rivers"
     )
     save(basin, file = file.path(.path, "basin.Rdata"))

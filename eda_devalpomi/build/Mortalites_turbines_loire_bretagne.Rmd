@@ -20,7 +20,7 @@ getUsername <- function(){
 
 if (!grepl("montepomi", getwd())) {
   if(getUsername() == 'marion.legrand'){
-    setwd("D:\\Documents\\Workspace_eclipse\\eda_model\\eda_devalpomi\\build\\")
+    setwd("D:\\Documents\\Projets git\\eda_model\\eda_devalpomi\\build\\")
   } else {
     setwd("C:\\workspace\\eda_model\\eda_devalpomi\\build\\")
   } 
@@ -38,6 +38,7 @@ load_library=function(necessary) {
 }
 load_library("knitr")
 load_library("tidyverse")
+load_library("yaml")
 #library(readxl)
 load_library("sf")
 load_library("ggmap")  
@@ -57,8 +58,10 @@ graphics.off()
 #memory.limit(size =4000)
 
 
-if(getUsername() == 'marion.legrand') rel_path<-"D:/Documents/Workspace_eclipse/eda_model/" else
+if(getUsername() == 'marion.legrand') rel_path<-"D:/Documents/Projets git/eda_model/" else
   rel_path <- "C:\\workspace\\eda_model\\"
+
+
 
 setGeneric("loaddb",def=function(object,...) standardGeneric("loaddb"))
 setGeneric("loaddb2",def=function(object,...) standardGeneric("loaddb2"))
@@ -110,44 +113,51 @@ source(file.path(rel_path,"S4/BaseEdaRiosRiversegmentsDbeel.R"))
 source(file.path(rel_path,"S4/BaseEdaRiosRiversegmentsDbeelSilver.R"))
 source(file.path(rel_path,"S4/BaseEdaRiosRiversegmentsDamTurb.R"))
 
-if (server == "localhost"){
-  options(list(eda.dbname= "eda2.3",
-          eda.host= "localhost",
-          eda.password= passwordlocal,
-          eda.user= userlocal,
-          eda.port= 5432))
-}else {
+
+cred <- read_yaml(file.path(rel_path,"credentials.yml"))
+
+if (server == "localhost") {
+  options(list(
+    eda.dbname = cred$dbnameeda,
+    eda.host = cred$hostlocal,
+    eda.password = cred$passwordlocal,
+    eda.user = cred$userlocal,
+    eda.port = cred$port
+  ))
+} else {
  if (!exists("mainpass")) stop("mainpass must be provided, configure R at startup")
-#this is to test where we are in cedric's server  
-test_internal <- function(host) {
-      status <- system2("ping", args = c(" 10.1.128.16"), stdout = FALSE, stderr = FALSE)
+chosen_host <- decrypt_string(cred$hostdistant, mainpass)
+ 
+test_server <- function(host) {
+      status <- system2("ping", 
+                        args = host, 
+                        stdout = FALSE, 
+                        stderr = FALSE)
       return(status == 0)
     }
     
     
-    if (test_internal()){
-      options(eda.dbname= "eda2.3",
-              eda.host=  "10.1.128.16",
-              eda.password= decrypt_string(passworddistant, mainpass),
-              eda.user= decrypt_string(userdistant, mainpass),
-              eda.port= 5432 )
+    if (test_server(chosen_host)) {
+      options(
+        eda.dbname = cred$dbnameeda,
+        eda.host = chosen_host,
+        eda.password = decrypt_string(cred$passworddistant, mainpass),
+        eda.user = decrypt_string(cred$userdistant, mainpass),
+        eda.port = cred$port
+      )
     } else {
-      options(eda.dbname= "eda2.3",
-              eda.host= decrypt_string(hostdistant, mainpass),
-              eda.password= decrypt_string(passworddistant, mainpass),
-              eda.user= decrypt_string(userdistant, mainpass),
-              eda.port= 5432 )
+      stop(paste("No ping to server :", chosen_host))
     } 
 }
 
 
-if(getUsername() != 'marion.legrand'){
+if(getUsername() != 'marion.legrand') {
 datawd <- "/data/"
 ddatawd <- paste0(getwd(),"/..",datawd)
 imgwd <-  str_c(rel_path,"eda_devalpomi\\build\\figure\\")
 } else {
-	datawd <- "/data/"
-	ddatawd <- str_c("D:/Documents/Workspace_eclipse/pdata/devalpomi",datawd)
+	datawd <- "data//"
+	ddatawd <- file.path(dirname(getwd()), datawd)#paste0(getwd(),"/..",datawd)
 	imgwd <-  str_c(rel_path,"eda_devalpomi/figure/")
 }
 ```
@@ -224,7 +234,7 @@ The first table, containing all segments downstream from all
   end, it produces very simple tables with the mortality calculated at the
   turbine level or at the dam level.
   
- 
+## Quick load
 
 ```{r quick_load, eval=TRUE, echo=FALSE}
 #Si le script a déjà tourné et que vous souhaitez juste sortir des résultats (cartes/tableaux)
@@ -237,13 +247,17 @@ load(str_c(ddatawd,"select_drain_loire_cv.Rdata"))	#loire-côtiers vendéens
 load(str_c(ddatawd,"select_drain_lb_cv.Rdata"))	 #Bretagne+Loire+côtiers vendéens
 
 #----- ANGUILLE ----
-load(file=str_c(ddatawd,"turb_rios_eel_sans_interpolation_lb.Rdata")) 
-load(file=str_c(ddatawd,"turb_lb_eel_inputed_lb.Rdata"))  # avec une inputation des mortalites moyennes
+load(file = str_c(ddatawd, "turb_rios_eel_without_input_lb.Rdata"))
+load(file = str_c(ddatawd, "turb_lb_eel_inputted.Rdata")) # avec une inputation des mortalites moyennes
 
 #----- SAUMON ------
-load(file=str_c(ddatawd,"turb_rios_sat_sans_interpolation_lb.Rdata"))
-load(file=str_c(ddatawd,"turb_lb_sat_inputed.Rdata"))
+load(file = str_c(ddatawd, "turb_rios_sat_without_input_lb.Rdata"))
+load(file = str_c(ddatawd, "turb_lb_sat_inputted.Rdata"))
 ```
+
+  
+## Load data from database
+
 
 ```{r load_turb, eval=FALSE, echo=TRUE}
 # last run 07/04/2026
@@ -290,52 +304,75 @@ turb_rios <- new("BaseEdaRiosRiversegmentsDamTurb",
     prkey="idsegment",
     schema_devalpomi= "devalpomi",
     table_hydro_segment_quantile="hydro_segment_gt2_quantile",
-    year = as.integer(2024))
+    year= as.integer(2023))
 
 
 turb_rios <- loaddb(turb_rios)
 
-#Calling loaddb2 method from parent class, this will load all data in sudoang 
-#Calling loadb2 method for zonegeo :France, emu:FR_Bret,FR_Loir, basin:, class  BaseEdaRiosRiversegmentsDam
-#Attention use loaddb() with cumulated_dam_impact (the version using routing from downstream) and loaddb2() with cumulated_dam_impact2  (the version using the join_obstruction_rn_downstream big big table)
-#montepomi.join_obstruction_rn_downstream   loaded 1784364 lines
-#time for query on downstream path (mins) = 5.17  
-#dam data loaded (@datadam): 27232 lines 
-#time for query on dams (mins) = 0.55  
-#Method loaddb BaseEdaRios 
-#time for query on rn rna @data (mins) 2.7 
-#riversegment data loaded (@data): 34196 lines 
-#data from the riversegments loaded: 34196 lines 
-#time for query on rivers (mins) = 2.67  
-#Final join_downstream_obstruction_rn size 1784364 
-#time for query on pass (mins) = 1.93  
-#number of rows for dbeel_view_pass :167524 
-#time for query on score (mins) = 0.17  
-#number of rows for dbeel_view_score :8583 
-#time for query on additional predictions (secs) = 47.79  
-#object@data updated: 34196 lines
-#time for query on hpp (secs) = 3.48  
-#hpp data loaded: 1092 lines
-#turbine data loaded: 356 lines
-#time for query on turbines (secs) = 0.27  
-#upstream_productions_loaded: 34196 lines
-#time for query on upstream productions (mins) = 0.32  
-#merging back upstream productions with dams 
-#devalpomi hydro_segment_gt2_quantile  hydro stations segment table stored in @tableflow : 34187 lines
-#time for query on flow data (mins) = 0.63  
+# Calling loaddb2 method from parent class, this will load all data in sudoang 
+# Calling loadb2 method for zonegeo :France, emu:FR_Bret,FR_Loir, basin:, class  BaseEdaRiosRiversegmentsDam
+# Attention use loaddb() with cumulated_dam_impact (the version using routing from downstream) and loaddb2() with cumulated_dam_impact2  (the version using the join_obstruction_rn_downstream big big table)
+# montepomi.join_obstruction_rn_downstream   loaded 1807425 lines
+# time for query on downstream path (mins) = 0.37  
+# dam data loaded (@datadam): 28770 lines 
+# time for query on dams (mins) = 0.04  
+# Method loaddb BaseEdaRios 
+# time for query on rn rna @data (mins) 0.1 
+# riversegment data loaded (@data): 34196 lines 
+# data from the riversegments loaded: 34196 lines 
+# time for query on rivers (mins) = 0.12  
+# Final join_downstream_obstruction_rn size 1807425 
+# time for query on pass (mins) = 0.06  
+# number of rows for dbeel_view_pass :86355 
+# time for query on score (mins) = 0.01  
+# number of rows for dbeel_view_score :12074 
+# time for query on additional predictions (secs) = 23.35  
+# object@data updated: 34196 lines
+# Note : in obstruction the periods corresponding to year 2023 are selected 
+# time for query on hpp (secs) = 1.93  
+# hpp data loaded: 1016 lines
+# turbine data loaded: 268 lines
+# time for query on turbines (secs) = 0.04  
+# upstream_productions_loaded: 34196 lines
+# time for query on upstream productions (mins) = 0.02  
+# merging back upstream productions with dams 
+# devalpomi hydro_segment_gt2_quantile  hydro stations segment table stored in @tableflow : 34187 lines
+# time for query on flow data (mins) = 0.03  
 
 # extract a simple table joining dams and segments, it exists in dam_rn_dwn which is the table of all dams downstream from a riversegment
 # including the riversegment itself.
 # correspond to the segments that have dams (on the first segment (upstream = idsegmentsource) the code of the idsegment on
 # the path to the sea is the same as the idsegmentsource.
-save(turb_rios, file=str_c(ddatawd,"turb_rios_lb_chunk_load.Rdata")) # data is in eda_devalmomi
+# data is in eda_devalmomi
+
+# Check of the productions loaded from dbeel_rivers.rn_rna_rne_rns before saving.
+# The salmon productions were updated in the database on 30/08/2026 (parr -> smolt x 0.4,
+# new pristine production, see shinypomi/Rmarkdown/test_shiny_server_sat.qmd). An older
+# load gave current = 1 839 652 smolts and pristine = 326 240 (current > pristine).
+# Expected values (Loire-Bretagne, 34196 segments, 2026) :
+#   smolts current  (prod_mod_actu) ~   313 000
+#   smolts pristine (prod_mod_hist) ~ 1 330 000
+#   silver eels     (nsilver)       ~ 1 100 000
+prod_check <- c(
+  smolt_current = sum(turb_rios@data$prod_mod_actu, na.rm = TRUE),
+  smolt_pristine = sum(turb_rios@data$prod_mod_hist, na.rm = TRUE),
+  silver_eel = sum(turb_rios@data$nsilver, na.rm = TRUE)
+)
+print(round(prod_check))
+if (prod_check["smolt_current"] > prod_check["smolt_pristine"]) {
+  stop("Current smolt production higher than pristine production: the salmon productions of the database are not up to date")
+}
+
+save(turb_rios, file = str_c(ddatawd, "turb_rios_lb_chunk_load.Rdata")) # read by the correct_turb chunk
 ```
+
+## Correct turbine data manually
 
 ```{r correct_turb, eval=FALSE, echo=TRUE}
 
 #in this chunk we try to do manual corrections of data
-
-table_lb <- readxl::read_xlsx(path="C:/workspace/pdata/devalpomi/data/tableau_mortalite_LB_2018_10_18.xlsx", sheet= "table_lb")
+load(file=str_c(ddatawd,"turb_rios_lb_chunk_load.Rdata")) 
+table_lb <- readxl::read_xlsx(path=str_c(ddatawd,"tableau_mortalite_LB_2018_10_18.xlsx"), sheet= "table_lb")
 hpp <- turb_rios@tablehppdbeel
 hpp_turb <- left_join( hpp, turb_rios@tableturbinedbeel, by=c("hpp_id"="turb_hpp_id")) #1109
 dam_with_turb <- hpp_turb |> filter(!is.na(turb_id)) |> distinct(id_original) |> pull()
@@ -351,6 +388,7 @@ table_lb3 <- table_lb2[is_turb_data,]
 # ouvrages dans la table de Pierre et pas dans notre jeu de données
 hpp_in_pierre <- table_lb3 |>distinct(ouv_id) |> pull()
 hpp_in_new <- turb_rios@tablehppdbeel |> select(id_original)|> pull()
+
 dam_in_new <- turb_rios@datadam |> select(id_original)|> pull()
 stopifnot(sum(duplicated(hpp_in_new))==0) # there should be no duplicate here
 missing_hpp_in_new <- hpp_in_pierre[!hpp_in_pierre %in% hpp_in_new]
@@ -402,12 +440,68 @@ table_lb6 <- table_lb6 |> mutate(turb_turbine_type_no_id = as.integer(turb_turbi
 turb_rios@tableturbinedbeel <- bind_rows(turb_rios@tableturbinedbeel, table_lb6)
 nrow(turb_rios@tableturbinedbeel) # 424
 
-
 save(turb_rios, file=str_c(ddatawd,"turb_rios_lb_chunk_correct_turb.Rdata")) # data is in eda_devalmomi
+
+# issue #50 Châtellreault
+load(file=str_c(ddatawd,"turb_rios_lb_chunk_correct_turb.Rdata"))
+# which dam
+turb_rios@datadam[grepl("chatellerault",tolower(turb_rios@datadam$op_placename)),] # ROE19881
+turb_rios@tablehppdbeel[turb_rios@tablehppdbeel$id_original == "ROE19881","hpp_id"]
+# le débit nominal est de 25 m3/s (OK)
+turb_rios@tableturbinedbeel[turb_rios@tableturbinedbeel$turb_hpp_id == turb_rios@tablehppdbeel[turb_rios@tablehppdbeel$id_original == "ROE19881","hpp_id"],"turb_turbine_type_no_id"] <- "247" # Kaplan
+turb_rios@tableturbinedbeel[turb_rios@tableturbinedbeel$turb_hpp_id == turb_rios@tablehppdbeel[turb_rios@tablehppdbeel$id_original == "ROE19881","hpp_id"],"turb_max_turbine_flow"] 
+#  25 25 25 25
+#  Il n'y a pas de diamètre de roue
+turb_rios@tableturbinedbeel[turb_rios@tableturbinedbeel$turb_hpp_id == turb_rios@tablehppdbeel[turb_rios@tablehppdbeel$id_original == "ROE19881","hpp_id"],"turb_diameter"] <- 2.8
+# Il n'y a pas de vitesse de rotation 
+turb_rios@tableturbinedbeel[turb_rios@tableturbinedbeel$turb_hpp_id == turb_rios@tablehppdbeel[turb_rios@tablehppdbeel$id_original == "ROE19881","hpp_id"],"turb_rotation_speed"] <- 100
+
+save(turb_rios, file=str_c(ddatawd,"turb_rios_lb_chunk_correct_turb.Rdata"))
+
+load(file=str_c(ddatawd,"turb_rios_lb_chunk_correct_turb.Rdata"))
+# turb_rios@tablehppdbeel[turb_rios@tablehppdbeel$id_original == "ROE16879","hpp_id"]
+#turb_rios@tableturbinedbeel[turb_rios@tableturbinedbeel$turb_hpp_id == #turb_rios@tablehppdbeel[turb_rios@tablehppdbeel$id_original == "ROE16879","hpp_id"],"turb_max_turbine_flow"][1]
+turb_rios@tablehppdbeel[turb_rios@tablehppdbeel$id_original == "ROE16879","hpp_presence_bypass"] <- TRUE
+turb_rios@tablehppdbeel[turb_rios@tablehppdbeel$id_original == "ROE16879","hpp_presence_of_bar_rack "] <- TRUE
+turb_rios@tablehppdbeel[turb_rios@tablehppdbeel$id_original == "ROE16879","hpp_presence_bypass"] <- TRUE
+turb_rios@tablehppdbeel[turb_rios@tablehppdbeel$id_original == "ROE16879", "hpp_bar_rack_space"] <- 15
+# apparemment il y a trois entrées et des grilles fines
+save(turb_rios, file=str_c(ddatawd,"turb_rios_lb_chunk_correct_turb.Rdata"))
+
+#issue #60 : on sort les centrales nucléaires sur la Loire ainsi que quelques ouvrages qui ne sont manifestement pas des ouvrages hydroélectriques (ex: grilles piscicultures)
+
+load(file=str_c(ddatawd,"turb_rios_lb_chunk_correct_turb.Rdata"))
+ouv_delete <- c("ROE6581",  # Seuil de Dampierre (CNPE de Dampierre-en-Burly)
+                "ROE7783",  # Seuil du CNPE de Belleville sur Loire
+                "ROE14010", # Seuil de St Laurent (centrale nucléaire)
+                "ROE28224") # Seuil de la prise d'eau du CNSS (pisciculture, Chanteuges)
+# Les ouvrages restent dans @datadam (obstacles à la montaison), ils sont seulement
+# retirés des centrales : turbine_mortality() et segment_mortality() ne calculent
+# une mortalité que pour les ouvrages de @tablehppdbeel.
+missing_ouv <- ouv_delete[!ouv_delete %in% turb_rios@tablehppdbeel$id_original]
+if (length(missing_ouv) > 0) warning(sprintf("ouvrages absents de tablehppdbeel : %s", paste(missing_ouv, collapse = ", ")))
+op_delete <- turb_rios@tablehppdbeel$op_id[turb_rios@tablehppdbeel$id_original %in% ouv_delete]
+# centrales à retirer : les ouvrages de la liste et ceux qui leur sont rattachés (op_op_id = ouvrage père)
+hpp_delete <- turb_rios@tablehppdbeel |>
+  filter(id_original %in% ouv_delete | op_op_id %in% op_delete)
+hpp_delete |> select(id_original, op_placename, op_op_id) # contrôle
+n_hpp <- nrow(turb_rios@tablehppdbeel)
+n_turb <- nrow(turb_rios@tableturbinedbeel)
+turb_rios@tablehppdbeel <- turb_rios@tablehppdbeel |>
+  filter(!hpp_id %in% hpp_delete$hpp_id)
+turb_rios@tableturbinedbeel <- turb_rios@tableturbinedbeel |>
+  filter(!turb_hpp_id %in% hpp_delete$hpp_id)
+cat(sprintf("issue #60 : %s centrales et %s turbines retirées (%s centrales restantes)\n",
+            n_hpp - nrow(turb_rios@tablehppdbeel),
+            n_turb - nrow(turb_rios@tableturbinedbeel),
+            nrow(turb_rios@tablehppdbeel)))
+stopifnot(!any(ouv_delete %in% turb_rios@tablehppdbeel$id_original))
+
+save(turb_rios, file=str_c(ddatawd,"turb_rios_lb_chunk_correct_turb.Rdata"))
 
 ```
 
-
+## Turbine & dam mortality
 
 
 ```{r turbine_dam_mortality, eval=FALSE, echo=TRUE}
@@ -452,7 +546,7 @@ size_table_sat <-
     data.frame("S15" = rep(1, nrow(hpp_turb)),
         "S18" = rep(1, nrow(hpp_turb)))
 size_table_sat$turb_id <- hpp_turb$turb_id 
-hpp_turb <- hpp_turb %>% inner_join (turb_rios@data%>% select(idsegment, seaidsegment, emu)) 
+hpp_turb <- hpp_turb |> inner_join (turb_rios@data|> select(idsegment, seaidsegment, emu)) 
 # size_table_sat est un tableau de la taille de hpp_turb (on passe les proportions 1 et 0)
 size_table_sat <-   size_table_sat |> inner_join(hpp_turb|> select(turb_id,emu), by = join_by(turb_id))
 
@@ -500,16 +594,18 @@ turb_rios@tablemortalityturbine[turb_rios@tablemortalityturbine$id_original=="RO
 #		ROE29001:Barrage du moulin de la Ville rive gauche,
 #		ROE20731:La Maignannerie,
 #		ROE20732:L'Ame
-ddatawd <- paste0(getwd(),"/..",datawd)
-save(hpp_turb,turb_rios, file=str_c(ddatawd,"turb_rios_lb_chunk_turbine_mortality.Rdata")) # data is in eda_devalmomi
+save(hpp_turb,turb_rios, file=str_c(ddatawd, "turb_rios_lb_chunk_turbine_mortality.Rdata")) # data is in eda_devalmomi
 #load( file=str_c(ddatawd,"turb_rios.Rdata"))
 
 ```
 
+# Calculating basin level mortalities
+
+## Selecting the spatial extent
 
 ```{r spatial_choice, eval=FALSE, echo=FALSE}
-#select_drain_bret<-turb_rios@data %>% group_by(emu, seaidsegment, basin) %>% 
-#				summarize(n=n()) %>% ungroup() %>% filter(emu=="FR_Bret")%>% arrange(desc(n)) %>% select(seaidsegment) %>% distinct()	#267
+#select_drain_bret<-turb_rios@data |> group_by(emu, seaidsegment, basin) |> 
+#				summarize(n=n()) |> ungroup() |> filter(emu=="FR_Bret")|> arrange(desc(n)) |> select(seaidsegment) |> distinct()	#267
 #Pour bien comprendre la subtilité entre les 2 requêtes on peut lancer la requête sql suivante :
 #select idsegment ,emu,seaidsegment, basin,geom
 #from dbeel_rivers.rn_rna
@@ -517,33 +613,31 @@ save(hpp_turb,turb_rios, file=str_c(ddatawd,"turb_rios_lb_chunk_turbine_mortalit
 #on constate que idsegment 'FR311576' a un emu='FR_Bret' alors que son seaidsegment a un emu='FR_Sein'
 
 #Seulement Bretagne
-select_drain_bret<-turb_rios@data[turb_rios@data$issea=="TRUE",] %>% group_by(emu, idsegment, basin) %>% 
-		summarize(n=n()) %>% ungroup() %>% filter(emu=="FR_Bret")%>% arrange(desc(n)) %>% select(idsegment) %>% distinct()	#265
+select_drain_bret<-turb_rios@data[turb_rios@data$issea=="TRUE",] |> group_by(emu, idsegment, basin) |> 
+		summarize(n=n()) |> ungroup() |> filter(emu=="FR_Bret")|> arrange(desc(n)) |> select(idsegment) |> distinct()	#265
 save(select_drain_bret,file=str_c(ddatawd,"select_drain_bret.Rdata"))		
 
 #Seulement Loire côtiers vendéens
-select_drain_loire_cv<-turb_rios@data[turb_rios@data$issea=="TRUE",] %>% group_by(emu, idsegment, basin) %>% 
-		summarize(n=n()) %>% ungroup() %>% filter(emu=="FR_Loir")%>% arrange(desc(n)) %>% select(idsegment) %>% distinct()	#51	
+select_drain_loire_cv<-turb_rios@data[turb_rios@data$issea=="TRUE",] |> group_by(emu, idsegment, basin) |> 
+		summarize(n=n()) |> ungroup() |> filter(emu=="FR_Loir")|> arrange(desc(n)) |> select(idsegment) |> distinct()	#51	
 save(select_drain_loire_cv,file=str_c(ddatawd,"select_drain_loire_cv.Rdata"))		
 
 #Loire+Bretagne+Côtiers vendéens		
-select_drain_lb_cv<-turb_rios@data[turb_rios@data$issea=="TRUE",] %>% group_by(emu, idsegment, basin) %>% 
-		summarize(n=n()) %>% ungroup() %>% filter(emu=="FR_Loir"|emu=="FR_Bret")%>% arrange(desc(n)) %>% select(idsegment) %>% distinct()	#316	
+select_drain_lb_cv<-turb_rios@data[turb_rios@data$issea=="TRUE",] |> group_by(emu, idsegment, basin) |> 
+		summarize(n=n()) |> ungroup() |> filter(emu=="FR_Loir"|emu=="FR_Bret")|> arrange(desc(n)) |> select(idsegment) |> distinct()	#316	
 save(select_drain_lb_cv,file=str_c(ddatawd,"select_drain_lb_cv.Rdata"))		
 
 ```
 
-
-
-
-
+## Mortality calculation at the segment level for eel
 
 
 ```{r segment_mortality_eel, eval=FALSE, echo=FALSE}
 
-ddatawd <- paste0(getwd(),"/..",datawd)
 load(file=str_c(ddatawd,"turb_rios_lb_chunk_turbine_mortality.Rdata")) # this is turb_rios not turb_rios_lb
 turb_rios@tablehppdbeel <- turb_rios@tablehppdbeel[!is.na(turb_rios@tablehppdbeel$idsegment),]
+
+load(str_c(ddatawd,"select_drain_lb_cv.Rdata")) # select_drain_lb_cv
 
 
 # seaidsegment <- 'FR214925'
@@ -552,25 +646,38 @@ turb_rios@tablehppdbeel <- turb_rios@tablehppdbeel[!is.na(turb_rios@tablehppdbee
 # Actually q_1004_10 is the first class of flow, and corresponds
 # to eel having migrated between 0 and Q10
 
-tmigration_flow <- readRDS(paste0(getwd(),"/..",datawd,"migration_flow_temp.Rds"))
+
+tmigration_flow <- readRDS(str_c(ddatawd,"migration_flow_temp.Rds"))
 # In France reserved flow are 10% of the module
 turb_rios@tablemortalitydam$prop_preserve <- rep(0.1, nrow(turb_rios@tablemortalitydam))
 
 # pour récupérer les codes des seaidsegments 
 
-turb_rios@data %>% group_by(emu, seaidsegment) %>% summarize(n=n()) %>%arrange(desc(n)) %>%filter(emu=="FR_Bret")
-turb_rios@data %>% group_by(emu, seaidsegment, basin) %>% summarize(n=n()) %>%filter(emu=="FR_Loir")%>%arrange(desc(n))
+# turb_rios@data |> group_by(emu, seaidsegment) |> summarize(n=n()) |>arrange(desc(n)) |>filter(emu=="FR_Bret")
+# turb_rios@data |> group_by(emu, seaidsegment, basin) |> summarize(n=n()) |>filter(emu=="FR_Loir")|>arrange(desc(n))
 
-
-turb_rios_eel_sans_interpolation <- segment_mortality(turb_rios, 
+# Calculation for Loire Bretagne
+turb_rios_eel_without_input_bre <- segment_mortality(turb_rios, 
 	seaidsegment = select_drain_lb_cv$idsegment,
     migrationflow=tmigration_flow[7,],
     default_mortality =NULL, 
     year=2023,
     species="eel")
 
-save(turb_rios_eel_sans_interpolation,file=str_c(ddatawd,"turb_rios_eel_sans_interpolation_lb.Rdata")) 
-save(default_mortality,file=str_c(ddatawd,"default_mortality_eel_",paste(unique(turb_rios@data$emu[turb_rios@data$seaidsegment %in% select_drain_lb_cv$idsegment]),collapse="_"),".Rdata"))
+save(turb_rios_eel_without_input_bre, file=str_c(ddatawd,"turb_rios_eel_without_input_lb.Rdata")) 
+save(default_mortality,
+     file=str_c(ddatawd,"default_mortality_eel_",paste(unique(turb_rios@data$emu[turb_rios@data$seaidsegment %in% select_drain_lb_cv$idsegment]),collapse="_"),".Rdata"))
+
+# Calculation for Britany only
+turb_rios_eel_without_input <- segment_mortality(turb_rios, 
+	seaidsegment = select_drain_bret$idsegment,
+    migrationflow=tmigration_flow[7,],
+    default_mortality =NULL, 
+    year=2023,
+    species="eel")
+
+save(turb_rios_eel_without_input,file=str_c(ddatawd,"turb_rios_eel_without_input_bre.Rdata")) 
+
 
 # en utilisant une mortalité par défaut
 
@@ -579,73 +686,118 @@ save(default_mortality,file=str_c(ddatawd,"default_mortality_eel_",paste(unique(
 #load(file=str_c(ddatawd,"default_mortality_saumon_FR_Bret.Rdata"))
 #load(file=str_c(ddatawd,"default_mortality_saumon_FR_Loir.Rdata"))
 
-turb_lb_eel_inputed <- segment_mortality(turb_rios, 
+turb_lb_eel_inputted <- segment_mortality(turb_rios, 
 		seaidsegment = select_drain_lb_cv$idsegment,
 		migrationflow=tmigration_flow[7,],
 		year=2023,
 		default_mortality = default_mortality)
-save(turb_lb_eel_inputed,file=str_c(ddatawd,"turb_lb_eel_inputed.Rdata")) 
+save(turb_lb_eel_inputted,file=str_c(ddatawd,"turb_lb_eel_inputted.Rdata")) 
+
+
+# Calculation for Britany only
+turb_rios_eel_without_input <- segment_mortality(turb_rios, 
+	seaidsegment = select_drain_bret$idsegment,
+    migrationflow=tmigration_flow[7,],
+    default_mortality = default_mortality, 
+    year=2023,
+    species="eel")
+
+save(turb_rios_eel_without_input,file=str_c(ddatawd,"turb_rios_eel_without_input_bre.Rdata")) 
+
 
 ```
 
+## Mortality calculation at the segment level for sat
+
+
 ```{r segment_mortality_sat, eval=FALSE, echo=FALSE}
-ddatawd <- paste0(getwd(),"/..",datawd)
+# ddatawd is set in the launch chunk
 load(file=str_c(ddatawd,"turb_rios_lb_chunk_turbine_mortality.Rdata")) 
 turb_rios@tablehppdbeel <- turb_rios@tablehppdbeel[!is.na(turb_rios@tablehppdbeel$idsegment),]
 #Migration flow.
 # Actually q_1004_10 is the first class of flow, and corresponds
 # to eel having migrated between 0 and Q10
 
-smigration_flow<-data.frame("loc"= "any", "q_0305_10"=1/9, "q_0305_20"=1/9, "q_0305_30"=1/9, "q_0305_40"=1/9, 
-		"q_0305_50"=1/9, "q_0305_60"=1/9, "q_0305_70"=1/9, "q_0305_80"=1/9, "q_0305_90"=1/9)
+smigration_flow <- data.frame("loc"= "any",
+                              "q_0305_10"=1/9, 
+                              "q_0305_20"=1/9, 
+                              "q_0305_30"=1/9,
+                              "q_0305_40"=1/9,
+                              "q_0305_50"=1/9,
+                              "q_0305_60"=1/9,
+                              "q_0305_70"=1/9,
+                              "q_0305_80"=1/9,
+                              "q_0305_90"=1/9)
 # In France reserved flow are 10% of the module
 turb_rios@tablemortalitydam$prop_preserve <- rep(0.1, nrow(turb_rios@tablemortalitydam))
 
 # pour récupérer les codes des seaidsegments 
 
-turb_rios@data %>% group_by(emu, seaidsegment) %>% summarize(n=n()) %>%arrange(desc(n)) %>%filter(emu=="FR_Bret")
-turb_rios@data %>% group_by(emu, seaidsegment, basin) %>% summarize(n=n()) %>%filter(emu=="FR_Loir")%>%arrange(desc(n))
+turb_rios@data |> group_by(emu, seaidsegment) |> summarize(n=n()) |>arrange(desc(n)) |>filter(emu=="FR_Bret")
+turb_rios@data |> group_by(emu, seaidsegment, basin) |> summarize(n=n()) |>filter(emu=="FR_Loir")|>arrange(desc(n))
 
 
 #Seulement Bretagne
-select_drain_bret<-turb_rios@data[turb_rios@data$issea=="TRUE",] %>% group_by(emu, idsegment, basin) %>% 
-		summarize(n=n()) %>% ungroup() %>% filter(emu=="FR_Bret")%>% arrange(desc(n)) %>% select(idsegment) %>% distinct()	#265
+select_drain_bret<-turb_rios@data[turb_rios@data$issea=="TRUE",] |> group_by(emu, idsegment, basin) |> 
+		summarize(n=n()) |> ungroup() |> filter(emu=="FR_Bret")|> arrange(desc(n)) |> select(idsegment) |> distinct()	#265
 save(select_drain_bret,file=str_c(ddatawd,"select_drain_bret.Rdata"))		
 #Seulement Loire côtiers vendéens
-select_drain_loire_cv<-turb_rios@data[turb_rios@data$issea=="TRUE",] %>% group_by(emu, idsegment, basin) %>% 
-		summarize(n=n()) %>% ungroup() %>% filter(emu=="FR_Loir")%>% arrange(desc(n)) %>% select(idsegment) %>% distinct()	#51	
+select_drain_loire_cv<-turb_rios@data[turb_rios@data$issea=="TRUE",] |> group_by(emu, idsegment, basin) |> 
+		summarize(n=n()) |> ungroup() |> filter(emu=="FR_Loir")|> arrange(desc(n)) |> select(idsegment) |> distinct()	#51	
 save(select_drain_loire_cv,file=str_c(ddatawd,"select_drain_loire_cv.Rdata"))		
+
 #Loire+Bretagne+Côtiers vendéens		
-select_drain_lb_cv<-turb_rios@data[turb_rios@data$issea=="TRUE",] %>% group_by(emu, idsegment, basin) %>% 
-		summarize(n=n()) %>% ungroup() %>% filter(emu=="FR_Loir"|emu=="FR_Bret")%>% arrange(desc(n)) %>% select(idsegment) %>% distinct()	#316	
+select_drain_lb_cv <- 
+  turb_rios@data[turb_rios@data$issea=="TRUE",] |>
+  group_by(emu, idsegment, basin) |> 
+		summarize(n=n()) |> 
+  ungroup() |>
+  filter(emu=="FR_Loir"|emu=="FR_Bret")|> 
+  arrange(desc(n)) |> 
+  select(idsegment) |>
+  distinct()	#316	
 save(select_drain_lb_cv,file=str_c(ddatawd,"select_drain_lb_cv.Rdata"))		
 
 
-turb_rios_sat_sans_interpolation <- segment_mortality(turb_rios, 
+turb_rios_sat_without_input <- segment_mortality(turb_rios, 
     seaidsegment = select_drain_lb_cv$idsegment,
     migrationflow = smigration_flow,
     default_mortality =NULL, 
     year=2023,
     species="sat")
 
-save(turb_rios_sat_sans_interpolation,file=str_c(ddatawd,"turb_rios_sat_sans_interpolation_lb.Rdata")) 
-save(default_mortality,file=str_c(ddatawd,"default_mortality_sat","_",paste(unique(turb_rios@data$emu[turb_rios@data$seaidsegment %in% select_drain_lb_cv]),collapse="_"),".Rdata"))
+save(turb_rios_sat_without_input,
+     file=str_c(ddatawd,"turb_rios_sat_without_input_lb.Rdata")) 
+
+save(default_mortality,
+     file=str_c(ddatawd,
+                "default_mortality_sat",
+                "_",
+                paste(
+                  # $idsegment needed: %in% on the whole table never matched, the file was
+                  # saved as default_mortality_sat_.Rdata instead of ..._FR_Bret_FR_Loir.Rdata
+                  # read by build_data_for_shiny_devalpomi.R
+                  unique(turb_rios@data$emu[turb_rios@data$seaidsegment %in% select_drain_lb_cv$idsegment]),collapse="_"),".Rdata"))
 
 
-turb_lb_sat_inputed <- segment_mortality(turb_rios, 
+turb_lb_sat_inputted <- segment_mortality(turb_rios, 
 		seaidsegment = select_drain_lb_cv$idsegment,
 		migrationflow=smigration_flow,
 		default_mortality = default_mortality,
 		year=2023,
     species="sat")
-save(turb_lb_sat_inputed,file=str_c(ddatawd,"turb_lb_sat_inputed.Rdata")) 
+
+save(turb_lb_sat_inputted, file=str_c(ddatawd,"turb_lb_sat_inputted.Rdata")) 
 
 ```
 
-```{r maps, eval =TRUE}
+# Maps
+
+
+```{r maps, eval = FALSE}
 # use quick load instead
-#load(file=str_c(ddatawd,"turb_rios_eel_sans_interpolation_lb.Rdata")) 
-#load(file=str_c(ddatawd,"turb_rios_sat_sans_interpolation_lb.Rdata")) 
+#load(file=str_c(ddatawd,"turb_rios_eel_without_input_lb.Rdata")) 
+#load(file=str_c(ddatawd,"turb_rios_sat_without_input_lb.Rdata")) 
 ## Eel Using a logo and write_png = FALSE to save time (png can be long...) ---------
 #
 ##On choisit sur quelle emprise de la carte on veut travailler en chargeant le bon vecteur d'idsegment
@@ -656,230 +808,360 @@ save(turb_lb_sat_inputed,file=str_c(ddatawd,"turb_lb_sat_inputed.Rdata"))
 #---- ANGUILLE ----#
 
 # par securité relancer reload = TRUE lorsque les calculs ont été refaits.
-m_eel <- map(turb_rios_eel_sans_interpolation, 
-	bv="lb", 
-    output =c("rate", "nb"), 
-    seaidsegment =select_drain_lb_cv$idsegment,
-    species="eel",
-	locsumtx = c(0.6, 0.90),
-	res=200,
-    write_png=FALSE,
-    reload=FALSE)
-print(m_eel$rate)
-print(m_eel$nb)
-
-m_eel_hpp <- map(turb_rios_eel_sans_interpolation, 
-		bv="lb", 
-		output =c("hpp_mort"), 
+system.time(
+m_eel <- map(turb_rios_eel_without_input,
+  bv = "lb",
+  label <- "without_input",
+  output = c( "nb"),
+  seaidsegment = select_drain_lb_cv$idsegment,
+  species = "eel",
+  locsumtx = c(0.6, 0.90),
+  res = 200,
+  tolerance = NA,
+  write_png = TRUE,
+  reload = TRUE
+))
+#print(m_eel$rate) # This takes ages
+#print(m_eel$nb)
+system.time(
+m_eel_hpp <- map(turb_rios_eel_without_input, 
+		bv = "lb", 
+		output = c("hpp_mort"), 
 		seaidsegment = select_drain_lb_cv$idsegment,
-		species= "eel",
-		mycut= c(0,1,5,10,100,1000,35000),
-		locnb=c(0.17,0.25),
-		locsumnb=c(0.8,0.95),    
-		res=200,
-		write_png=FALSE,
-        reload=FALSE)
-print(m_eel_hpp$hpp_mort)
-save(mortouvrage_layer,file=str_c(ddatawd,"mortouvrage_layer_eel_",paste(unique(turb_rios@data$emu[turb_rios@data$seaidsegment %in% select_drain_lb_cv$idsegment]),collapse="_"),".Rdata"))
+		species = "eel",
+		label ="without_imput",
+		mycut = c(0,1,5,10,100,1000,35000),
+		locnb = c(0.17,0.25),
+		locsumnb = c(0.8,0.95),    
+		res = 200,
+		write_png = TRUE,
+    reload = TRUE)
+)
+#print(m_eel_hpp$hpp_mort)
+#
 
-m_eel_inputed <- map(turb_lb_cv_inputed, 
-		bv="lb", 
-		output =c("rate", "nb"), 
-		seaidsegment =select_drain_lb_cv$idsegment,
-		species="eel",
-		locsumtx = c(0.6, 0.90),
-		res=200,
-		write_png=FALSE,
-    reload=FALSE)
-print(m_eel$rate)
-print(m_eel$nb)
+m_eel_hpp <- map(turb_rios_eel_without_input_bre, 
+		bv = "bre", 
+		output = c("hpp_mort"), 
+		seaidsegment = select_drain_lb_bre$idsegment,
+		species = "eel",
+		label ="without_imput",
+		mycut = c(0,1,5,10,100,1000,35000),
+		locnb = c(0.2,0),
+		locsumnb = c(0.8,0.95),    
+		res = 200,
+		write_png = TRUE,
+    reload = FALSE)
 
-m_test_eel_inputed <- map(turb_lb_cv_inputed, 
-		bv="lb", 
-		output =c("hpp_mort"), 
-		seaidsegment = select_drain_lb_cv$idsegment,
-		species= "eel",
-		mycut= c(0,1,5,10,100,1000,35000),
-		locnb=c(0.25,0.1),
-		locsumnb=c(0.8,0.95),    
-		write_png=FALSE,
-    reload=FALSE)
-m_test_eel_inputed$hpp_mort
+
+m_eel_inputted <- map(turb_lb_eel_inputted,
+  bv = "lb",
+  output = c("rate", "nb"),
+  label = "inputted",
+  seaidsegment = select_drain_lb_cv$idsegment,
+  species = "eel",
+  locsumtx = c(0.6, 0.90),
+  res = 200,
+  write_png = TRUE,
+  reload = TRUE
+)
+#print(m_eel$rate)
+#print(m_eel$nb)
+
+#attention use reload = TRUE to reload mortouvrage_layer, 
+#otherwise will use the one from the previous load
+#
+m_eel_inputted <- map(object = turb_lb_eel_inputted,
+  bv = "lb",
+  output = c("hpp_mort"),
+  label = "inputted",
+  seaidsegment = select_drain_lb_cv$idsegment,
+  species = "eel",
+  mycut = c(0, 1, 5, 10, 100, 1000, 35000),
+  locnb = c(0.17,0.30),
+  locsumnb = c(0.8, 0.95),
+  write_png = TRUE,
+  reload = TRUE
+)
+#m_test_eel_inputted$hpp_mort
 
 #---- SAUMON ----#
-m_sat <- map(turb_rios_sat_sans_interpolation, 
-	bv="lb", 
-    output =c("rate","nb"), 
-    seaidsegment = select_drain_lb_cv$idsegment,
-    species="sat",
-    printlogo = FALSE,
-	locsumtx = c(0.6, 0.90),
-	res=200,
-	write_png=FALSE,
-  reload=FALSE)
-print(m_sat$rate) 
-print(m_sat$nb) 
+## Use quick load instead
+#load(file = str_c(ddatawd,"turb_rios_sat_without_input_lb.Rdata")) 
+#load(file = str_c(ddatawd,"turb_lb_sat_inputted.Rdata")) 
+m_sat <- map(turb_rios_sat_without_input,
+  bv = "lb",
+  output = c("rate",  "hpp_mort"),
+  label = "without_input",
+  seaidsegment = select_drain_lb_cv$idsegment,
+  species = "sat",
+  mycut = c(0, 1, 5, 10, 100, 1000, 20000),
+  printlogo = FALSE,
+  locsumtx = c(0.6, 0.90),
+  locnb = c(0.17,0.30),
+	locsumnb = c(0.8,0.95),   
+  res = 200,
+  write_png = TRUE,
+  reload = TRUE
+)
+#print(m_sat$rate) 
+#print(m_sat$nb) 
 # Print small png to save time -------------------
-m_sat_test <- map(turb_rios_sat_sans_interpolation, 
-    bv="loire", 
-    output =c("rate"), 
-    seaidsegment = "FR214925",
-    species="sat",
-    res=50,
-    write_png=TRUE,
-    reload=FALSE)
+
+m_sat_test <- map(turb_rios_sat_without_input,
+  bv = "loire",
+  output = c("rate"),
+  label = "without_input",
+  seaidsegment = "FR214925",
+  species = "sat",
+  locnb = c(0.17,0.30),
+	locsumnb = c(0.8,0.95),  
+  res = 50,
+  write_png = TRUE,
+  reload = FALSE
+)
 ## print full scale map ---------------------
-#m2 <- map(turb_rios_sat_sans_interpolation, bv="loire", 
+#m2 <- map(turb_rios_sat_without_input, bv="loire", 
 #    output =c("rate"), 
 #    seaidsegment = "FR214925",
 #    species="sat",
 #    res=300,
 #    write_png=TRUE)
 
-m_sat_hpp <- map(turb_rios_sat_sans_interpolation, 
-		bv="lb", 
-		output =c("hpp_mort"), 
-		seaidsegment = select_drain_lb_cv$idsegment,
-		species= "sat",
-		mycut= c(0,1,5,10,100,1000,35000),
-		locnb=c(0.17,0.25),
-		locsumnb=c(0.8,0.95),    
-		res=200,
-		write_png=FALSE,
-        reload=FALSE)
-x11()
-print(m_sat_hpp$hpp_mort)
+#x11()
+#print(m_sat_hpp$hpp_mort)
 # on peut voir les détails des calculs ici :
-mortouvrage_layer %>% 
-    arrange(num) %>%
-    select(op_placename,ob_id,hpp_id,net_nb_killed,potential_nb_killed)%>%
-    slice(1:10)          
+# mortouvrage_layer |> 
+#     arrange(num) |>
+#     select(op_placename,ob_id,hpp_id,net_nb_killed,potential_nb_killed)|>
+#     slice(1:10)          
+m_sat_hpp <- map(turb_lb_sat_inputted,
+  bv = "lb",
+  output = c("hpp_mort", "rate"),
+  label = "inputted",
+  seaidsegment = select_drain_lb_cv$idsegment,
+  species = "sat",
+  mycut = c(0, 1, 5, 10, 100, 1000, 35000),
+  locnb = c(0.17, 0.25),
+  locsumnb = c(0.8, 0.95),
+  res = 200,
+  write_png = TRUE,
+  reload = FALSE
+)
+
 
 #---- Test ---#
 # Test for hpp_mort -----------------
-m_sat_test_eel <- map(turb_rios_eel_sans_interpolation, 
-    bv="loire", 
-    output =c("hpp_mort"), 
-    seaidsegment = "FR214925",
-    species= "eel",
-    mycut= c(0,1,5,10,100,1000,35000), 
-    write_png=FALSE)
-m_sat_test_eel$hpp_mort
-
-# Using locnb, locsumnb and mycut -----------------
-m_sat_test_eel <- map(turb_rios_eel_sans_interpolation, 
-    bv="loire", 
-    output =c("hpp_mort"), 
-    seaidsegment = "FR214925",
-    species= "eel",
-    mycut= c(0,1,5,10,100,1000,35000),
-    locnb=c(0.25,0.1),
-    locsumnb=c(0.8,0.95),    
-    write_png=FALSE)
-m_sat_test_eel$hpp_mort
+# marche pas complètement mais pas très grave
+# m_sat_test_eel <- map(turb_rios_eel_without_input, 
+#     bv = "loire", 
+#     output =c("hpp_mort"), 
+#     seaidsegment = "FR214925",
+#     species = "eel",
+#     mycut = c(0,1,5,10,100,1000,35000), 
+#     write_png = FALSE)
+# m_sat_test_eel$hpp_mort
+# 
+# # Using locnb, locsumnb and mycut -----------------
+# m_sat_test_eel <- map(turb_rios_eel_without_input, 
+#     bv="loire", 
+#     output =c("hpp_mort"), 
+#     seaidsegment = "FR214925",
+#     species= "eel",
+#     mycut= c(0,1,5,10,100,1000,35000),
+#     locnb=c(0.25,0.1),
+#     locsumnb=c(0.8,0.95),    
+#     write_png=FALSE)
+# m_sat_test_eel$hpp_mort
 
 ```
 
-```{r resultats_tableau, eval=TRUE, echo=FALSE, results='asis'}
+## Eel maps
 
-#--------- Table with turbine types -------------
+<!-- I have run each of the graph which take ages, and here I'm just pasting the image -->
 
-left_join(turb_rios@tablemortalityturbine,
-			turb_rios@data %>% select(emu,idsegment),by="idsegment") %>% 
-group_by(emu,typ_turbine_calcul) %>% summarise(n=n()) %>%
-pivot_wider(names_from =emu, values_from = n) %>%
-rename("Type de turbine"="typ_turbine_calcul","Bretagne"="FR_Bret","Loire"="FR_Loir") %>%
-arrange(desc(Bretagne),desc(Loire)) %>% kable(caption = "Nombre de turbine par type et par bassin") %>%
-kable_paper(full_width = F)  
-
-#--------- Table with hypothesis for missing turbine values -------------
-#Marion : J'ai carrément galéré pour sortir ce tableau et j'ai pas mal tourné en rond. Il y a sans doute plus simple mais j'ai pas vu comment
-#Au final ça donne le tableau que je voulais mais la la 2eme ligne d'en-tête n'est pas parfaite car je peux pas lui passer 2 fois le même nom (pour Francis ou Kaplan par exemple)
-#ni de nom vide (pour emu et typ_turbine_calcul)
-#Si quelqu'un voit comment faire mieux / moins long....
-
-tablemortalityturbine_eel<-left_join(turb_rios@tablemortalityturbine %>% 
-				select(c("idsegment","typecalca","typ_turbine_calcul")) %>%
-				separate(typecalca,into=c("Typa1", "Typa5"),sep = "&",remove = FALSE)%>%
-				separate(Typa1,into=c("Typa1", "Typa2", "Typa3","Typa4"),sep = "\\+",remove = FALSE),
-		  turb_rios@data %>% select(emu,idsegment),by="idsegment")
-
-#les Typa1 et Typa5 sont des types entiers tandis que les Typa2-3-4 correspondent aux sous-type2  
-tablemortalityturbine_eel$Typa1[tablemortalityturbine_eel$Typa1==1]<-"Full"
-tablemortalityturbine_eel$Typa1[tablemortalityturbine_eel$Typa1=="2_1"]<-"H_Q_turb"  
-tablemortalityturbine_eel$Typa1[tablemortalityturbine_eel$Typa1=="2_2"]<-"H_Nb_pal"
-tablemortalityturbine_eel$Typa1[tablemortalityturbine_eel$Typa1 %in% c("2_4","2_8")]<-"H_Diam"
-tablemortalityturbine_eel$Typa1[tablemortalityturbine_eel$Typa1=="2_6"]<-"H_H"
-tablemortalityturbine_eel$Typa1[tablemortalityturbine_eel$Typa1=="2_7"]<-"H_Vit_rot"
-tablemortalityturbine_eel$Typa1[tablemortalityturbine_eel$Typa1=="5"]<-"Grille"
-#Ces indications vont dans le Typa5=(formule de calcul utilisé
-tablemortalityturbine_eel$Typa5[tablemortalityturbine_eel$Typa1 %in% c("4_1","4_2","4_3")]<-tablemortalityturbine_eel$Typa1[tablemortalityturbine_eel$Typa1 %in% c("4_1","4_2","4_3")]
-tablemortalityturbine_eel$Typa1[tablemortalityturbine_eel$Typa1 %in% c("4_1","4_2","4_3")]<-NA
-
-tablemortalityturbine_eel$Typa5[tablemortalityturbine_eel$Typa5=="4_1"]<-"M_Kaplan"
-tablemortalityturbine_eel$Typa5[tablemortalityturbine_eel$Typa5=="4_2"]<-"M_Francis"
-tablemortalityturbine_eel$Typa5[tablemortalityturbine_eel$Typa5=="4_3"]<-"M_All"
-tablemortalityturbine_eel$Typa5[tablemortalityturbine_eel$Typa5=="3_4"]<-"F_Kaplan(QND)"
-tablemortalityturbine_eel$Typa5[tablemortalityturbine_eel$Typa5=="3_7"]<-"F_Francisf"
-tablemortalityturbine_eel$Typa5[tablemortalityturbine_eel$Typa5=="3_8"]<-"F_Autre"
-
-#ATTENTION : 2 signifie en fait 2_2, 4=2_4, etc.
-tablemortalityturbine_eel$Typa2[tablemortalityturbine_eel$Typa2=="2" & !is.na(tablemortalityturbine_eel$Typa2)]<-"H_Nb_pal"
-tablemortalityturbine_eel$Typa2[tablemortalityturbine_eel$Typa2 %in% c("4","5","8") & !is.na(tablemortalityturbine_eel$Typa2)]<-"H_Diam"
-tablemortalityturbine_eel$Typa2[tablemortalityturbine_eel$Typa2=="6" & !is.na(tablemortalityturbine_eel$Typa2)]<-"H_H"
-tablemortalityturbine_eel$Typa2[tablemortalityturbine_eel$Typa2=="7" & !is.na(tablemortalityturbine_eel$Typa2)]<-"H_Vit_rot"
-
-tablemortalityturbine_eel$Typa3[tablemortalityturbine_eel$Typa3 %in% c("5","8") & !is.na(tablemortalityturbine_eel$Typa3)]<-"H_Diam"
-tablemortalityturbine_eel$Typa3[tablemortalityturbine_eel$Typa3=="6" & !is.na(tablemortalityturbine_eel$Typa3)]<-"H_H"
-
-tablemortalityturbine_eel$Typa4[tablemortalityturbine_eel$Typa4=="6" & !is.na(tablemortalityturbine_eel$Typa4)]<-"H_H"
-
-tablemortalityturbine_eel<-pivot_longer(tablemortalityturbine_eel, cols = starts_with("Typa"), 
-		names_to = "col_type", values_to = "Type",
-		values_drop_na = TRUE)
-
-tab_morta_turb_ang<-tablemortalityturbine_eel%>%
-		mutate(type_princ=case_when(
-						substr(Type,1,1)=="H" ~ "Hyp",
-						substr(Type,1,2)=="F_" ~ "Formule",
-						substr(Type,1,1)=="M" ~ "Moy",
-						Type=="Full" ~ "Full",
-						Type=="Grille" ~ "Grille")) %>%
-		mutate(type_sec=if_else(
-						!(Type %in% c("Full","Grille")), substr(Type,3,nchar(Type)),Type)
-						)
-
-nb_typ<-tab_morta_turb_ang%>%select(c("emu","typ_turbine_calcul","type_sec"))%>%
-						     group_by(emu,typ_turbine_calcul,type_sec)%>%summarise(n=n())%>%
-							 pivot_wider(names_from =type_sec,values_from=n)%>%
-							 select("emu","typ_turbine_calcul","Full","Q_turb","Nb_pal","Diam","Vit_rot","H","Kaplan","Francis","All","Kaplan(QND)","Francisf","Autre","Grille")
-
-header<-c("Bassin"=1,
-		  "Type de turbine"=1,
-		  "Full"=length(unique(tablemortalityturbine_eel$Type[tablemortalityturbine_eel$Type=="Full"])),
-		  "Hyp"=length(unique(tablemortalityturbine_eel$Type[substr(tablemortalityturbine_eel$Type,1,1)=="H"])),
-		  "Formule"=length(unique(tablemortalityturbine_eel$Type[substr(tablemortalityturbine_eel$Type,1,2)=="F_"])),
-		  "Moy"=length(unique(tablemortalityturbine_eel$Type[substr(tablemortalityturbine_eel$Type,1,1)=="M"])),
-		  "Grille"=length(unique(tablemortalityturbine_eel$Type[tablemortalityturbine_eel$Type=="Grille"])),
-		  "Nb_total"=1)
+The first output do not account for ROE dams or dams where the information is insufficient
+to calculate the mortality.
 
 
-tot_nb<-left_join(turb_rios@tablemortalityturbine,
-				  turb_rios@data %>% select(emu,idsegment),by="idsegment") %>% 
-		  group_by(emu,typ_turbine_calcul) %>% summarise(n=n())
+```{r tx_mort_eel_no_input}
+#| echo: FALSE
+#| fig.cap: "Mortality rate per segment eel - no imputation"
+#| out.width: '100%'
+#| fig.align: 'center'
+knitr::include_graphics("figure/map_tx_mort_lb_eel.png")
+```
 
-nb_typ%>%inner_join(tot_nb,by=c("emu","typ_turbine_calcul"))%>%
-		mutate(emu=if_else(emu=="FR_Bret","Bretagne","Loire"))%>%		
-		kable(caption = "Détails des calculs des mortalités par bassin et type de turbine") %>%
-		add_header_above(header)%>%
-		kable_paper(full_width = F)  
+This figure shows the actual number of eel dead per segment, it is not
+very usefull.
+
+```{r nb_mort_eel_no_input}
+#| echo: FALSE
+#| fig.cap: "Mortality number for eel per segment - no imputation"
+#| out.width: '100%'
+#| fig.align: 'center'
+#| 
+knitr::include_graphics("figure/map_nb_mort_lb_without_input_eel.png")
+```
+
+
+```{r hpp_mort_eel_no_input}
+#| echo: FALSE
+#| fig.cap: "Mortality rate, details per hydropower dam, eel, no imputation"
+#| out.width: '100%'
+#| fig.align: 'center'
+#| 
+knitr::include_graphics("figure/map_hpp_mort_lb_without_input_eel.png")
+```
+
+<!-- ![](figure/map_hpp_mortlb_eel.png) -->
+
+```{r tx_mort_eel_inputted}
+#| echo: FALSE
+#| fig.cap: "Mortality rate per segment eel - inputted"
+#| out.width: '100%'
+#| fig.align: 'center'
+knitr::include_graphics("figure/map_tx_mort_lb_inputted_eel.png")
+```
+
+This figure shows the actual number of eel dead per segment, it is not
+very useful.
+
+```{r nb_mort_eel_inputted}
+#| echo: FALSE
+#| fig.cap: "Mortality number for eel per segment - inputted"
+#| out.width: '100%'
+#| fig.align: 'center'
+#| 
+knitr::include_graphics("figure/map_nb_mort_lb_inputted_eel.png")
+```
+
+
+```{r hpp_mort_eel_inputted}
+#| echo: FALSE
+#| fig.cap: "Mortality rate, details per hydropower dam, eel, imputted"
+#| out.width: '100%'
+#| fig.align: 'center'
+#| 
+knitr::include_graphics("figure/map_hpp_mort_lb_inputted_eel.png")
+```
+
+
+
+## Salmon maps
+
+<!-- I have run each of the graph which take ages, and here I'm just pasting the image -->
+
+
+
+```{r tx_mort_sat_no_input}
+#| echo: FALSE
+#| fig.cap: "Mortality rate per segment sat - no imputation"
+#| out.width: '100%'
+#| fig.align: 'center'
+knitr::include_graphics("figure/map_tx_mort_lb_without_input_sat.png")
+```
+
+This figure shows the actual number of smolt dead per segment, it is not
+very usefull.
+
+
+```{r hpp_mort_sat_no_input}
+#| echo: FALSE
+#| fig.cap: "Mortality rate, details per hydropower dam, sat, no imputation"
+#| out.width: '100%'
+#| fig.align: 'center'
+#| 
+knitr::include_graphics("figure/map_hpp_mortlb_without_input_sat.png")
+```
+
+<!-- ![](figure/map_hpp_mortlb_sat.png) -->
+
+```{r tx_mort_sat_inputted}
+#| echo: FALSE
+#| fig.cap: "Mortality rate per segment sat - inputted"
+#| out.width: '100%'
+#| fig.align: 'center'
+knitr::include_graphics("figure/map_tx_mort_lb_inputted_sat.png")
+```
+
+This figure shows the actual number of sat dead per segment, it is not
+very useful.
+
+
+```{r hpp_mort_sat_inputted}
+#| echo: FALSE
+#| fig.cap: "Mortality rate, details per hydropower dam, sat, inputted"
+#| out.width: '100%'
+#| fig.align: 'center'
+#| 
+knitr::include_graphics("figure/map_hpp_mort_lb_inputted_sat.png")
+```
+
+
+# Table summaries
+
+
+```{r resultats_tableau, eval=TRUE, echo=FALSE}
+
+
+list_table_eel <- pretty_table(object = turb_rios,
+             species = "eel"
+             )
+
+list_table_sat <- pretty_table(object = turb_rios,
+             species = "sat"
+             )
+
+# Table with turbines types -------------  
+
+ list_table_eel$nb |>  
+  mutate(Area = if_else(Area == "FR_Bret", "Bretagne", "Loire")) |>
+  kable(caption = "Type de turbines en Loire Bretagne") |>
+  kable_paper(full_width = F)
+ 
+# Table with turbine formula applied -------------  
+
+list_table_eel$typ |>
+  mutate(Area = if_else(Area == "FR_Bret", "Bretagne", "Loire")) |>
+  kable(caption = "Formules appliquées pour le calcul des mortalités d'anguilles en Loire Bretagne" ) |>
+  kable_paper(full_width = F)
+
+list_table_sat$typ |>
+  mutate(Area = if_else(Area == "FR_Bret", "Bretagne", "Loire")) |>
+  kable(caption = "Formules appliquées pour le calcul des mortalités de saumons en Loire Bretagne" ) |>
+  kable_paper(full_width = F)
+
+list_table_eel$hyp |>
+  kable(caption = "Détails des hypothèses pour les anguilles pour les Kaplan et Francis, quand les données sont incomplètes, mais l'application des hypothèses a permis le calcul. H_Q_Turb recalcul du débit turbiné à partir du débit d'équipement, H_Nb_pal recalcul du nombre de pales,
+        H_Diam recalcul du diamètre de la turbine, H_Vit_rot recalcul de la vitesse de rotation.") |>
+  #add_header_above(header) |>
+  kable_paper(full_width = F)
+ 
+list_table_sat$hyp |>
+  kable(caption = "Détails des hypothèses pour les saumons pour les Kaplan et Francis, quand les données sont incomplètes, mais l'application des hypothèses a permis le calcul.") |>
+  #add_header_above(header) |>
+  kable_paper(full_width = F)
+# hyp for flow, applies to all turbines types
+
+
+list_table_eel$hypQ |>
+  kable(caption = "Détails des hypothèses pour le calcul de débit Pour l'anguille. Celui peut affecter la répartition entre les differentes turbines à
+        l'échelle de l'ouvrage, lorsque la moyenne des turbines Francis, Kaplan ou inconnu (tous) est appliquée, le recalcul du débit des
+        turbines n'a pas d'influence") |>
+  kable_paper(full_width = F)
+
+list_table_sat$hypQ |>
+  kable(caption = "Détails des hypothèses pour le calcul de débit Pour les saumons. Celui peut affecter la répartition entre les differentes turbines à l'échelle de l'ouvrage, lorsque la moyenne des turbines Francis, Kaplan ou inconnu (tous) est appliquée, le recalcul du débit des
+        turbines n'a pas d'influence") |>
+  kable_paper(full_width = F)
 
 #--------- Table with mortality rate, nb killed by emu and dam -------------
-(nr <- nrow(turb_rios_eel_sans_interpolation@tablehppdbeel)) # 969
+(nr <- nrow(turb_rios_eel_without_input@tablehppdbeel)) # 1015
 table_hpp_eel_ss_interpol <-
 		left_join(
-				turb_rios_eel_sans_interpolation@tablehppdbeel %>% 
-						filter(is.na(op_op_id)) %>%
+				turb_rios_eel_without_input@tablehppdbeel |> 
+						filter(is.na(op_op_id)) |>
 						select("op_id", "op_placename", "id_original",  "ob_id",   "po_obstruction_height", 
 								"po_downs_pb", "po_downs_water_depth", "date_last_update", "author_last_update", 
 								"comment_update", "mitigation_measure_no_id", 
@@ -894,7 +1176,7 @@ table_hpp_eel_ss_interpol <-
 								"cnsilver450600", "cnsilver600750", "cnsilver750", "cnsilver", 
 								"code_hydro_station", "station_idsegment", "station_q50", "station_source_flow", "station_surfacebvm2", 
 								"idsegment_q50", "idsegment_source_flow", "idsegment_surfacebvm2"),
-				turb_rios_eel_sans_interpolation@tablemortalitydam %>% select (
+				turb_rios_eel_without_input@tablemortalitydam |> select (
 						c("op_id_pere", "mortality_eel", "mortality_smolt",
 								"q_equipment_dam", "prop_preserve",
 								"segment_q_1004_10", "segment_q_1004_20", "segment_q_1004_30", "segment_q_1004_40", "segment_q_1004_50",
@@ -914,36 +1196,40 @@ table_hpp_eel_ss_interpol <-
 								"net_nb_killed", 
 								"potential_nb_killed", 
 								"mort_rate" )),		
-				by=c("op_id"="op_id_pere"))%>%
-		inner_join(turb_rios_eel_sans_interpolation@data %>%
-						select(c("emu","idsegment")),by="idsegment")
+				by = c("op_id"="op_id_pere")) |>
+		inner_join(turb_rios_eel_without_input@data |>
+						select(c("emu","idsegment")),by ="idsegment")
 
-(nr1 <- nrow(table_hpp_eel_ss_interpol)) # 824
+(nr1 <- nrow(table_hpp_eel_ss_interpol)) # 851
 
-table_hpp_eel_ss_interpol1 <- table_hpp_eel_ss_interpol %>%
-		arrange(emu,desc(net_nb_killed)) %>% #avant Cédric avait mis idsegment_q50 (mais pas sûre de comprendre l'intérêt de trier sur cette colonne)
-		mutate(emu=ifelse(emu=="FR_Bret","Bretagne","Loire"))%>%
-		select ("emu","op_placename","id_original","mort_rate","net_nb_killed", 
-				"potential_nb_killed") %>%
-		filter(!is.na(mort_rate)) %>%
-		rename("Bassin"="emu","Nom de l'ouvrage"="op_placename","Code ROE"="id_original",
-				"Tx mortalité"="mort_rate","Nb tués net"="net_nb_killed","Nb tués potentiel"="potential_nb_killed")
-#nrow(table_hpp1) # 273
+table_hpp_eel_ss_interpol1 <- table_hpp_eel_ss_interpol |>
+  arrange(emu, desc(net_nb_killed)) |> # avant Cédric avait mis idsegment_q50 (mais pas sûre de comprendre l'intérêt de trier sur cette colonne)
+  mutate(emu = ifelse(emu == "FR_Bret", "Bretagne", "Loire")) |>
+  select(
+    "emu", "op_placename", "id_original", "mort_rate", "net_nb_killed",
+    "potential_nb_killed"
+  ) |>
+  filter(!is.na(mort_rate)) |>
+  rename(
+    "Bassin" = "emu", "Nom de l'ouvrage" = "op_placename", "Code ROE" = "id_original",
+    "Tx mortalité" = "mort_rate", "Nb tués net" = "net_nb_killed", "Nb tués potentiel" = "potential_nb_killed"
+  )
+# nrow(table_hpp_eel_ss_interpol1 ) # 339
 
-#La couleur de fond jaune de veridis ne permet pas de lire un texte blanc.
-#On recherche les couleurs qui commencent par #FF (jaune) et pour ces lignes on prend du noir
-text_color1<-ifelse(startsWith(spec_color(table_hpp_eel_ss_interpol1$"Tx mortalité", option= "E", end = 1),'#FF'),"black","white")
-text_color2<-ifelse(startsWith(spec_color(table_hpp_eel_ss_interpol1$"Nb tués potentiel", option= "E", end = 1),'#FF'),"black","white")
+# La couleur de fond jaune de veridis ne permet pas de lire un texte blanc.
+# On recherche les couleurs qui commencent par #FF (jaune) et pour ces lignes on prend du noir
+text_color1 <- ifelse(startsWith(spec_color(table_hpp_eel_ss_interpol1$"Tx mortalité", option = "E", end = 1), "#FF"), "black", "white")
+text_color2 <- ifelse(startsWith(spec_color(table_hpp_eel_ss_interpol1$"Nb tués potentiel", option = "E", end = 1), "#FF"), "black", "white")
 
-table_hpp_eel_ss_interpol1 %>%
-		kable(caption = "Mortalité des anguilles dans les ouvrages hydroélectriques du bassin Loire-Bretagne - sans interpolation") %>%
-		kable_paper(full_width = F)  %>%		
+table_hpp_eel_ss_interpol1 |>
+		kable(caption = "Mortalité des anguilles dans les ouvrages hydroélectriques du bassin Loire-Bretagne - sans interpolation") |>
+		kable_paper(full_width = F)  |>		
 		column_spec(4, color = text_color1,
 				background = spec_color(table_hpp_eel_ss_interpol1$"Tx mortalité", end = 1)
-		) %>%
+		) |>
 		column_spec(5, color = text_color2,
-				background = spec_color(table_hpp_eel_ss_interpol1$"Nb tués potentiel", option= "E", end = 1)
-		) %>%
+				background = spec_color(table_hpp_eel_ss_interpol1$"Nb tués potentiel", option = "E", end = 1)
+		) |>
 		column_spec(6, color = text_color2,
 				background = spec_color(table_hpp_eel_ss_interpol1$"Nb tués potentiel", option= "E", end = 1)
 		)
@@ -952,24 +1238,66 @@ table_hpp_eel_ss_interpol1 %>%
 
 #----------- ANGUILLE ------------
 #This dataset is created in chunk map when running map for 'hpp_mort'
-load(str_c(ddatawd,"mortouvrage_layer_eel_FR_Bret_FR_Loir.Rdata"))
-as_tibble(as.data.frame(mortouvrage_layer%>%
-		left_join(turb_rios@data%>%select("emu","idsegment"),by="idsegment"))%>%
-				select(-the_geom)%>%
-				select(c("num","op_placename","id_original","production_upstream",
-								"mort_rate","mortality_q_1004_90","mortality_q_1004_10","potential_nb_killed","net_nb_killed","emu")))%>%
-		mutate(emu=if_else(emu=="FR_Bret","Bretagne","Loire"),
-				mort_rate=round(mort_rate*100,1),
-				mortality_q_1004_90=round(mortality_q_1004_90*100,1),
-				mortality_q_1004_10=round(mortality_q_1004_10*100,1),
-				production_upstream=format(production_upstream, scientific = FALSE, digits = 0),
-				potential_nb_killed=round(potential_nb_killed,0),
-				net_nb_killed=round(net_nb_killed,0))%>%
-		rename("Num"="num","Nom de l'ouvrage"="op_placename","ROE"="id_original","Nb"="production_upstream","Mortalité(%)"=mort_rate,
-				"Mortalité_Q90(%)"=mortality_q_1004_90,"Mortalité_Q10(%)"=mortality_q_1004_10,"Mortalité potentielle"=potential_nb_killed,
-				"Mortalité réelle"=net_nb_killed,"Bassin"="emu")%>%
-		kable(caption="Mortalité des anguilles dans les ouvrages")%>%
-		kable_paper(full_width = F)
+load(str_c(ddatawd,"mortouvrage_layer_lb_without_input_eel.Rdata"))
+as_tibble(as.data.frame(mortouvrage_layer |>
+  left_join(turb_rios@data |> select("emu", "idsegment"), by = "idsegment")) |>
+  select(-the_geom) |>
+  select(c(
+    "num", "op_placename", "id_original", "production_upstream",
+    "mort_rate", "mortality_q_1004_90", "mortality_q_1004_10", "potential_nb_killed", "net_nb_killed", "emu"
+  ))) |>
+  mutate(
+    emu = if_else(emu == "FR_Bret", "Bretagne", "Loire"),
+    mort_rate = round(mort_rate * 100, 1),
+    mortality_q_1004_90 = round(mortality_q_1004_90 * 100, 1),
+    mortality_q_1004_10 = round(mortality_q_1004_10 * 100, 1),
+    production_upstream = format(production_upstream, scientific = FALSE, nsmall = 0, digits = 1),
+    potential_nb_killed = round(potential_nb_killed, 0),
+    net_nb_killed = round(net_nb_killed, 0)
+  ) |>
+  rename(
+    "Num" = "num", "Nom de l'ouvrage" = "op_placename", "ROE" = "id_original", "Nb" = "production_upstream", "Mortalité(%)" = mort_rate,
+    "Mortalité_Q90(%)" = mortality_q_1004_90, "Mortalité_Q10(%)" = mortality_q_1004_10, "Mortalité potentielle" = potential_nb_killed,
+    "Mortalité réelle" = net_nb_killed, "Bassin" = "emu"
+  ) |>
+  kable(caption = "Mortalité des anguilles dans les ouvrages") |>
+  kable_paper(full_width = F)
+
+
+#-- ANGUILLE BRETAGNE ----------------------
+  
+load(str_c(ddatawd,"mortouvrage_layer_bre_without_input_eel.Rdata"))  
+tab_bre <- as_tibble(as.data.frame(mortouvrage_layer |>
+  left_join(turb_rios@data |> select("emu", "idsegment"), by = "idsegment")) |>
+  select(-the_geom) |>
+  select(c(
+    "op_placename", "id_original", "production_upstream",
+    "mort_rate", "mortality_q_1004_90", "mortality_q_1004_10", "potential_nb_killed", "net_nb_killed", "emu"
+  ))) |>
+  arrange(desc(net_nb_killed), desc(potential_nb_killed)) |>
+  mutate(
+    num = row_number(),
+    emu = if_else(emu == "FR_Bret", "Bretagne", "Loire"),
+    mort_rate = round(mort_rate * 100, 1),
+    mortality_q_1004_90 = round(mortality_q_1004_90 * 100, 1),
+    mortality_q_1004_10 = round(mortality_q_1004_10 * 100, 1),
+    production_upstream = format(production_upstream, scientific = FALSE, nsmall = 0, digits = 1),
+    potential_nb_killed = round(potential_nb_killed, 0),
+    net_nb_killed = round(net_nb_killed, 0)
+  ) |>
+  rename(
+   "Nom de l'ouvrage" = "op_placename", "ROE" = "id_original", "Nb" = "production_upstream", "Mortalité(%)" = mort_rate,
+    "Mortalité_Q90(%)" = mortality_q_1004_90, "Mortalité_Q10(%)" = mortality_q_1004_10, "Mortalité potentielle" = potential_nb_killed,
+    "Mortalité réelle" = net_nb_killed, "Bassin" = "emu"
+  ) |>
+  filter(Bassin == "Bretagne") |>
+  select(-Bassin)
+
+tab_bre |>
+  kable(caption = "Mortalité des anguilles dans les ouvrages") |>
+  kable_paper(full_width = F)  
+  
+  writexl::write_xlsx(tab_bre, path = "../data/devalpomi_bretagne.xlsx")
 		
 
 ```
@@ -978,21 +1306,34 @@ as_tibble(as.data.frame(mortouvrage_layer%>%
 
 ```{r test_devalpomi_loire_sat, eval=FALSE, echo=TRUE}
 
-#Trying to reproduce excactly the results of Antoine Martelet report.
-# Martelet 2019 - Mise à jour des diagnostics de mortalité pour des anguilles dévalant au droit de centrales
-# hydroélectriques
+load( file=str_c(ddatawd,"turb_rios_lb_chunk_correct_turb.Rdata")) # turb_rios
+if (any(duplicated(turb_rios@tablehppdbeel$ob_id))) stop( "there is an error")
+
+# I have to reproduce what is done in the method to get the size structures
+# the steps are to get the matrix of size for the calculations done in tableturbine so it is an inner join
+# it is done outside the class method
 
 load(file=str_c(ddatawd,"turb_rios_lb_chunk_turbine_mortality.Rdata")) # this is turb_rios not turb_rios_lb
 
-# Migration equal between Q75 Q90 Q95 Q975 and Q99 as in Martelet report --------
+# Migration 
 
-tmigration_flow <- read.table(text="loc q_1004_75 q_1004_90 q_1004_95 q_1004_975 q_1004_99
-				gave	0.2	0.2		0.2	0.2	0.2", header= TRUE)
+smigration_flow <- data.frame(
+  "loc" = "Constant (salmo)", 
+  "q_0305_10" = 1 / 9, 
+  "q_0305_20" = 1 / 9, 
+  "q_0305_30" = 1 / 9, 
+  "q_0305_40" = 1 / 9,
+  "q_0305_50" = 1 / 9, 
+  "q_0305_60" = 1 / 9, 
+  "q_0305_70" = 1 / 9, 
+  "q_0305_80" = 1 / 9, 
+  "q_0305_90" = 1 / 9
+)
 
 turb_rios_m <- turb_rios # (turb rios test)
 
 test_dam <- c("Langeac"="ROE9949","Chambon_de_cerzat"="ROE9934", "Vielle_Brioude"="ROE9885", "Barrage de Guerlédan" = "ROE22841")
-
+test_dam <- c("Vielle_Brioude"="ROE9885")
 
 turb_rios_m@tablehppdbeel <- subset(
 		turb_rios_m@tablehppdbeel,
@@ -1013,8 +1354,46 @@ turb_rios_m@tableturbinedbeel <- subset(
 
 turb_rios_m@tablemortalitydam$prop_preserve <- rep(0.1, nrow(turb_rios_m@tablemortalitydam))
 
+hpp <- turb_rios_m@tablehppdbeel
+hpp_turb <- left_join( hpp, turb_rios_m@tableturbinedbeel, by=c("hpp_id"="turb_hpp_id")) #1109
+hpp_turb$turb_id[is.na(hpp_turb$turb_id)]<- paste0("ob_id_",hpp_turb$ob_id[is.na(hpp_turb$turb_id)]) # when there are no turbines, the ob_id is unique
+if(any(duplicated(hpp_turb$turb_id))) stop("duplicated values in turb_id")
+if (any(duplicated(hpp$op_id))) stop( "there is an error")
+if (any(duplicated(hpp$hpp_id))) stop( "there is an error")
+
+size_table_eel <- hpp_turb[,c("cnsilver150300","cnsilver300450","cnsilver450600","cnsilver600750","cnsilver750")]/
+    rowSums(hpp_turb[,c("cnsilver150300","cnsilver300450","cnsilver450600","cnsilver600750","cnsilver750")])
+size_table_eel [is.na(size_table_eel)] <- 0.2 # some segments have no eel, here we can assume any repartition
+size_table_eel$turb_id <- hpp_turb$turb_id
+# size table sat, has two columns, all lines in Loire have zero in column S15, and 1 in column S18
+size_table_sat <-
+    data.frame("S15" = rep(1, nrow(hpp_turb)),
+        "S18" = rep(1, nrow(hpp_turb)))
+size_table_sat$turb_id <- hpp_turb$turb_id 
+
+hpp_turb <- hpp_turb |> inner_join (turb_rios_m@data|> select(idsegment, seaidsegment, emu)) 
+# size_table_sat est un tableau de la taille de hpp_turb (on passe les proportions 1 et 0)
+size_table_sat <-   size_table_sat |> inner_join(hpp_turb|> select(turb_id,emu), by = join_by(turb_id))
+
+
+size_table_sat[size_table_sat$emu=='FR_Loir',"S15"]<-0
+size_table_sat[size_table_sat$emu=='FR_Bret',"S18"]<-0
+size_table_sat <- size_table_sat |> select(-emu)
 
 res <- turb_rios_m@tablemortalityturbine[,c("id_original","hpp_name")]
+
+
+
+turb_rios_m <- turbine_mortality (turb_rios_m,					
+    size_table_eel= size_table_eel,
+    size_table_sat= size_table_sat,
+    middle_class_eel = c(0.285,0.363,0.523,0.666,0.840),
+    middle_class_sat = c(0.15,0.18),
+    .formulek= "Larinier_Travade_2002", #salmon formula
+    .formulef= "Tomanova_2023_QHL" #salmon formula
+)
+turb_rios_m@tablemortalityturbine
+
 for (i in 1:nrow(turb_rios_m@tablemortalityturbine)){
 res$msat[i] <- smolt_mortality_size(
   turb_rios_m@tablemortalityturbine$diameter_mc[i], 
@@ -1064,10 +1443,7 @@ hpp_turb <- left_join(turb_rios_m@tablehppdbeel,
 #  Step 1 calculate mortality in the turbines --------------
 
 # this one is just used to get the right number of lines.....
-turb_rios_m <- turbine_mortality (turb_rios_m,					
-		size_table_eel= matrix(1/3,nrow=nrow(hpp_turb),ncol=3),
-		middle_class_eel = c(0.50,0.70,0.90)	
-)
+
 
 
 # set the same value of reserved flow as in excel
@@ -1088,8 +1464,8 @@ turb_gave_m@tablemortalitydam[turb_gave_m@tablemortalitydam$op_id_pere==id_caste
 ```{r table_test_a_like, eval=FALSE, echo=FALSE, results='asis'}
 table_hpp <-
 		left_join(
-				turb_gave_m@tablehppdbeel %>% 
-						filter(is.na(op_op_id)) %>%
+				turb_gave_m@tablehppdbeel |> 
+						filter(is.na(op_op_id)) |>
 						select("op_id", "op_placename", "id_original",  "ob_id",   "po_obstruction_height", 
 								"po_downs_pb", "po_downs_water_depth", "date_last_update", "author_last_update", 
 								"comment_update", "mitigation_measure_no_id", 
@@ -1104,7 +1480,7 @@ table_hpp <-
 								"cnsilver450600", "cnsilver600750", "cnsilver750", "cnsilver", 
 								"code_hydro_station", "station_idsegment", "station_q50", "station_source_flow", "station_surfacebvm2", 
 								"idsegment_q50", "idsegment_source_flow", "idsegment_surfacebvm2"),
-				turb_gave_m@tablemortalitydam %>% select (
+				turb_gave_m@tablemortalitydam |> select (
 						c("op_id_pere", "mortality_eel", "mortality_smolt",
 								"q_equipment_dam", "prop_preserve",
 								"segment_q_1004_75", "segment_q_1004_90", "segment_q_1004_95", "segment_q_1004_975",
@@ -1124,22 +1500,22 @@ table_hpp <-
 
 (nr1 <- nrow(table_hpp)) # 243
 
-table_hpp1 <- table_hpp %>%
-		arrange(idsegment_q50) %>%
+table_hpp1 <- table_hpp |>
+		arrange(idsegment_q50) |>
 		select ("op_placename", "id_original","mort_rate","net_nb_killed", 
-				"potential_nb_killed") %>%
-		mutate(op_placename=iconv(op_placename, from = "UTF-8", to = "latin1"))%>%
+				"potential_nb_killed") |>
+		mutate(op_placename=iconv(op_placename, from = "UTF-8", to = "latin1"))|>
 		filter(!is.na(mort_rate)) 
 
-table_hpp1 %>%
-		kable(caption = "Test") %>%
-		kable_paper(full_width = F)  %>%		
+table_hpp1 |>
+		kable(caption = "Test") |>
+		kable_paper(full_width = F)  |>		
 		column_spec(3, color = "white",
 				background = spec_color(table_hpp1$mort_rate, end = 1)
-		) %>%
+		) |>
 		column_spec(4, color = "white",
 				background = spec_color(table_hpp1$potential_nb_killed, option= "E", end = 1)
-		) %>%
+		) |>
 		column_spec(5, color = "white",
 				background = spec_color(table_hpp1$potential_nb_killed, option= "E", end = 1)
 		)

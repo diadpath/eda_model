@@ -16,6 +16,6 @@ m_fn_delta <- function(pred,
     by = join_by(idsegment) ) |> 
     mutate(delta_density=density - density_actu,
               delta_pred_n = pred_n - pred_n_actu)
-  stopifnot(all(pred$delta_density>=0))
+  stopifnot(all(pred$delta_density >= 0))
   return(pred)
 }

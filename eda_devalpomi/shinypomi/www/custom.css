@@ -1,0 +1,42 @@
+/* Make the native DT row selection clearly visible, even on columns that
+   already carry an inline background color (styleColorBar in d_table.R) —
+   inline styles normally win over CSS classes, hence !important here.
+   Scoped to #tableau_mortalite_ouvrage so the specificity beats DT's own
+   bundled rules (otherwise, at equal specificity, whichever stylesheet
+   loads last wins).
+   DT + style="bootstrap" marks selected rows with class "active" (Bootstrap
+   convention), not "selected" (the plain DataTables style) — both are
+   covered here for robustness.
+   Same magenta as the map highlight (SELECTED_DAM_COLOR in server_deval1.R)
+   for visual consistency between table and map selection. */
+#tableau_mortalite_ouvrage table.dataTable tbody tr.active,
+#tableau_mortalite_ouvrage table.dataTable tbody tr.active td,
+#tableau_mortalite_ouvrage table.dataTable tbody tr.selected,
+#tableau_mortalite_ouvrage table.dataTable tbody tr.selected td {
+  background-color: #FF00FF !important;
+  color: #ffffff !important;
+}
+
+/* Same fix, softer magenta, for the "Scenarios" tab's ouvrage table
+   (SELECTED_DAM_SCENARIO_COLOR in server_mont2.R) and the "Situation
+   actuelle" tab's ranking table (rvdam_actu's highlight in server_mont1.R).
+   A lighter tint reads more calmly than the map marker's solid magenta, so
+   text stays dark here rather than white. */
+#tableau_ouvrage_select table.dataTable tbody tr.active,
+#tableau_ouvrage_select table.dataTable tbody tr.active td,
+#tableau_ouvrage_select table.dataTable tbody tr.selected,
+#tableau_ouvrage_select table.dataTable tbody tr.selected td,
+#tableau_ouvrage_rank table.dataTable tbody tr.active,
+#tableau_ouvrage_rank table.dataTable tbody tr.active td,
+#tableau_ouvrage_rank table.dataTable tbody tr.selected,
+#tableau_ouvrage_rank table.dataTable tbody tr.selected td {
+  background-color: rgba(255, 0, 255, 0.25) !important;
+  color: #3a003a !important;
+}
+
+/* Wider tooltips (customClass = "wide-tooltip"), for the explanations of the
+   devalpomi value boxes (#96) and of the repartition in the sidebar. The
+   Bootstrap default (200px) made these long texts very tall. */
+.wide-tooltip .tooltip-inner {
+  max-width: 350px;
+}

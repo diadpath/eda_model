@@ -35,14 +35,24 @@ d_mapview <- function(
     ldeval_layer,
     dark_mode = "light",
     ouvrages_potentiels = FALSE) {
-  # browser()
   mortouvrage_layer <- ldeval_layer$mortouvrage_layer
   bv_layer <- ldeval_layer$bv_layer
+  # feature.id = TRUE (below) uses rownames() as the marker click id in shiny
+  # (input$carte_mortalite_marker_click$id) — hpp_id is unique per row/marker.
+  # tibbles silently ignore rownames<- (deprecated), so drop the tbl classes
+  # first to get plain data.frame/sf row name behaviour.
+  class(mortouvrage_layer) <- setdiff(class(mortouvrage_layer), c("tbl_df", "tbl"))
+  rownames(mortouvrage_layer) <- mortouvrage_layer$hpp_id
   mortouvrage_layer <- mortouvrage_layer %>%
-    mutate(mode = recode(mode, calculated = "calcul", imputed = "moyenne", .default = NA_character_))
+    # "inputted" is the label produced by the current segment_mortality() (S4/BaseEdaRiosRiversegmentsDamTurb.R);
+    # "imputed" is kept for compatibility with shiny_deval_list.Rdata files built by older code versions.
+    # "unknown" (no value at all, not even imputed) stays NA on purpose: nothing to plot.
+    mutate(mode = recode(mode, calculated = "calcul", inputted = "moyenne", imputed = "moyenne", .default = NA_character_))
   mortouvrage_layer$mode <- as.factor(mortouvrage_layer$mode)
-  palnum <- colorNumeric("PuRd", domain = c(0, max(mortouvrage_layer$net_nb_killed, na.rm = TRUE)))
-  palnum2 <- colorNumeric("Reds", domain = c(0, max(mortouvrage_layer$net_nb_killed, na.rm = TRUE)))
+  mortouvrage_layer$`id_original (ouvrage pere)` <- mortouvrage_layer$id_original
+  mortouvrage_layer$`id_original (ouvrage fils)` <- mortouvrage_layer$hpp_id_original
+  # (palettes palnum and palnum2 removed, they were not used and failed on a basin
+  # without hydropower dam #96)
   # palf <- colorFactor("RdYlBu", domain=mortouvrage_layer$mode)
   # previewColors(colorFactor("RdYlBu", domain=mortouvrage_layer$mode), unique(mortouvrage_layer$mode))
   Encoding(mortouvrage_layer$hpp_name) <- "UTF-8"
@@ -75,16 +85,18 @@ d_mapview <- function(
         "light" = c("Esri.NatGeoWorldMap", "GeoportailFrance.orthos")
       ),
     zcol = "mort_rate_all"
-  ) +
-    mapview(mortouvrage_layer[mortouvrage_layer$mode == "calcul", ],
+  )
+  if (sum(mortouvrage_layer$mode == "calcul", na.rm = TRUE) > 0) {
+    m <- m + mapview(mortouvrage_layer[mortouvrage_layer$mode == "calcul", ],
       zcol = "net_nb_killed",
       color = "green",
       col.region = RColorBrewer::brewer.pal(9, "YlGn"),
       cex = "cex",
       legend = TRUE,
-      popup = popupTable(mortouvrage_layer,
+      popup = popupTable(mortouvrage_layer[mortouvrage_layer$mode == "calcul", ],
         zcol = c(
-          "hpp_id_original",
+          "id_original (ouvrage pere)",
+          "id_original (ouvrage fils)",
           "hpp_source",
           "op_placename",
           "mort_rate",
@@ -95,26 +107,30 @@ d_mapview <- function(
       layer.name = "Nb mort net (calcul)",
       feature.id = TRUE
     )
+  }
   if (ouvrages_potentiels) {
-    m <- m + mapview(mortouvrage_layer[mortouvrage_layer$mode == "moyenne", ],
-      zcol = "net_nb_killed",
-      color = "red",
-      col.region = RColorBrewer::brewer.pal(9, "PuRd"),
-      cex = "cex",
-      legend = TRUE,
-      popup = popupTable(mortouvrage_layer,
-        zcol = c(
-          "hpp_id_original",
-          "hpp_source",
-          "op_placename",
-          "mort_rate",
-          "net_nb_killed",
-          "potential_nb_killed"
-        )
-      ),
-      layer.name = "Nb mort net (interpoles)",
-      feature.id = TRUE
-    )
+    if (sum(mortouvrage_layer$mode == "moyenne", na.rm = TRUE) > 0) {
+      m <- m + mapview(mortouvrage_layer[mortouvrage_layer$mode == "moyenne", ],
+        zcol = "net_nb_killed",
+        color = "red",
+        col.region = RColorBrewer::brewer.pal(9, "PuRd"),
+        cex = "cex",
+        legend = TRUE,
+        popup = popupTable(mortouvrage_layer[mortouvrage_layer$mode == "moyenne", ],
+          zcol = c(
+            "id_original (ouvrage pere)",
+            "id_original (ouvrage fils)",
+            "hpp_source",
+            "op_placename",
+            "mort_rate",
+            "net_nb_killed",
+            "potential_nb_killed"
+          )
+        ),
+        layer.name = "Nb mort net (interpoles)",
+        feature.id = TRUE
+      )
+    }
   }
   return(m)
   options(warn = 0)

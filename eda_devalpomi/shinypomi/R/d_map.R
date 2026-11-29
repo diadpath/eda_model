@@ -36,7 +36,7 @@
 #    migration.,
 #    model_missing.)
 
-m_map <- function(
+d_map <- function(
     ldeval_layer,
     dark_mode = "light"
 ){
@@ -45,10 +45,10 @@ m_map <- function(
 #      repartition.=repartition,
 #      migration.=migration,
 #      model_missing.=model_missing)	
-  #browser()
 	mortouvrage_layer <- ldeval_layer$mortouvrage_layer 
 	bv_layer <- ldeval_layer$bv_layer	
-  mortouvrage_layer <- mortouvrage_layer %>% mutate(mode=recode(mode,calculated = "calcul", imputed = "moyenne", .default = NA_character_)) 
+  mortouvrage_layer <- mortouvrage_layer %>% mutate(mode=recode(mode,calculated = "calcul", 
+                                                                inputted = "moyenne", .default = NA_character_)) 
   mortouvrage_layer$mode <- as.factor(mortouvrage_layer$mode)
   palnum <- colorNumeric("viridis", domain = bv_layer$taux_mortalite) # TODO check colors dark and light mode
 	palf <- colorFactor("RdYlBu", domain=mortouvrage_layer$mode) 

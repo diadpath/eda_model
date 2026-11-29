@@ -20,7 +20,7 @@ if (!grepl("report_loire", getwd())) {
   } else {
     setwd("C:/workspace/eda_model/eda2.3/report/report_loire/")
   } 
-  
+
 }
 
 
@@ -113,13 +113,21 @@ source(file.path(rel_path,"S4/BaseEdaRiosRiversegmentsDbeelSilver.R"))
 source(file.path(rel_path,"S4/BaseEdaRiosRiversegmentsDamTurb.R"))
 knitr::opts_chunk$set(echo = FALSE)
 require(knitr)
-
+opts_knit$set(base.dir="C:/workspace/eda_model/eda2.3/report/report_loire/images/",
+              root.dir="C:/workspace/eda_model/eda2.3/report/report_loire/")
 opts_knit$set(eval=FALSE, message=FALSE, warnings=FALSE, error=FALSE)
 # this will cause R to stop on errors
 # include = FALSE nothing will be produced from chunks
 # warnings= FALSE, all warnings will be printed in the console instead of the output document
 
-rivernetwork <- "france"#montepomi"
+
+obj <- ls(all=TRUE)
+obj <- obj[!obj%in%c("passworddistant","passwordlocal")]
+getUsername <- function(){
+	name <- Sys.info()[["user"]]
+	return(name)
+}
+rivernetwork <- "montepomi"
 
 #citation("sqldf")
 #citation("RPostgreSQL")
@@ -137,32 +145,31 @@ library(DBI)
 library(yaml)
 server <- "localhost" # sinon "distant"
 
-# you require a credential.yml
-library(yaml)
+server <- "distant"# sinon "localhost" 
 
-cred=read_yaml(str_c(rel_path,"/credentials.yml"))
 if (server == "localhost"){
   options(list(eda.dbname= "eda2.3",
           eda.host= "localhost",
-          eda.password= cred$passwordlocal,
-          eda.user= cred$userlocal,
+          eda.password= passwordlocal,
+          eda.user= userlocal,
           eda.port= 5432))
-  options(sqldf.RPostgreSQL.user = cred$userlocal, 
-      sqldf.RPostgreSQL.password = cred$passwordlocal,
+  options(sqldf.RPostgreSQL.user = "postgres", 
+      sqldf.RPostgreSQL.password = passwordlocal,
       sqldf.RPostgreSQL.dbname = "eda2.3",
       sqldf.RPostgreSQL.host = "localhost",#  1.100.1.6
       sqldf.RPostgreSQL.port = 5432)
   
 } else {
+  if (!exists("mainpass")) stop("mainpass must be provided, configure R at startup")
   options(eda.dbname= "eda2.3",
-      eda.host= cred$hostdistant,
-      eda.password= cred$passworddistant,
-      eda.user= cred$userdistant,
+      eda.host= decrypt_string(hostdistant, mainpass),
+      eda.password= decrypt_string(passworddistant, mainpass),
+      eda.user= decrypt_string(userdistant, mainpass),
       eda.port= 5432 )
-  options(sqldf.RPostgreSQL.user = cred$userdistant, 
-      sqldf.RPostgreSQL.password =  cred$passworddistant,
+  options(sqldf.RPostgreSQL.user = decrypt_string(userdistant, mainpass), 
+      sqldf.RPostgreSQL.password =  decrypt_string(passworddistant, mainpass),
       sqldf.RPostgreSQL.dbname = "eda2.3",
-      sqldf.RPostgreSQL.host = cred$hostdistant,#  1.100.1.6
+      sqldf.RPostgreSQL.host = decrypt_string(hostdistant, mainpass),#  1.100.1.6
       sqldf.RPostgreSQL.port = 5432)
 }
 
@@ -182,13 +189,35 @@ con <- dbConnect(Postgres(),
 #baseODBCdbeel[1] <- "dbeel"
 #baseODBCrht[1] <- "eda2rht"
 
+# Attention il faut crÃ¯Â¿Â½er les rÃ¯Â¿Â½pertoires
+options(warn =  0)
+
+sanitizeLatexS <- function(str) {
+	gsub('([#$%&~_\\^\\\\{}])', '\\\\\\\\\\1', str, perl = TRUE);
+}
+# la fonction sn utilise maintenant le package siunitx
+# ajouter \usepackage{siunitx}
+#\sisetup{
+#round-mode = places, % nombre de decimales apres la virgule
+#round-precision = 3
+#}%
+# Dans le preambule
+num <- function(x,round_precision =  NULL)
+{
+	if (is.null(round_precision)) {
+		return(sprintf("\\num{%s}", x))
+	} else {
+		return(sprintf("\\num[round-precision=%s]{%s}",round_precision+1, x))
+	}
+}
+wd <- getwd()
 # choix de la version a charger
-rapport <- "2023"#2020" #"2012" "2015" "2009" donnÃ¯Â¿Â½es cÃ¯Â¿Â½line 
-sector <- "france"#loire"
+rapport <- "2020" #"2012" "2015" "2009" donnÃ¯Â¿Â½es cÃ¯Â¿Â½line 
+sector <- "loire"
 open_in_excel <- function(some_df){
-  tFile <- paste("C:/temp/",gsub("\\\\","",tempfile(fileext =  paste0(substitute(some_df), ".csv"),tmpdir =  "")),sep =  "")
-  write.table(some_df, tFile, row.names = F, sep = ";", quote = F)
-  system(paste('open -a \"/ProgramData/Microsoft/Windows/Start Menu/Programs/Microsoft Office/Microsoft Excel 2010\"', tFile))
+	tFile <- paste("C:/temp/",gsub("\\\\","",tempfile(fileext =  paste0(substitute(some_df), ".csv"),tmpdir =  "")),sep =  "")
+	write.table(some_df, tFile, row.names = F, sep = ";", quote = F)
+	system(paste('open -a \"/ProgramData/Microsoft/Windows/Start Menu/Programs/Microsoft Office/Microsoft Excel 2010\"', tFile))
 }
 # vvv <- list()
 # save(vvv, file=paste0(ddatawd,"vvv.Rdata"))
@@ -204,6 +233,7 @@ greensudo <- "#95C300"
 load(file=paste0(ddatawd,"vvv.Rdata"))
 
 
+
 ```
 
 
@@ -215,29 +245,29 @@ rios <- new("BaseEdaRios",
 		table = "rn", 
 		prkey = "idsegment", 
 		zonegeo = "France",
-		emu=c("FR_Loir"))
+		emu=c("FR_Loir","FR_Bret"))
 
 # the following query will take at least 3 minutes for france... Be patient...
 # the geometries of the riversegments are not imported in R.
 rios <- loaddb_all(rios) #2.4 minutes
-nrow(rios@data) # 27728 
+nrow(rios@data) # 27728 => 34196
 sum(duplicated(rios@data$idsegment)) # 0
 #saving rios to have all the segments from the rios
-save(rios,file = paste(ddatawd,"rios_loire.RData",sep = ""))
+save(rios,file = paste(ddatawd,"rios_loire_bre.RData",sep = ""))
 
 ```
 
-## Chargement des donn�es
+## Chargement des données
 
 
 
 ```{r main_rios_loire_dbeel, echo=FALSE, eval=FALSE}
 
-load(file = paste(ddatawd,"rios_loire.RData",sep = "")) #rios_loire
+load(file = paste(ddatawd,"rios_loire_bre.RData",sep = "")) #rios_loire
 # see eda_dbeel/eda2.3/sql/join_loire_rn.sql
-
-# loading electrofishing results ------------------------------------
-
+#-----------------------------------------
+# loading electrofishing results
+#-----------------------------------------------
 # Attention don't launch with two countries
 dbeel <- new("BaseEdaRiosRiversegmentsDbeel",
 		baseODBC = "baseODBCrios",
@@ -246,25 +276,50 @@ dbeel <- new("BaseEdaRiosRiversegmentsDbeel",
 		prkey = "idsegments",
 		zonegeo = c("France"), 
 		joinschema = "france",
-		jointable = "join_loire_rn",
+		jointable = "join_loirebretagne_rn",
 		traveled_segments = vector(),
 		dataprovider = as.character(NULL), 
 		prkeystation = "op_id", # name of the primary key in the original station table (i.e. the daughter table namesourcedatadbeel)
-		viewoperation = "dbeel.view_electrofishing_loire",
-		viewsize = "sudoang.view_electrofishing_size")
-# TODO load size data, query is OK but takes too long, do a filtering 
+		viewoperation = "dbeel.view_electrofishing_loirebretagne",
+		viewsize = "loire.view_electrofishing_size")
 #vvv$survey <- list()
 vvv$survey$loire <- list()
-system.time(dbeel <- loaddb(dbeel))#32s
-#data from the view electrofishing loaded: 28465  lines --> 7615 chez Marion (avant d'avoir relancer les script import_aspe.R)
+system.time(dbeel <- loaddb(dbeel))
+#---------------------------------------------------------
+#data from the view electrofishing loaded: 41692 lines
+#data from the view electrofishing size loaded: 41692 lines
+#data from the station river projection  loaded: 11812 lines
+#no loading of the riversegment for this class, insert them manually: 0 lines
+#utilisateur     système      écoulé 
+#0.86        0.17       81.45 
+#--------------------------------------------------------
+# from Loire Only
+#data from the view electrofishing loaded: 8441 lines
 #data from the view electrofishing size loaded: 36972 lines (TODO A MODIFIER)
-#data from the station river projection  loaded: 7191 lines --> 7085 chez Marion
+#data from the station river projection  loaded: 7191 lines
+#------------------------------------------
 table(dbeel@datadbeel$ob_dp_name)
+#Barbara Gérard         Cyril Lombardot            David Maffre 
+#183                     468                      83 
+#EPTB Vilaine  Fédération de pêche 22  Fédération de pêche 29 
+#331                     209                     161 
+#Fédération de pêche 35  Fédération de pêche 37  Fédération de pêche 44 
+#213                     144                      12 
+#Fédération de pêche 56 François-Xavier Ripoche        Laurent Delliaux 
+#237                      26                       2 
+#Logrami         Mélanie Hilaire                  OFB_22 
+#826                     554                      30 
+#Pascal Irz                   PNRMP 
+#38050                     163 
 table(dbeel@datadbeel$op_gis_layername)
-dbeel@datadbeel$ob_dp_name[dbeel@datadbeel$ob_dp_name=="F�d�ration de p�che 80"] <- "F�d�ration de p�che 37"
+#ASPE fdloire     RSA 
+#38050    1460    2182 
+dbeel@datadbeel$ob_dp_name[dbeel@datadbeel$ob_dp_name=="Fédération de pêche 80"] <- "Fédération de pêche 37"
+(vvv$survey$loire$nb_station <- length(unique(dbeel@datajoindbeel$op_id))) # 7191 => 11812
+(vvv$survey$loire$nb_ope <- length(unique(dbeel@datadbeel$ob_id)))  # 7615 (different operations)# 41674
+# there should be one line per operations but see ticket #13 eda_dbeel
+stopifnot(!any(duplicated(dbeel@datadbeel$ob_id))) # unique(dbeel@datadbeel$ob_id[duplicated(dbeel@datadbeel$ob_id)])
 
-# there should be one line per operations
-stopifnot(!any(duplicated(dbeel@datadbeel$ob_id)))
 # Inserting data for riversegments manually
 dbeel@data <- rios@data
 #colnames(dbeel@datadbeel)
@@ -274,84 +329,18 @@ dbeel@data <- rios@data
 # could have used Hmisc::imput(loire$ef_wetted_area,random)
 dbeel@datadbeel$ef_wetted_area[dbeel@datadbeel$ef_wetted_area > 3000 & !is.na(dbeel@datadbeel$ef_wetted_area)] <- NA
 dbeel@datadbeel$ef_wetted_area[dbeel@datadbeel$ef_wetted_area < 20 & !is.na(dbeel@datadbeel$ef_wetted_area)] <- NA
-dbeel@datadbeel$ef_wetted_area <- Hmisc::impute(dbeel@datadbeel$ef_wetted_area, mean) # 1433 values imputed to  735.4569 
+dbeel@datadbeel$ef_wetted_area <- Hmisc::impute(dbeel@datadbeel$ef_wetted_area, mean) # 30890 values imputed to  634.9228 
 summary(dbeel@datadbeel$ef_wetted_area) # 18% values imputed 18/12 imputed to 735 
 table(dbeel@datadbeel$ob_dp_name)
-
-datadbeel <- dbeel@datadbeel
-datadbeel <- datadbeel[!is.na(datadbeel$ob_starting_date),]
-nrow(datadbeel) # 8559
-#View(datadbeel)
-(vvv$survey$loire$nb_station <- length(unique(datadbeel$op_id))) # 2225
-(vvv$survey$loire$nb_ope <- length(unique(datadbeel$ob_id)))  # # 8559 (different operations)
-
-# cas o�  total_number  = NULL and fish p1>0
- # datadbeel %>% filter(is.na(totalnumber) & nbp1>=0 & op_gis_layername!='fdloire' ) 0
-datadbeel %>% filter(is.na(totalnumber) & nbp1>=0 ) 
-# fede 44 effectifs nuls alors qu'il y a des poissons au premier passage
-datadbeel[is.na(datadbeel$totalnumber) & datadbeel$nbp1>=0 & !is.na(datadbeel$nbp1),"totalnumber"] <- 0
-# fede 44 on a des effectifs mais ils ne sont pas rapport�s au premier passage
-datadbeel[!is.na(datadbeel$totalnumber) & is.na(datadbeel$nbp1) & datadbeel$ef_nbpas==1 ,"nbp1"] <- 
-  datadbeel[!is.na(datadbeel$totalnumber) & is.na(datadbeel$nbp1) & datadbeel$ef_nbpas==1 ,"totalnumber"]
-datadbeel[
-  !is.na(datadbeel$ef_fished_length) & 
-  !is.na(datadbeel$ef_fished_width) &   
-  is.na(datadbeel$totalnumber) &
-  is.na(datadbeel$nbp1) &
-  datadbeel$ef_nbpas==1 ,c("nbp1","totalnumber")] <- c(0,0)
-datadbeel[
-  !is.na(datadbeel$ef_fished_length) & 
-  !is.na(datadbeel$ef_fished_width) &   
-  is.na(datadbeel$totalnumber) &
-  is.na(datadbeel$nbp1) &
-  is.na(datadbeel$nbp2) &  
-  datadbeel$ef_nbpas==2 ,c("nbp2","nbp1","totalnumber")] <- c(0,0,0)
-sum (is.na(datadbeel$ef_fished_length) & 
-  is.na(datadbeel$ef_fished_width) &   
-  is.na(datadbeel$totalnumber) &
-  is.na(datadbeel$nbp1) &
-  is.na(datadbeel$nbp2))  # 24 
- 
-datadbeel <- datadbeel[
-  !(is.na(datadbeel$ef_fished_length) & 
-  is.na(datadbeel$ef_fished_width) &   
-  is.na(datadbeel$totalnumber) &
-  is.na(datadbeel$nbp1) &
-  is.na(datadbeel$nbp2))   
-  ,] 
-
- sum( is.na(datadbeel$totalnumber) )#18
-  View( datadbeel[is.na(datadbeel$totalnumber),])
-# p�che de barbara sans soit longueur soit largeur sans effectifs
-datadbeel <- datadbeel[
-  !(
-  is.na(datadbeel$totalnumber) 
-  )   
-  ,] 
-#View(datadbeel[
-#  datadbeel$totalnumber !=rowSums(datadbeel[,c("nbp1","nbp2","nbp3")], na.rm=TRUE) ,] )
-# On d�gage les RSA a probl�mes du PNRMP
-sum(datadbeel$totalnumber !=rowSums(datadbeel[,c("nbp1","nbp2","nbp3")], na.rm=TRUE)&
-            datadbeel$ob_dp_name=='PNRMP') #20
-datadbeel<- datadbeel[!(datadbeel$totalnumber !=rowSums(datadbeel[,c("nbp1","nbp2","nbp3")], na.rm=TRUE)&
-            datadbeel$ob_dp_name=='PNRMP'),] 
-# on corrige sur fdloire
- datadbeel[datadbeel$totalnumber !=rowSums(datadbeel[,c("nbp1","nbp2","nbp3")], na.rm=TRUE),"totalnumber"] <-
-rowSums(datadbeel[datadbeel$totalnumber !=rowSums(datadbeel[,c("nbp1","nbp2","nbp3")], na.rm=TRUE),c("nbp1","nbp2","nbp3")],na.rm=TRUE)
-# TODO attention PNRPMP les nombres mesur�s ne correspondent pas, il y a un pb de correspondance operation lots.
-dbeel@datadbeel <-  datadbeel 
-(vvv$survey$loire$nb_station <- length(unique(datadbeel$op_id))) # 2205
-(vvv$survey$loire$nb_ope <- length(unique(datadbeel$ob_id)))  # # 8497 (different operations)
 dbeel <- calculatedensities(dbeel,vvv = vvv) # fill slot datadbeel
 # vvv will have been updated, with the model for efficiency
 
 # Merging the data from the station river projection with the river segment
-dbeel@datajoindbeel <- merge(dbeel@datajoindbeel, dbeel@data, by = "idsegment") # 7191
+dbeel@datajoindbeel <- merge(dbeel@datajoindbeel, dbeel@data, by = "idsegment") 
 
 # Merging the operations with the station projected on rivers
 #colnames(dbeel@datajoindbeel)[colnames(dbeel@datajoindbeel) =="st_id"] <- "op_id" # observation places
-
-nrow(dbeel@datadbeel)
+nrow(dbeel@datadbeel)# 41692
 dbeel@datadbeel <- merge(dbeel@datajoindbeel, dbeel@datadbeel, by = "op_id")
 join_ob_op <- dbeel@datadbeel[,c("op_id",
 				tidyselect::vars_select(names(dbeel@datadbeel), tidyselect::contains("ob")),
@@ -362,9 +351,9 @@ join_ob_op <- dbeel@datadbeel[,c("op_id",
 # Merging the SIZE view with the stations and operations
 dbeel@datadbeelsize <- merge(join_ob_op,  dbeel@datadbeelsize, by = "ob_id")				
 dbeel@datadbeelsize <- merge(dbeel@datajoindbeel,dbeel@datadbeelsize, by = "op_id") 
-(vvv$survey$loire$nb_station_projected <- length(unique(dbeel@datadbeel$op_id))) 			# 2205 (view including electrofishing) 
+(vvv$survey$loire$nb_station_projected <- length(unique(dbeel@datadbeel$op_id))) 			# 10809
 (vvv$survey$loire$nb_station_size_projected <- length(unique(dbeel@datadbeelsize$op_id))) 	# 0  
-(vvv$survey$loire$nb_op_size_projected <- length(unique(dbeel@datadbeelsize$ob_id))) 		# 0  
+(vvv$survey$loire$nb_op_size_projected <- length(unique(dbeel@datadbeelsize$ob_id))) 		# 41674  
 
 # Merging the silvering view with the stations and operations
 # dbeel@datadbeelsilver <- merge(subset(join_ob_op, select = c(-op_id, -ob_starting_date)), 
@@ -382,21 +371,24 @@ if (any(duplicated(dbeel@datadbeel$ob_id))) stop("There should be just one line 
 ers_full_loire <- dbeel@datadbeel
 ers_full_loire$country <- 'FR'
 ers_full_loire_size <- dbeel@datadbeelsize
-#ers_full_loire_size$country <- 'FR'
+ers_full_loire_size$country <- 'FR'
 #ers_full_loire_silver <- dbeel@datadbeelsilver
 #ers_full_loire_silver$country <- 'FR'
 
-# dbExecute(con, "DROP TABLE IF EXISTS loire.ers_full_loire")
-# dbExecute(con, "CREATE TABLE loire.ers_full_loire as select * from ers_full_loire")
-# dbExecute(con, "SELECT AddGeometryColumn ('loire','ers_full_loire','geom',3035,'POINT',2, false);
-# UPDATE loire.ers_full_loire set geom=dbeel_station.the_geom FROM
-# 				loire.dbeel_station   WHERE dbeel_station.op_id=uuid(ers_full_loire.op_id);")
-# dbExecute(con, 'ALTER TABLE loire.ers_full_loire ALTER COLUMN "densCS" type numeric USING "densCS"::numeric;')
-(vvv$survey$loire$nb_op_projected <- nrow(ers_full_loire)) # 8497
+
+
+dbWriteTable(con,Id(schema="loire", table="ers_full_loire"),ers_full_loire,overwrite=TRUE)
+# run this only once, we have use overwrite, the table will be created
+dbExecute(con, "SELECT AddGeometryColumn ('loire','ers_full_loire','geom',3035,'POINT',2, false);")
+dbExecute(con,"UPDATE loire.ers_full_loire set geom=dbeel_station.the_geom FROM
+ 				loire.dbeel_station   WHERE dbeel_station.op_id=uuid(ers_full_loire.op_id);")
+
+(vvv$survey$loire$nb_op_projected <-nrow(ers_full_loire)) # 41692
 #ers_full <- chnames(ers_full,"op_id","st_id")
 vvv$densities$loire$glm <-NULL #(otherwise too big)
 save(vvv, file = str_c(ddatawd, "vvv.Rdata"))
 save(ers_full_loire,file = paste(ddatawd, "/ers_full_loire.RData", sep=""))
+#load(file = paste(ddatawd, "/ers_full_loire.RData", sep=""))
 save(ers_full_loire_size, file = paste(ddatawd, "/ers_full_loire_size.RData", sep=""))
 # save(ers_full_loire_silver, file = paste(ddatawd, "/ers_full_loire_silver_loire.RData", sep=""))
 
@@ -406,1285 +398,3 @@ save(ers_full_loire_size, file = paste(ddatawd, "/ers_full_loire_size.RData", se
  Le nombre de stations est `r vvv$survey$loire$nb_station`. Le nombre d'op�rations `r vvv$survey$loire$nb_ope` et le nombre d'op�rations projet�es sur le reseau `r vvv$survey$loire$nb_op_projected` 
  
  
-```{r data_integration, eval=FALSE, echo=FALSE}
-load(file = paste0(ddatawd, "ers_full_loire.RData"))
-
-
-
-# Dam data integration
-
-# this part has been calculated in dam.Rmd and analyseRiosDams
-# before running this think on updating dbeel_view_obstruction.sql and 
-# re-running both script Dams.Rmd and DamsSPPT.Rmd
-
-load(file=str_c(ddatawd,"dam_rios_frsppt_data.Rdata")) 
-dam_rios_loire_data <- dam_rios_frsppt_data
-# there is still the old column from the database named cumnbdam.x  ... remove it....
-dam_rios_loire_data <- dam_rios_loire_data %>% rename(cumnbdamso=cumnbdam.y) # 512714 # nb dams without bridge
-dam_rios_loire_data <- dam_rios_loire_data[,-grep(".x",colnames(dam_rios_loire_data))]
-columns <- c(tidyselect::vars_select(colnames(dam_rios_loire_data),starts_with("cs_height")),
-		tidyselect::vars_select(colnames(dam_rios_loire_data),starts_with("cum")),
-		"idsegment")
-
-datadam <- dam_rios_loire_data[,columns]
-
-
-
-# Assign a country
-ers_full_loire$country <- 'FR'
-ers_full <- ers_full_loire
-
-
-
-
-
-
-# SPPT Table
-
-loire0 <- data.frame(altitudem = ers_full$altitudem,
-		basin = ers_full$basin,
-		codesea = ers_full$codesea,
-		country = ers_full$country,
-		densCS = ers_full$densCS,
-		distanceseam = ers_full$distanceseam,
-		distancesourcem = ers_full$distancesourcem,
-		ef_electrofishing_mean = ers_full$ef_electrofishing_mean,
-		ef_fished_length = ers_full$ef_fished_length,
-		ef_fished_width = ers_full$ef_fished_width,
-		ef_fishingmethod = ers_full$ef_fishingmethod,
-		ef_nbpas = ers_full$ef_nbpas,
-		ef_wetted_area = ers_full$ef_wetted_area,
-		emu = ers_full$emu,
-		idsegment = ers_full$idsegment,
-		isendoreic = ers_full$isendoreic,
-		issea = ers_full$issea,
-		lengthm = ers_full$lengthm,
-		lengthriverm = ers_full$lengthriverm,
-		medianflowm3ps = ers_full$medianflowm3ps,
-		name = ers_full$name,
-		nb_size_measured = ers_full$nb_size_measured,
-		nbp1 = ers_full$nbp1,
-		nbp2 = ers_full$nbp2,
-		nbp3 = ers_full$nbp3,
-		NCS = ers_full$NCS,
-		efficiency = ers_full$p,
-		nextdownidsegment = ers_full$nextdownidsegment,
-		data_provider = ers_full$data_provider,
-		ob_id = ers_full$ob_id,
-		ob_starting_date = ers_full$ob_starting_date,
-		op_id = ers_full$op_id,
-		riverwidthm = ers_full$riverwidthm,
-		shreeve = ers_full$shreeve,
-		strahler = ers_full$strahler,
-		surfacebvm2 = ers_full$surfacebvm2,
-		surfaceunitbvm2 = ers_full$surfaceunitbvm2,
-		temperature = ers_full$temperature,
-		temperaturejan = ers_full$temperaturejan,
-		temperaturejul = ers_full$temperaturejul,
-		totalnumber = ers_full$totalnumber,
-		wettedsurfacem2 = ers_full$wettedsurfacem2,
-		wettedsurfaceotherm2 = ers_full$wettedsurfacem2,
-		seaidsegment= ers_full$seaidsegment,
-		area_sudo = ers_full$area_sudo,
-		dist_from_gibraltar_km = ers_full$dist_from_gibraltar_km,
-		cumwettedsurfacekm2 = ers_full$cumwettedsurfacekm2,
-		cumwettedsurfaceotherkm2 = ers_full$cumwettedsurfaceotherkm2,
-		cumwettedsurfacebothkm2 = ers_full$cumwettedsurfacebothkm2,
-		downstreamwettedsurface = ers_full$downstreamwettedsurface,
-		downstdrainagewettedsurface = ers_full$downstdrainagewettedsurface,
-		downstdrainagewettedsurfaceother = ers_full$downstdrainagewettedsurfaceother,
-		downstdrainagewettedsurfaceboth = ers_full$downstdrainagewettedsurfaceboth,
-		hydraulicdensityperm2 = ers_full$hydraulicdensityperm2,
-		drainage_density_perm = ers_full$drainage_density_perm,				
-		stringsAsFactors = FALSE
-)
-
-# Densities in France are computed as densities per m2, they were in n .100m-2 in
-# EDA 2018 (2.2.1) as they were transformed later to that level. Now we keep everything in eel.m-2
-
-
-nrow(loire0) #8441
-
-loire <- inner_join(loire0,datadam,by='idsegment')
-nrow(loire) #8441
-rm(loire0)
-
-
-
-## Delete lines with cumheightdam>2*altitudem
-
-which(loire$cumheightdam>=2*loire$altitudem) #  M   0 C
-# 106 rows
-# TODO check this
-
-nrinit <- nrow(loire)
-vvv$data_selection <- list()
-vvv$data_selection$nrinit <- nrow(loire)
-# Correction of electrofishing width and densities ----------------------------------------------
-(row_select <- which(loire$densCS>3)) # 0
-
-
-
-nrow(loire[loire$ef_wetted_area<20& !is.na(loire$ef_wetted_area),]) 					# 0 
-nrow(loire[loire$ef_wetted_area>3000& !is.na(loire$ef_wetted_area),]) 				# 0 
-
-# some length are too short but there is a clear inversion with width.
-row_delete <- which(loire$ef_fished_length<=10& !is.na(loire$ef_fished_length) & loire$ef_wetted_area<100) #0
-vvv$data_selection$remove_length_and_surface_too_small <- table(loire[row_delete,"country"])
-#0
-#loire <- loire[-row_delete,] 
-
-## Delete line with DensityCS>2 and altitudem>500
-#(row_delete <- which(loire$altitudem>500 & loire$densCS>2)) #0
-#loire <- loire[-row_delete,]
-## Delete lines densityCS>0.05 and cumheightdam>250
-## we keep those to check the residuals
-
-#row_delete2 <- which(loire$cumheightdam>250 & loire$densCS>0.05) # no data
-#loire <- loire[-row_delete2,]
-
-## Delete lines densityCS>0 and cumheightdam>900 and altitudem>900
-
-(row_delete3 <- which(loire$distanceseam>900000 & loire$altitudem>900 & loire$densCS>0)) #0
-#loire <- loire[-row_delete3,] 
-#-- after analysis
-(nrend <- nrow(loire)) # 48835 C; 48811M 48703 MC 18/12
-cat (paste("nb row removed",nrinit-nrend,"\n")) # nb row removed 69; 
-
-
-table(loire$emu)
-
-
-# Transform some data to be used in the model
-loire$year = as.numeric(strftime(loire$ob_starting_date, format = "%Y"))
-loire$month = as.numeric(strftime(loire$ob_starting_date, format = "%m"))
-loire$distanceseakm = round(loire$distanceseam/1000)
-loire$altitudem = round(loire$altitudem)
-loire$surfacebvkm2 = round(loire$surfacebvm2/1E6)
-#vire deux endoreiques
-loire <- loire[!is.na(loire$distanceseakm),]
-loire[is.na(loire$codesea),"codesea"] <- "A" # checked this is in the bidassoa
-
-loire$dist_from_gibraltar_km <- round(as.numeric(loire$dist_from_gibraltar_km))
-sum(loire$year>2020, na.rm=TRUE) # 0; 0M
-
-
-# MISSING DATA DOWNSTREAM FROM BASINS ------------------------------
-
-damcol <-c("cumnbdamso",          
-		"cs_height_10_n","cs_height_08_n","cs_height_12_n","cs_height_15_n","cumnbdamp","cs_height_10_p",       
-		"cs_height_08_p", "cs_height_12_p",  "cs_height_15_p", "cs_height_10_pp", "cs_height_08_pp",  "cs_height_12_pp",      
-		"cs_height_15_pp", "cs_height_10_pps", "cs_height_08_pps", "cs_height_12_pps", "cs_height_15_pps",
-		"cs_height_10_pass0", "cs_height_10_pass1","cs_height_10_score0",
-		"cs_height_10_ppass0", "cs_height_10_ppass1","cs_height_10_pscore0",
-		"cs_height_10_pscore1")
-# here need to pass variables one by one...
-for (i in 1:length(damcol)){
-	loire[is.na(loire[, damcol[i]])& loire$distanceseakm < 500 , damcol[i]] <- 0
-}
-
-
-# VARIABLE TRUNCATION,  TO BE CHANGED ALSO BEFORE PREDICTING ----------------------
-
-loire$altitudem. = loire$altitudem
-loire$altitudem.[loire$altitudem.>800 ] <- 800
-loire$laltitudem. = log(loire$altitudem+1)
-loire$laltitudem.[is.infinite(loire$laltitudem.)] <-0
-
-loire$distanceseakm.<-loire$distanceseakm
-loire$distanceseakm.[loire$distanceseakm.>500 ] <- 500
-loire$lriverwidthm.<-log(loire$riverwidthm)
-loire$lriverwidthm.[is.infinite(loire$lriverwidthm.)]<-0
-
-loire$lcs_height_10_n. <- log(loire$cs_height_10_n+1)
-#hist(loire$cs_height_10_n,50)
-#hist(loire$cs_height_10_p,50) # not really a difference
-loire$cs_height_10_n.<-loire$cs_height_10_n
-loire$cs_height_10_p.<-loire$cs_height_10_p
-loire$cs_height_10_n.[loire$cs_height_10_n.>200] <- 200
-loire$cs_height_10_p.[loire$cs_height_10_p.>200] <- 200
-#hist(loire$cs_height_12_n,50)
-loire$cs_height_12_n.<-loire$cs_height_12_n
-loire$cs_height_12_p.<-loire$cs_height_12_p
-loire$cs_height_12_p.[loire$cs_height_12_p.>500] <- 500
-loire$cs_height_12_n.[loire$cs_height_12_n.>500] <- 500
-#hist(loire$cs_height_15_n,50)
-loire$cs_height_15_n.<-loire$cs_height_15_n
-loire$cs_height_15_p.<-loire$cs_height_15_p
-loire$cs_height_15_n.[loire$cs_height_15_n.>800] <- 800
-loire$cs_height_15_p.[loire$cs_height_15_p.>800] <- 800
-#hist(loire$cs_height_08_n,50)
-loire$cs_height_08_n.<-loire$cs_height_08_n
-loire$cs_height_08_p.<-loire$cs_height_08_p
-loire$cs_height_08_n.[loire$cs_height_08_n.>300] <- 300
-loire$cs_height_08_p.[loire$cs_height_08_p.>300] <- 300
-# two duplicates at the frontier
-sum(duplicated(loire$ob_id)) # four lines in FRANCE meuse 'FR503631'
-loire<-loire[!duplicated(loire$ob_id),] # 4 duplicates # C 48764
-
-
-# Transport --------------------------------------
-
-
-
-
-# con has been set init
-transport <- DBI::dbGetQuery(con, "select idsegment, sector, year from dbeel_rivers.transport")
-loire$transport <- "unknown"
-loire$transport[loire$idsegment %in% transport$idsegment] <- "sure_from_table"
-
-
-loire$transport[loire$cs_height_10_p>150 & !is.na(loire$cs_height_10_p) & 
-				loire$densCS>0 & !is.na(loire$densCS) & loire$transport=="unknown"]<-"possible"
-loire$transport[loire$cs_height_10_p>300  &
-				!is.na(loire$cs_height_10_p) & 
-				loire$densCS>0 & loire$transport=="unknown"]<-"sure_>300mdamheight"
-# Integrate transport location for model
-
-loire <- left_join(loire,transport[,c("idsegment", "sector")],by="idsegment")
-
-
-
-# Topology ------------------------------------
-
-# changes integrated in sql code
-#summary(loire$cumwettedsurfacekm2)
-#hist(loire$cumwettedsurfacekm2)
-# surface of water downstream from the segment in the river (length * width)
-loire$cumwettedsurfacekm2. <- loire$cumwettedsurfacekm2
-loire$cumwettedsurfacekm2.[loire$cumwettedsurfacekm2.<0]<-0
-loire$cumwettedsurfacekm2.[loire$cumwettedsurfacekm2.>15] <- 15
-
-# surface of waterbodies downstream from the segment (lakes and ....)
-#summary(loire$cumwettedsurfaceotherkm2)
-#hist(loire$cumwettedsurfaceotherkm2)
-loire$cumwettedsurfaceotherkm2. <- loire$cumwettedsurfaceotherkm2
-loire$cumwettedsurfaceotherkm2.[loire$cumwettedsurfaceotherkm2.>200] <- 200
-
-# surface of waterbodies + surface stream
-#summary(loire$cumwettedsurfacebothkm2)
-#hist(loire$cumwettedsurfacebothkm2)
-loire$cumwettedsurfacebothkm2. <- loire$cumwettedsurfacebothkm2
-loire$cumwettedsurfacebothkm2.[loire$cumwettedsurfacebothkm2.>215] <- 215
-
-
-
-# 
-# summary(loire$downstreamwettedsurface)
-# hist(loire$downstreamwettedsurface)
-# hist(log(loire$downstreamwettedsurface))
-loire$ldownstreamwettedsurface <- log(loire$downstreamwettedsurface)
-
-# percentage of drainage surface in the downstream drainage basin
-# summary(loire$downstdrainagewettedsurface)
-loire$downstdrainagewettedsurface. <- loire$downstdrainagewettedsurface
-loire$downstdrainagewettedsurface.[loire$downstdrainagewettedsurface.>0.01] <- 0.01
-# hist(loire$downstdrainagewettedsurface.)
-
-# percentage of drainage surface (both river + additional) in the downstream basin
-# summary(loire$downstdrainagewettedsurfaceboth)
-# quantile(loire$downstdrainagewettedsurfaceboth,0.99, na.rm=TRUE)
-# hist(loire$downstdrainagewettedsurfaceboth.)
-loire$downstdrainagewettedsurfaceboth. <- loire$downstdrainagewettedsurfaceboth
-loire$downstdrainagewettedsurfaceboth.[loire$downstdrainagewettedsurfaceboth.>0.15] <- 0.15
-loire$lddws<- log(loire$downstdrainagewettedsurfaceboth.)
-#downstdrainagewettedsurfaceother => wont treat
-
-# hydraulic density in the drainage dowstream (nb segments per surface)
-# highly biased by country
-# summary(loire$hydraulicdensityperm2*10^6)
-# quantile(loire$hydraulicdensityperm2*10^6,0.99, na.rm=TRUE)
-loire$hydraulicdensityperm2. <- loire$hydraulicdensityperm2*10^6
-# hist(loire$hydraulicdensityperm2.)
-loire$hydraulicdensityperm2.[loire$hydraulicdensityperm2.>1.5] <-1.5
-
-#drainage_density_perm 
-# hydraulic density in the drainage dowstream (nb segments per surface)
-# highly biased by country
-# summary(loire$drainage_density_perm*10^4)
-# quantile(loire$drainage_density_perm*10^4,0.99, na.rm=TRUE)
-loire$drainage_density_perm. <- loire$drainage_density_perm*10^4
-# hist(loire$drainage_density_perm.)
-loire$drainage_density_perm.[loire$drainage_density_perm.>20] <-20
-loire$dist_from_gibraltar_km[loire$codesea=="M"]<- -loire$dist_from_gibraltar_km[loire$codesea=="M"]
-
-
-#str(loire) # 48699 obs. of  113 variables 18/12
-save(loire, file=str_c(ddatawd, "loire_01_23.Rdata"))
-load( file=str_c(ddatawd, "loire_01_23.Rdata"))
-dbExecute(con, "DROP TABLE IF EXISTS loire.ers_full")
-dbExecute(con, "DROP TABLE IF EXISTS temp_loire_ers_full")
-dbWriteTable(con,"temp_loire_ers_full",loire)
-dbExecute(con, "CREATE TABLE loire.ers_full as select * from temp_loire_ers_full;") # 8497
-dbExecute(con, "SELECT AddGeometryColumn('loire','ers_full','geom',3035,'POINT',2)")
-dbExecute(con,"UPDATE loire.ers_full set geom=join_loire_rn.the_geom FROM
-				france.join_loire_rn  WHERE join_loire_rn.op_id::text = lower(ers_full.op_id::text);") # 8497
-
-```
- 
-```{r prepare_data_for_model, echo=FALSE, eval=FALSE}
-
-
-load(file=str_c(ddatawd, "loire_01_23.Rdata"))
-
-library(tidyverse)
-library(purrr)
-library(broom)
-library(mgcv)
-library(corrgram) # install.packages("corrgram")
-library(visreg)
-
-
-# colnames(loire)
-rownames(loire) <- loire$ob_id # the first are in France
-nrow(loire) # 8497
-ddd <- loire[loire$year >= 1985,]
-ddd%>%purrr::map(.x="year", .f=~sum(is.na(.)))
-nrow(ddd) # 8472
-cols.dams=c("cumnbdamso",          
-		"cs_height_10_n","cs_height_08_n","cs_height_12_n","cs_height_15_n","cumnbdamp","cs_height_10_p",       
-		"cs_height_08_p", "cs_height_12_p",  "cs_height_15_p", "cs_height_10_pp", "cs_height_08_pp",  "cs_height_12_pp",      
-		"cs_height_15_pp", "cs_height_10_pps", "cs_height_08_pps", "cs_height_12_pps", "cs_height_15_pps",
-		"cs_height_10_pass0", "cs_height_10_pass1","cs_height_10_score0","cs_height_10_score1",
-		"cs_height_10_ppass0", "cs_height_10_ppass1","cs_height_10_pscore0",
-		"cs_height_10_pscore1","cs_height_10_FR",
-		"cs_height_10_SP","cs_height_10_PT",
-		"cs_height_12_n.", "cs_height_10_n.","cs_height_15_n.","cs_height_08_n.",
-		"cs_height_12_p.", "cs_height_10_p.","cs_height_15_p.","cs_height_08_p.")
-cols.selected <- c("year",
-		"altitudem.",
-		"distanceseakm.",
-		"distanceseakm",
-		"temperature",
-		"month",
-		"emu",
-		"ef_fishingmethod",
-		"densCS",		
-		"ef_wetted_area",		
-		"area_sudo",
-		"transport",
-		"temperature",
-		"riverwidthm",
-		"country",
-		"lcs_height_10_n.",
-		"lriverwidthm.",
-		"laltitudem.",
-		"cumwettedsurfacebothkm2.",
-		"cumwettedsurfaceotherkm2.",
-		"cumwettedsurfacekm2.",
-		"downstreamwettedsurface",
-		"ldownstreamwettedsurface",
-		"downstdrainagewettedsurfaceboth.", 
-		"hydraulicdensityperm2.",
-		"drainage_density_perm.", 
-		"dist_from_gibraltar_km",
-		"lddws", # downstream drainage wetted surface (river+ lake)/surface
-		"codesea"
-)
-cols.suppl <- c(
-		"NCS",
-		"distancesourcem",
-		"op_id",
-		"ob_id",
-		"seaidsegment")
-ddd %>% select(cols.selected, cols.dams, cols.suppl) %>% purrr::map( .f=~sum(is.na(.)))
-ddd$downstreamwettedsurface <- Hmisc::impute(ddd$downstreamwettedsurface,mean)
-summary(ddd$downstreamwettedsurface) # 0% values imputed
-ddd$hydraulicdensityperm2. <- Hmisc::impute(ddd$hydraulicdensityperm2.,mean)
-ddd$downstdrainagewettedsurfaceboth. <- Hmisc::impute(ddd$downstdrainagewettedsurfaceboth.,mean)
-ddd$hydraulicdensityperm2. <- Hmisc::impute(ddd$hydraulicdensityperm2.,mean)
-ddd$drainage_density_perm. <- Hmisc::impute(ddd$drainage_density_perm,mean)
-test <- complete.cases(ddd[,c(cols.selected,"cs_height_10_n")]) 
-ddd <- ddd[test,] #nrow(ddd) #8472
-
-
-# tests all model combination
-# visreg does not accept language such as as.factor()
-# transform data before
-
-ddd$ef_fishingmethod <- as.factor(ddd$ef_fishingmethod)
-ddd$op_id <- as.factor(ddd$op_id)
-# in the case of delta model we want to keep the zeros but remove positive where 
-# there are transported cases. So using this choice will only keep non transported
-# for gamma model
-pb_transport <- ddd$transport!="unknown" & ddd$densCS>0 
-#ddd[ddd$area_sudo=="RhinMeu", "densCS"]
-# OR (see discussion in ticket 118)
-# pb_transport <- ddd$transport!="unknown" # 15640
-tdd <- ddd[ddd$transport!="unknown",c(cols.selected,cols.dams,"sector")]
-ddd <- ddd[!pb_transport,] #  8470
-
-
-
-ddg <- ddd[ddd$densCS>0,]; nrow(ddg) # model gamma  # 19993
-
-#ddg[ddg$area_sudo=="RhinMeu", "densCS"]
-#tdg <- tdd[tdd$densCS>0,]
-ddd[ddd$transport=='sure_from_table' & ddd$densCS==0,"transport"] <- "unknown"
-
-
-save(ddd,ddg,tdd, file= str_c(modelwd,"calibration_dataset_delta_gamma.Rdata"))
-```
-
-
-```{r funmodel}
-# var : the list of variables for which we will test concurrent models
-# originform : the main formula to which var will be appended
-# modeltype = either delta or gamma
-# ... other arguments passed to gam
-fnmodel <- function(var, originform, modeltype, .data, ...){
-	# initial checks
-	if (length(modeltype)!=1) stop ("modeltype should be of length 1")
-	if(!modeltype%in% c("delta","gamma","bamdelta","bamgamma")) stop("modeltype should be 'delta' or 'gamma' or 'bamdelta' or 'bamgamma'")
-	if (!class(originform)=="character") stop("originform must be of class character")
-	if (!class(var)=="character") stop("var form must be of class character")
-	if (!"purrr" %in% (.packages())) stop("you should load the purrr package to use this function")
-	if (!"broom" %in% (.packages())) stop("you should load the broom package to use this function")
-	# Internal functions
-	# paste main formula from originform and otherformulas
-	fnformula <- function(var,form=originform){
-		form <- gsub("\\n","", form)
-		form <- gsub("\\t","", form)
-		paste0(form, var)
-		
-	}
-	# change character to formula and apply gam
-	fngam <- function(textformula, modeltype.=modeltype,...) {
-		#browser()
-		.formula <- as.formula(textformula)
-		if (modeltype.=="delta"){
-			cat("Running model for ",textformula,"\n")
-			gg <- gam(.formula, data=.data, family = binomial,...)
-		} else if (modeltype.=="gamma"){
-			cat("Running model for ",textformula,"\n")
-			#browser() to see why a model is not running
-			gg <- gam(.formula, data=.data, family = Gamma(link=log),...)	
-		}  else if (modeltype.=="bamdelta"){
-			cat("Running bam model for ",textformula,"\n")
-			gg <- bam(.formula, data=.data, family = binomial,...)
-		} else if (modeltype.=="bamgamma"){
-			cat("Running model for ",textformula,"\n")
-			#browser() to see why a model is not running
-			gg <- bam(.formula, data=.data, family = Gamma(link=log),...)	
-		} else {		
-			stop("wrong modeltype")
-		}
-		
-		return(gg)
-	}
-	# Using "AIC" does not work, I don't know why but I have to build a function....
-	fnAIC <- function(.x){
-		#browser()
-		AIC(.x)
-	}
-	# main purrr
-	
-	result <- tibble('vartested'=var)	
-	result <- result %>%
-			mutate(formula=purrr::map_chr(result$vartested,.f=fnformula))  %>% 		 
-			mutate(gammodel=purrr::map(formula, ~ possibly(fngam,otherwise='error',quiet=FALSE)(.x))) %>%
-			mutate(ismodel=purrr::map_lgl(gammodel, ~ !is.character(.x)))
-	finalresult <- bind_rows(
-			result %>% filter(ismodel)%>%
-					mutate(
-							gla = gammodel %>% purrr::map(glance),
-							tid = gammodel %>% purrr::map(tidy),
-							#aug = gammodel %>% purrr::map(augment),
-							AIC = gammodel%>% purrr::map_dbl(fnAIC)),
-			result %>% filter(!ismodel)%>%
-					mutate(
-							gla = as.list(NA),
-							tid = as.list(NA),
-							#aug = NA,
-							AIC = as.numeric(NA)))
-	
-	cat ("END OF THE TASK ! \n")
-	return(finalresult)
-}
-```
-
-
-```{r deltamodel}
-library(tidyverse)
-library(purrr)
-library(broom)
-library(mgcv)
-library(corrgram) # install.packages("corrgram")
-library(visreg)
-load( file= str_c(modelwd,"calibration_dataset_delta_gamma.Rdata"))
-# analyse des variables
- numvar<-c("altitudem.", 
-		"distanceseakm.",
-		"cs_height_10_p", 
-		"lddws",
-		"hydraulicdensityperm2." 
-)
-#"laltitudem.","lcs_height_10_n.","lriverwidthm."
-# numvar[!numvar%in%colnames(ddd)]
-corrgram(ddd[,numvar],lower.panel=panel.shade, upper.panel=panel.pie,order=TRUE)
-table(ddd$ef_fishingmethod)
-table(ddd$basin)
-table(ddd$seaidsegment)
- basin <- unlist(lapply(strsplit(ddd$basin,"\\["), function(X) X[[2]]))
- basin <- gsub("]","",basin)
- basin <- substring(basin,1,1)
- basin2 <- rep("Loire", length(basin))
- basin2[basin%in%c("N","J")] <- "Cotiers"
- table(basin2,ddd$seaidsegment)
-View(table(ddd$basin,ddd$seaidsegment))
-ddd$basin2 <- as.factor(basin2)
-# basin2 c'est bof...
-system.time(dddd <- fnmodel(var =  paste0("+ s(",c(
-								"distanceseakm.",
-								"altitudem."
-						),
-						",  k = 6)"),
-				originform = "
-				    densCS>0 ~ s(year, k = 6)  + 
-				    s(cs_height_10_p.,k=6) +
-						s(ef_wetted_area, k=5) +				   
-						s(lddws,  k=6) +
-						ef_fishingmethod +
-				    s(lriverwidthm., k=6)",
-				modeltype = "bamdelta",
-				.data=ddd,
-				ctrl=list(nthreads=4),
-				method="REML",
-				discrete=TRUE)) #14s
-
-dd <- dddd%>%
-		dplyr::arrange(AIC)%>%
-		dplyr::select(1,2,3,5,6)%>%
-		unnest('cols'=c(gla))
-mm <- (dd%>%dplyr::select(gammodel)%>%slice(2)%>%pull())[[1]] 
-mm1 <- (dd%>%dplyr::select(gammodel)%>%slice(1)%>%pull())[[1]] 
-
-summary(mm) #  44.3
-summary(mm1) # 46.8
-.data <- as.data.frame(ddd)
-mm$data <- as.data.frame(ddd)
-model_delta <- mm
-save(model_delta, file=str_c(modelwd,"model_delta.Rdata"))
-gam.check(mm)
-#concurvity(mm)
-visreg(fit=mm,  "year", type="contrast")
-visreg(fit=mm,  "distanceseakm.",type="contrast")
-
-
-# TODO pr�dictions le long du r�seau. Probabilit� de pr�sence sur les diff�rents affluents en fonction de l'ann�e
-
-#visreg(fit=mm,  "cs_height_15_p.", by="area_sudo",type="contrast")
-#
-#visreg2d(fit=mm, "cumwettedsurfacebothkm2.", "cs_height_15_p.", cond=list(country2="FR") , main="FR")
-#visreg2d(fit=mm, "cumwettedsurfacebothkm2.", "cs_height_15_p.", cond=list(country2="SPPT") , main="SPPT")
-#visreg(fit=mm,  "altitudem.",type="contrast", by="area_sudo")
-#
-#vardist <- "cumwettedsurfacebothkm2."
-#vardam <- "cs_height_15_p."
-#visreg2d(fit=mm,  vardist, 
-#				vardam,  
-#				cond=list(country2="FR"),				
-#				plot.type="gg") +
-#		geom_contour(aes(z=z), color="white") + 
-#		xlim(0, max(ddd[ddd$country2=="FR", vardist])) +
-#		ylim(0, max(ddd[ddd$country2=="FR", vardam])) +		
-#		scale_fill_viridis_c(limits=c(-70,30))+
-#		ggtitle("France")
-
-
-# work on one variable --------------------------
-
-#
-#ddd$altituderemain=ddd$altitude-ddd$cs_height_10_n
-#ddd$altituderemain[ddd$altituderemain<0]<-0
-#
-#dddd <- fnmodel(var =  paste0(" +te(",c(
-#						
-#						"cs_height_10_n., distanceseakm."					
-#				),
-#				",  k = 6)"),
-#		originform = "densCS>0 ~ s(year, by=area_sudo, k = 6)  + 
-#				s(ef_wetted_area, k=3) +	
-#				s(altituderemain,k=3) +			 
-#				ef_fishingmethod+
-#				area_sudo",		
-#		modeltype = "delta",
-#		.data=ddd,
-#		ctrl=list(nthreads=4),
-#		method="REML")
-#save(dddd, file=str_c(modelwd,"dddd.Rdata"))
-##load(file=str_c(modelwd,"dam_test1last2.Rdata"))
-##load(str_c(modelwd,"dddd.Rdata"))
-## dddd <- dam_test1last2
-#dd <- dddd%>%
-#		arrange(AIC)%>%
-#		dplyr::select(1,2,3,5,6)%>%
-#		unnest('cols'=c(gla))
-#mm <- (dd%>%dplyr::select(gammodel)%>%slice(2)%>%pull())[[1]] 
-## #75.7
-#
-#summary(mm)
-#AIC(mm)
-#.data <-ddd
-#concurvity(mm)
-#visreg(fit=mm,  "year", by="area_sudo",type="contrast", ylim=c(-5,5))
-#x11()
-#visreg2d(fit=mm, "cs_height_15_p.","cumwettedsurfacebothkm2.", by= "area_sudo")
-#
-#x11()
-#visreg(fit=mm,  "altitudem.",type="contrast")
-#x11()
-#visreg(fit=mm, "lriverwidthm." ,type="contrast", ylim=c(-10,10))
-#
-#x11()
-#visreg(fit=mm, "dist_from_gibraltar_km" ,type="contrast",  by= "codesea",  ylim=c(-10,10))
-#x11()
-#visreg(fit=mm,"ef_wetted_area")
-#
-#
-#ggplot(ddd, aes(x=distanceseakm, cs_height_10_n))+
-#		stat_density2d(aes(fill = after_stat(nlevel)), geom = "polygon")+
-#		facet_grid(. ~ area_sudo) + 
-#		scale_fill_viridis_c()
-
-```
-
-
-```{r deltamodeldiagnosticplot, fig.height=8, fig.width=8}
-library(visreg)
-# install.packages("PresenceAbsence")
-require(PresenceAbsence)
-load(file=str_c(modelwd,"model_delta.Rdata"))
-
-threshold=0.4 
-
-# TODO find why missing cumulated height.....
-DATA=data.frame(ddd[,"op_id"],ddd$densCS>0,predict(model_delta,type="response"))
-png(filename=str_c(imgwd,"presence_absence.png"),7,7,units="in",res=300)
-presence.absence.summary(DATA,main="Accuracy plot for presence absence",
-		opt.thresholds=TRUE,
-		opt.methods=c(1,2,4),
-		req.sens=0.85,
-		req.spec=0.85,
-		truncate.tallest=TRUE,
-		obs.prev=NULL,
-		smoothing=1,
-		vert.lines=FALSE,
-		add.legend=TRUE,
-		add.opt.legend=TRUE,
-		legend.cex=0.6,
-		opt.legend.cex=0.6,
-		pch=NULL
-)
-dev.off()
-vvv$delta <- list()
-vvv$delta$matrice_confusion=cmx(DATA,threshold)
-vvv$delta$perc_deviance <- round((1-deviance(model_delta)/model_delta$null.deviance)*100,1)
-vvv$delta$correctly_predicted <- round(sum(diag(vvv$delta$matrice_confusion))/sum(vvv$delta$matrice_confusion),2)# correctement predits
-vvv$delta$present_correctly_predicted <- round(vvv$delta$matrice_confusion[1,1]/sum (vvv$delta$matrice_confusion[,1]),2) # present correctement predits
-vvv$delta$absents_correctly_predicted <- round(vvv$delta$matrice_confusion[2,2]/sum (vvv$delta$matrice_confusion[,2]),2) # absent correctement predit
-vvv$delta$Kappa <- Kappa(vvv$delta$matrice_confusion)
-
-save(vvv, file = str_c(ddatawd, "vvv.Rdata"))
-
-
-
-```
-
-
-```{r gammamodel}
-system.time(dddg <- fnmodel(var =  paste0(" +s(",c(
-								"cs_height_10_p. "											
-						),
-						",  k=8)"),
-				originform = "densCS ~ s(year, k = 8)  + 
-					ti(cs_height_10_p., distanceseakm., k=8) +			 
-						ef_fishingmethod  ",
-				modeltype = "gamma",
-				.data=ddg,
-				ctrl=list(nthreads=3),
-				method="REML"))
-
-
-model_gamma <- (dddg %>%
-	arrange(AIC) %>%
-	dplyr::select(1,2,3,5,6) %>%		
-	unnest('cols'=c(gla)) %>% # gets the right structure for glance (not used here)
-	slice(1) %>%		 # second row
-	pull(gammodel))[[1]]
-anova(model_gamma)
-save(model_gamma, file= str_c(modelwd, "model_gamma.Rdata"))
-summary(model_gamma) # 55.4 % deviance 
-gam.check(model_gamma)
-AIC(model_gamma) 
-
-```
-
-```{r  model_gamma_plot}
-
-
-plot.gam(model_gamma,select=1,ylim=c(-2,2))
-.data <- ddg
-vardam <- "cs_height_10_p."
-vardist <- "distanceseakm." 
-png(filename=str_c(imgwd,"response_gamma_2D_distanceseakm_cs_height.png"),7,7,units="in",res=300)
-visreg2d(fit=model_gamma,  vardist, 
-				vardam,
-				plot.type="gg",
-				scale="response") +
-		geom_contour(aes(z=z), color="white") +	
-		scale_fill_viridis_c()
-dev.off()
-
-
-
-png(filename=str_c(imgwd,"response_gamma_cs_height_10_p.png"),7,7,units="in",res=300)
-visreg(fit=model_gamma,  	vardam,  			
-		type="conditional",
-		scale="response",
-		cond=list("distanceseakm."=0,"ef_fishingmethod"="Whole",
-				year=2021),
-		points=list(cex=0.2, pch=20),
-		line=list(col="royalblue"),
-		fill=list(col=bluesudo),
-		xlim=c(0,150),
-		ylab=expression(paste("resp. mod. (",Gamma,")",sep="")))
-
-visreg(fit=model_gamma,  	vardam,  			
-		type="conditional",
-		scale="response",
-		points=list(cex=0.2, pch=20),
-		line=list(col="royalblue"),
-		fill=list(col=bluesudo),
-		xlim=c(0,150),
-		ylab=expression(paste("resp. mod. (",Gamma,")",sep="")))
-dev.off()
-
-
-png(filename=str_c(imgwd,"response_gamma_altitude.png"),7,7,units="in",res=300)
-
-visreg(fit=model_gamma,  "altitudem.",
-		type="conditional",
-		scale="response",
-		cond=list("distanceseakm."=0,"cs_height_10_p."=0,"ef_fishingmethod"="com",
-				"area_sudo"="ATL_F","dist_from_gibraltar_km"=3000,"country2"="FR",year=2015),		
-		points=list(cex=0.2, pch=20),
-		line=list(col="royalblue"),
-		fill=list(col=bluesudo),		
-		ylab=expression(paste("resp. mod. (",Gamma,")",sep="")))
-dev.off()
-
-png(filename=str_c(imgwd,"response_gamma_year.png"),7,7,units="in",res=300)
-trellis.par.set(strip.background=list(col="grey"))
-visreg(fit=model_gamma, 
-		"year",
-		by="area_sudo",
-		type="conditional",		
-		scale="response",
-		cond=list("distanceseakm."=0,"cs_height_10_p."=0,"ef_fishingmethod"="com",
-				"dist_from_gibraltar_km"=3000,"country2"="FR"),		
-		points=list(cex=0.2, pch=20),
-		line=list(col="royalblue"),
-		fill=list(col=bluesudo),	
-		ylab=expression(paste("resp. mod. (",Gamma,")",sep=""))
-)
-dev.off()
-
-
-png(filename=str_c(imgwd,"response_gamma_fishing_method.png"),7,7,units="in",res=300)
-trellis.par.set(strip.background=list(col="grey"))
-visreg(fit=model_gamma, 
-		"ef_fishingmethod",
-		type="conditional",
-		scale="response",
-		cond=list("distanceseakm."=0,"cs_height_10_p."=0,"altitudem."=0,
-				"area_sudo"="ATL_F","dist_from_gibraltar_km"=3000,"country2"="FR",year=2015),		
-		points=list(cex=0.2, pch=20),
-		line=list(col="royalblue"),
-		fill=list(col=bluesudo),		
-		ylab=expression(paste("resp. mod. (",Gamma,")",sep=""))
-)
-
-dev.off()
-
-
-png(filename=str_c(imgwd,"response_gamma_area_sudo.png"),7,7,units="in",res=300)
-visreg(fit=model_gamma, 
-		"area_sudo",
-		type="conditional",
-		scale="response",
-		cond=list("distanceseakm."=0,"cs_height_10_p."=0,"altitudem."=0,
-				"dist_from_gibraltar_km"=3000,"country2"="FR",year=2015, "ef_fishingmethod"="com"),
-		points=list(cex=0.2, pch=20),
-		line=list(col="royalblue"),
-		fill=list(col=bluesudo),		
-		ylab=expression(paste("resp. mod. (",Gamma,")",sep=""))
-)
-dev.off()
-
-
-
-png(filename=str_c(imgwd,"response_gamma_hydraulicdensityperm2.png"),7,7,units="in",res=300)
-visreg(fit=model_gamma, 
-		"hydraulicdensityperm2.",
-		by="country2",
-		type="conditional",
-		scale="response",
-		cond=list("distanceseakm."=0,"cs_height_10_p."=0,"altitudem."=0,
-				"dist_from_gibraltar_km"=3000,"country2"="FR",year=2015, "ef_fishingmethod"="com"),		
-		points=list(cex=0.2, pch=20),
-		line=list(col="royalblue"),
-		fill=list(col=bluesudo),		
-		ylab=expression(paste("resp. mod. (",Gamma,")",sep=""))
-)
-dev.off()
-
-
-
-
-
-
-png(filename=str_c(imgwd,"response_gamma_gibraltar_full_predict.png"),7,7,units="in",res=300)
-
-dat <- expand.grid(year=2015,
-		ef_wetted_area=600,
-		altitudem.=50,
-		dist_from_gibraltar_km=seq(-2130,4500,by=50),
-		cs_height_10_p. =0,
-		distanceseakm. = 0,
-		ef_fishingmethod='com', # densisty downstream wetted surface both
-		hydraulicdensityperm2. = 0.2
-)
-dat$emu[dat$dist_from_gibraltar_km <=226 & dat$dist_from_gibraltar_km > -512 ] <- "ES_Anda"
-dat$emu[dat$dist_from_gibraltar_km <= -512 & dat$dist_from_gibraltar_km > -648] <- "ES_Murc"
-dat$emu[dat$dist_from_gibraltar_km <= -648 &dat$dist_from_gibraltar_km > -1478]<-"ES_Vale"
-dat$emu[dat$dist_from_gibraltar_km <= -1480]<-"FR_Rhon"
-dat$emu[dat$dist_from_gibraltar_km <=1092 & dat$dist_from_gibraltar_km >226 ] <- "PT_Port"
-dat$emu[dat$dist_from_gibraltar_km <=1095 & dat$dist_from_gibraltar_km >1092 ] <- "ES_Minh"
-dat$emu[dat$dist_from_gibraltar_km <=1685 & dat$dist_from_gibraltar_km >1095 ] <- "ES_Gali"
-dat$emu[dat$dist_from_gibraltar_km <=1951 & dat$dist_from_gibraltar_km >1685 ] <- "ES_Astu"
-dat$emu[dat$dist_from_gibraltar_km <=2183 & dat$dist_from_gibraltar_km >1951 ] <- "ES_Basq"
-dat$emu[dat$dist_from_gibraltar_km <=2330 & dat$dist_from_gibraltar_km >2183 ] <- "FR_Adou"
-dat$emu[dat$dist_from_gibraltar_km <= 2579 & dat$dist_from_gibraltar_km >2330 ] <- "FR_Garo"
-dat$emu[dat$dist_from_gibraltar_km <= 2863 & dat$dist_from_gibraltar_km >2579 ] <- "FR_Loi"
-dat$emu[dat$dist_from_gibraltar_km <= 3719 & dat$dist_from_gibraltar_km >2863 ] <- "FR_Bre"
-dat$emu[dat$dist_from_gibraltar_km <= 4238 & dat$dist_from_gibraltar_km >3719 ] <- "FR_Sein"
-dat$emu[dat$dist_from_gibraltar_km <=4470  & dat$dist_from_gibraltar_km >4238 ] <- "FR_Arto"
-dat$emu[dat$dist_from_gibraltar_km >4470 ] <- "FR_RhinMeu"
-
-dat$area_sudo[dat$dist_from_gibraltar_km <0] <- "MED"
-dat$area_sudo[dat$dist_from_gibraltar_km >=0 & dat$dist_from_gibraltar_km<=1685 ] <- "ATL_IB"
-dat$area_sudo[dat$dist_from_gibraltar_km >1685 & dat$dist_from_gibraltar_km<=2215 ] <- "CANT"
-dat$area_sudo[dat$dist_from_gibraltar_km >2215 & dat$dist_from_gibraltar_km<=3240 ] <- "ATL_F"
-dat$area_sudo[dat$dist_from_gibraltar_km >3240 & dat$dist_from_gibraltar_km<=4470 ] <- "CHAN"
-dat$area_sudo[dat$dist_from_gibraltar_km >4470 ] <- "RhinMeu"
-dat$country2 <- "SPPT"
-dat$country2[dat$dist_from_gibraltar_km >2183 | dat$dist_from_gibraltar_km<= -1480] <- "FR"
-
-pre <- predict(model_gamma,type="response",newdata=dat, se=TRUE)
-dat$p <- pre$fit
-dat$pmin <- pre$fit - 1.96*pre$se.fit
-dat$pmax <- pre$fit + 1.96*pre$se.fit
-
-color <- colorRampPalette(c(orangesudo,bluesudo, navysudo,greensudo),space = "rgb")(length(unique(ddd$area_sudo)))
-names(color) = unique(ddd$area_sudo)
-ggplot(dat) + 	geom_line(data=dat, aes(x=dist_from_gibraltar_km,y=p, col=area_sudo))+
-		geom_ribbon(data=dat, aes(x=dist_from_gibraltar_km,ymin=pmin,ymax=pmax,fill=area_sudo),alpha=0.5)+
-		scale_color_manual(values=color) +
-		scale_fill_manual(values=color) +
-		theme_bw()
-
-
-dev.off()
-
-###########################
-# scatterplots
-#############################
-
-# Altitude ---------------------------------
-color <- colorRampPalette(c(orangesudo,bluesudo, navysudo,greensudo),space = "rgb")(length(unique(ddd$area_sudo)))
-names(color) = unique(ddd$area_sudo)
-png(filename=str_c(imgwd,"model_gamma_scatterplot_pred_altitudem.png"),7,7,units="in",res=300)
-par(mar = c(9, 5, 1, 3), xpd =TRUE)
-plot(ddg$altitudem., ddg$pgamma , pch = 20, cex=0.5,
-		col = alpha(color[ddd$area_sudo], 0.4), xlab = "altitude (m)", 
-		ylab = expression('Density (>0)'~(Gamma)), 
-		xaxs = "i", yaxs = "i",  las = 2, log="y")
-cutvar = seq(min(ddg$altitudem.), max(ddg$altitudem.), length = 20)
-synth = tapply(ddg$pgamma, list(cut(ddg$altitudem., breaks = cutvar), 
-				ddg$area_sudo), mean, na.rm = TRUE)
-synth[tapply(rep(1, nrow(ddg)), list(cut(ddg$altitudem., breaks = cutvar), 
-						ddg$area_sudo), sum, na.rm = TRUE) < 15] = NA # delete when less than 15 data in a category
-matplot(rowMeans(cbind(cutvar[-1], cutvar[-20])), synth , type = "l", lty = 1, 
-		col = color[colnames(synth)], add = T, lwd = 3, log="y")
-syntho = tapply(ddg$densCS, list(cut(ddg$altitudem., breaks = cutvar), 
-				ddg$area_sudo), mean, na.rm = TRUE)
-syntho[tapply(rep(1, nrow(ddg)), list(cut(ddg$altitudem., breaks = cutvar), 
-						ddg$area_sudo), sum, na.rm = TRUE) < 15] = NA 
-matplot(rowMeans(cbind(cutvar[-1], cutvar[-20])), syntho, type = "l", lty = 1, 
-		col = "black", add = T, lwd = 2, log="y")
-matplot(rowMeans(cbind(cutvar[-1], cutvar[-20])), syntho , type = "l", lty = 2, 
-		col = color[colnames(syntho)], add = T, lwd = 2, log="y")
-legend("bottom", inset=c(0.2,-0.35),
-		ncol=4, 
-		legend = c("average-pred", "average-obs", "pred", 
-				"", 
-				c("FR-Channel", "FR-Rhine-Meuse", "SPFR-Mediterr.","FR-Atlantic", "SPFR-Cantabria","SPPT-Atlantic")),
-		pch = c(NA, NA, 20, NA , rep(20, length(color))), 
-		col = c("black", "black", "black", NA, color), 
-		lty = c(1, 2, rep(NA, length(color)+2)), 
-		lwd = c(3, 2, rep(NA, length(color)+2)),
-		bty = "n")
-dev.off()
-
-# distance sea -----------------------------------
-
-png(filename=str_c(imgwd,"model_gamma_scatterplot_pred_distanceseakm.png"),7,7,units="in",res=300)
-par(mar = c(9, 5, 1, 3), xpd =TRUE)
-plot(ddg$distanceseakm., ddg$pgamma , pch = 20, 
-		col = alpha(color[ddg$area_sudo], 0.1), xlab = "distance to the sea (km)", 
-		ylab = expression('Density (>0)'~(Gamma)),
-		las = 2, 
-		xaxs = "i", 
-		yaxs = "i")
-cutvar = seq(min(ddg$distanceseakm.), max(ddg$distanceseakm.), length = 20)
-synth = tapply(ddg$pgamma, list(cut(ddg$distanceseakm., breaks = cutvar), 
-				ddg$area_sudo), mean, na.rm = TRUE)
-synth[tapply(rep(1, nrow(ddg)), list(cut(ddg$distanceseakm., breaks = cutvar), 
-						ddg$area_sudo), sum, na.rm = TRUE) < 15] = NA # delete when less than 15 data in a category
-matplot(rowMeans(cbind(cutvar[-1], cutvar[-20])), synth , type = "l", lty = 1, 
-		col = color[colnames(synth)], add = T, lwd = 3)
-syntho = tapply(ddg$densCS, list(cut(ddg$distanceseakm., breaks = cutvar), 
-				ddg$area_sudo), mean, na.rm = TRUE)
-syntho[tapply(rep(1, nrow(ddg)), list(cut(ddg$distanceseakm., breaks = cutvar), 
-						ddg$area_sudo), sum, na.rm = TRUE) < 15] = NA 
-matplot(rowMeans(cbind(cutvar[-1], cutvar[-20])), syntho , type = "l", lty = 1, 
-		col = "grey40", add = T, lwd = 2)
-matplot(rowMeans(cbind(cutvar[-1], cutvar[-20])), syntho , type = "l", lty = 2, 
-		col = color[colnames(syntho)], add = T, lwd = 2)
-legend("bottom", inset=c(0.2,-0.35),
-		ncol=3, 
-		legend = c("average-pred", "average-obs", "pred", 
-				c("FR-Channel", "FR-Rhine-Meuse", "SPFR-Mediterr.","FR-Atlantic", "SPFR-Cantabria","SPPT-Atlantic")),
-		pch = c(NA, NA, 20,  rep(20, length(color))), 
-		col = c("black", "black", "black",  color), 
-		lty = c(1, 2, rep(NA, length(color)+1)), 
-		lwd = c(3, 2, rep(NA, length(color)+1)),
-		bty = "n")
-dev.off()
-
-
-
-# cumheightdams -----------------------------------------
-png(filename=str_c(imgwd,"model_gamma_scatterplot_cs_height_10_p.png"),7,7,units="in",res=300)
-par(mar = c(9, 5, 1, 3), xpd =TRUE)
-plot(ddg$cs_height_10_p., 
-		ddg$pgamma,
-		pch = 20, 
-		col = alpha(color[ddg$area_sudo], 0.4), 
-		xlab = "cumulated height of dams (m)", 
-		ylab = expression('Density (>0)'~(Gamma)),
-		las = 2,
-		xaxs = "i", 
-		yaxs = "i"
-)
-cutvar = seq(min(ddg$cs_height_10_p.), max(ddg$cs_height_10_p.), length = 20)
-synth = tapply(ddg$pgamma, list(cut(ddg$cs_height_10_p., breaks = cutvar), 
-				ddg$area_sudo), mean, na.rm = TRUE)
-synth[tapply(rep(1, nrow(ddg)), list(cut(ddg$cs_height_10_p., breaks = cutvar), 
-						ddg$area_sudo), sum, na.rm = TRUE) < 15] = NA # delete when less than 15 data in a category
-matplot(rowMeans(cbind(cutvar[-1], cutvar[-20])), synth , type = "l", lty = 1, 
-		col = color[colnames(synth)], add = T, lwd = 3)
-syntho = tapply(ddg$densCS, list(cut(ddg$cs_height_10_p., breaks = cutvar), 
-				ddg$area_sudo), mean, na.rm = TRUE)
-syntho[tapply(rep(1, nrow(ddg)), list(cut(ddg$cs_height_10_p., breaks = cutvar), 
-						ddg$area_sudo), sum, na.rm = TRUE) < 15] = NA 
-matplot(rowMeans(cbind(cutvar[-1], cutvar[-20])), syntho , type = "l", lty = 1, 
-		col = "grey40", add = T, lwd = 2)
-matplot(rowMeans(cbind(cutvar[-1], cutvar[-20])), syntho , type = "l", lty = 2, 
-		col = color[colnames(syntho)], add = T, lwd = 2)
-
-
-legend("bottom", inset=c(0.2,-0.35),
-		ncol=3, 
-		legend = c("average-pred", "average-obs", "pred", 
-				c("FR-Channel", "FR-Rhine-Meuse", "SPFR-Mediterr.","FR-Atlantic", "SPFR-Cantabria","SPPT-Atlantic")),
-		pch = c(NA, NA, 20,  rep(20, length(color))), 
-		col = c("black", "black", "black",  color), 
-		lty = c(1, 2, rep(NA, length(color)+1)), 
-		lwd = c(3, 2, rep(NA, length(color)+1)),
-		bty = "n")
-dev.off()
-
-# sudoe_area
-png(filename=str_c(imgwd,"model_gamma_scatterplot_area_sudo.png"),7,7,units="in",res=300)
-graphics::layout(1)
-par(mar = c(5, 10, 0.5, 0.5))
-result_area_sudo = data.frame(data = tapply(ddg$densCS, ddg$area_sudo, mean, 
-				na.rm = TRUE), model = tapply(ddg$pgamma, ddg$area_sudo, mean, na.rm = TRUE))
-barplot(t(as.matrix(result_area_sudo)), beside = TRUE, las = 1, horiz = TRUE, 
-		xlab = expression('Density (>0)'~(Gamma)), col = grey(c(0.3, 0.9)))
-legend("topright", legend = c("model", "data"), fill = grey(c(0.9, 0.3)))
-dev.off()
-
-# emu
-
-png(filename=str_c(imgwd,"model_gamma_scatterplot_emu.png"),7,7,units="in",res=300)
-graphics::layout(1)
-par(mar = c(5, 10, 0.5, 0.5))
-result_emu = data.frame(data = tapply(ddg$densCS, ddg$emu, mean, 
-				na.rm = TRUE), model = tapply(ddg$pgamma, ddg$emu, mean, na.rm = TRUE))
-barplot(t(as.matrix(result_emu)), beside = TRUE, las = 1, horiz = TRUE, , 
-		xlab = expression('Density (>0)'~(Gamma)), col = grey(c(0.3, 0.9)))
-legend("topright", legend = c("model", "data"), fill = grey(c(0.9, 0.3)))
-dev.off()
-
-```
-```{r predictions}
-
-load_library("mgcv")
-
-load(file = paste(modelwd,"model_delta.RData",sep = "")) 
-load(file = paste(modelwd,"model_gamma.RData",sep = "")) 
-load(str_c(modelwd,"calibration_dataset_delta_gamma.Rdata"))
-
-
-
-# MERGE RIVERS of the three countries ---------------------------------
-
-load(file = paste(ddatawd,"rios_loire.RData",sep = "")) 
-rn_rna <- rios@data
-
-
-
-stopifnot(sum(duplicated(rn_rna$idsegment))==0)
-
-
-# DAM data integration ------------------------------------------------------
-
-
-
-load(file=str_c(ddatawd,"dam_rios_frsppt_data.Rdata")) 
-
-# there is still the old column from the database named cumnbdam.x  ... remove it....
-dam_rios_frsppt_data <- dam_rios_frsppt_data %>% rename(cumnbdamso=cumnbdam.y) # 515011
-dam_rios_frsppt_data<-dam_rios_frsppt_data[,-grep(".x",colnames(dam_rios_frsppt_data))]
-columns <- c(tidyselect::vars_select(colnames(dam_rios_frsppt_data),starts_with("cs_height")),
-		tidyselect::vars_select(colnames(dam_rios_frsppt_data),starts_with("cum")),
-		"idsegment")
-
-datadam <-dam_rios_frsppt_data[,columns]
-rm(dam_rios_frsppt_data)
-
-#str(datadam) # 515011 obs. of  31 variables
-
-
-rios <- inner_join(rn_rna, datadam, by='idsegment') # obs. of  92 variables
-rm(rn_rna)
-#rn_rna <- rios[,-match("idsegment.1",colnames(rios))]
-rn_rna <- rios[,-match("cumheightdam.x",colnames(rios))]
-names(rn_rna)[names(rn_rna) == 'cumheightdam.y'] <- 'cumheightdam' # 27728
-
-(nrinit <- nrow(rn_rna)) # 27728
-
-rn_rna$country<-'FR' # juste pour que le script marche
-##############################################
-# VARIABLE TRUNCATION,  TO BE CHANGED BEFORE PREDICTING
-################################################
-
-
-rn_rna$distanceseakm <- rn_rna$distanceseam/1000
-rn_rna$distanceseakm. <- rn_rna$distanceseakm 
-rn_rna$distanceseakm.[rn_rna$distanceseakm.>500 ] <- 500
-rn_rna$lriverwidthm. <- log(rn_rna$riverwidthm)
-rn_rna$lriverwidthm.[is.infinite(rn_rna$lriverwidthm.)] <- 0
-
-#rn_rna$altitudem[rn_rna$altitudem>1000]<-1000
-rn_rna$altitudem. = rn_rna$altitudem
-rn_rna$altitudem.[rn_rna$altitudem.<0 & !is.na(rn_rna$altitudem.)]<-0
-rn_rna$laltitudem. = log(rn_rna$altitudem.+1)
-rn_rna$altitudem.[rn_rna$altitudem.>800 ] <- 800
-rn_rna$laltitudem.[is.infinite(rn_rna$laltitudem.)] <-0
-
-
-# two duplicates at the frontier
-sum(duplicated(rn_rna$ob_id)) # 0
-
-
-
-
-#################################################
-# MISSING DATA DOWNSTREAM FROM BASINS
-################################################
-#hist(frsppt[is.na(frsppt[, "cs_height_10_n"]),"distanceseakm"])
-damcol <-c("cumnbdamso",          
-		"cs_height_10_n","cs_height_08_n","cs_height_12_n","cs_height_15_n","cumnbdamp","cs_height_10_p",       
-		"cs_height_08_p", "cs_height_12_p",  "cs_height_15_p", "cs_height_10_pp", "cs_height_08_pp",  "cs_height_12_pp",      
-		"cs_height_15_pp", "cs_height_10_pps", "cs_height_08_pps", "cs_height_12_pps", "cs_height_15_pps",
-		"cs_height_10_pass0", "cs_height_10_pass1","cs_height_10_score0",
-		"cs_height_10_ppass0", "cs_height_10_ppass1","cs_height_10_pscore0",
-		"cs_height_10_pscore1")
-for (i in 1:length(damcol)){
-	rn_rna[is.na(rn_rna[, damcol[i]])& 
-					rn_rna$distanceseakm < 500 &
-					!is.na(rn_rna$distanceseakm), damcol[i]] <- 0
-}
-
-#hist(rn_rna$cs_height_10_n,50)
-#hist(rn_rna$cs_height_10_p,50) # not really a difference
-rn_rna$cs_height_10_n.<-rn_rna$cs_height_10_n
-rn_rna$cs_height_10_p.<-rn_rna$cs_height_10_p
-rn_rna$cs_height_10_n.[rn_rna$cs_height_10_n.>200] <- 200
-rn_rna$cs_height_10_p.[rn_rna$cs_height_10_p.>200] <- 200
-
-#hist(rn_rna$cs_height_12_n,50)
-rn_rna$cs_height_12_n.<-rn_rna$cs_height_12_n
-rn_rna$cs_height_12_p.<-rn_rna$cs_height_12_p
-rn_rna$cs_height_12_p.[rn_rna$cs_height_12_p.>400] <- 400
-rn_rna$cs_height_12_n.[rn_rna$cs_height_12_n.>400] <- 400
-#hist(rn_rna$cs_height_15_n,50)
-rn_rna$cs_height_15_n.<-rn_rna$cs_height_15_n
-rn_rna$cs_height_15_p.<-rn_rna$cs_height_15_p
-rn_rna$cs_height_15_n.[rn_rna$cs_height_15_n.>800] <- 800
-rn_rna$cs_height_15_p.[rn_rna$cs_height_15_p.>800] <- 800
-#hist(rn_rna$cs_height_08_n,50)
-rn_rna$cs_height_08_n.<-rn_rna$cs_height_08_n
-rn_rna$cs_height_08_p.<-rn_rna$cs_height_08_p
-rn_rna$cs_height_08_n.[rn_rna$cs_height_08_n.>300] <- 300
-rn_rna$cs_height_08_p.[rn_rna$cs_height_08_p.>300] <- 300
-
-
-# Transport --------------------------------------------
-# A VOIR
-
-# transport <- sqldf("select idsegment, sector, year from dbeel_rivers.transport")
-# rn_rna$transport <- "unknown"
-# rn_rna$transport[rn_rna$idsegment %in% transport$idsegment] <- "sure_from_table"
-# 
-# 
-# rn_rna$transport[rn_rna$cs_height_10_p>150 & !is.na(rn_rna$cs_height_10_p) & 
-# 				rn_rna$densCS>0 & !is.na(rn_rna$densCS) & rn_rna$transport=="unknown"]<-"possible"
-# rn_rna$transport[rn_rna$cs_height_10_p>300  &
-# 				!is.na(rn_rna$cs_height_10_p) & 
-# 				rn_rna$densCS>0 & rn_rna$transport=="unknown"]<-"sure_>300mdamheight"
-# # Integrate transport location for model
-# 
-# rn_rna <- left_join(rn_rna,transport[,c("idsegment", "sector")],by="idsegment")
-# 
-# # for Rhine and Meuse, it will be included as an area in the model, so there we can test a difference response
-# rn_rna[ rn_rna$emu%in%c('FR_Rhin','FR_Meus')  ,"area_sudo"] <- "RhinMeu"
-# #rn_rna$transport[rn_rna$country=='FR'&rn_rna$emu%in%c('FR_Rhin','FR_Meus')& rn_rna$transport=="unknown"] <- "possible"
-# #rn_rna[rn_rna$area_sudo=='RhinMeu'& !is.na(rn_rna$sector),"transport"]<- "unknown"
-# 
-# 
-# rn_rna[is.na(rn_rna$dist_from_gibraltar_km) & rn_rna$emu=="FR_Arto", "dist_from_gibraltar_km"]<- 4500
-# rn_rna[is.na(rn_rna$dist_from_gibraltar_km) & rn_rna$emu=="FR_Rhon", "dist_from_gibraltar_km"]<- 2100
-# rn_rna[is.na(rn_rna$dist_from_gibraltar_km) & rn_rna$emu%in%c('FR_Rhin','FR_Meus'),
-# 		"dist_from_gibraltar_km"]<- 4800
-# rn_rna[is.na(rn_rna$area_sudo) & rn_rna$emu=="FR_Arto", "area_sudo"]<- "CHAN"
-# rn_rna[is.na(rn_rna$area_sudo) & rn_rna$emu=="FR_Rhon","area_sudo"]<-"MED"
-# 
-# #str(rn_rna) # 512762 obs. of  103 variables
-# rn_rna[rn_rna$area_sudo=='RhinMeu'& !is.na(rn_rna$sector),"transport"]<- "unknown"
-
-
-# topology -------------------------------------
-
-rn_rna$hydraulicdensityperm2. <- rn_rna$hydraulicdensityperm2*10^6
-# hist(frsppt$hydraulicdensityperm2.)
-rn_rna$hydraulicdensityperm2.[rn_rna$hydraulicdensityperm2.>1.5] <-1.5
-rn_rna$downstdrainagewettedsurfaceboth. <- rn_rna$downstdrainagewettedsurfaceboth
-rn_rna$downstdrainagewettedsurfaceboth.[rn_rna$downstdrainagewettedsurfaceboth.>0.15] <- 0.15
-rn_rna$lddws<- log(rn_rna$downstdrainagewettedsurfaceboth.)
-rn_rna$dist_from_gibraltar_km[rn_rna$codesea=="M"]<- -rn_rna$dist_from_gibraltar_km[rn_rna$codesea=="M"]
-rn_rna$country<-as.character(rn_rna$country)
-rn_rna$country2 <- rn_rna$country
-rn_rna$country2[rn_rna$country2=='PT']<-'SPPT'
-rn_rna$country2[rn_rna$country2=='SP']<-'SPPT'
-rn_rna$country <- as.factor(rn_rna$country)
-rn_rna$country2 <- as.factor(rn_rna$country2)
-
-stopifnot(nrow(rn_rna[is.na(rn_rna$area_sudo),])==0)
-
-# PREDICTIONS ---------------------------------------------------------
-
-
-rn_rna[rn_rna$wettedsurfacem2<0 & !is.na(rn_rna$wettedsurfacem2),"wettedsurfacem2"]<-0 # 1 values
-
-# ATTENTION !!! YOU HAVE TO DO A TRUNCATION SEE data_integration 
-
-rn_rna$ef_fishingmethod <- "Whole"
-rn_rna$ef_wetted_area <- 600
-rn_rna$year <- 2021
-
-set_to_obs_max <- function(predict_data, calib_data, var){
-	#browser()
-	
-	the_max <- round(max(calib_data[,var], na.rm=TRUE))
-	cat ("max is ",the_max,"\n")
-	# index of values larger than max observed values
-	test_tooooo_big <- predict_data[, var] > the_max & ! is.na(predict_data[, var])		
-	cat(sum(test_tooooo_big), " Values set to max \n")
-	predict_data[test_tooooo_big, var] <- the_max
-	
-	return(predict_data[,var])
-}
-
-
-set_to_obs_min <- function(predict_data, calib_data, var){
-	#browser()
-	
-	the_min <- round(min(calib_data[,var], na.rm=TRUE))
-	cat ("min is ",the_min,"\n")
-	# index of values larger than max observed values
-	test_tooooo_small <- predict_data[, var] < the_min & ! is.na(predict_data[, var])
-	cat(sum(test_tooooo_small), " Values set to min \n")
-	predict_data[ test_tooooo_small, var] <- the_min	
-	return(predict_data[,var])
-}
-
-#rn_rna %>% select("cs_height_10_p.","distanceseakm.","altitudem.",
-#		"riverwidthm","lddws","hydraulicdensityperm2.","country2",
-#"area_sudo") %>% purrr::map( .f=~sum(is.na(.))) #1871 for dams
-
-#rn_rna %>% select("cs_height_10_p.","distanceseakm.","altitudem.",
-#		"riverwidthm","lddws","hydraulicdensityperm2.","country2",
-#		"area_sudo") %>% describe() #1871 for dams
-
-# variable trucation before delta model to ensure that predictions are in the range of observed values
-
-rn_rna$cs_height_10_p.<- set_to_obs_max(rn_rna, ddd, "cs_height_10_p.")  #0  Values set to max
-rn_rna$distanceseakm. <- set_to_obs_max(rn_rna,	ddd, "distanceseakm.") #0  Values set to max
-rn_rna$altitudem. <- set_to_obs_max(rn_rna, ddd, "altitudem.") #0  Values set to max
-rn_rna$riverwidthm <- set_to_obs_max(rn_rna, ddd, "lriverwidthm.")  # 58 values set to max (1117)
-rn_rna$lddws <- set_to_obs_max(rn_rna, ddd, "lddws") #max is  -2 => 11107  Values set to max 
-rn_rna$lddws [is.infinite(rn_rna$lddws)] <- -12.11
-rn_rna$hydraulicdensityperm2. <- set_to_obs_max(rn_rna, ddd, "hydraulicdensityperm2.")
-
-rn_rna <- rn_rna[!as.logical(rn_rna$isendoreic),] #3 # 512711
-
-rn_rna$year <- 2021
-rn_rna$delta <- mgcv::predict.gam(model_delta,newdata=rn_rna,,type='response')
-head(mgcv::predict.gam(model_delta,newdata=ddd,type='terms'))
-# variable trucation before gamma model to ensure that predictions are in the range of observed values
-
-rn_rnag <- rn_rna
-rn_rnag$cs_height_10_p. <- set_to_obs_max(rn_rnag, ddg,  "cs_height_10_p.")#0  Values set to max
-rn_rnag$distanceseakm. <- set_to_obs_max(rn_rnag, ddg, "distanceseakm.")#0  Values set to max
-rn_rnag$altitudem. <- set_to_obs_max(rn_rnag, ddg, "altitudem.")#0  Values set to max
-rn_rnag$riverwidthm <- set_to_obs_max(rn_rnag, ddg, "riverwidthm") # 991  Values set to max (443)
-rn_rna$gamma <- predict(model_gamma,newdata=rn_rnag,type='response')
-
-rn_rna$density <- rn_rna$gamma*rn_rna$delta
-rn_rna$density[rn_rna$density>1e5]<-NA
-
-# no predictions in stream that are temporary
-
-
-
-# rn_rna[rn_rna$nyellow>10^5& !is.na(rn_rna$nyellow),]
-
-save(rn_rna, rn_rnag, file=file.path(ddatawd,"rn_rna.Rdata")) # 512711
-
-```
-

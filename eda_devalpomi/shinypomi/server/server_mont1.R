@@ -2,284 +2,208 @@
 
 
 
+output$carte_ouvrage_actu <- renderLeaflet({
+  validate(need(!any(input$selectize_bassin %in% DEVAL_ONLY_BASINS), message = MSG_DEVAL_ONLY_BASIN)) # #96
+  validate(need(!is.null(layer_data), message = "waiting for initialisation"))
+  m <- m_mapview_dam(
+    layer. = layer_data()$dam_layer,
+    dark_mode = input$dark_mode,
+    dam_mode = "individual_dam_effect"
+  )
+  m@map
+})
+
+output$tableau_ouvrage_rank <- renderDT({
+  validate(need(nrow(layer_data()$dam_layer) > 0, message = "waiting for initialisation"))
+  fun_tableau_ouvrage_rank(layer_data()$resinitwithpop_gain,
+                           selected_dam = NULL,
+                           params. = params()
+  )
+})
+
+# --- link between tableau_ouvrage_rank and carte_ouvrage_actu ---------------
+# same pattern as rvdam / tableau_mortalite_ouvrage / carte_mortalite in
+# server_deval1.R, but keyed on id_original (dam_layer's numeric id is only
+# stable within a single render, id_original is the shared business key
+# between dam_layer and resinitwithpop_gain$dam_rioss@datadam).
+
+# reactive value holding the id_original of the currently selected dam(s)
+rvdam_actu <- reactiveValues()
+rvdam_actu$id_original <- vector()
+
+# --- search field on carte_ouvrage_actu (#89) -------------------------------
+# populate the search box's choices (Code ROE) whenever the basin's dam layer
+# changes; server = TRUE keeps this fast even for a basin with many dams
+observeEvent(layer_data(), {
+  dam_layer <- layer_data()$dam_layer
+  req(!is.null(dam_layer))
+  choices <- setNames(dam_layer$id_original, sprintf("%s - %s", dam_layer$id_original, dam_layer$op_placename))
+  updateSelectizeInput(
+    session, "search_ouvrage_carte_actu",
+    choices = choices, selected = character(0), server = TRUE
+  )
+})
+
+# picking an ouvrage in the search field selects it, reusing the same
+# highlight/pan-zoom (and table row selection) as a map or table click
+observeEvent(input$search_ouvrage_carte_actu, {
+  req(input$search_ouvrage_carte_actu)
+  rvdam_actu$id_original <- input$search_ouvrage_carte_actu
+}, ignoreInit = TRUE)
+
+# replicate the exact filter/join/sort used by fun_tableau_ouvrage_rank()
+# (R/fun_tableau_ouvrage_rank.R) so row indices line up with what DT displays
+table_dam_actu <- function() {
+  layer_data()$resinitwithpop_gain$dam_rioss@datadam |>
+    filter(is_latest_period) |>
+    left_join(
+      layer_data()$resinitwithpop_gain$dam_rioss@dbeel_view_pass |>
+        filter(species == params()$species) |>
+        select(-all_of(c("id_original", "op_id"))),
+      by = join_by(ob_id)
+    ) |>
+    arrange(desc(pop_gain))
+}
+
+# selecting a row in the table triggers selection of the corresponding dam on the map
+observeEvent(input$tableau_ouvrage_rank_rows_selected,
+  {
+    row_selected <- table_dam_actu()[input$tableau_ouvrage_rank_rows_selected, ]
+    rvdam_actu$id_original <- row_selected$id_original
+  },
+  ignoreInit = TRUE
+)
+
+# clicking a marker on the map triggers selection of the corresponding dam,
+# same as clicking a row in the table (matched on id_original). m_mapview_dam
+# draws the dams with addCircleMarkers (layerId = ~id), which fires
+# "marker_click" with $id set to dam_layer$id.
+observeEvent(input$carte_ouvrage_actu_marker_click, {
+  click <- input$carte_ouvrage_actu_marker_click
+  dam_layer <- layer_data()$dam_layer
+  selected_row <- dam_layer[dam_layer$id == click$id, ]
+  req(nrow(selected_row) > 0)
+  rvdam_actu$id_original <- selected_row$id_original
+})
+
+# Style used to highlight selected dam(s) on the map
+SELECTED_DAM_ACTU_COLOR <- "#FF00FF" # magenta
+SELECTED_DAM_ACTU_RADIUS <- 18
+SELECTED_DAM_ACTU_WEIGHT <- 5
+SELECTED_DAM_ACTU_FILL_OPACITY <- 0.35
+
+# highlight + pan/zoom the map to the selected dam(s), from either a table or
+# a map click, without re-rendering the whole map (leafletProxy avoids losing
+# zoom/pan and is fast since it does not touch the underlying data)
+observeEvent(rvdam_actu$id_original, {
+  proxy <- leafletProxy("carte_ouvrage_actu")
+  proxy %>% clearGroup("selected_dam_actu")
+  if (length(rvdam_actu$id_original) > 0) {
+    dam_layer <- layer_data()$dam_layer
+    selected_rows <- dam_layer[dam_layer$id_original %in% rvdam_actu$id_original, ]
+    if (nrow(selected_rows) > 0) {
+      proxy %>% addCircleMarkers(
+        data = selected_rows,
+        radius = SELECTED_DAM_ACTU_RADIUS,
+        color = SELECTED_DAM_ACTU_COLOR,
+        weight = SELECTED_DAM_ACTU_WEIGHT,
+        fillColor = SELECTED_DAM_ACTU_COLOR,
+        fillOpacity = SELECTED_DAM_ACTU_FILL_OPACITY,
+        opacity = 1,
+        group = "selected_dam_actu"
+      )
+      if (nrow(selected_rows) == 1) {
+        coords <- sf::st_coordinates(selected_rows)[1, ]
+        proxy %>% setView(lng = unname(coords["X"]), lat = unname(coords["Y"]), zoom = 11)
+      } else {
+        bbox <- sf::st_bbox(selected_rows)
+        proxy %>% fitBounds(
+          lng1 = unname(bbox["xmin"]), lat1 = unname(bbox["ymin"]),
+          lng2 = unname(bbox["xmax"]), lat2 = unname(bbox["ymax"])
+        )
+      }
+    }
+  }
+}, ignoreInit = TRUE)
+
+# scroll/paginate the table to the selected dam, from either a table or a
+# map click
+observeEvent(rvdam_actu$id_original, {
+  table_proxy <- DT::dataTableProxy("tableau_ouvrage_rank")
+  if (length(rvdam_actu$id_original) == 0) {
+    DT::selectRows(table_proxy, NULL)
+  } else {
+    row_index <- which(table_dam_actu()$id_original %in% rvdam_actu$id_original)
+    if (length(row_index) > 0) {
+      # selectRows() alone does not change page; jump to the right page first
+      # so the row is actually visible (page length read from the table's
+      # saved state, since stateSave = TRUE in fun_tableau_ouvrage_rank.R)
+      page_length <- input$tableau_ouvrage_rank_state$length
+      if (is.null(page_length) || page_length <= 0) page_length <- 10
+      DT::selectPage(table_proxy, ceiling(row_index[1] / page_length))
+      DT::selectRows(table_proxy, row_index)
+      # the table container itself scrolls (fixed card height); center the
+      # active row within it. A short delay lets DT finish redrawing the page
+      # before we look for tr.active in the DOM.
+      shinyjs::runjs(
+        "setTimeout(function() {
+           var el = document.querySelector('#tableau_ouvrage_rank table.dataTable tbody tr.active');
+           if (el) el.scrollIntoView({block: 'center', behavior: 'smooth'});
+         }, 150);"
+      )
+    }
+  }
+}, ignoreInit = TRUE)
 
 
-# input_selectize_espece  ------------------------
-# Setting up a listener for espece, this one applies to both montepomi and devalpomi
-# it creates resinit, which contains dam_rios when tous is selected,
-# or a subset of dam_rios when one or several sectors are selected
 
-observeEvent(
-  eventExpr = input$selectize_espece, 
-  ignoreInit = FALSE, 
-  ignoreNULL = TRUE, 
-  handlerExpr ={
-    par <- isolate(params())
-    cat("run input$selectize_espece \n")
-    validate(need(status$connectOK, "Pas de connexion"))
-    if (input$selectize_espece == "sat")
-      updateSelectInput(inputId="selectize_migration", selected ="Constant (salmo)")
-    if (input$selectize_espece == "eel" & input$selectize_migration == "Constant (salmo)")
-      updateSelectInput(inputId="selectize_migration", selected ="Vilaine")
-    if (input$nav == "devalpomi") {
-      rvdam$op_id_pere <- vector()
-      ldeval <- d_filter_select_input(input,ldeval_origin = shiny_deval_list)
-      # restrict dataset d
-      if (is.null(ldeval)) return()
-      d <- ldeval$tablemortalitydam[d_filter_index(ldeval$tablemortalitydam, input), ] 
-    } else if (input$nav == "montepomi"){
-      if (is.null(input$selectize_bassin)) {
-        # correspond a "tous" car Tous="", au chargement, et c'est en fait NULL
-        # first load the dataset corresponding to the whole area.
-        
-        path <- file.path(ddatawd,
-                          paste0("dataset_", par$species,"_", par$year,".Rdata"))
-        if (! file.exists(path)) stop(paste("the dataset", path, "has not been created, creating it now
-                                        need to run the test_shiny_server.Rmd with appropriate params"))
-        load(path)
-        resinit$dataset <- datasetinit
-        resinit$dam_rioss <- dam_rios
-        # chargement des predictions pour tous les barrages a zezo voir test_shiny_server
-        # pred est une liste avec predactu and predzero
-        path <- file.path(ddatawd,
-                          paste0("pred_", par$species,"_", par$year,".Rdata"))
-        
-        if (! file.exists(path)) stop(paste("the dataset", path, "has not been created, creating it now
-                                        need to run the test_shiny_server.Rmd with appropriate params"))
-        load(path)
-        if (! "predallzero" %in% names(pred)) stop("Internal error, predallzero should have been calculated in pred") # bug
-        # Assigning reactiveVal
-        predreact(list("resinit" = resinit, "pred" = pred, "basin"= par$sous_bassin))
-        
-      } else { # selection d'un bassin
-        show_spinner()
-        finished_subasin_load(FALSE)
-        # running with current dams
-        # resinit is reset to the whole basin
-        resinit$dam_rioss <- dam_rios
-        notify_info(sprintf("Calcul cumuls ouvrage pour : %s", par$sous_bassin))
-        ll <- m_calculate_scenario_zero(dam_rios, 
-                                        predreact(),
-                                        isolate(params()), 
-                                        status)
-        # uses fn_dataset_model_basin_scenario to restrict to the subbasin
-        predreact(ll)
-        finished_subasin_load(TRUE)
-        hide_spinner()
-      } # end else 
-      # layer_data corresponds to subbasin or whole basin
-      layer_data <- m_create_layer_data(.result_per_dam = result_per_dam,
-                                        .dam_rios_shp = dam_rios_shp,
-                                        .params = isolate(params()),
-                                        predreact())
-      dam_layer(layer_data$dam_layer)
-      dam_data(layer_data$dam_data)
-
-      
-      output$carte_ouvrage_actu <- renderLeaflet({
-        m <- m_mapview_dam(
-          layer. = dam_layer(),
-          dark_mode = input$dark_mode,
-          dam_mode ="individual_dam_effect")
-        m@map
-      })
-      
-      output$tableau_ouvrage_rank <- renderDT({
-        validate(need(length(reactiveValuesToList(resinit))>0, message= "waiting for initialisation"))
-        validate(need(nrow(dam_layer())>0, message= "waiting for initialisation"))
-        # If the initiation has not been done, resinit is still just a list...
-        fun_tableau_ouvrage_rank(layer_data$resinitwithsize, 
-                                 selected_dam=NULL, 
-                                 params.=params())
-      })
-      
-      
-      vals <- m_calculate_values_for_box(predactu = predreact()$pred$predactu, 
-                                         predscenario = predreact()$pred$predallzero,
-                                         dam_layer = dam_layer())
-      list_scenario(list(scenario_0 = list(name = "actuel",
-                                           pred = predreact()$pred$predactu, 
-                                           density = vals$mean_density, 
-                                           pred_n = vals$Njuv_actu),
-                         #pristine is the first scenario tested in server_mont_1
-                         scenario_1 = list(name= "pristine",
-                                           pred = predreact(),
-                                           density = vals$mean_density_scenario, # this is prisine
-                                           pred_n = vals$Njuv_scenario  # this is prisine
-                         )))
-      output$value_boxes_montepomi <- renderUI({
-        box_density <- value_box(
-          title = "GAIN DE DENSITE",
-          value =  vals$mean_gain_density, 
-          tags$p(sprintf("Densité actuelle %s  sans barrages %s", vals$mean_density_actu,vals$mean_density_scenario)),
-          full_screen = FALSE,
-          showcase = bsicons::bs_icon("water"),#               
-          fill = TRUE
-        ) %>% 
-          tooltip(bsicons::bs_icon("info-circle", title = "Calcul de densité"),
-                  sprintf("La densité correspond au nombre de juvéniles pour 100 m2,
-                  la densité max est de %s", vals$max_density_scenario))       
-        
-        box_production <- value_box(
-          title = "POURCENTAGE PRODUCTION JUVENILES",
-          value=vals$pourcent_juv,
-          tags$p(sprintf("Pour une production actuelle de %s", vals$Njuv_actu)),
-          tags$p(sprintf("sans barrages de %s",vals$Njuv_scenario)),
-          showcase = bsicons::bs_icon("file-earmark-bar-graph-fill"),
-          fill = TRUE #,
-          #theme = "bg-gradient-teal-blue"         
-        ) %>% 
-          tooltip(bsicons::bs_icon("info-circle", title = "Production de juvéniles"),
-                  "Le pourcentage de gain de juvéniles correspond au delta entre la production sans barrages et la production actuelle
+output$value_boxes_montepomi <- renderUI({
+  validate(need(!any(input$selectize_bassin %in% DEVAL_ONLY_BASINS), message = MSG_DEVAL_ONLY_BASIN)) # #96
+  req(!is.null(val_mont()))
+  box_density <- value_box(
+    title = "GAIN DE DENSITE",
+    value =  val_mont()$mean_gain_density_allzero_rounded,
+    tags$p(sprintf("Densité actuelle %s  sans barrages %s", 
+                   val_mont()$mean_density_actu,
+                   val_mont()$mean_density_allzero)),
+    full_screen = FALSE,
+    showcase = bsicons::bs_icon("water"),#               
+    fill = TRUE
+  ) %>% 
+    tooltip(bsicons::bs_icon("info-circle", title = "Calcul de densité"),
+            sprintf("La densité correspond au nombre de juvéniles pour 100 m2,
+                  la densité max est de %s, le gain est de %s", 
+                    val_mont()$max_density_allzero,
+                    val_mont()$mean_gain_density_allzero_digits
+                    ))       
+  
+  box_production <- value_box(
+    title = "POURCENTAGE PRODUCTION JUVENILES",
+    value = val_mont()$pourcent_juv,
+    tags$p(sprintf("Pour une production actuelle de %s", val_mont()$Njuv_actu)),
+    tags$p(sprintf("sans barrages de %s",val_mont()$Njuv_allzero)),
+    showcase = bsicons::bs_icon("file-earmark-bar-graph-fill"),
+    fill = TRUE #,
+    #theme = "bg-gradient-teal-blue"         
+  ) %>% 
+    tooltip(bsicons::bs_icon("info-circle", title = "Production de juvéniles"),
+            "Le pourcentage de gain de juvéniles correspond au delta entre la production sans barrages et la production actuelle
             divisé par la production actuelle.")             
-        
-        box_passe <- value_box(
-          title="POURCENTAGE OUVRAGES AVEC PASSE",
-          value =vals$pourcent_passe,        
-          showcase = bsicons::bs_icon("bookshelf"),
-          fill = TRUE #,
-          #theme = "bg-gradient-teal-orange"  
-        ) %>%     tooltip(bsicons::bs_icon("info-circle", title = "Passes"),
-                          "Nb d'ouvrages :",    
-                          vals$nb_dam,
-                          "Nombre de passes : ",
-                          vals$nb_pass
-        )              
-        
-        layout_columns(class = "mb-0", box_production, box_density, box_passe) #       
-      })
-    }# end if montepomi
-  })
+  
+  box_passe <- value_box(
+    title = "POURCENTAGE OUVRAGES AVEC PASSE",
+    value = val_mont()$pourcent_passe,        
+    showcase = bsicons::bs_icon("bookshelf"),
+    fill = TRUE #,
+    #theme = "bg-gradient-teal-orange"  
+  ) %>%     tooltip(bsicons::bs_icon("info-circle", title = "Passes"),
+                    "Nb d'ouvrages :",    
+                    val_mont()$nb_dam,
+                    "Nombre de passes : ",
+                    val_mont()$nb_pass
+  )              
+  
+  layout_columns(class = "mb-0", box_production, box_density, box_passe) #       
+})
 
-
-# input_selectize_bassin  ------------------------
-# Setting up a listener for secteur
-# The montepomi code is identical to espece...
-observeEvent(eventExpr = input$selectize_bassin, ignoreInit = TRUE, ignoreNULL = FALSE, 
-             handlerExpr ={
-               par <- isolate(params())
-               cat("run input$selectize_secteur \n")
-               validate(need(status$connectOK, "Pas de connexion"))
-               if (input$nav == "devalpomi") {
-                 # this is only for montepomi variables, do nothing
-                 return()
-               }
-               if (is.null(input$selectize_bassin)) {
-                 # correspond a "tous" car Tous="", au chargement, et c'est en fait NULL
-                 # first load the dataset corresponding to the whole area.
-                 path <- file.path(ddatawd,
-                                   paste0("dataset_", par$species,"_", par$year,".Rdata"))
-                 if (! file.exists(path)) stop(paste("the dataset", path, "has not been created, creating it now
-                                        need to run the test_shiny_server.Rmd with appropriate params"))
-                 load(path)
-                 resinit$dataset <- dataset
-                 resinit$dam_rioss <- dam_rios
-                 # chargement d'un jeu de données par défaut, correspondant à tous les bassins,
-                 # et contenant des predictions pour tous les barrages a zero et dans la situation actuelle
-                 #  voir test_shiny_server
-                 # the files contains predactu and predzero
-                 path <- file.path(ddatawd,
-                                   paste0("pred_", par$species,"_", par$year,".Rdata"))
-                 
-                 if (! file.exists(path)) stop(paste("the dataset", path, "has not been created, creating it now
-                                        need to run the test_shiny_server.Rmd with appropriate params"))
-                 load(path)
-                 # Assigning reactiveVal
-                 predreact(list("resinit" = resinit, "pred" = pred, "basin"= par$sous_bassin))
-                 
-               } else { # selection d'un bassin
-                 finished_subasin_load(FALSE)
-                 show_spinner()
-                 # running with current dams
-                 notify_info(sprintf("Calcul cumuls ouvrage pour : %s", params()$sous_bassin))
-                 ll <-m_calculate_scenario_zero(dam_rios, 
-                                                predreact(),  
-                                                isolate(params()),
-                                                status)
-                 predreact(ll)
-                 finished_subasin_load(TRUE)
-                 hide_spinner()
-               } # end else 
-               layer_data <- m_create_layer_data(.result_per_dam = result_per_dam, 
-                                                 .dam_rios_shp = dam_rios_shp, 
-                                                 .params = isolate(params()),
-                                                 predreact())
-               dam_layer(layer_data$dam_layer)
-               dam_data(layer_data$dam_data)
-               
-               output$carte_ouvrage_actu <- renderLeaflet({
-                 cat("debug : re-running leaflet\n")
-                 m <- m_mapview_dam(
-                   layer. = dam_layer(),
-                   dark_mode = input$dark_mode,
-                   dam_mode ="individual_dam_effect")
-                 m@map
-               }
-               )
-               
-               output$tableau_ouvrage_rank <- renderDT({
-                 # If the initiation has not been done, resinit is still just a list...
-                 fun_tableau_ouvrage_rank(layer_data$resinitwithsize,
-                                          selected_dam=NULL, 
-                                          params.=params())
-               })
-               
-
-               vals <- m_calculate_values_for_box(predactu = predreact()$pred$predactu, 
-                                                  predscenario = predreact()$pred$predallzero,
-                                                  dam_layer = dam_layer())
-               list_scenario(list(scenario_0 = list(name = "actuel",
-                                                    pred = predreact()$pred$predactu, 
-                                                    density = vals$mean_density_actu, 
-                                                    pred_n = vals$Njuv_actu),
-                                  #pristine is the first scenario tested in server_mont_1
-                                  scenario_1 = list(name= "pristine",
-                                                    pred = predreact()$pred$predallzero,
-                                                    density = vals$mean_density_scenario, # this is prisine
-                                                    pred_n = vals$Njuv_scenario  # this is prisine
-                                  )))
-               
-               output$value_boxes_montepomi <- renderUI({
-                 box_density <- value_box(
-                   title = "GAIN DE DENSITE",
-                   value =  vals$mean_gain_density, 
-                   tags$p(sprintf("Densité actuelle %s  sans barrages %s", vals$mean_density_actu,vals$mean_density_scenario)),
-                   full_screen = FALSE,
-                   showcase = bsicons::bs_icon("water"),#               
-                   fill = TRUE
-                 ) %>% 
-                   tooltip(bsicons::bs_icon("info-circle", title = "Calcul de densité"),
-                           sprintf("La densité correspond au nombre de juvéniles pour 100 m2,
-                  la densité max est de %s", vals$max_density_scenario))       
-                 
-                 box_production <- value_box(
-                   title = "POURCENTAGE PRODUCTION JUVENILES",
-                   value=vals$pourcent_juv,
-                   tags$p(sprintf("Pour une production actuelle de %s", vals$Njuv_actu)),
-                   tags$p(sprintf("sans barrages de %s",vals$Njuv_scenario)),
-                   showcase = bsicons::bs_icon("file-earmark-bar-graph-fill"),
-                   fill = TRUE #,
-                   #theme = "bg-gradient-teal-blue"         
-                 ) %>% 
-                   tooltip(bsicons::bs_icon("info-circle", title = "Production de juvéniles"),
-                           "Le pourcentage de gain de juvéniles correspond au delta entre la production sans barrages et la production actuelle
-            divisé par la production actuelle.")             
-                 
-                 box_passe <- value_box(
-                   title="POURCENTAGE OUVRAGES AVEC PASSE",
-                   value =vals$pourcent_passe,        
-                   showcase = bsicons::bs_icon("bookshelf"),
-                   fill = TRUE #,
-                   #theme = "bg-gradient-teal-orange"  
-                 ) %>%     tooltip(bsicons::bs_icon("info-circle", title = "Passes"),
-                                   "Nb d'ouvrages :",    
-                                   vals$nb_dam,
-                                   "Nombre de passes : ",
-                                   vals$nb_pass
-                 )              
-                 
-                 layout_columns(class = "mb-0", box_production, box_density, box_passe) #       
-               })
-               
-             })
 
